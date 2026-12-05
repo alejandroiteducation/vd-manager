@@ -25,7 +25,9 @@
 <script src="i18n/vd.js"></script>
 <script src="i18n/ex.js"></script>
 <script src="i18n/st.js"></script>
+<script src="i18n/f13.js"></script>
 <script src="js/silabeo.js"></script>
+<script src="js/nickfilter.js"></script>
 <script src="js/avatars.js"></script>
 <script src="js/qgen.js"></script>
 <script src="js/tenis.js"></script>
@@ -47,8 +49,10 @@
 <script src="js/story-rewards.js"></script>
 <script src="js/story-stats.js"></script>
 <script src="js/story-student.js"></script>
+<script src="js/encuadre.js"></script>
 <link rel="stylesheet" href="css/game.css">
 <link rel="stylesheet" href="css/stu.css">
+<link rel="stylesheet" href="css/frame.css">
 <link rel="stylesheet" href="css/vlib.css">
 <link rel="stylesheet" href="css/video.css">
 <link rel="stylesheet" href="css/ex.css">
@@ -261,6 +265,10 @@
   .bigav{width:120px;height:120px;margin:0 auto}
   .avprev{display:flex;flex-wrap:wrap;gap:8px}
   .avprev figure{margin:0;width:78px;text-align:center;font-size:11px;color:var(--muted)}
+  .offcard{max-width:560px;text-align:left;font-size:17px;line-height:1.45}
+  #netBar{position:fixed;left:0;right:0;top:0;z-index:9999;display:none;padding:8px 12px;text-align:center;font-weight:700;font-size:15px;background:#b45309;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  #netBar.on{display:block}#netBar.back{background:#15803d}
+  .delwhat{margin:6px 0 10px;padding-left:4px;list-style:none;font-size:16px;line-height:1.6}
   .avprev .av{width:52px;height:52px;margin:0 auto 3px}
   .lbbad{color:#ff8fa3;font-weight:700}
 
@@ -307,6 +315,16 @@
 </div>
 
 <!-- Portada -->
+<section class="screen center" id="sOff">
+  <div style="font-size:64px">📴</div>
+  <h1 data-i18n="offT"></h1>
+  <div class="card offcard"><p data-i18n="offWhy"></p>
+    <p style="margin:10px 0 4px"><b data-i18n="offNeedT"></b></p><p class="muted" data-i18n="offNeed"></p>
+    <p style="margin:10px 0 4px"><b data-i18n="offWorksT"></b></p><p class="muted" data-i18n="offWorks"></p></div>
+  <div class="row c" style="margin-top:14px"><button class="btn acc" id="offRetry" data-i18n="offRetry"></button></div>
+  <p class="muted" style="font-size:14px" data-i18n="offAuto"></p>
+</section>
+<div id="netBar" role="status" aria-live="polite"></div>
 <section class="screen center" id="sHome">
   <div id="demoBanner1" class="banner" style="display:none" data-i18n="demo"></div>
   <h1>🎲 VD Manager</h1>
@@ -597,7 +615,7 @@
 <div id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="fab"><button id="fabUp" title="">⬆</button><button id="fabDown" title="">⬇</button></div>
 <div id="toasts"></div>
-<footer>v0.32-PWA · <span data-i18n="footer"></span></footer>
+<footer><span id="appVer">v0.33</span> · <span data-i18n="footer"></span></footer>
 
 <script type="module">
 /* =====================================================================
@@ -615,7 +633,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.32-PWA";
+const APP_VERSION = "0.33";
 
 /* ===================== Utilidades ===================== */
 const $ = id => document.getElementById(id);
@@ -680,10 +698,11 @@ async function makeFirebase(cfg){
     update:(p,v)=>D.update(R(p),v),
     remove:p=>D.remove(R(p)),
     push:(p,v)=>D.push(R(p),v),
-    on:(p,cb)=>D.onValue(R(p),s=>cb(s.val())),
+    on:(p,cb,err)=>D.onValue(R(p),s=>cb(s.val()),err||(e=>console.warn(p,e&&e.code))),
     query:async(p,c,v)=>(await D.get(D.query(R(p),D.orderByChild(c),D.equalTo(v)))).val(),
     onQuery:(p,c,v,cb)=>D.onValue(D.query(R(p),D.orderByChild(c),D.equalTo(v)),s=>cb(s.val())),
     create:async(p,v)=>{ try{ const r=await D.runTransaction(R(p),cur=>cur===null?v:undefined); return r.committed; }catch(e){ return false; } },
+    onConn:cb=>D.onValue(D.ref(db,".info/connected"),s=>cb(!!s.val())),
     now:()=>Date.now()+offset
   };
 }
@@ -1301,7 +1320,7 @@ async function getImg(id) {
   if (imgMem.has(id)) return imgMem.get(id);
   if (imgWait.has(id)) return imgWait.get(id);
   const p = (async () => {
-    const k = user.uid + "/" + id;
+    const k = user.uid + "/" + id + (imgs[id].v ? "@" + imgs[id].v : "");          // 13.0: v cambia al reencuadrar o sustituir
     let d = await IDB.get(k);
     if (!d) { d = await B.get(P("imgdata/" + id)); if (d) IDB.set(k, d); }
     if (d) imgMem.set(id, d);
@@ -1345,6 +1364,25 @@ function compressImg(src, off, want) {
   for (const q of [.8, .7, .6, .5, .4]) { d = c.toDataURL(webp ? "image/webp" : "image/jpeg", q); if (d.length * .75 <= maxB) break; }
   return { data: d, w: side, h: side, size: Math.round(d.length * .75) };
 }
+/* 13.0: la imagen encuadrada (FRAME.render) comprimida hasta el tope de bytes del tamaño elegido */
+function compressFr(src, fr, want) {
+  want = IMG_SIZES[want] ? want : 0;
+  const side = want || IMG_SIDE, maxB = want ? IMG_SIZES[want] : IMG_MAX_BYTES;
+  let c = FRAME.render(src, fr, side, false), d = "";
+  const webp = c.toDataURL("image/webp", .8).startsWith("data:image/webp");
+  if (!webp) c = FRAME.render(src, fr, side, true);                    // navegador sin WebP (Safari): JPEG con fondo blanco
+  for (const q of [.8, .7, .6, .5, .4, .3]) { d = c.toDataURL(webp ? "image/webp" : "image/jpeg", q); if (d.length * .75 <= maxB) break; }
+  return { data: d, w: c.width, h: c.height, size: Math.round(d.length * .75) };
+}
+/* 13.0: el original (hasta 1024 px) se guarda aparte para poder reencuadrar sin perder nada: teachers/{uid}/imgorig/{id} */
+const ORIG_SIDE = 1024, ORIG_MAX = 300000;
+function origOf(src) {
+  let c = FRAME.render(src, { ar: "orig" }, ORIG_SIDE, false), d = "";
+  const webp = c.toDataURL("image/webp", .8).startsWith("data:image/webp"); if (!webp) c = FRAME.render(src, { ar: "orig" }, ORIG_SIDE, true);
+  for (const q of [.86, .78, .7, .6, .5]) { d = c.toDataURL(webp ? "image/webp" : "image/jpeg", q); if (d.length * .75 <= ORIG_MAX) break; }
+  return d;
+}
+const blobOf = d => fetch(d).then(r => r.blob());
 function bgLooksWhite(src) {
   const n = 48, c = drawSquare(src, .5, n, false), px = c.getContext("2d").getImageData(0, 0, n, n).data;
   let ok = 0, tot = 0;
@@ -1361,19 +1399,19 @@ async function readFiles(files) {
       const raw = f.name.replace(/\.[a-z0-9]{2,5}$/i, "").trim();
       const name = uniqueImgName(raw, taken); taken.add(norm(name));
       const w = src.width, h = src.height, warn = [];
-      if (Math.abs(w - h) / Math.max(w, h) > .02) warn.push("wNotSquare");
       if (Math.min(w, h) < 512) warn.push("wSmall");
       if (!bgLooksWhite(src)) warn.push("wBg");
       if (name !== raw) warn.push("wRenamed");
-      out.push({ src, name, raw, w, h, warn, off: .5, bytes: f.size });
+      out.push({ src, name, raw, w, h, warn, fr: FRAME.auto(src, "img"), bytes: f.size });          // 13.0: encuadre (Original por defecto)
     } catch (e) { toast(t("imgReadFail", { name: f.name }), true); }
   }
   return out;
 }
 async function saveImage(it, folder, size) {
-  const c = compressImg(it.src, it.off, size || imgSizePref()), id = rid();
-  const meta = { name: it.name.trim(), key: imgKey(it.name), w: c.w, h: c.h, size: c.size, createdAt: B.now() };
+  const px = size || imgSizePref(), c = compressFr(it.src, it.fr, px), id = rid();
+  const meta = { name: it.name.trim(), key: imgKey(it.name), w: c.w, h: c.h, size: c.size, createdAt: B.now(), fr: it.fr, ow: it.w, oh: it.h, px };
   if (folder && ifolders[folder]) meta.folder = folder;
+  try { const o = origOf(it.src); await B.set(P("imgorig/" + id), o); meta.osz = Math.round(o.length * .75); } catch (e) { console.error(e); }   // 13.0: original para reencuadrar
   await B.set(P("imgdata/" + id), c.data);
   imgMem.set(id, c.data); IDB.set(user.uid + "/" + id, c.data);
   await B.set(P("images/" + id), meta);
@@ -1392,12 +1430,14 @@ async function uploadFlow(files, { forName, folderId = "", newFolder = "" } = {}
     const taken = new Set(Object.values(imgs).map(m => norm(m.name)));
     items[0].name = uniqueImgName(forName, taken); items[0].warn = items[0].warn.filter(w => w !== "wRenamed");
   }
-  const thumb = it => { const c = drawSquare(it.src, it.off, 64, false); return c; };
+  const thumb = it => FRAME.thumb(it.src, it.fr, 64);
   const ids = await openModal(`<h2>${esc(t("imgReview", { n: items.length }))}</h2>
     <p class="muted" style="font-size:14px">${esc(t("imgReviewHelp"))}</p>
     <label style="margin-top:0">📁 ${esc(t("imgFolder"))}</label><select class="field w" id="uFold" style="margin-bottom:10px">${imgFolderSelect(newFolder ? "__none" : folderId, newFolder ? `<option value="__new" selected>＋ ${esc(newFolder)}</option>` : "")}</select>
     <label style="margin-top:0">📐 ${esc(t("imgSize"))}</label><select class="field w" id="uSize">${[320, 640, 1024].map(v => `<option value="${v}"${v === imgSizePref() ? " selected" : ""}>${esc(t("imgSize" + v))}</option>`).join("")}</select>
     <p class="muted" style="font-size:12px;margin:2px 0 10px">${esc(t("imgSizeNote"))}</p>
+    <label style="margin-top:0">✂ ${esc(t("frAll"))}</label><select class="field w" id="uFr">${["orig", "sq", "r43", "r169"].map(v => `<option value="${v}">${esc(t({ orig: "frOrigRec", sq: "frSq", r43: "fr43", r169: "fr169" }[v]))}</option>`).join("")}</select>
+    <p class="muted" style="font-size:12px;margin:2px 0 10px">${esc(t("frAllNote"))}</p>
     <div class="uplist" id="uList"></div><p class="msg" id="uMsg"></p>
     <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="uOk">${esc(t("saveNImgs", { n: items.length }))}</button></div>`,
     { wide: true, sticky: true, onOpen: (m, done) => {
@@ -1405,16 +1445,17 @@ async function uploadFlow(files, { forName, folderId = "", newFolder = "" } = {}
       items.forEach((it, i) => {
         const row = document.createElement("div"); row.className = "uprow";
         row.innerHTML = `<div class="f"><input class="field w" data-n="${i}" value="${esc(it.name)}" maxlength="60"><div class="muted" style="font-size:12px;margin-top:3px">${it.w}×${it.h} · ${fmtKB(it.bytes)} ${it.warn.map(w => `<span class="warnchip">${esc(t(w))}</span>`).join("")}</div></div>
-          ${it.warn.includes("wNotSquare") ? `<button class="btn small" data-crop="${i}">✂ ${esc(t("adjustCrop"))}</button>` : ""}
+          <button class="btn small" data-crop="${i}">✂ ${esc(t("frTitle"))}</button>
           <button class="btn icon" data-rm="${i}" title="${esc(t("delete"))}">✕</button>`;
         row.prepend(thumb(it)); L.append(row);
       });
       L.addEventListener("input", e => { const i = e.target.dataset.n; if (i != null) items[i].name = e.target.value; });
+      m.querySelector("#uFr").onchange = e => { const v = e.target.value; items.forEach((it, i) => { it.fr = { ...FRAME.auto(it.src, "img"), ar: v }; const row = L.querySelectorAll(".uprow")[i]; if (row) row.querySelector("canvas").replaceWith(thumb(it)); }); };
       L.addEventListener("click", async e => {
         const c = e.target.closest("[data-crop]"), x = e.target.closest("[data-rm]");
         if (x) { items[x.dataset.rm].skip = true; x.closest(".uprow").style.display = "none"; m.querySelector("#uOk").textContent = t("saveNImgs", { n: items.filter(i => !i.skip).length }); }
-        if (c) { const it = items[c.dataset.crop]; const off = await cropModalInline(it);
-          if (off != null) { it.off = off; L.querySelectorAll(".uprow")[c.dataset.crop].querySelector("canvas").replaceWith(thumb(it)); } }
+        if (c) { const it = items[c.dataset.crop]; const fr = await FRAME.open(it.src, it.fr, { name: it.name });
+          if (fr) { it.fr = fr; L.querySelectorAll(".uprow")[c.dataset.crop].querySelector("canvas").replaceWith(thumb(it)); } }
       });
       m.querySelector("#uOk").onclick = async () => {
         const todo = items.filter(i => !i.skip && i.name.trim()); if (!todo.length) return done([]);
@@ -1467,7 +1508,7 @@ function visibleImgs() {
 function renderImgs() {
   if (!user || MAIN !== "settings" || $("subImgs").style.display === "none") return;
   renderImgFolders();
-  const arr = visibleImgs(), all = Object.values(imgs || {}), used = all.reduce((s, m) => s + (m.size || 0), 0);
+  const arr = visibleImgs(), all = Object.values(imgs || {}), used = all.reduce((s, m) => s + (m.size || 0) + (m.osz || 0), 0);      // 13.0: + originales
   for (const id of [...IS.sel]) if (!imgs[id]) IS.sel.delete(id);
   $("iCount").textContent = all.length ? t("imgCount", { n: arr.length, total: all.length, kb: fmtKB(used), pct: (used / 1073741824 * 100).toFixed(2) }) : "";
   $("iGrid").innerHTML = !all.length ? `<div class="empty muted" style="grid-column:1/-1">${esc(t("imgsEmpty"))}</div>`
@@ -1497,14 +1538,49 @@ $("iGrid").addEventListener("click", e => {
   const v = e.target.closest("[data-view]"); if (v) return viewImg(v.dataset.view);
   const m = e.target.closest("[data-imore]"); if (m) { e.stopPropagation(); const id = m.dataset.imore;
     const ids = IS.sel.has(id) && IS.sel.size > 1 ? [...IS.sel] : [id], many = ids.length > 1 ? " (" + ids.length + ")" : "";
-    openMenu(m, [{ label: t("view"), run: () => viewImg(id) }, { label: t("rename"), run: () => renameImg(id) }, { label: t("whereUsed"), run: () => whereUsed(id) },
+    openMenu(m, [{ label: t("view"), run: () => viewImg(id) }, { label: "✂ " + t("frTitle"), run: () => reframeImg(id) }, { label: "🔁 " + t("frReplace"), run: () => replaceImg(id) }, { label: t("rename"), run: () => renameImg(id) }, { label: t("whereUsed"), run: () => whereUsed(id) },
       { label: t("moveToFolder") + many, run: () => moveImgsModal(ids) }, { label: t("delete") + many, bad: true, run: () => deleteImgs(ids) }]); }
 });
 async function viewImg(id) {
   const m = imgs[id]; if (!m) return;
   await openModal(`<h2>${esc(m.name)}</h2><div style="text-align:center"><img data-img="${id}" style="max-width:100%;width:${Math.min(m.w || 400, 640)}px;background:#fff;border-radius:12px"></div>
-    <p class="muted" style="font-size:14px">${m.w}×${m.h} · ${fmtKB(m.size || 0)} · ${esc(fmtDate(m.createdAt))}</p>
-    <div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`, { onOpen: mm => hydrate(mm) });
+    <p class="muted" style="font-size:14px">${m.w}×${m.h} · ${fmtKB(m.size || 0)} · ${esc(fmtDate(m.createdAt))} · ✂ ${esc(FRAME.label(m.fr))}</p>
+    <div class="mbtns"><button class="btn small" data-a="fr">✂ ${esc(t("frTitle"))}</button><button class="btn small" data-a="rep">🔁 ${esc(t("frReplace"))}</button><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
+    { onOpen: (mm, done) => { hydrate(mm); mm.querySelectorAll("[data-a]").forEach(b => b.onclick = () => done(b.dataset.a)); } }).then(a => a === "fr" ? reframeImg(id) : a === "rep" ? replaceImg(id) : null);
+}
+/* ---- 13.0 · ✂ Encuadre de una imagen ya guardada y 🔁 Sustituir (mismo nombre y mismo id: los sets que la usan no cambian) ---- */
+async function storeFramed(id, src, fr, extra) {
+  const m = imgs[id], c = compressFr(src, fr, m.px || imgSizePref()), v = B.now();
+  await B.set(P("imgdata/" + id), c.data);
+  await B.update(P("images/" + id), { w: c.w, h: c.h, size: c.size, fr, v, ...(extra || {}) });
+  imgs[id] = { ...imgs[id], w: c.w, h: c.h, size: c.size, fr, v, ...(extra || {}) };
+  imgMem.set(id, c.data); IDB.set(user.uid + "/" + id + "@" + v, c.data); IDB.del(user.uid + "/" + id);
+  document.querySelectorAll(`img[data-img="${id}"]`).forEach(el => { el.src = c.data; el.dataset.loaded = id; });
+  if (MAIN === "settings") renderImgs();
+}
+async function reframeImg(id) {
+  const m = imgs[id]; if (!m) return false;
+  let o = null; try { o = await B.get(P("imgorig/" + id)); } catch (e) {}
+  const hasOrig = !!o; if (!o) o = await getImg(id); if (!o) { toast(t("saveError"), true); return false; }
+  const src = await loadBitmap(await blobOf(o));
+  const fr = await FRAME.open(src, hasOrig ? m.fr : { ...FRAME.DEF }, { name: m.name + (hasOrig ? "" : " · " + t("frNoOrig")) });
+  if (!fr) return false;
+  try { if (!hasOrig) await B.set(P("imgorig/" + id), o);                       // sin original (imagen anterior a la 13.0): lo guardado pasa a ser el original
+    await storeFramed(id, src, fr, hasOrig ? null : { ow: src.width, oh: src.height, osz: Math.round(o.length * .75) }); toast("✂ " + t("frSaved")); return true; }
+  catch (e) { console.error(e); toast(t("saveError"), true); return false; }
+}
+function replaceImg(id) {
+  return new Promise(res => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f || !imgs[id]) return res(false);
+      const [it] = await readFiles([f]); if (!it) return res(false);
+      const fr = await FRAME.open(it.src, it.fr, { name: imgs[id].name + " · " + t("frReplace") }); if (!fr) return res(false);
+      try { const o = origOf(it.src); await B.set(P("imgorig/" + id), o); await storeFramed(id, it.src, fr, { ow: it.w, oh: it.h, osz: Math.round(o.length * .75) }); toast("🔁 " + t("frReplaced")); res(true); }
+      catch (e) { console.error(e); toast(t("saveError"), true); res(false); }
+    };
+    inp.click();
+  });
 }
 async function renameImg(id) {
   const m = imgs[id]; if (!m) return;
@@ -1956,7 +2032,7 @@ async function bulkImgFlow(files) {
   if (!loose.length) return;
   const cleanName = id => String(imgs[id].name || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[-_]+/g, " ").trim();
   const r = await openModal(`<h2>${esc(t("imgNewT", { n: loose.length }))}</h2><p class="muted" style="font-size:14px">${esc(t("imgNewHelp"))}</p>
-    <div class="cplist" id="nList">${loose.map(id => `<div class="uprow"><input type="checkbox" data-nc="${id}" checked style="width:22px;height:22px;flex:none"><img class="th" data-img="${id}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px"><div class="f"><input class="field w" data-nn="${id}" value="${esc(cleanName(id))}" maxlength="60"></div></div>`).join("")}</div>
+    <div class="cplist" id="nList">${loose.map(id => `<div class="uprow"><input type="checkbox" data-nc="${id}" checked style="width:22px;height:22px;flex:none"><img class="th" data-img="${id}" alt="" style="width:48px;height:48px;object-fit:contain;background:#fff;border-radius:8px"><div class="f"><input class="field w" data-nn="${id}" value="${esc(cleanName(id))}" maxlength="60"></div></div>`).join("")}</div>
     <div class="mbtns"><button class="btn small" data-close>${esc(t("imgNewSkip"))}</button><button class="btn small acc" id="nOk"></button></div>`,
     { wide: true, onOpen: (m, done) => {
       hydrate(m);
@@ -1992,7 +2068,7 @@ async function pickImage(r) {
   const cand = isQ ? ((r.a || "").trim() ? imgsByKey(wordKey(r.a)) : []) : imgsByKey(wordKey(r.es));
   const act = await openModal(`<h2>${esc(t("imageFor", { w: label.length > 60 ? label.slice(0, 60) + "…" : label }))}</h2>
     <div class="row"><button class="btn small acc" id="kUp">⬆ ${esc(t("uploadNew"))}</button>
-      ${r.img ? `<button class="btn small" id="kNone">${esc(t("removeImg"))}</button>` : ""}
+      ${r.img ? `<button class="btn small" id="kFr">✂ ${esc(t("frTitle"))}</button><button class="btn small" id="kNone">${esc(t("removeImg"))}</button>` : ""}
       ${r.imgM && !isQ ? `<button class="btn small" id="kAuto">${esc(t("autoImg"))}</button>` : ""}<input type="file" id="kFile" accept="image/*" hidden></div>
     ${cand.length ? `<label>${esc(t(isQ ? "matchesAns" : "matches"))}</label><div class="pick" id="kCand">${cand.map(id => `<button data-id="${id}" class="${id === r.img ? "on" : ""}"><img data-img="${id}" alt="">${esc(imgs[id].name)}</button>`).join("")}</div>` : (isQ ? "" : `<p class="muted">${esc(t("noMatchImg"))}</p>`)}
     <label>${esc(t("searchLibrary"))}</label><input class="field w" id="kQ" type="search" placeholder="${esc(t("imgSearchPh"))}">
@@ -2010,7 +2086,9 @@ async function pickImage(r) {
       m.querySelector("#kFile").onchange = e => done({ upload: [...e.target.files] });
       const kn = m.querySelector("#kNone"); if (kn) kn.onclick = () => done({ img: "" });
       const ka = m.querySelector("#kAuto"); if (ka) ka.onclick = () => done({ auto: true });
+      const kf = m.querySelector("#kFr"); if (kf) kf.onclick = () => done({ frame: true });
     } });
+  if (act && act.frame) { await reframeImg(r.img); if (ED) refreshImgCells(); return; }                 // 13.0
   if (!act || !ED) return;
   let img = act.img;
   if (act.upload) { const ids = await uploadFlow(act.upload, { forName: isQ ? ((r.a || "").trim() || t("questionWord")) : r.es.trim() }); if (!ids.length) return; img = ids[0]; }
@@ -2549,10 +2627,10 @@ async function trashBank(id) {
 }
 async function trashImage(id) {
   const m = imgs[id]; if (!m) return;
-  const d = await getImg(id), tid = rid();
-  await B.set(P("trashdata/" + tid), { imgId: id, meta: m, data: d || "" });
+  const d = await getImg(id), tid = rid(); let o = ""; try { o = await B.get(P("imgorig/" + id)) || ""; } catch (e) {}
+  await B.set(P("trashdata/" + tid), { imgId: id, meta: m, data: d || "", ...(o ? { orig: o } : {}) });            // 13.0: también el original
   await B.set(P("trash/" + tid), { kind: "image", name: m.name, n: 0, deletedAt: B.now() });
-  await B.remove(P("images/" + id)); await B.remove(P("imgdata/" + id)); IDB.del(user.uid + "/" + id); imgMem.delete(id); delete imgs[id];
+  await B.remove(P("images/" + id)); await B.remove(P("imgdata/" + id)); B.remove(P("imgorig/" + id)).catch(() => {}); IDB.del(user.uid + "/" + id); imgMem.delete(id); delete imgs[id];
 }
 async function purgeTrash(all = false) {
   const now = B.now(), old = Object.entries(trash).filter(([, x]) => all || now - (x.deletedAt || 0) > TRASH_DAYS * DAY);
@@ -2568,7 +2646,8 @@ async function restoreTrash(tid) {
     await B.set(P("cards/" + id), d.cards || {}); await B.set(P("banks/" + id), meta);
   } else {
     const id = imgs[d.imgId] ? rid() : d.imgId, name = uniqueImgName(d.meta.name, new Set(Object.values(imgs).map(m => norm(m.name))));
-    if (d.data) { await B.set(P("imgdata/" + id), d.data); imgMem.set(id, d.data); IDB.set(user.uid + "/" + id, d.data); }
+    if (d.data) { await B.set(P("imgdata/" + id), d.data); imgMem.set(id, d.data); IDB.set(user.uid + "/" + id + (d.meta && d.meta.v ? "@" + d.meta.v : ""), d.data); }
+    if (d.orig) await B.set(P("imgorig/" + id), d.orig);
     const meta = { ...d.meta, name, key: imgKey(name) }; if (meta.folder && !ifolders[meta.folder]) delete meta.folder;
     await B.set(P("images/" + id), meta); imgs[id] = meta;
   }
@@ -2999,7 +3078,7 @@ async function copyCardsModal(opts = {}) {
    rooms/{pin}                = {owner, createdAt, locked, group:{id,name},
                                  players/{uidAlumno}: {name, av, joinedAt, rej},   rej = apodo rechazado (lo marca el profesor)
                                  kicked/{uidAlumno}: true}
-   Los avatares son fijos (js/avatars.js + avatars/ID.webp): 30 animales y 30 banderas. El alumno no sube imágenes.
+   Los avatares son fijos (js/avatars.js + avatars/ID.webp): 30 animales y 37 banderas (13.0: +7). El alumno no sube imágenes.
    La comprobación de apodos prohibidos la hace el navegador del profesor: marca rej y el alumno tiene que escribir otro. */
 let groups = {}, banned = {}, room = null, roomPin = "", roomOff = null;
 const LV = { sub: "room", focus: "" };
@@ -3012,11 +3091,11 @@ const fmtPin = p => String(p || "").replace(/^(\d{3})(\d{3})$/, "$1 $2");
 const joinLink = pin => location.origin + location.pathname + "?pin=" + pin;
 const siteName = () => location.host + (location.pathname.replace(/index\.html$/, "") !== "/" ? location.pathname.replace(/index\.html$/, "") : "");
 const letters = s => norm(s).replace(/[^\p{L}\p{N}]+/gu, "");
-const banHit = name => { const n = letters(name); return Object.values(banned || {}).some(b => { const w = letters(b && b.w); return !!w && n.includes(w); }); };
+const banHit = name => !!VDNick.hit(name, Object.values(banned || {}).map(b => letters(b && b.w)).filter(Boolean));      // 13.0: red básica + filtro ampliado + lista del profe
 /* Copia normalizada de la lista (sin tildes, mayúsculas, espacios ni signos) dentro de la sala: así el móvil del alumno
    rechaza el apodo ANTES de entrar. La comprobación del navegador del profesor (moderate) se mantiene como respaldo. */
 const banList = () => [...new Set(Object.values(banned || {}).map(b => letters(b && b.w)).filter(Boolean))].sort();
-const roomBanHit = (rv, name) => { const n = letters(name); return ((rv && rv.ban) || []).some(w => !!w && n.includes(w)); };
+const roomBanHit = (rv, name) => !!VDNick.hit(name, (rv && rv.ban) || []);
 function syncBan() {
   if (!roomPin || !room || room.owner !== user.uid) return;
   const want = banList(), have = Array.isArray(room.ban) ? room.ban : Object.values(room.ban || {});
@@ -3214,7 +3293,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || (location
     reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed") ask(w); }); });
     setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
   }).catch(e => console.warn("SW", e));
-  let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded) return; reloaded = true; location.reload(); });
+  const hadCtl = !!navigator.serviceWorker.controller;          // 13.0: la primera instalación NO recarga la página (solo al pulsar «Actualizar» con una versión nueva)
+  let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || !hadCtl) return; reloaded = true; location.reload(); });
 }
 setTimeout(pwaButton, 0);
 window.VDMroomPeek = roomPeek;
@@ -3379,7 +3459,7 @@ const VDM = {
   AVS, avLabel, letters, banList, qrSvg, loadScript, MAIN: () => MAIN, inStu: () => MAIN === "class" && LV.sub === "stu", cardList, speak, nextOrder, pathText, duplicateLib, moveLibModal, deleteLib,
   homeOrMe: () => user && !user.anon ? openDash() : window.STUD ? STUD.homeOrMe() : show("sHome"),
   /* Fase 11B · Biblioteca */
-  imgs: () => imgs || {}, hydrate, uploadFlow, imgsByKey: w => imgsByKey(wordKey(w)), download, parseCSV, goTrash: () => goSub("settings", "trash"),
+  imgs: () => imgs || {}, hydrate, uploadFlow, reframeImg, replaceImg, imgV: id => ((imgs || {})[id] || {}).v || 0, imgsByKey: w => imgsByKey(wordKey(w)), download, parseCSV, goTrash: () => goSub("settings", "trash"),
   newActivity: ids => newActivity(ids)
 };
 
@@ -3396,10 +3476,22 @@ $("goTeacher").onclick = async () => { $("homeErr").textContent = "";
 $("logout").onclick = async () => { commitPendingSafe(); await flushSave(); B.logout(); };
 const commitPendingSafe = () => { if (ED) commitPending(); };
 applyLang();
+$("appVer").textContent = "v" + APP_VERSION;                                                     // 13.0: el pie sale de APP_VERSION
+$("offRetry").onclick = () => location.reload();
+/* 13.0: aviso si se cae la conexión mientras se usa la app (Firebase guarda los cambios en memoria y los manda al volver) */
+const NET = { was: false, down: false, tm: 0 };
+function netState(up) {
+  const bar = $("netBar"); clearTimeout(NET.tm);
+  if (!up) { if (!NET.was && navigator.onLine) return; NET.down = true; bar.className = "on"; bar.textContent = "📴 " + t("netDown"); return; }
+  NET.was = true; if (!NET.down) return; NET.down = false; bar.className = "on back"; bar.textContent = "✅ " + t("netBack"); NET.tm = setTimeout(() => bar.className = "", 3000);
+}
+window.addEventListener("offline", () => netState(false)); window.addEventListener("online", () => netState(true));
 (async () => {
   try { B = FIREBASE_CONFIG ? await makeFirebase(FIREBASE_CONFIG) : makeDemo(); }
-  catch (e) { console.error(e); show("sHome"); $("homeErr").textContent = t("noFirebase"); $("goTeacher").disabled = true; return; }
+  catch (e) { console.error(e); show("sOff"); window.addEventListener("online", () => location.reload(), { once: true }); return; }      // 13.0: sin conexión de verdad
   if (B.demo) ["demoBanner1", "demoBanner2"].forEach(id => $(id).style.display = "");
+  if (B.onConn) B.onConn(c => netState(c)); else NET.was = true;
+  window.FRAME = window.VDFrame ? window.VDFrame(VDM) : null;                                       // 13.0: ✂ Encuadre
   window.GM = window.VDGame ? window.VDGame(VDM) : null;
   window.STUD = window.VDStudents ? window.VDStudents(VDM) : null;
   window.FC = window.VDFlash ? window.VDFlash(VDM) : null;
@@ -3445,7 +3537,8 @@ applyLang();
     }
     if (pinParam && isFirst) return;
     if (!u && ($("sFc").classList.contains("on") || $("sPz").classList.contains("on") || $("sAlta").classList.contains("on"))) return;
-    show("sHome"); if (sessionStorage.getItem("vdmShare")) { $("homeErr").className = "msg ok"; $("homeErr").textContent = t("shareLoginFirst", { code: sessionStorage.getItem("vdmShare") }); }
+    show("sHome"); if (!u && sessionStorage.getItem("vdmGone")) { sessionStorage.removeItem("vdmGone"); $("homeErr").className = "msg"; $("homeErr").textContent = t("meGoneDone"); }   // 13.0: cuenta borrada y limpiada
+    if (sessionStorage.getItem("vdmShare")) { $("homeErr").className = "msg ok"; $("homeErr").textContent = t("shareLoginFirst", { code: sessionStorage.getItem("vdmShare") }); }
   });
 })();
 </script>

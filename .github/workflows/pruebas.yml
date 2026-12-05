@@ -1,0 +1,45 @@
+# VD Manager · pruebas automáticas en GitHub (gratis en repositorios públicos).
+# En cada push: las rápidas (estático, reglas, filtro de apodos, motores y navegador en modo demo de lo último). ✔/❌ junto a cada commit.
+# Completas (todas las fases, partidas de verdad: tarda bastante): pestaña Actions → «Pruebas» → Run workflow, y cada domingo.
+name: Pruebas
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "Qué pruebas"
+        type: choice
+        options: [completas, rapidas]
+        default: completas
+  schedule:
+    - cron: "17 3 * * 0"
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /home/runner/pw-browsers
+      MODO: ${{ github.event_name == 'schedule' && 'completas' || inputs.modo || 'rapidas' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar lo necesario
+        run: |
+          python -m pip install --quiet -r pruebas/requirements.txt
+          python -m playwright install --with-deps chromium
+          (cd pruebas && npm install --no-audit --no-fund --silent)
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          if [ "$MODO" = "completas" ]; then python -m pip install --quiet opencv-contrib-python-headless; fi
+      - name: Pruebas (${{ env.MODO }})
+        run: bash pruebas/ci.sh "$MODO"

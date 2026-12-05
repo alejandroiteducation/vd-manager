@@ -6,10 +6,12 @@
    hwimg/{id}/{imgId}    imágenes de las preguntas (copia, como en las salas)
    hwl/{prof}/{gid}/{id} {title, game, goal, openAt, dueAt, at}      lista ligera que lee cada grupo
    hwres/{id}/{sid}      {cor, wr, pts, ms, n, best, ses (intentos), first, last, done, doneAt}   solo el alumno y solo dentro de plazo
-   hwans/{id}/{sid}/{k}  {k: nº de pregunta, ok, g: lo que contestó, ms}                         respuestas (para «por pregunta»)
+   hwans/{id}/{sid}/{k}  {k: nº de pregunta, a: respuesta dada (JSON), g: texto para leer, ms, h: pistas}   13.0: SIN veredicto; se corrige con la clave
+   teachers/{t}/hwg/{id}/{sid}  {n: nota a mano (texto corto), at}                                   13.0: solo el profe
    album/{sid}/{banco}   {m:{name, n}, c:{ficha:{r, n, w, im, at}}}                              cromos (Fase 5D)
 
-   - Sin notas: solo estadísticas. Hecho = aciertos ≥ objetivo. Clasificación por puntos (decisión del 17/11).
+   - 13.0: % de aciertos y tiempo RECALCULADOS con la clave en la app del profe (⚠ si no cuadran con lo que dice el móvil); nota a mano
+     («✏ ajustada por el profesor»); la nota calculada (fórmula de TK) llegará en la fase de deberes. Hecho = objetivo. Clasificación por puntos.
    - Al vencer el plazo, las reglas rechazan cualquier escritura; el profesor los reabre cambiando la fecha de cierre. */
 window.VDHw = function (V) {
   "use strict";
@@ -28,6 +30,38 @@ window.VDHw = function (V) {
   const pct = (a, n) => n ? Math.round(100 * a / n) : 0;
   /* 11C: objetivo en % (gp) = «gp % de aciertos en las últimas `goal` respuestas»; sin gp, objetivo = nº de aciertos (como siempre) */
   const goalTxt = h => h.gp ? t("hwGoalShortP", { p: h.gp, n: h.goal }) : t("hwGoalShort", { n: h.goal });
+  /* 13.0 · corrección con la clave. a = lo que contestó (JSON). Orales (vo) y parejas (mt): el resultado lo decide el móvil (📱).
+     Respuestas antiguas (con ok, sin a): se usa su ok («antigua»). */
+  const DEV_K = new Set(["vo", "mt"]);
+  function packAns(q, given) {
+    const k = K().KIND(q); let v = given === undefined ? null : given;
+    if (k === "vo" && v && typeof v === "object") v = { ok: !!v.ok, heard: String(v.heard || "").slice(0, 120) };
+    else if (k === "mt" && v && typeof v === "object") v = { miss: +v.miss || 0 };
+    let j = JSON.stringify(v); if (j == null) j = "null";
+    if (j.length > 400) j = JSON.stringify(String(typeof v === "string" ? v : j).slice(0, 380));
+    return j;
+  }
+  function judge(q, x) {
+    if (!q || !x) return { ok: false, bad: true };
+    if (x.a == null) return { ok: !!x.ok, old: true };
+    let g; try { g = JSON.parse(x.a); } catch (e) { return { ok: false, bad: true }; }
+    return { ok: !!QG.check(q, g) && !(q.t === "dict" && (+x.h || 0) > 0), dev: DEV_K.has(K().KIND(q)), g };
+  }
+  const ansList = o => ents(o).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([, x]) => x);
+  /* totales de un alumno a partir de sus respuestas */
+  function recalc(h, list) {
+    let cor = 0, wr = 0, ms = 0, dev = 0, old = 0, bad = 0;
+    ansList(list).forEach(x => { const j = judge(h.qs[x.k], x); if (j.ok) cor++; else wr++; ms += Math.max(0, +x.ms || 0); if (j.dev) dev++; if (j.old) old++; if (j.bad) bad++; });
+    return { cor, wr, n: cor + wr, ms, dev, old, bad };
+  }
+  /* ¿cuadra con lo que dice el móvil (hwres)? → lista de diferencias [campo, móvil, clave] */
+  function diffOf(r, X) {
+    r = r || {}; const out = [];
+    [["cor", "hwDfCor"], ["wr", "hwDfWr"], ["n", "hwDfN"]].forEach(([f, k]) => { if ((+r[f] || 0) !== X[f]) out.push([k, +r[f] || 0, X[f]]); });
+    if (Math.abs((+r.ms || 0) - X.ms) > 1500) out.push(["hwDfMs", fmtDur(r.ms), fmtDur(X.ms)]);
+    if (X.bad) out.push(["hwDfBad", X.bad, ""]);
+    return out;
+  }
   const dueIn = d => { const x = new Date(B.now() + d * DAY); x.setHours(23, 59, 0, 0); return x.getTime(); };
   const dueBtns = attr => `<span class="hwdue">${[1, 7, 14].map(d => `<button type="button" class="tgl" ${attr}="${d}">${esc(t("hwDue_" + d))}</button>`).join("")}</span>`;
   const stateOf = (h, now) => now < h.openAt ? "soon" : now > h.dueAt ? "closed" : "open";
@@ -43,7 +77,7 @@ window.VDHw = function (V) {
       ents(v).forEach(([gid, items]) => ents(items).forEach(([id, x]) => { if (!L[id]) L[id] = { id, ...x, gids: [] }; L[id].gids.push(gid); }));
       TH.list = L; syncRes(); render(); }));
   }
-  function teacherOff() { TH.offs.forEach(u => { try { u(); } catch (e) {} }); TH.offs = []; ents(TH.resOffs).forEach(([, u]) => { try { u(); } catch (e) {} });
+  function teacherOff() { unsubDetail(); TH.offs.forEach(u => { try { u(); } catch (e) {} }); TH.offs = []; ents(TH.resOffs).forEach(([, u]) => { try { u(); } catch (e) {} });
     Object.assign(TH, { list: {}, res: {}, resOffs: {}, view: "list", cur: null, full: {}, perQ: null, form: null }); }
   function syncRes() {
     for (const id of Object.keys(TH.resOffs)) if (!TH.list[id]) { try { TH.resOffs[id](); } catch (e) {} delete TH.resOffs[id]; delete TH.res[id]; }
@@ -302,7 +336,7 @@ window.VDHw = function (V) {
   async function removeHw(id) {
     const h = TH.list[id]; if (!h) return;
     if (!await confirmBox(t("hwDeleteQ", { name: h.title }), t("delete"))) return;
-    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null };
+    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null, [`teachers/${me().uid}/hwg/${id}`]: null };
     (h.gids || []).forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = null);
     try { await B.update("", upd); toast(t("hwDeleted")); if (TH.cur === id) { TH.view = "list"; TH.cur = null; } render(); } catch (e) { console.error(e); toast(t("saveError"), true); }
   }
@@ -310,23 +344,36 @@ window.VDHw = function (V) {
   /* ---- detalle: estadísticas sin nota ---- */
   async function openDetail(id) {
     if (window.setMainHw) await window.setMainHw();
-    TH.view = "detail"; TH.cur = id; TH.perQ = null;
+    TH.view = "detail"; TH.cur = id; TH.perQ = null; unsubDetail();
     const el = $("pHw"); el.innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
     try { TH.full[id] = await B.get("hw/" + id); } catch (e) { console.error(e); }
     if (!TH.full[id]) { TH.view = "list"; TH.cur = null; return render(); }
-    render();
+    subDetail(id); render();
+  }
+  /* 13.0: mientras está abierto el detalle, sus respuestas (para corregir con la clave) y las notas a mano */
+  function unsubDetail() { (TH.dOffs || []).forEach(f => { try { f(); } catch (e) {} }); TH.dOffs = []; TH.ans = null; TH.grades = {}; }
+  function subDetail(id) {
+    unsubDetail();
+    TH.dOffs = [B.on(`hwans/${id}`, v => { if (TH.cur !== id) return; TH.ans = v || {}; render(); }),
+      B.on(`teachers/${me().uid}/hwg/${id}`, v => { if (TH.cur !== id) return; TH.grades = v || {}; render(); })];
   }
   function rankRows(id) {
-    const h = TH.full[id]; return rowsOf(id, Object.keys(h.groups || {})).sort((a, b) => ((b.r && b.r.pts) || 0) - ((a.r && a.r.pts) || 0) || ((b.r && b.r.cor) || 0) - ((a.r && a.r.cor) || 0) || String(a.s.u || "").localeCompare(String(b.s.u || ""), "es"));
+    const h = TH.full[id], A = TH.ans;
+    return rowsOf(id, Object.keys(h.groups || {})).map(x => { const X = A ? recalc(h, A[x.sid] || {}) : null; return { ...x, X, df: X ? diffOf(x.r, X) : [], g: (TH.grades || {})[x.sid] || null }; })
+      .sort((a, b) => ((b.r && b.r.pts) || 0) - ((a.r && a.r.pts) || 0) || ((b.X || b.r || {}).cor || 0) - ((a.X || a.r || {}).cor || 0) || String(a.s.u || "").localeCompare(String(b.s.u || ""), "es"));
   }
+  /* % y tiempo: con la clave (X) si ya están las respuestas; si no, lo que dice el móvil (r) */
+  const accOf = x => { const o = x.X || x.r || {}, n = x.X ? x.X.n : (o.cor || 0) + (o.wr || 0); return { n, p: n ? pct(o.cor || 0, n) : null, ms: o.ms || 0 }; };
+  const gradeTxt = g => g && g.n != null && g.n !== "" ? String(g.n) : "";
   function renderDetail(el) {
     const id = TH.cur, h = TH.full[id]; if (!h) return;
     const now = B.now(), st = stateOf(h, now), rows = rankRows(id), gm = groupsMap();
     const c = { done: 0, late: 0, doing: 0, none: 0 }; rows.forEach(x => c[stuState(x.r, h)]++);
-    const played = rows.filter(x => x.r && x.r.n > 0), totN = played.reduce((a, x) => a + (x.r.cor || 0) + (x.r.wr || 0), 0), totC = played.reduce((a, x) => a + (x.r.cor || 0), 0);
+    const played = rows.filter(x => accOf(x).n > 0), totN = played.reduce((a, x) => a + accOf(x).n, 0), totC = played.reduce((a, x) => a + ((x.X || x.r).cor || 0), 0);
+    const nWarn = rows.filter(x => x.df.length).length;
     const kp = (v, l) => `<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`;
     const stTag = x => { const s = stuState(x.r, h); return `<span class="hwst ${s}">${esc(t("hwSt_" + s))}</span>`; };
-    const podium = played.slice(0, 3);
+    const podium = played.filter(x => x.r && x.r.n > 0).slice(0, 3);
     el.innerHTML = `<div class="row"><button class="btn small" id="hdBack">← ${esc(t("hwTitle"))}</button><h2 style="margin:0;overflow-wrap:anywhere">${gameIco(h.game)} ${esc(h.title)}</h2><span class="sp"></span>
         <button class="btn icon" id="hdMore" aria-label="${esc(t("actions"))}">⋯</button></div>
       <p class="muted" style="margin:4px 0">${esc(gName(h.game))} · ${esc((h.banks || []).join(", "))} · ${esc(goalTxt(h))} · ${esc(Object.keys(h.groups || {}).map(g => (gm[g] || {}).name || h.groups[g]).join(", "))}</p>
@@ -334,30 +381,49 @@ window.VDHw = function (V) {
       <div class="row">${st === "closed" ? `<button class="btn small acc" id="hdReopen">🔓 ${esc(t("hwReopen"))}</button>` : ""}<button class="btn small" id="hdEdit">✏️ ${esc(t("hwEdit"))}</button>
         <button class="btn small" id="hdQR">▦ ${esc(t("libShowQR"))}</button><button class="btn small" id="hdCSV">⬇ CSV</button></div>
       <div class="kpis" style="margin-top:10px">${kp(`${c.done + c.late}/${rows.length}`, t("hwSt_done"))}${kp(c.doing, t("hwSt_doing"))}${kp(c.none, t("hwSt_none"))}${kp(totN ? pct(totC, totN) + " %" : "—", t("kAcc"))}</div>
+      <p class="muted hwkey" style="font-size:13px;margin:6px 0 0">${TH.ans ? "🔑 " + esc(t("hwKeyNote")) : esc(t("loading"))}${nWarn ? ` · <b class="hwwarn">⚠ ${esc(t("hwWarnN", { n: nWarn }))}</b>` : ""}</p>
       ${podium.length ? `<div id="podium">${[[1, "p2", "🥈"], [0, "p1", "🥇"], [2, "p3", "🥉"]].map(([i, c, m]) => podium[i] ? `<div class="pcol ${c}"><div class="pname">${V.avImg(podium[i].s.av)} ${esc(podium[i].s.u)}</div><div class="ppts">${podium[i].r.pts || 0} ${esc(t("pts"))}</div><div class="pblock">${m}</div></div>` : `<div class="pcol ${c}"></div>`).join("")}</div>` : ""}
       <h3>${esc(t("hwRanking"))}</h3>
-      ${rows.length ? `<div class="hwtable"><div class="hwtr head"><span>#</span><span>${esc(t("stuUser"))}</span><span>${esc(t("hwState"))}</span><span>${esc(t("pts"))}</span><span>✔ / ✘</span><span>%</span><span>${esc(t("hwTime"))}</span><span>${esc(t("hwTries"))}</span></div>
-        ${rows.map((x, i) => { const r = x.r || {}, n = (r.cor || 0) + (r.wr || 0);
+      ${rows.length ? `<div class="hwtable"><div class="hwtr head"><span>#</span><span>${esc(t("stuUser"))}</span><span>${esc(t("hwState"))}</span><span>${esc(t("pts"))}</span><span>${esc(t("hwAccCol"))}</span><span>${esc(t("hwTime"))}</span><span>${esc(t("hwTries"))}</span><span>${esc(t("hwGradeCol"))}</span></div>
+        ${rows.map((x, i) => { const r = x.r || {}, a = accOf(x), gt = gradeTxt(x.g);
           return `<div class="hwtr" data-hstu="${esc(x.sid)}"><span>${r.n ? i + 1 : ""}</span><span class="hu">${V.avImg(x.s.av)}<b>${esc(x.s.u)}</b></span><span>${stTag(x)}${r.doneAt ? `<small class="muted"> ${esc(fmtWhen(r.doneAt))}</small>` : ""}</span>
-          <span>${r.pts || 0}</span><span>${r.cor || 0} / ${r.wr || 0}</span><span>${n ? pct(r.cor || 0, n) + " %" : "—"}</span><span>${r.ms ? esc(fmtDur(r.ms)) : "—"}</span><span>${r.ses || 0}</span></div>`; }).join("")}</div>`
+          <span>${r.pts || 0}</span><span class="hwacc">${a.p != null ? `<b>${a.p} %</b><small class="muted">${esc(t("hwNResp", { n: a.n }))}</small>` : "—"}${x.df.length ? ` <b class="hwwarn" data-hwarn="${esc(x.sid)}" title="${esc(t("hwWarnT"))}">⚠</b>` : ""}</span>
+          <span>${a.ms ? esc(fmtDur(a.ms)) : "—"}</span><span>${r.ses || 0}</span>
+          <span><button class="btn small hwgr${gt ? " set" : ""}" data-hgrade="${esc(x.sid)}" title="${esc(gt ? t("hwGradeAdj") : t("hwGradeSet"))}">${gt ? esc(gt) + " ✏" : "✏"}</button></span></div>`; }).join("")}</div>`
         : `<p class="muted">${esc(t("hwNoStudents"))}</p>`}
+      <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(t("hwGradeNote"))}</p>
       <h3>${esc(t("hwPerQ"))}</h3>
       <div id="hdPerQ">${TH.perQ ? perQHTML(h) : `<button class="btn small" id="hdLoadQ">📊 ${esc(t("hwPerQLoad"))}</button>`}</div>`;
-    $("hdBack").onclick = () => { TH.view = "list"; TH.cur = null; render(); };
+    $("hdBack").onclick = () => { TH.view = "list"; TH.cur = null; unsubDetail(); render(); };
     $("hdMore").onclick = e => { e.stopPropagation(); hwMenu($("hdMore"), id); };
     $("hdEdit").onclick = () => editHw(id); if ($("hdReopen")) $("hdReopen").onclick = () => editHw(id, true);
     $("hdQR").onclick = () => showQR(hwLink(id), h.title);
     $("hdCSV").onclick = () => csv(id);
     const lq = $("hdLoadQ"); if (lq) lq.onclick = async () => { lq.disabled = true; try { TH.perQ = { id, a: await B.get("hwans/" + id) || {} }; } catch (e) { console.error(e); }
-      try { const hw = TH.full[id] || await B.get("hw/" + id), byK = {}; Object.values(TH.perQ.a).forEach(S => Object.values(S || {}).forEach(x => { if (x.k == null) return; const c = byK[x.k] = byK[x.k] || { n: 0, ok: 0 }; c.n++; if (x.ok) c.ok++; })); if (hw) await K().statsFromHw(id, hw, byK); } catch (e) { console.error(e); }   // 10C: alimenta la dificultad real de cada ficha
+      try { const hw = TH.full[id] || await B.get("hw/" + id), byK = {}; Object.values(TH.perQ.a).forEach(S => ansList(S).forEach(x => { if (x.k == null || !hw.qs[x.k]) return; const c = byK[x.k] = byK[x.k] || { n: 0, ok: 0 }; c.n++; if (judge(hw.qs[x.k], x).ok) c.ok++; })); if (hw) await K().statsFromHw(id, hw, byK); } catch (e) { console.error(e); }   // 10C: alimenta la dificultad real de cada ficha
       render(); };
-    el.querySelectorAll("[data-hstu]").forEach(r => r.onclick = () => stuDetail(id, r.dataset.hstu));
+    el.querySelectorAll("[data-hstu]").forEach(r => r.onclick = e => { if (e.target.closest("[data-hgrade],[data-hwarn]")) return; stuDetail(id, r.dataset.hstu); });
+    el.querySelectorAll("[data-hgrade]").forEach(b => b.onclick = e => { e.stopPropagation(); gradeModal(id, b.dataset.hgrade); });
+    el.querySelectorAll("[data-hwarn]").forEach(b => b.onclick = e => { e.stopPropagation(); stuDetail(id, b.dataset.hwarn); });
+  }
+  /* 13.0: nota a mano (texto corto libre: «4», «85 %», «5−»…) hasta que exista la fórmula de TK */
+  async function gradeModal(id, sid) {
+    const s = studs()[sid] || { u: "?" }, g = (TH.grades || {})[sid] || null;
+    const r = await openModal(`<h2>✏ ${esc(t("hwGradeT", { u: s.u }))}</h2><p class="muted" style="font-size:14px">${esc(t("hwGradeHelp"))}</p>
+      <input class="field w" id="hgIn" maxlength="8" value="${esc(gradeTxt(g))}" autocomplete="off" style="font-size:22px;text-align:center">
+      ${g && g.at ? `<p class="muted" style="font-size:13px">${esc(t("hwGradeAdjAt", { d: fmtWhen(g.at) }))}</p>` : ""}
+      <div class="mbtns">${g ? `<button class="btn small bad" data-a="del">🗑 ${esc(t("hwGradeDel"))}</button>` : ""}<button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" data-a="ok">${esc(t("save"))}</button></div>`,
+      { onOpen: (m, done) => { const i = m.querySelector("#hgIn"); setTimeout(() => { i.focus(); i.select(); }, 30); i.onkeydown = e => { if (e.key === "Enter") done("ok:" + i.value); };
+        m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => done(b.dataset.a === "ok" ? "ok:" + i.value : b.dataset.a)); } });
+    if (!r) return;
+    const path = `teachers/${me().uid}/hwg/${id}/${sid}`, v = r.startsWith("ok:") ? r.slice(3).trim().slice(0, 8) : "";
+    try { if (r === "del" || !v) await B.remove(path); else await B.set(path, { n: v, at: B.now() }); toast(t("savedOk")); } catch (e) { console.error(e); toast(t("saveError"), true); }
   }
   function perQHTML(h) {
     if (!TH.perQ || TH.perQ.id !== TH.cur) return "";
     const by = {};
-    ents(TH.perQ.a).forEach(([, list]) => vals(list).forEach(a => { const q = h.qs[a.k]; if (!q) return; const key = q.lbl || q.t;
-      const o = by[key] = by[key] || { n: 0, ok: 0, bad: {} }; o.n++; if (a.ok) o.ok++; else { const g = String(a.g || "—").slice(0, 40); o.bad[g] = (o.bad[g] || 0) + 1; } }));
+    ents(TH.perQ.a).forEach(([, list]) => ansList(list).forEach(a => { const q = h.qs[a.k]; if (!q) return; const key = q.lbl || q.t, ok = judge(q, a).ok;
+      const o = by[key] = by[key] || { n: 0, ok: 0, bad: {} }; o.n++; if (ok) o.ok++; else { const g = String(a.g || "—").slice(0, 40); o.bad[g] = (o.bad[g] || 0) + 1; } }));
     const L = ents(by).sort((a, b) => pct(a[1].ok, a[1].n) - pct(b[1].ok, b[1].n) || b[1].n - a[1].n);
     if (!L.length) return `<p class="muted">${esc(t("hwNoAnswers"))}</p>`;
     return `<div class="hwq">${L.map(([lbl, o]) => { const p = pct(o.ok, o.n), bad = ents(o.bad).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -366,20 +432,27 @@ window.VDHw = function (V) {
   }
   async function stuDetail(id, sid) {
     const h = TH.full[id], s = studs()[sid] || { u: "?" }, r = (TH.res[id] || {})[sid] || {};
-    let a = {}; try { a = await B.get(`hwans/${id}/${sid}`) || {}; } catch (e) { console.error(e); }
-    const L = ents(a).sort((x, y) => x[0] < y[0] ? -1 : 1).map(([, x]) => x);
+    let a = (TH.ans && TH.cur === id) ? TH.ans[sid] : null; if (!a) { try { a = await B.get(`hwans/${id}/${sid}`) || {}; } catch (e) { console.error(e); a = {}; } }
+    const X = recalc(h, a), df = diffOf(r, X), g = (TH.grades || {})[sid] || null, L = ansList(a);
+    const rt = q => { try { return K().rText ? K().rText(q) : QG.rightText(q); } catch (e) { return ""; } };
     await openModal(`<h2>${V.avImg(s.av)} ${esc(s.u)}</h2>
-      <p>${esc(t("hwSt_" + stuState(r, h)))} · ${r.pts || 0} ${esc(t("pts"))} · ✔ ${r.cor || 0} · ✘ ${r.wr || 0} · ${esc(fmtDur(r.ms))} · ${esc(t("hwTriesN", { n: r.ses || 0 }))} · ${esc(t("kStreak"))}: ${r.best || 0}</p>
+      <div class="kpis" style="margin:6px 0">${[[X.n ? pct(X.cor, X.n) + " %" : "—", t("kAcc")], [fmtDur(X.ms), t("hwTime")], [r.ses || 0, t("hwTries")], [r.pts || 0, t("pts")], [gradeTxt(g) || "—", t("hwGradeCol")]].map(([v, l]) => `<div class="kpi"><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join("")}</div>
+      <p style="margin:4px 0">${esc(t("hwSt_" + stuState(r, h)))} · ${esc(t("hwNResp", { n: X.n }))}${g ? ` · <b>✏ ${esc(t("hwGradeAdj"))}</b>${g.at ? ` <small class="muted">(${esc(fmtWhen(g.at))})</small>` : ""}` : ""}</p>
+      ${df.length ? `<div class="hwdiff"><b>⚠ ${esc(t("hwWarnT"))}</b><ul>${df.map(([k, m, c]) => `<li>${esc(t(k, { m, c }))}</li>`).join("")}</ul></div>` : (X.n ? `<p class="muted" style="font-size:14px">🔑 ${esc(t("hwKeyOk"))}</p>` : "")}
+      ${X.dev ? `<p class="muted" style="font-size:13px">📱 ${esc(t("hwDevNote", { n: X.dev }))}</p>` : ""}${X.old ? `<p class="muted" style="font-size:13px">🕘 ${esc(t("hwOldNote", { n: X.old }))}</p>` : ""}
       ${r.first ? `<p class="muted" style="font-size:14px">${esc(t("hwFirstLast", { a: fmtWhen(r.first), b: fmtWhen(r.last) }))}</p>` : ""}
-      <div style="max-height:50vh;overflow:auto">${L.map(x => { const q = h.qs[x.k] || {}; return `<div class="arow ${x.ok ? "y" : "n"}"><b>${x.ok ? "✔" : "✘"} ${esc(q.lbl || "")}</b>${x.ok ? "" : `<div class="muted">${esc(t("youPut"))}: <b>${esc(x.g || "—")}</b></div>`}</div>`; }).join("") || `<p class="muted">${esc(t("hwNoAnswers"))}</p>`}</div>
-      <div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`, { wide: true });
+      <div style="max-height:46vh;overflow:auto">${L.map(x => { const q = h.qs[x.k] || {}, j = judge(h.qs[x.k], x);
+        return `<div class="arow ${j.ok ? "y" : "n"}"><b>${j.ok ? "✔" : "✘"} ${esc(q.lbl || "")}</b>${j.dev ? " 📱" : ""}${j.old ? " 🕘" : ""} <small class="muted">${esc(fmtDur(x.ms))}</small>
+          <div class="muted">${esc(t("hwGave"))}: <b>${esc(x.g || "—")}</b>${j.ok ? "" : ` · ${esc(t("rightIs"))}: <b>${esc(rt(q))}</b>`}</div></div>`; }).join("") || `<p class="muted">${esc(t("hwNoAnswers"))}</p>`}</div>
+      <div class="mbtns"><button class="btn small" data-a="grade">✏ ${esc(t("hwGradeSet"))}</button><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
+      { wide: true, onOpen: (m, done) => m.querySelector("[data-a=grade]").onclick = () => done("grade") }).then(v => { if (v === "grade") gradeModal(id, sid); });
   }
   function csv(id) {
     const h = TH.full[id]; if (!h) return; const gm = groupsMap();
     const q = v => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const head = [t("stuUser"), t("group"), t("hwState"), t("pts"), t("hwCor"), t("hwWr"), "%", t("hwTime") + " (min)", t("hwTries"), t("hwDoneAtCol"), t("hwLateCol")];
-    const lines = rankRows(id).map(x => { const r = x.r || {}, n = (r.cor || 0) + (r.wr || 0), s = stuState(r, h);
-      return [x.s.u, (gm[x.s.grp] || {}).name || "", t("hwSt_" + s), r.pts || 0, r.cor || 0, r.wr || 0, n ? pct(r.cor || 0, n) : "", ((r.ms || 0) / 60000).toFixed(1), r.ses || 0, r.doneAt ? new Date(r.doneAt).toLocaleString(V.locale()) : "", s === "late" ? "✔" : ""].map(q).join(";"); });
+    const head = [t("stuUser"), t("group"), t("hwState"), t("pts"), t("hwRespCol"), t("hwAccCol"), t("hwTime") + " (min)", t("hwTries"), t("hwGradeCol"), t("hwGradeAdjCol"), t("hwWarnCol"), t("hwDoneAtCol"), t("hwLateCol")];
+    const lines = rankRows(id).map(x => { const r = x.r || {}, a = accOf(x), s = stuState(r, h), gt = gradeTxt(x.g);
+      return [x.s.u, (gm[x.s.grp] || {}).name || "", t("hwSt_" + s), r.pts || 0, a.n, a.p != null ? a.p : "", (a.ms / 60000).toFixed(1), r.ses || 0, gt, gt ? "✔" : "", x.df.length ? "⚠" : "", r.doneAt ? new Date(r.doneAt).toLocaleString(V.locale()) : "", s === "late" ? "✔" : ""].map(q).join(";"); });
     const blob = new Blob(["﻿" + [head.map(q).join(";"), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (h.title || "deberes").replace(/[\\/:*?"<>|]+/g, "_") + ".csv"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
     window.__vdmLastCSV = [head.join(";"), ...lines].join("\n");
@@ -582,9 +655,9 @@ window.VDHw = function (V) {
     const gm = hw.game === "free" ? await chooseGame(hw) : hw.game;                  // libre elección: el alumno decide al abrir
     if (!gm) return back();
     const pk = QG.picker(hw.qs);
-    ents(ans).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-40).forEach(([, a]) => { if (hw.qs[a.k]) pk.replay(a.k, !!a.ok); });
+    ents(ans).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-40).forEach(([, a]) => { if (hw.qs[a.k]) pk.replay(a.k, judge(hw.qs[a.k], a).ok); });
     const r = Object.assign({ cor: 0, wr: 0, pts: 0, ms: 0, n: 0, best: 0, ses: 0 }, res || {});
-    const win = hw.gp ? ents(ans).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([, a]) => !!a.ok).slice(-hw.goal) : null;     // 11C: últimas respuestas (objetivo en %)
+    const win = hw.gp ? ents(ans).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([, a]) => judge(hw.qs[a.k], a).ok).slice(-hw.goal) : null;     // 11C: últimas respuestas (objetivo en %)
     HP = { id, hw, sid, r, pk, gm, win, str: 0, k: null, q: null, st: null, busy: false, qStart: 0, dp: K().dopaFor(gm) ? K().newDopa() : null, tm: 0, tn: gm === "tenis" ? tnNew() : null, fl: gm === "flota" ? flNew() : null };
     try { await B.update(`hwres/${id}/${sid}`, { cor: r.cor, wr: r.wr, pts: r.pts, ms: r.ms, n: r.n, best: r.best, ses: (r.ses || 0) + 1, first: r.first || now, last: now }); HP.r.ses = (r.ses || 0) + 1; }
     catch (e) { console.error(e); return closedScreen(hw, res); }
@@ -648,7 +721,7 @@ window.VDHw = function (V) {
     ["cor", "wr", "pts", "ms", "n", "best", "last"].forEach(f => upd[base + "/" + f] = r[f]);
     if (newly) { upd[base + "/done"] = true; upd[base + "/doneAt"] = now; }
     const gv = K().givenOf(q, given, HP.st);
-    upd[`hwans/${HP.id}/${HP.sid}/${rid()}`] = { k, ok, g: HP.timeout ? "⏰" : String(gv ?? "").slice(0, 80), ms };
+    upd[`hwans/${HP.id}/${HP.sid}/${rid()}`] = { k, a: packAns(q, HP.timeout ? null : given), g: HP.timeout ? "⏰" : String(gv ?? "").slice(0, 80), ms, ...(HP.st.hint ? { h: Math.min(20, +HP.st.hint || 0) } : {}) };   // 13.0: respuesta dada, sin veredicto
     try { await B.update("", upd); } catch (e) { console.error(e); return closedScreen(h, r); }
     if (!HP) return;
     const cro = ok && HP.dp && HP.str > 0 && HP.str % 3 === 0 ? K().cromoGain(h, q, HP.sid) : null;
@@ -716,5 +789,5 @@ window.VDHw = function (V) {
   }
 
   function relang() { if (V.MAIN && V.MAIN() === "hw") { if (TH.view === "form") { readForm(); renderForm(); } else render(); } meList(); }
-  return { teacherOn, teacherOff, render, create, quick, openDetail, meRender, stuOff, openPlay, openAlbum, relang, _test: { stateOf, toInput, fromInput, play: () => HP } };
+  return { teacherOn, teacherOff, render, create, quick, openDetail, meRender, stuOff, openPlay, openAlbum, relang, _test: { stateOf, toInput, fromInput, play: () => HP, judge, recalc, diffOf, packAns } };
 };

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# VD Manager · pruebas automáticas (GitHub Actions o en local).   bash pruebas/ci.sh [rapidas|completas]
+# Se lanza desde la raíz del repositorio (donde está index.html). Prepara en una carpeta temporal lo que esperan las pruebas:
+#   $CI/vdmanager = la app · $CI/pruebas = estas pruebas · $CI/site = copia DEMO (FIREBASE_CONFIG = null) en :8765 · $CI/real = copia tal cual en :8766
+# Necesita: python3 (playwright, pillow), node, npm; ffmpeg para las de vídeo (completas). Resumen al final (y en la página de GitHub Actions).
+set -u
+MODE="${1:-rapidas}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CI="${CI_DIR:-${RUNNER_TEMP:-/tmp}/vdm-ci}"
+PY="${PYTHON:-python3}"
+rm -rf "$CI" && mkdir -p "$CI"
+"$PY" - "$ROOT" "$CI" <<'PYEOF'
+import os, re, shutil, sys
+root, ci = sys.argv[1], sys.argv[2]
+ign = shutil.ignore_patterns("pruebas", ".github", ".git", "node_modules", "__pycache__")
+shutil.copytree(root, os.path.join(ci, "vdmanager"), ignore=ign)
+shutil.copytree(os.path.join(root, "pruebas"), os.path.join(ci, "pruebas"), ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
+shutil.copytree(os.path.join(ci, "vdmanager"), os.path.join(ci, "real"))
+shutil.copytree(os.path.join(ci, "vdmanager"), os.path.join(ci, "site"))
+p = os.path.join(ci, "site", "index.html"); s = open(p, encoding="utf-8").read()
+s2 = re.sub(r"const FIREBASE_CONFIG = \{.*?\n\};", "const FIREBASE_CONFIG = null;", s, count=1, flags=re.S)
+if s2 == s: sys.exit("No encuentro FIREBASE_CONFIG en index.html")
+open(p, "w", encoding="utf-8").write(s2)
+PYEOF
+[ $? -eq 0 ] || exit 1
+cd "$CI/pruebas"
+if [ -d "$ROOT/pruebas/node_modules" ]; then cp -r "$ROOT/pruebas/node_modules" .; else npm install --no-audit --no-fund --silent >/dev/null 2>&1 || npm install --no-audit --no-fund; fi
+"$PY" -m http.server 8765 --directory "$CI/site" >/dev/null 2>&1 & S1=$!
+"$PY" -m http.server 8766 --directory "$CI/real" >/dev/null 2>&1 & S2=$!
+trap 'kill $S1 $S2 2>/dev/null' EXIT
+sleep 1
+if command -v ffmpeg >/dev/null && [ ! -f /tmp/test40.webm ]; then ffmpeg -loglevel error -f lavfi -i testsrc=duration=40:size=320x180:rate=15 -c:v libvpx -b:v 200k /tmp/test40.webm; fi
+SUM="$CI/resumen.txt"; : > "$SUM"; FAILS=0
+run() {   # run "nombre" comando...
+  local name="$1"; shift; local t0=$(date +%s)
+  echo; echo "════════ $name ════════"
+  "$@" > "$CI/log.txt" 2>&1; local rc=$?
+  # algunas pruebas antiguas no devuelven error: se mira también lo que escriben (FAIL, FALLO, Traceback, «n/m correctas» con n ≠ m)
+  if [ $rc -eq 0 ]; then
+    if grep -qE "^FAIL |^FALLO|^FALLA|Traceback \(most recent" "$CI/log.txt"; then rc=97; fi
+    local nm=$(grep -oE "[0-9]+/[0-9]+ correctas" "$CI/log.txt" | tail -n 1)
+    if [ -n "$nm" ]; then local n=${nm%%/*}; local m=${nm#*/}; m=${m%% *}; [ "$n" = "$m" ] || rc=98; fi
+  fi
+  tail -n 60 "$CI/log.txt"
+  local last=$(grep -E "correctas|fallos" "$CI/log.txt" | tail -n 1); local dt=$(( $(date +%s) - t0 ))
+  if [ $rc -eq 0 ]; then echo "✔ | $name | ${last:-ok} | ${dt} s" >> "$SUM"; else echo "❌ | $name | ${last:-código $rc} | ${dt} s" >> "$SUM"; FAILS=$((FAILS+1)); grep -E "^FAIL|FALLO|Error|Traceback" "$CI/log.txt" | head -n 15 | sed 's/^/      /' >> "$SUM"; fi
+}
+APP="../vdmanager"; RULES="$APP/database.rules.json"
+# ---------- rápidas (en cada push) ----------
+run "Estático: sintaxis, JSON, versión, enlaces, textos" "$PY" comprobar.py "$APP"
+run "Reglas · base (perfiles, deberes, álbum, flota)" node test-rules.js "$RULES"
+run "Reglas · Fase 11 (enlaces, comunidad)" node test-rules-11.js "$RULES"
+run "Reglas · Fase 12 (Historia, salas, bloqueo)" node test-rules-12.js "$RULES"
+run "Reglas · 13.0 (borrado completo, respuestas sin veredicto)" node test-rules-13.js "$RULES"
+run "Filtro de apodos (app y reglas)" node test-apodos.js "$APP"
+run "Motor del Tenis" node test-tenis.js
+run "Motor de la Flota" node test-flota.js
+run "PWA" "$PY" test-pwa-demo.py
+run "13.0 · sin conexión" "$PY" test-13-0-offline.py
+run "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all
+run "13.0 · encuadre y banderas" "$PY" test-13-0-frame.py all
+run "12.1 · consolidación" "$PY" test-12-1-demo.py all
+run "6B · partida y menús (humo)" "$PY" test-6b-demo.py
+# ---------- completas (botón «Run workflow» y los domingos) ----------
+if [ "$MODE" = "completas" ]; then
+  for t in 7a 7b 7d 8c 10 10b 10c; do run "Demo $t" "$PY" "test-$t-demo.py"; done
+  for t in 11b 11c 11d 11e 12a 12b 12c 12d 12e 12f; do run "Demo $t (escritorio + móvil)" "$PY" "test-$t-demo.py" all; done
+  for w in setup bot pairs ref; do run "Tenis 8A · $w" "$PY" test-8a-demo.py d "$w"; done
+  run "Tenis 8B" "$PY" test-8b-demo.py d all
+  run "Flota 9" "$PY" test-9-demo.py d all
+  if "$PY" -c "import cv2" 2>/dev/null; then "$PY" qr-camara-falsa.py >/dev/null 2>&1; mkdir -p /tmp/qrt/node_modules && cp -r node_modules/jsqr /tmp/qrt/node_modules/; run "7C · jefe y escáner QR" "$PY" test-7c-demo.py; fi
+fi
+echo; echo "════════ RESUMEN ($MODE) ════════"; cat "$SUM"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  { echo "## VD Manager · pruebas ($MODE)"; echo; echo "| | Prueba | Resultado | Tiempo |"; echo "|---|---|---|---|";
+    grep -E "^(✔|❌)" "$SUM" | sed 's/^/| /; s/$/ |/'; echo; [ $FAILS -gt 0 ] && { echo '```'; grep -vE "^(✔|❌)" "$SUM"; echo '```'; }; } >> "$GITHUB_STEP_SUMMARY"
+fi
+[ $FAILS -eq 0 ] && echo "TODO BIEN" || echo "$FAILS PRUEBAS CON FALLOS"
+exit $FAILS

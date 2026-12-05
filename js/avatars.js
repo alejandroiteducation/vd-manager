@@ -1,4 +1,4 @@
-/* VD Manager · avatares predeterminados (archivos en avatars/ID.webp). Animales: Noto Emoji (Apache 2.0). Banderas: flag-icons (MIT). */
+/* VD Manager · avatares predeterminados (archivos en avatars/ID.webp). Animales: Noto Emoji (Apache 2.0). Banderas: flag-icons (MIT); 13.0: f-pe, f-dk, f-ps, f-ir, f-in, f-un y f-paz = imágenes aportadas por el propietario (ver LICENCIAS.txt). */
 window.AVATARS = {
  "normal": [
   {
@@ -179,6 +179,11 @@ window.AVATARS = {
    "et": "Tšiili"
   },
   {
+   "id": "f-pe",
+   "es": "Perú",
+   "et": "Peruu"
+  },
+  {
    "id": "f-cu",
    "es": "Cuba",
    "et": "Kuuba"
@@ -212,6 +217,11 @@ window.AVATARS = {
    "id": "f-no",
    "es": "Noruega",
    "et": "Norra"
+  },
+  {
+   "id": "f-dk",
+   "es": "Dinamarca",
+   "et": "Taani"
   },
   {
    "id": "f-ua",
@@ -302,6 +312,31 @@ window.AVATARS = {
    "id": "f-il",
    "es": "Israel",
    "et": "Iisrael"
+  },
+  {
+   "id": "f-ps",
+   "es": "Palestina",
+   "et": "Palestiina"
+  },
+  {
+   "id": "f-ir",
+   "es": "Irán",
+   "et": "Iraan"
+  },
+  {
+   "id": "f-in",
+   "es": "India",
+   "et": "India"
+  },
+  {
+   "id": "f-un",
+   "es": "ONU",
+   "et": "ÜRO"
+  },
+  {
+   "id": "f-paz",
+   "es": "Paz mundial",
+   "et": "Maailmarahu"
   }
  ]
 };

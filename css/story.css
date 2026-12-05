@@ -34,7 +34,7 @@
 .syfl.syimg{flex:0 0 auto;min-width:0}.syfl .vdimb{flex:0 0 auto;width:64px;height:64px}
 .syrep{line-height:1.7}
 .syread{background:var(--panel2);border-radius:10px;padding:10px 12px;white-space:pre-line;max-height:240px;overflow:auto;margin-bottom:8px}
-.syqlist{line-height:1.6;padding-left:22px}.sythumb{width:34px;height:34px;object-fit:cover;border-radius:6px;vertical-align:middle}
+.syqlist{line-height:1.6;padding-left:22px}.sythumb{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px;vertical-align:middle}
 @media (max-width:640px){.sycard,.sywrow,.synrow{flex-wrap:wrap}.syacts{width:100%;justify-content:flex-start}.swhead label{font-size:14px}}
 .sychips .chip.okc{border-color:var(--ok)}.sychips .chip.warn{border-color:var(--warn);color:var(--warn)}
 .syopen{background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px;overflow:auto}

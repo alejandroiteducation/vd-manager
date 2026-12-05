@@ -1,0 +1,24 @@
+// Reglas nuevas de la Fase 11 (pub/res y com). node test-rules-11.js ../vdmanager/database.rules.json  (npm i targaryen@3)
+const T = require("targaryen"), rules = require(process.argv[2]);
+const G = uid => ({ uid, provider: "google", token: { firebase: { sign_in_provider: "google.com" } } }), AN = uid => ({ uid, provider: "anonymous", token: { firebase: { sign_in_provider: "anonymous" } } });
+const data = { pub: { fc: { NAMED2: { owner: "T1", name: "x", cards: [0], named: true }, FREE22: { owner: "T1", name: "y", cards: [0], named: false } }, res: { NAMED2: { A1: { n: "Ana", s: 5 } } } }, com: { c1: { owner: "T1", name: "a", tpl: "une", ex: {} } } };
+const db = T.database(rules, data).with({ debug: false }); let ok = 0, bad = 0;
+const chk = (name, r, want) => { const got = r.allowed; if (got === want) ok++; else { bad++; console.log("FALLO", name, "→", got, "esperado", want); } };
+chk("alumno escribe su resultado (con nombre)", db.as(AN("A2")).write("pub/res/NAMED2/A2", { n: "7B Mari", s: 10 }), true);
+chk("alumno no escribe el de otro", db.as(AN("A2")).write("pub/res/NAMED2/A1", { n: "x", s: 1 }), false);
+chk("práctica libre: no se guardan resultados", db.as(AN("A2")).write("pub/res/FREE22/A2", { n: "x", s: 1 }), false);
+chk("código inexistente", db.as(AN("A2")).write("pub/res/NOPE22/A2", { n: "x", s: 1 }), false);
+chk("nombre demasiado largo", db.as(AN("A2")).write("pub/res/NAMED2/A2", { n: "x".repeat(41), s: 1 }), false);
+chk("profesor dueño lee los resultados", db.as(G("T1")).read("pub/res/NAMED2"), true);
+chk("otro profesor no los lee", db.as(G("T2")).read("pub/res/NAMED2"), false);
+chk("alumno lee el suyo", db.as(AN("A1")).read("pub/res/NAMED2/A1"), true);
+chk("alumno no lee todos", db.as(AN("A1")).read("pub/res/NAMED2"), false);
+chk("dueño anula (borra resultados)", db.as(G("T1")).write("pub/res/NAMED2", null), true);
+chk("profesor lee la Comunidad", db.as(G("T2")).read("com"), true);
+chk("alumno no lee la Comunidad", db.as(AN("A1")).read("com"), false);
+chk("profesor publica en la Comunidad", db.as(G("T2")).write("com/c2", { owner: "T2", name: "b", tpl: "une", ex: { a: 1 } }), true);
+chk("no puede publicar a nombre de otro", db.as(G("T2")).write("com/c3", { owner: "T1", name: "b", tpl: "une", ex: { a: 1 } }), false);
+chk("no puede tocar lo de otro", db.as(G("T2")).write("com/c1", null), false);
+chk("el dueño lo retira", db.as(G("T1")).write("com/c1", null), true);
+chk("sin campos obligatorios", db.as(G("T2")).write("com/c4", { owner: "T2" }), false);
+console.log(`${ok}/${ok + bad} correctas`);

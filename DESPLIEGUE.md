@@ -1,4 +1,4 @@
-# VD Manager · Despliegue (v0.32-PWA · GitHub Pages + app instalable)
+# VD Manager · Despliegue (v0.33 · GitHub Pages + app instalable + pruebas en GitHub)
 
 La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de sitio. Desde la v0.32 el sitio principal es **GitHub Pages**; Netlify se queda mientras haya enlaces y QR repartidos con su dirección.
 **Regla de siempre:** con cada zip nuevo, primero las reglas y después la web. La versión que debe salir abajo a la izquierda está en el título de este archivo.
@@ -15,6 +15,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 | 0.30 (12F) | `students/…/nick`, `nickLock`, `blk`; `nban`; reinicio por historia | el apodo y el reinicio fallan |
 | 0.31 (12.1) | bloqueo en deberes, avatar y álbum · palabrotas en el apodo · salas privadas | bloqueados con deberes; salas abiertas |
 | 0.32 (PWA) | — (sin cambios) | — |
+| 0.33 (13.0) | borrar alumno entero (`hwres`/`hwans` de un alumno, `uidmap`, `pub/res`, `students/…/au`) · respuestas de deberes sin veredicto (`hwans` exige `a`, no admite `ok`) · apodos: palabras en ruso | el borrado del alumno falla entero («no se ha borrado nada») y los deberes no guardan respuestas |
 
 ## 1. GitHub Pages: la primera vez (≈ 20 min)
 **a. Cuenta y programa**
@@ -34,7 +35,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 7. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → `USUARIO.github.io` → Add.
 
 **e. Comprobar**
-8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.32-PWA»** → «Soy profesor» → entrar con Google.
+8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.33»** → «Soy profesor» → entrar con Google.
 
 ## 2. Actualizar con cada zip nuevo (≈ 2 min)
 1. (Si el zip trae reglas nuevas: paso 0.)
@@ -43,11 +44,19 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 4. Esperar 1–2 minutos → abrir la web → F5 → comprobar la versión. Si un móvil con la app instalada aún enseña la anterior, sale el aviso «🔄 Hay una versión nueva → Actualizar» (o cerrar y abrir la app).
 - Ventaja frente a Netlify: **sin créditos ni límites de despliegues**, y GitHub guarda cada versión (si algo falla, se puede volver atrás: GitHub Desktop → History → botón derecho → *Revert changes in commit*).
 
+## 2b. Pruebas automáticas en GitHub (desde la v0.33)
+- Vienen dentro de `vdmanager`: la carpeta **`pruebas/`** y la carpeta **`.github/workflows/`** (archivo `pruebas.yml`). Con la rutina de siempre (copiar **todo** el contenido de `vdmanager`, también las carpetas que empiezan por punto) se suben solas. No hay que activar nada: en repositorios públicos GitHub Actions es gratis.
+- **En cada push** se lanzan las rápidas (unos minutos): sintaxis, JSON, versión, reglas de Firebase, filtro de apodos, motores de Tenis y Flota, y pruebas de navegador en modo demo de lo último.
+- **Dónde se ve:** github.com → tu repositorio → junto al último commit sale 🟡 (en marcha), ✔ verde o ❌ rojo. Pestaña **Actions** → «Pruebas» → la ejecución → resumen con cada prueba. Si falla, GitHub te manda un correo.
+- **Completas** (todas las fases, con partidas de verdad; tardan bastante): pestaña **Actions** → «Pruebas» → **Run workflow** → «completas». También se lanzan solas cada domingo.
+- La web publicada no cambia: `pruebas/` también queda en el sitio, pero no la usa nadie (el repositorio ya es público).
+- En Windows, si no ves `.github` al copiar: Explorador → Vista → Mostrar → Elementos ocultos.
+
 ## 3. La app en el móvil y en el ordenador (PWA)
 - **Android / Chrome / Edge:** en la portada sale **«📲 Instalar la app»** (o menú ⋮ → *Instalar aplicación*). En el ordenador, icono 📲 en la barra de direcciones.
 - **iPhone / iPad:** abrir la web en **Safari** → Compartir (□↑) → **Añadir a pantalla de inicio**.
 - También en: profesor → ⚙ Ajustes → Preferencias · alumno → «Mi perfil».
-- Es la misma web: mismos datos, mismos enlaces, se actualiza sola. Sin conexión abre la última versión guardada, pero para jugar y guardar hace falta internet (Firebase).
+- Es la misma web: mismos datos, mismos enlaces, se actualiza sola. Desde la v0.33 se guarda **entera** al instalarla: sin conexión abre al momento y enseña «📴 Sin conexión» (qué funciona y qué no); en cuanto vuelve internet se abre sola. Para jugar y guardar hace falta internet (Firebase). Si se cae la conexión mientras se usa, sale un aviso arriba: lo hecho se guarda al volver, si no se cierra la app.
 - **Instalarla desde la dirección de GitHub.** Una app instalada desde Netlify es otra app distinta.
 
 ## 4. Netlify y los enlaces antiguos
@@ -55,10 +64,13 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 - Recomendación: dejar Netlify con la v0.31 sin tocarlo (no gasta créditos si no despliegas) hasta que caduquen los enlaces antiguos; después, borrarlo.
 
 ## Comprobación tras desplegar (10 minutos, con un móvil de alumno)
-1. **Profesor:** entrar; ver 📚 Biblioteca, 🎮 Actividades, 🎬 Vídeos, 🧩 Ejercicios, 🗺 Historia y el pie «v0.32-PWA».
+1. **Profesor:** entrar; ver 📚 Biblioteca, 🎮 Actividades, 🎬 Vídeos, 🧩 Ejercicios, 🗺 Historia y el pie «v0.33».
 2. **Sala de juego:** abrir sala → en el móvil, entrar con el PIN y un apodo → partida corta → que el móvil vea preguntas y puntos → terminar. Expulsar a un alumno de prueba: debe ver «expulsado».
 3. **Historia:** publicar una historia, abrir un mundo para un grupo → alumno con perfil: jugar una lección (⭐, XP) → 📤 informe → profesor: 📊 Estadísticas → 📥 Informes («coincide»).
 4. **Gestión:** Clase → Alumnos → ⋯ → ⛔ Bloquear a un alumno de prueba → en su móvil: aviso y sin deberes → desbloquear.
-5. **App:** en el móvil, «📲 Instalar la app» → abrirla desde el icono → entrar.
+5. **App:** en el móvil, «📲 Instalar la app» → abrirla desde el icono → entrar. Después, **modo avión** → cerrar y abrir la app → debe salir «📴 Sin conexión» (no una página de error).
+6. **13.0 · deberes:** abrir unos deberes con resultados → columnas «% aciertos», «Tiempo», «Nota»; ✏ poner una nota a mano.
+7. **13.0 · imágenes:** Ajustes → Imágenes → subir una foto apaisada → «Original» (no se corta) → ✂ Encuadre → probar «Cuadrado» + «Rellenar» y arrastrar.
+8. **13.0 · borrar alumno (cuenta de prueba):** Clase → Alumnos → ⋯ → Borrar → leer «qué se borra» → Borrar todo. En GitHub: ✔ verde en el commit.
 
 Si algo falla, anotar qué paso, en qué dispositivo y el mensaje (si lo hay).

@@ -1,0 +1,51 @@
+"""Comprobaciones estáticas de VD Manager (sin navegador). python3 comprobar.py [carpeta de la app]   (por defecto ../vdmanager)
+   Sintaxis de todos los .js y del script de index.html (node --check) · JSON válidos · versión igual en index.html, sw.js y DESPLIEGUE.md ·
+   archivos enlazados en index.html que existen · avatares con su imagen · textos ES y ET con las mismas claves."""
+import os, re, sys, json, subprocess, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "vdmanager"))
+res = []
+def ok(name, cond, extra=""):
+    res.append((name, bool(cond))); print(("PASS " if cond else "FAIL ") + name + (" " + str(extra) if (extra and not cond) else ""))
+rd = lambda p: open(os.path.join(APP, p), encoding="utf-8").read()
+def node_check(path):
+    r = subprocess.run(["node", "--check", path], capture_output=True, text=True); return r.returncode == 0, (r.stderr or "").strip().splitlines()[:3]
+# 1. sintaxis
+bad = []
+for d in ("js", "i18n"):
+    for f in sorted(os.listdir(os.path.join(APP, d))):
+        if f.endswith(".js"):
+            good, err = node_check(os.path.join(APP, d, f))
+            if not good: bad.append((d + "/" + f, err))
+ok("S1 sintaxis de todos los js/ e i18n/", not bad, bad[:3])
+ix = rd("index.html")
+blocks = [b for b in re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", ix, re.S) if b.strip()]
+with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False, encoding="utf-8") as t: t.write("\n;\n".join(blocks)); tmp = t.name
+good, err = node_check(tmp); os.unlink(tmp)
+ok("S2 sintaxis del script de index.html", good and len(blocks) >= 1, err)
+good, err = node_check(os.path.join(APP, "sw.js")); ok("S3 sintaxis de sw.js", good, err)
+# 2. JSON
+for f in ["database.rules.json", "manifest.webmanifest"] + ["data/" + x for x in sorted(os.listdir(os.path.join(APP, "data"))) if x.endswith(".json")] if os.path.isdir(os.path.join(APP, "data")) else ["database.rules.json", "manifest.webmanifest"]:
+    try: json.loads(rd(f)); ok(f"J {f} es JSON válido", True)
+    except Exception as e: ok(f"J {f} es JSON válido", False, e)
+try: A = json.loads(rd("js/avatars.js").split("window.AVATARS = ", 1)[1].strip().rstrip(";")); ok("J js/avatars.js se lee", True)
+except Exception as e: A = {"normal": [], "flags": []}; ok("J js/avatars.js se lee", False, e)
+# 3. versión
+v = re.search(r'const APP_VERSION = "([^"]+)"', ix).group(1); sw = re.search(r'const VERSION = "([^"]+)"', rd("sw.js")).group(1)
+ok("V1 versión de sw.js = APP_VERSION", sw == v, (sw, v))
+ok("V2 DESPLIEGUE.md habla de esta versión", f"v{v}" in rd("DESPLIEGUE.md").splitlines()[0], rd("DESPLIEGUE.md").splitlines()[0])
+ok("V3 el pie de página sale de APP_VERSION", 'id="appVer"' in ix and '$("appVer").textContent = "v" + APP_VERSION' in ix)
+# 4. enlaces
+refs = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"#?]+)"', ix); refs = [r for r in refs if not r.startswith("http")]
+miss = [r for r in refs if not os.path.exists(os.path.join(APP, r))]
+ok(f"L1 los {len(refs)} archivos enlazados en index.html existen", not miss, miss)
+avs = [a["id"] for a in A.get("normal", []) + A.get("flags", [])]; amiss = [a for a in avs if not os.path.exists(os.path.join(APP, "avatars", a + ".webp"))]
+ok(f"L2 los {len(avs)} avatares tienen su imagen", not amiss and len(avs) >= 60, amiss)
+ok("L3 ids de avatar únicos y ≤ 12 caracteres (regla de Firebase)", len(set(avs)) == len(avs) and all(len(a) <= 12 for a in avs))
+# 5. textos ES/ET
+js = r"""global.window=global; global.I18N={}; const fs=require('fs'), p=require('path'), d=process.argv[1];
+for (const f of fs.readdirSync(p.join(d,'i18n')).sort((a,b)=>(a==='es.js'?-2:a==='et.js'?-1:0)-(b==='es.js'?-2:b==='et.js'?-1:0))) eval(fs.readFileSync(p.join(d,'i18n',f),'utf8'));
+const es=Object.keys(I18N.es||{}), et=new Set(Object.keys(I18N.et||{})); console.log(JSON.stringify({n:es.length, miss:es.filter(k=>!et.has(k))}));"""
+r = subprocess.run(["node", "-e", js, APP], capture_output=True, text=True)
+try: o = json.loads(r.stdout.strip().splitlines()[-1]); ok(f"T1 textos: las {o['n']} claves en español también en estonio", not o["miss"] and o["n"] > 1000, o["miss"][:10])
+except Exception as e: ok("T1 textos ES/ET", False, (e, r.stderr[:300]))
+n = sum(1 for _, c in res if c); print(f"\n{n}/{len(res)} correctas"); sys.exit(0 if n == len(res) else 1)

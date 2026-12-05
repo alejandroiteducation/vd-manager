@@ -1,0 +1,114 @@
+Pruebas de VD Manager. Desde la v0.33 van DENTRO del repositorio (carpeta pruebas/) y GitHub Actions las lanza en cada push (ver «v0.33» al final y DESPLIEGUE.md §2b).
+Todo de una vez, como en GitHub:  bash pruebas/ci.sh rapidas   ·   bash pruebas/ci.sh completas   (desde la raíz del repositorio)
+
+test-rules.js · simulador de las reglas de Firebase (targaryen), 147 comprobaciones: Fase 5A/5B (perfiles, flashcards), 5C/5D (deberes, álbum), seguridad básica y Fase 9 (flotas secretas fleets/ y registro rooms/{pin}/fr).
+  npm i targaryen@3
+  node test-rules.js ../vdmanager/database.rules.json
+
+test-6b-demo.py · pruebas de la Fase 6B en modo demo con navegador automático (Playwright + Chromium, escritorio 1280 px y móvil 390 px; 92 comprobaciones).
+  Necesita una copia de vdmanager con FIREBASE_CONFIG = null servida en http://localhost:8765/ (python3 -m http.server 8765).
+
+test-7a-demo.py · pruebas de la Fase 7A en modo demo (68 comprobaciones, escritorio y móvil 390 px): beta (sin «crear cuenta», ?alta= avisa), «sets», selección múltiple de fichas (rango con Mayús, copiar, mover, borrar y deshacer), pegado/arrastre de imágenes (asignar por nombre y crear fichas nuevas) y Relacionar en el flujo del alumno (verde con ✓, fallo en rojo).
+  Importa test-6b-demo.py (déjalos en la misma carpeta). Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/.
+
+test-7b-demo.py · pruebas de la Fase 7B en modo demo (100 comprobaciones, escritorio y móvil 390 px): atajos Tocar/Mezcla/Escribir + Oral + Tildes combinables, Rapidez/Combos/Troleo en el menú normal (troleo solo donde vale), Ruleta con los 21 tipos, tiempo por ficha (columna ⏱ y botón «⏱ Tiempo» para la selección), tiempo por pregunta en Dirigido, Contrarreloj y Carrera (cada ficha / fijo / sin límite, barra, fallo al agotarse), compatibilidad con configuraciones antiguas y ruleta de la pizarra más lenta.
+  Importa test-6b-demo.py (misma carpeta). Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/.
+
+test-7c-demo.py · pruebas de la Fase 7C en modo demo (44 comprobaciones, escritorio y móvil 390 px): Clase vs Jefe con el profesor de jefe y troleo (ajuste solo con jefe del profesor, bandera bt, interferir a uno, robar al líder 20 %, lluvia, espera entre troleos, avisos al alumno) y escáner de QR con la cámara (cámara falsa de Chromium: QR de sala rellena el código, QR ajeno avisa, ✕ cierra, sin cámara no sale el botón, permiso denegado).
+  Necesita los vídeos de qr-camara-falsa.py en /tmp/qrt y jsQR (npm i jsqr). Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/.
+
+test-7d-demo.py · pruebas de la Fase 7D en modo demo (94 comprobaciones, escritorio y móvil 390 px): generadores (sopa y crucigrama 40 veces cada uno: palabras donde dicen, tiradas = palabras colocadas, conectado, numerado; tildes/Ñ), crear los 3 tipos, jugar (parejas, sopa por arrastre/toque, crucigrama con teclado y comprobar), impresión con hoja de soluciones, Word (.doc), publicar/abrir como alumno/anular/duplicar/borrar/editar.
+  Importa test-6b-demo.py (misma carpeta). Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/. «Imprimir / PDF» abre el diálogo del navegador (no se puede automatizar): se prueba el HTML que se imprime.
+test-tenis.js · motor del Tenis (Fase 8A), sin navegador: `node test-tenis.js` (48 comprobaciones: tanteo, formatos, tie-break, punto de oro, break points, dificultad y cansancio, reservas de preguntas, repetición con la máquina, simulaciones de duración).
+test-8a-demo.py · pruebas de la Fase 8A en modo demo: `python3 test-8a-demo.py d|m [setup|bot|pairs|ref|misc|all]` (d = escritorio, m = móvil 390 px). Ajustes del Tenis, partida contra la máquina entera, alumno contra alumno (tiempo agotado, resultado, clasificación 3/1), árbitro con un alumno desconectado, actividad guardada, deberes sin Tenis y estonio. Los partidos duran de verdad: unos minutos.
+test-8b-demo.py · pruebas de la Fase 8B en modo demo: `python3 test-8b-demo.py d|m [setup|board|ko3|dc|take|league|all]`. Ajustes del Tenis en Eliminatorias y Liga, pizarra de Tenis, eliminatorias con 3 alumnos (descanso que practica, cuadro que avanza solo, Entrenamiento, final, detalle del partido), desconexión en torneo (pierde por no contestar), relevo de la máquina en amistoso, Liga con Tenis (3/1). Duran varios minutos. test-tenis.js ahora tiene 54 comprobaciones (límite de tiempo y relevo).
+
+test-8c-demo.py · pruebas de la Fase 8C en modo demo (62 comprobaciones, escritorio y móvil 390 px): formulario de deberes (Classic, Ruleta, Tenis, Libre elección; formato y nivel de la máquina), Tenis del alumno contra la máquina (marcador, reloj, partido completo, respuestas guardadas, otro partido, tiempo agotado = fallo), libre elección (Classic con dopamina, Ruleta, Tenis, volver) y casilla «tiempo de cada ficha» en Partido.
+  Importa test-6b-demo.py (misma carpeta). Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/. Tarda ~4 min.
+
+v0.19 (Fase 9 · Hundir la flota):
+test-flota.js · motor de la flota, sin navegador: `node test-flota.js` (103 comprobaciones: 5000 flotas al azar por tamaño, completar colocaciones, disparos de 1/2/3 casillas, hundido y contorno, radar, turnos y repetir turno, racha y potenciadores, límite de tiempo y muerte súbita, IA difícil < media < fácil en 1000 partidas).
+test-9-demo.py · pruebas de la Fase 9 en modo demo: `python3 test-9-demo.py d|m [setup|bot|pairs|ko3|dc|relevo|league|hw|all]`. Ajustes, Partido contra la máquina (colocación táctil, flota fuera de la sala, preguntas, disparos, victoria, flotas publicadas, detalle), alumno contra alumno (colocación automática a los 60 s, misil, turno clásico, clasificación 3/1), eliminatorias con 3 alumnos (todos al azar, límite, descanso, espectador), desconexión en torneo, relevo de la máquina, Liga y deberes de Flota + libre elección con 4 juegos. Los partidos duran de verdad: «all» tarda ~15 min. Importa test-6b-demo.py (misma carpeta). Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/.
+Cambios en pruebas anteriores por la v0.19: test-6b (4 juegos en el paso Juego), test-7a (fin de la beta: «Crear mi cuenta» visible), test-8c (5 juegos en el formulario de deberes y 4 en la libre elección).
+
+v0.20 (Fase 10 · 10C + 10E):
+test-10-demo.py · guía rápida, % de aciertos de la ficha en el editor, ajuste «dificultad real», peso base del sorteo (q.dw) y pizarra con cuenta atrás (18 comprobaciones, escritorio y móvil).
+test-10b-demo.py · límite del Partido de Flota, formulario de deberes con tiempo por pregunta (Classic/Ruleta/Libre sí, Tenis no), el alumno ve la barra y falla con ⏰ al agotarse (30 comprobaciones, escritorio y móvil).
+test-10c-demo.py · estadística por ficha desde «por pregunta» de unos deberes: se guarda, no se cuenta dos veces y suma solo lo nuevo (4 comprobaciones).
+Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/. test-10b y test-10c importan test-6b-demo.py y test-8c-demo.py (misma carpeta).
+
+v0.21 (Fase 11B · Biblioteca):
+test-11b-demo.py · Biblioteca en modo demo: `python3 test-11b-demo.py d|m|all` (97 comprobaciones en escritorio + 78 en móvil 390 px táctil). Menú (Biblioteca como sección inicial, «Sets (antiguo)» y «Mis juegos»), migración (copia completa obligatoria, carpetas, columnas según contenido, claves de ficha, artículo, sílabas, imagen y extras conservados, preguntas para la 11C, flashcard antigua con su código, datos antiguos intactos, volver a migrar), explorador (árbol, ruta, atrás/adelante/subir, doble clic, Intro, Retroceso, Alt+←, cajón en móvil, toque), carpetas y sets nuevos, editor (guardado automático, artículo, imagen automática, sílabas, deshacer/rehacer, pegado, columnas hasta 8, quitar con confirmación, copiar fichas a otro set), visor de flashcards a pantalla completa (imagen + nombre, tocar para ver, 🔊 por columna, siguiente, repasar, solo repaso, barajar, columnas en el visor), publicar (?fc= nuevo y antiguo), selección (Ctrl/Mayús/Ctrl+A, barra de selección, modo selección en móvil), Ctrl+C/X/V, Ctrl+Z, F2, Supr → papelera, arrastrar (mover) y Ctrl+arrastrar (copiar), carpeta dentro de sí misma, menú contextual, color, flechas, vistas, búsqueda, importar CSV/JSON (nuevo set y dentro de un set), exportar CSV/JSON, papelera de Ajustes, tamaño de imagen elegible, estonio y recarga. Necesita Pillow (`pip install pillow`).
+Cambios en pruebas anteriores por la v0.21: test-6b y test-7d fijan «Sets (antiguo)» como sección inicial (la nueva es la Biblioteca); el clic en «Mis sets» pasa por «Más» en móvil (6b, 7a, 7b, 7c, 8c, 10); test-7a mira el texto del menú aunque esté en «Más»; test-7d busca «Mis juegos». Repasadas con la v0.21: 6b 92 · 7a 70 · 7b sin fallos · 7d 94 · 8c 62 · 10 18 · 10b 30 · 10c 4 · 9 (setup) 9 · 8a (setup) 27.
+
+v0.22 (Fase 11C · Actividades):
+test-11c-demo.py · `python3 test-11c-demo.py d|m|all` (47 comprobaciones en escritorio + 47 en móvil). Menú (Actividades, Ejercicios; sin «Mis juegos» ni «Sets (antiguo)»), migración a la Biblioteca (actividades sin palabras no crean set; flashcard antigua de varias actividades → set nuevo con su código; marca vl), crear actividad desde un set de la Biblioteca (menú contextual) y con «+ Nueva actividad» (varios sets, carpeta): copia artículo, estonio, inglés, imagen, pista, tiempo y sílabas manuales; «⬆ Palabras de la Biblioteca» en el editor (omite repetidas); sin 🃏 en el editor; pestañas Guardadas (también las de la carpeta «Juegos»; ▶, 📝, sin «Mover») y Enlaces (sin «Juegos», guardadas, ejercicios ni flashcards; borrar una carpeta saca a la raíz las guardadas que tenía dentro); Ejercicios; flashcards «solo audio» (ajustes, visor sin texto, suena al llegar, publicado); deberes con atajos de cierre, objetivo en % (gp) en las últimas N respuestas y explicación también al acertar.
+Cambios en pruebas anteriores por la v0.22: test-11b (menú nuevo, aviso «actividades con palabras», «Capitales» ya no crea set y se crea a mano, menú «Copiar palabras»), test-7a (el menú dice «Actividades»; «se quitan de esta actividad»), test-7d (los ejercicios están en «🧩 Ejercicios»), y 6b, 8a, 9, 10b pulsan «Nueva partida» dentro del menú ➕. Repasadas con la v0.22: 11b 175 · 11c 94 · 6b 92 · 7a 68 · 7b sin fallos · 7d 94 · 8c 62 · 10 18 · 10b 30 · 10c 4 · 9 (setup) 9 · 8a (setup) 27.
+
+test-11d-demo.py · Fase 11D-1 en modo demo (69 escritorio + 68 móvil): Vídeos (A mi burro, vídeo local, paradas/cortes/inicio/fin/saltos, fragmentos 🔁/🐢, velocidad libre, los 7 tipos de pregunta, JSON y ChatGPT, prueba, directo con alumno: reloj congelado al repetir, troleo, muro, podio, historial) y Mis predeterminados (⭐, recetas, Jugar ya, deberes).
+  Necesita /tmp/test40.webm: ffmpeg -f lavfi -i testsrc=duration=40:size=320x180:rate=15 -c:v libvpx -b:v 200k /tmp/test40.webm. Misma copia con FIREBASE_CONFIG = null en http://localhost:8765/.
+
+test-11e-demo.py · Fase 11E + 11D-2 + 11F (42 escritorio + 42 móvil): 34 plantillas, editor, convertir, importar, enlaces con nombre y resultados, práctica libre, HTML, Comunidad, matemáticas, tarea de vídeo con repeticiones, Historia. Necesita /tmp/test40.webm.
+test-rules-11.js · reglas nuevas pub/res y com (17): NODE_PATH=…/node_modules node test-rules-11.js ../vdmanager/database.rules.json
+
+v0.25 (Fase 12A · Historia: editor del profesor):
+test-12a-demo.py · Historia en modo demo: `python3 test-12a-demo.py d|m|all` (55 comprobaciones en escritorio + 55 en móvil 390 px táctil). Nueva historia por curso con los 6 mundos del currículo, ajustes (grupos, estrellas, vidas, racha, tildes, clasificación), reordenar mundos, submundos en orden (3/4 sorteado o fijo), nombre/icono con guardado automático, ⚡ Vocabulario desde sets de la Biblioteca (lecciones, cofres, pausa de juego, repaso; tipos imagen↔palabra, traducción, parejas, escribir de imagen, dictado, tilde, colorea), lección a mano con niveles automáticos y a mano, avisos de pregunta incompleta, duplicar/borrar preguntas, 📋 pegar preguntas, lectura, escucha (voz del navegador), vídeo de YouTube (se crea en Vídeos), pausa de juego jugable, flashcards, mover pasos entre submundos, Pruebas finales (P1–P4 y jefe Flota/Tenis), exportar JSON (imágenes por nombre), vista previa del alumno, importar historia en JSON (informe: vídeos creados, descartados, imágenes que faltan), instrucciones para ChatGPT, un mundo por set, borrar mundo, estonio, recarga, duplicar y borrar historia.
+Cambios en pruebas anteriores por la v0.25: test-11e (apartado G: la Historia ya no es un esqueleto).
+
+v0.26 (Fase 12B · Historia: motor de lección):
+test-12b-demo.py · `python3 test-12b-demo.py d|m|all` (38 + 38). Inyecta un mundo con los 15 tipos y contesta como un alumno (helper SOLVE): 15 tipos bien, fallos (franja roja, ❤, repetir falladas al final), estrellas 3/4 = ★, sin corazones → Repetir, ✕ salir, ayudas (letras, 1.ª letra, sin ayuda), tildes exigidas o con aviso, colorear dibujo, frase con fichas, sin vidas (∞), lectura (texto + 📄), escucha (voz sola, 🐢), P1–P4 (tamaño, nivel tope y orden), jefe prueba, partidas completas de Tenis y Flota contra el jefe, ▶ desde la lista y el editor, vídeo y estonio.
+Cambios en pruebas anteriores por la v0.26: test-12a (J2/J4: tocar un paso en la vista previa ya lo juega).
+
+v0.27 (Fase 12C · Historia: publicar y jugar como alumno · REGLAS NUEVAS):
+test-12c-demo.py · `python3 test-12c-demo.py d|m|all` (34 + 34): publicar (copia, baraja de flashcards, imágenes, vídeo, índice por grupo), mundos abiertos por grupo, aviso de cambios sin publicar, actualizar; el mismo usuario de demo pasa a alumno (uidmap/students) y juega: lista en «Mi perfil», mapa con candados, desbloqueos de submundos/pasos/pruebas, progreso guardado (★, %, intentos, errores, tiempo, por tipo), flashcards, cofre, vidas globales con recarga, retirar publicación. En demo, lo escrito a mano en la base de datos no avisa a la pantalla: la prueba reabre la historia.
+test-rules-12.js · reglas nuevas story/storyimg/storyl/stp: `node test-rules-12.js ../vdmanager/database.rules.json` (28).
+
+v0.28 (Fase 12D · Historia: recompensas · REGLAS NUEVAS):
+test-12d-demo.py · `python3 test-12d-demo.py d|m|all` (35 + 35): barra (avatar, nivel, XP, 🪙, 🔥, ❤, 🔁, 🏆), XP y monedas por estrella nueva (+3 de práctica), insignias, XP de la historia y de la semana, fila del ranking, 🔁 Repasar (Leitner: fallada → caja 1 y toca ya; acertada sube), cofre de 3 con monedas y cromo en el álbum, tienda del avatar (comprar con confirmación dentro de la tienda, ponerse, capas, bloqueado por insignia), comprar vida, ranking semanal, racha diaria (viva, sube, rota) y semanal (n sesiones), nivel y monedas en «Mi perfil».
+Cambios en pruebas anteriores por la v0.28: test-12c (C8: el cofre se elige antes de «Continuar»).
+test-rules-12.js · ahora 43 (perfil: XP/monedas numéricas ≥ 0; storyrk: solo tu fila, tu grupo, con la clasificación activada, campos fijos).
+Repasadas con la v0.28: 12a 110 · 12b 76 · 12c 68 · 11e 84 · 8c 62 · reglas 147 + 17 + 43.
+
+v0.29 (Fase 12E · Historia: estadísticas, deberes e informes · REGLAS NUEVAS):
+test-12e-demo.py · `python3 test-12e-demo.py d|m|all` (31 + 31): mete 4 alumnos (uno de otro grupo) con progreso y comprueba el panel 📊 (resumen: activos, nota media, tiempo, avisos; tabla ordenable; filtros de grupo/mundo/submundo; CSV; mapa de calor; más falladas por tipo, paso y pregunta; perfil del alumno), deberes de Historia (todo un submundo / n estrellas; se marcan solos; aviso en «Mi perfil» y en el mapa del alumno), informe 📤 del alumno (foto del progreso, mensaje, imagen PNG) y bandeja 📥 del profe (aviso, coincide / no coincide, ✔/✘, comentario, imagen, borrar).
+test-rules-12.js · ahora 58 (strep: el alumno solo crea el suyo, a su profe, de su grupo, campos fijos; no puede cambiarlo ni leer la bandeja; el profe lee, marca, comenta y borra, pero no inventa).
+Repasadas con la v0.29: 12a 110 · 12b 76 · 12c 68 · 12d 70 · 11e 84 · 8c 62 · reglas 147 + 17 + 58.
+
+v0.30 (Fase 12F · Historia: gestión de alumnos · REGLAS NUEVAS · FIN DE LA FASE 12):
+test-12f-demo.py · `python3 test-12f-demo.py d|m|all` (25 + 25): Alumnos (aviso de privacidad, lista de apodos prohibidos copiada a nban, nombre real en la cuenta del profe, fijar/soltar apodo, borrar apodo, bloquear con confirmación), alumno (apodo con filtro: palabra prohibida, corto, válido; se ve en «Mi perfil», en la Historia y en la clasificación; bloqueado = solo aviso y «Salir»; apodo fijado = botón desactivado), ficha en Estadísticas (nombre real, usuario, alta, último acceso, bloquear/desbloquear, reiniciar progreso de la historia, cambiar de grupo) y estonio.
+Cambios en pruebas anteriores por la v0.30: test-12e (A9: el CSV lleva la columna «Nombre real»).
+test-rules-12.js · ahora 75 (apodo: solo el suyo, 3–16, no si está fijado o bloqueado; blk y nickLock solo el profe; el profe borra el progreso de una historia sin tocar el perfil; nban).
+Repasadas con la v0.30: 12a 110 · 12b 76 · 12c 68 · 12d 70 · 12e 62 · 12f 50 · 11e 84 · 8c 62 · 6b 92 · reglas 147 + 17 + 75.
+
+v0.31 (Fase 12.1 · consolidación · REGLAS NUEVAS):
+test-12-1-demo.py · `python3 test-12-1-demo.py d|m|all` (17 + 17 + 1): interruptor de monedas/cofres/tienda, retención (preguntas que vuelven a salir ≥ 7 días después) en el repaso y en Estadísticas, «coño» prohibido y «Conor» permitido, aviso 🆕 de apodo nuevo y «Apodo revisado», roomPeek (entrar en una sala sin leerla entera) y que DESPLIEGUE.md hable de la versión del código.
+Cambios en pruebas anteriores por la v0.31: test-12e (A6: nueva columna 🧠 en la tabla).
+test-rules-12.js · ahora 104 (bloqueo en deberes, avatar y álbum; palabrotas en el apodo; salas: profe, jugador, desconocido con el PIN y expulsado).
+Repasadas con la v0.31: 7a 70 · 7b 100 · 9 80 · 11d 137 · 12a 110 · 12b 76 · 12c 68 · 12d 70 · 12e 62 · 12f 50 · 11e 84 · 8c 62 · 6b 92 · reglas 147 + 17 + 104.
+Notas: test-7c (escaneo QR) necesita acceso a cdn.jsdelivr.net; test-8a «misc» usa la navegación anterior a la Biblioteca (desfasada; sus partidas sí pasan).
+
+v0.32 (PWA + GitHub Pages · sin reglas nuevas):
+test-pwa-demo.py · `python3 test-pwa-demo.py` (15): manifiesto e iconos, versión del service worker = APP_VERSION, SW registrado (en local solo con ?sw=1), funciona sin conexión, botón «Instalar» (evento del navegador simulado) e instrucciones de iPhone, fila en Ajustes → Preferencias, DESPLIEGUE.md con la versión y GitHub Desktop.
+Al subir la versión: cambiar también VERSION en sw.js (la prueba F4 avisa si no coinciden).
+
+v0.33 (Fase 13.0 · consolidación de la auditoría v0.32 · REGLAS NUEVAS):
+ci.sh · lo que lanza GitHub Actions (.github/workflows/pruebas.yml). Prepara en una carpeta temporal vdmanager/ + pruebas/ + copia demo (:8765) + copia real (:8766), instala
+  lo de package.json (targaryen, jsqr) y escribe un resumen ✔/❌ por prueba (también en la página de la ejecución). «rapidas» en cada push; «completas» con Run workflow y los domingos.
+  Como algunas pruebas antiguas no devuelven código de error, ci.sh también da por fallida una prueba si escribe FAIL/FALLO/Traceback o «n/m correctas» con n ≠ m.
+comprobar.py · estático (14): sintaxis de todos los js, del script de index.html y de sw.js; JSON; versión igual en index.html, sw.js y DESPLIEGUE.md; pie de página;
+  archivos enlazados; avatares con imagen e ids ≤ 12; textos ES/ET con las mismas claves.
+test-rules-13.js · reglas nuevas (34): borrado completo del alumno en una sola escritura (el profe sí, otro profe no, atómico), hwres/hwans de UN alumno, uidmap (lo borra el profe
+  o la propia cuenta cuando su alumno ya no existe), pub/res, students/…/au, respuestas de deberes con «a» y sin «ok».
+test-apodos.js · filtro de apodos (187 comprobaciones, 61 apodos): la red básica de la app = la de las reglas; permitidos (Conor, Zora, Polaco, Ventura, Саша…), red básica
+  (tildes, ñ, ü, ruso), filtro ampliado solo en la app (espacios, signos, leetspeak, letras repetidas, cirílico parecido), falsos positivos conocidos de la regla
+  (computadora, disputa, diputado, Shitake, Nazir) y la regla de verdad con targaryen.
+test-13-0-demo.py · `python3 test-13-0-demo.py d|m|all` (20 + 20): borrado completo (qué se borra con recuentos, Bloquear como alternativa, 0 rastros en TODA la base, el resto intacto,
+  la cuenta borrada se limpia sola al entrar, cuenta antigua sin «au»), deberes (% y tiempo con la clave, ⚠ si el móvil no cuadra con sus diferencias, nota a mano «5−» guardada
+  en la cuenta del profe y visible, CSV, respuesta nueva con «a» y sin «ok»).
+test-13-0-offline.py · (16): SHELL de sw.js = todos los archivos de la app; instalación limpia con caché completa; pantalla «Sin conexión»; modo avión (también con ?pin=…);
+  sin copias por parámetros; recarga al volver la red; barra «Sin conexión / Conexión recuperada». Necesita además la copia REAL en http://localhost:8766/ (ci.sh la sirve).
+test-13-0-frame.py · `python3 test-13-0-frame.py d|m|all` (19 + 19): ✂ Encuadre al subir (Original por defecto, marco para todas, cuadrado, rellenar, arrastrar, zoom,
+  automático, original guardado), reencuadrar desde el original, imagen antigua sin original, 🔁 Sustituir (mismo id), Escape, 37 banderas (las 7 nuevas 160×160).
+Cambios en pruebas anteriores por la v0.33: test-rules.js y test-rules-12.js (las respuestas de deberes llevan «a» y no «ok»), test-10b y test-8c (lo mismo, comprobado con la
+  corrección por la clave), test-pwa-demo (devuelve código de error), test-10 (abre el editor pulsando el nombre del set: el centro de la tarjeta ya no lo abre desde la 11C; fallaba también en la v0.32). test-10c sigue sembrando respuestas antiguas (con ok): comprueba que se siguen leyendo.
+

@@ -819,7 +819,7 @@ window.VDVlib = function (V) {
     const s = S[ED.id], m = mainCol(s), word = m ? (r.v[m.id] || "").trim() : "", cand = word ? V.imgsByKey(word) : [], all = V.imgs();
     const btn = id => `<button data-id="${id}" class="${id === r.img ? "on" : ""}"><img data-img="${id}" alt="">${esc((all[id] || {}).name || "")}</button>`;
     const act = await openModal(`<h2>${esc(t("imageFor", { w: word || "—" }))}</h2>
-      <div class="row"><button class="btn small acc" id="kUp">⬆ ${esc(t("uploadNew"))}</button>${r.img ? `<button class="btn small" id="kNone">${esc(t("removeImg"))}</button>` : ""}${r.imgM ? `<button class="btn small" id="kAuto">${esc(t("autoImg"))}</button>` : ""}<input type="file" id="kFile" accept="image/*" hidden></div>
+      <div class="row"><button class="btn small acc" id="kUp">⬆ ${esc(t("uploadNew"))}</button>${r.img ? `<button class="btn small" id="kFr">✂ ${esc(t("frTitle"))}</button><button class="btn small" id="kNone">${esc(t("removeImg"))}</button>` : ""}${r.imgM ? `<button class="btn small" id="kAuto">${esc(t("autoImg"))}</button>` : ""}<input type="file" id="kFile" accept="image/*" hidden></div>
       ${cand.length ? `<label>${esc(t("matches"))}</label><div class="pick">${cand.map(btn).join("")}</div>` : `<p class="muted">${esc(t("noMatchImg"))}</p>`}
       <label>${esc(t("searchLibrary"))}</label><input class="field w" id="kQ" type="search" placeholder="${esc(t("imgSearchPh"))}"><div class="pick" id="kAll"></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
@@ -830,9 +830,11 @@ window.VDVlib = function (V) {
         mm.querySelector("#kUp").onclick = () => mm.querySelector("#kFile").click();
         mm.querySelector("#kFile").onchange = e => done({ upload: [...e.target.files] });
         const kn = mm.querySelector("#kNone"); if (kn) kn.onclick = () => done({ img: "" });
+        const kf = mm.querySelector("#kFr"); if (kf) kf.onclick = () => done({ frame: true });
         const ka = mm.querySelector("#kAuto"); if (ka) ka.onclick = () => done({ auto: true });
       } });
     if (!act || !ED) return;
+    if (act.frame) { if (await V.reframeImg(r.img)) renderRows(); return; }                       // 13.0
     let img = act.img;
     if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: word || t("vlColImg") }); if (!ids.length) return; img = ids[0]; }
     pushHist();

@@ -81,7 +81,8 @@ window.VDGame = function (V) {
     if (me() && !me().anon && V.hasImg(id)) d = await V.getImg(id);
     if (!d && IMGS.src) { try { d = await IMGS.src(id); } catch (e) { d = null; } }
     if (!d && IMGS.pin && !IMGS.src) {
-      const k = "g/" + IMGS.owner + "/" + id;
+      if (IMGS.iv === undefined) { try { IMGS.iv = await B.get(`rooms/${IMGS.pin}/game/iv`) || {}; } catch (e) { IMGS.iv = {}; } }
+      const k = "g/" + IMGS.owner + "/" + id + (IMGS.iv[id] ? "@" + IMGS.iv[id] : "");
       d = await V.IDB.get(k);
       if (!d) { try { d = await B.get(`rooms/${IMGS.pin}/gimg/${id}`); } catch (e) { d = null; } if (d) V.IDB.set(k, d); }
     }
@@ -654,10 +655,10 @@ window.VDGame = function (V) {
     const ids = new Set(); qs.forEach(q => { if (q.im) ids.add(q.im); (q.pr || []).forEach(p => p.l.im && ids.add(p.l.im)); });
     const cr = dopaFor(gameOf(S), !!S.troll && ["ffa", "teams", "league"].includes(S.mod)) && !["duel", "ko"].includes(S.mod) ? crKeyed(QG.cromoInfo(ctx, qs)) : null;   // cromos (Fase 5D)
     if (cr) vals(cr).forEach(x => x.im && ids.add(x.im));
-    const gimg = {}; for (const id of ids) { const d = await V.getImg(id); if (d) gimg[id] = d; }
+    const gimg = {}, iv = {}; for (const id of ids) { const d = await V.getImg(id); if (d) gimg[id] = d; const v = V.imgV ? V.imgV(id) : 0; if (v) iv[id] = v; }   // 13.0: iv = versión (reencuadre) para la caché del alumno
     const tnLg = (tenis || flota) && S.mod === "league";           // Liga con Tenis: es un Partido (parejas) cuyo resultado puntúa en la liga (3 victoria / 1 derrota / 0 incomparecencia)
     const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed, combo: !!S.combo,
-      troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids],
+      troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids], ...(Object.keys(iv).length ? { iv } : {}),
       banks: selBanks().map(id => V.banks()[id].name) };
     if (cr && Object.keys(cr).length) { game.cr = cr; game.bk = selBanks().map(id => ({ id, name: V.banks()[id].name, n: (CARDS[id] || []).length })); }
     if (S.mod === "teams") { game.teams = {}; for (let i = 0; i < S.nTeams; i++) game.teams["t" + i] = { i }; game.tm = {}; }
@@ -1024,7 +1025,7 @@ window.VDGame = function (V) {
       solved: new Set(), queue: [], q: null, k: null, st: null, busy: false, over: false, S: {}, players: {}, tick: null, started: false, bins: { aguda: [], llana: [], esdrujula: [] },
       applied: new Set(), pending: null, shownK: null, log: [], qStart: 0, lluviaUntil: 0, token: false, fxDone: new Set(), evDone: null, practice: null, lastPts: 0, offs: [],
       dp: dopaFor(g.gm, g.troll) ? newDopa() : null, sid: "" };
-    IMGS.pin = pin; IMGS.src = null; try { IMGS.owner = await B.get(`rooms/${pin}/owner`) || ""; } catch (e) {}
+    IMGS.pin = pin; IMGS.src = null; IMGS.iv = undefined; try { IMGS.owner = await B.get(`rooms/${pin}/owner`) || ""; } catch (e) {}
     try {
       const mine = await B.get(`rooms/${pin}/sc/${uid}`); if (mine) Object.assign(PS, { score: mine.score || 0, cor: mine.cor || 0, wr: mine.wr || 0, str: mine.str || 0, best: mine.best || 0, ms: mine.ms || 0, na: mine.na || 0, fin: mine.fin || null, dmg: mine.dmg || 0 });
       const prev = await B.get(`rooms/${pin}/ans/${uid}`);
@@ -1694,7 +1695,7 @@ window.VDGame = function (V) {
     stopPlayer(); stopDuel();
     const uid = me().uid;
     MS = { pin, uid, gid: g.id, g, mid: null, md: {}, ans: {}, i: -1, busy: false, st: null, offs: [], tick: null, role: null, S: {}, fxDone: new Set(), practice: null, ammo: 0, hit: 0, mdAll: {} };
-    IMGS.pin = pin; try { IMGS.owner = await B.get(`rooms/${pin}/owner`) || ""; } catch (e) {}
+    IMGS.pin = pin; IMGS.iv = undefined; try { IMGS.owner = await B.get(`rooms/${pin}/owner`) || ""; } catch (e) {}
     (g.imgs || []).forEach(id => qImg(id));
     show("sPlay"); $("pTop").innerHTML = `<div id="hud"><span id="hScore"></span><span id="hPos"></span><span id="hClock"></span></div>`;
     $("pBody").innerHTML = `<div id="mHead"></div><div id="pGame"><div id="qBox"></div><div id="qFeedback"></div></div><div id="pSide"></div>`;

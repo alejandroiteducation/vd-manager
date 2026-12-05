@@ -29,7 +29,7 @@ window.VDStudents = function (V) {
   const altaLink = code => location.origin + location.pathname + "?alta=" + code;
   const fmtDay = ms => ms ? new Date(ms).toLocaleDateString(V.locale(), { day: "numeric", month: "short" }) : "—";
   const fmtWhen = ms => ms ? new Date(ms).toLocaleString(V.locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
-  const banIn = (list, u) => { const n = V.letters(u); return (list || []).some(w => !!w && n.includes(w)); };
+  const banIn = (list, u) => !!VDNick.hit(u, list || []);                                     // 13.0: filtro común (js/nickfilter.js)
 
   /* ======================= PROFESOR: pestaña «Alumnos» ======================= */
   const TS = { students: {}, invites: {}, roster: {}, nb: null, grp: LSget0("vdmStuGrp", "all"), offs: [] };
@@ -262,13 +262,50 @@ window.VDStudents = function (V) {
     if (a === "copy") copyText(altaLink(code));
     if (a === "print") printCards([{ code, ...d }]);
   }
+  /* 13.0: borrado COMPLETO del alumno en UNA sola escritura multiruta (si una ruta falla, no se borra nada).
+     Rutas: students · usernames · invites (suyas) · album · stp · teachers/{t}/roster|nickok|hwg/{id} · hwres|hwans/{id}/{sid} (deberes del profe)
+     · storyrk/{t}/{historia}/{grupo}/{sid} · strep/{t}/{informe del alumno} · uidmap/{cuenta} y pub/res/{enlace}/{cuenta} (cuentas en students/{sid}/au).
+     Lo único que no puede borrar la app sin servidor es la cuenta de acceso de Firebase Auth: se borra sola si vuelve a entrar (openMe). */
+  async function deletePlan(sid) {
+    const s = TS.students[sid] || await B.get("students/" + sid); if (!s) return null;
+    const uid = me().uid, T = `teachers/${uid}`, upd = {}, n = { hw: 0, grades: 0, story: 0, rep: 0, cromos: 0, inv: 0, acc: 0, links: 0, real: !!realName(sid) };
+    const get = async p => { try { return await B.get(p); } catch (e) { console.error(p, e); return null; } };
+    upd["students/" + sid] = null; upd["album/" + sid] = null; upd["stp/" + sid] = null;
+    upd[`${T}/roster/${sid}`] = null; upd[`${T}/nickok/${sid}`] = null;
+    if (s.u) { const k = uKey(s.u), un = await get("usernames/" + k); if (un && un.sid === sid) upd["usernames/" + k] = null; }
+    invList().filter(x => x.sid === sid).forEach(x => { upd["invites/" + x.code] = null; n.inv++; });
+    const [hwl, hwg, stS, rep, alb, stp, tasks] = await Promise.all([get(`hwl/${uid}`), get(`${T}/hwg`), get(`${T}/story/s`), get(`strep/${uid}`), get("album/" + sid), get("stp/" + sid), get(`${T}/tasks`)]);
+    const ids = new Set(); Object.values(hwl || {}).forEach(g => Object.keys(g || {}).forEach(id => ids.add(id)));
+    await Promise.all([...ids].map(async id => { const [own, r] = await Promise.all([get(`hw/${id}/owner`), get(`hwres/${id}/${sid}`)]);
+      if (own !== uid) return; upd[`hwres/${id}/${sid}`] = null; upd[`hwans/${id}/${sid}`] = null; if (r) n.hw++; }));
+    Object.entries(hwg || {}).forEach(([id, o]) => { if (o && o[sid] != null) { upd[`${T}/hwg/${id}/${sid}`] = null; n.grades++; } });
+    const grps = new Set(V.groups().map(g => g.id)); if (s.grp) grps.add(s.grp);
+    Object.values(stS || {}).forEach(x => Object.keys((x && x.groups) || {}).forEach(g => grps.add(g)));
+    Object.keys(stS || {}).forEach(st => grps.forEach(g => { upd[`storyrk/${uid}/${st}/${g}/${sid}`] = null; }));
+    n.story = Object.keys(stp || {}).length;
+    Object.entries(rep || {}).forEach(([id, r]) => { if (r && r.sid === sid) { upd[`strep/${uid}/${id}`] = null; n.rep++; } });
+    Object.values(alb || {}).forEach(b => n.cromos += Object.keys((b && b.c) || {}).length);
+    const au = Object.keys(s.au || {}), codes = Object.keys(tasks || {});
+    for (const a of au) { upd["uidmap/" + a] = null; n.acc++;
+      for (const c of codes) { upd[`pub/res/${c}/${a}`] = null; } }
+    if (au.length && codes.length) { const rs = await Promise.all(codes.flatMap(c => au.map(a => get(`pub/res/${c}/${a}`)))); n.links = rs.filter(Boolean).length; }
+    return { s, upd, n };
+  }
   async function deleteStudent(sid) {
-    const s = TS.students[sid]; if (!s) return;
-    if (!await confirmBox(t("stuDeleteQ", { u: s.u }), t("delete"))) return;
-    const upd = {}; upd["students/" + sid] = null; upd["album/" + sid] = null;
-    const k = uKey(s.u); upd["usernames/" + k] = null;
-    invList().filter(x => x.sid === sid).forEach(x => upd["invites/" + x.code] = null);
-    try { await B.update("", upd); toast(t("stuDeleted", { u: s.u })); } catch (e) { console.error(e); toast(t("saveError"), true); }
+    const s0 = TS.students[sid]; if (!s0) return;
+    const P = await deletePlan(sid); if (!P) return;
+    const { n } = P, li = (ico, k, p) => `<li>${ico} ${esc(t(k, p))}</li>`;
+    const what = [li("👤", "delWhatProfile", { u: s0.u }), n.real ? li("🪪", "delWhatReal") : "", li("📝", "delWhatHw", { n: n.hw }), n.grades ? li("✏", "delWhatGrades", { n: n.grades }) : "",
+      li("🗺", "delWhatStory", { n: n.story }), n.rep ? li("📤", "delWhatRep", { n: n.rep }) : "", li("🃏", "delWhatAlbum", { n: n.cromos }), n.inv ? li("🔑", "delWhatInv", { n: n.inv }) : "",
+      n.links ? li("🔗", "delWhatLinks", { n: n.links }) : "", li("🔐", "delWhatAcc")].join("");
+    const a = await openModal(`<h2>🗑 ${esc(t("delTitle", { u: s0.u }))}</h2><p>${esc(t("delIntro"))}</p><ul class="delwhat">${what}</ul>
+      <p class="muted" style="font-size:14px">${esc(t("delKeep"))}</p><p class="lbbad" style="font-size:16px">⚠ ${esc(t("delNoUndo"))}</p>
+      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button>${s0.blk ? "" : `<button class="btn small" data-a="blk">⛔ ${esc(t("stuBlock"))}</button>`}<button class="btn small bad" data-a="del" id="delGo">🗑 ${esc(t("delAll"))}</button></div>`,
+      { onOpen: (m, done) => m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => done(b.dataset.a)) });
+    if (a === "blk") return toggleBlock(sid);
+    if (a !== "del") return;
+    try { await B.update("", P.upd); toast(t("stuDeleted", { u: s0.u })); }
+    catch (e) { console.error(e); toast(t("delFail"), true); }
   }
 
   /* ======================= ALUMNO: alta, entrada y Mi perfil ======================= */
@@ -358,9 +395,9 @@ window.VDStudents = function (V) {
       const auid = me().uid, now = B.now(), upd = {};
       upd["invites/" + code] = null;
       upd["uidmap/" + auid] = { sid, t: inv.t, v, inv: code };
-      if (rec) { upd["students/" + sid + "/v"] = v; upd["usernames/" + key + "/v"] = v; }
+      if (rec) { upd["students/" + sid + "/v"] = v; upd["usernames/" + key + "/v"] = v; upd[`students/${sid}/au/${auid}`] = true; }        // 13.0: au = cuentas del alumno (para borrarlas con él)
       else {
-        upd["students/" + sid] = { t: inv.t, u: AL.u, av: AL.av, grp: inv.grp || "", v: 1, at: now, last: now, ...(inv.gname ? { gname: inv.gname } : {}) };
+        upd["students/" + sid] = { t: inv.t, u: AL.u, av: AL.av, grp: inv.grp || "", v: 1, at: now, last: now, au: { [auid]: true }, ...(inv.gname ? { gname: inv.gname } : {}) };
         upd["usernames/" + key] = { sid, v: 1 };
       }
       await B.update("", upd);
@@ -398,13 +435,26 @@ window.VDStudents = function (V) {
   function stopMe() { if (MEP.off) { try { MEP.off(); } catch (e) {} MEP.off = null; } }
   async function openMe() {
     stopMe(); Object.assign(MEP, { sid: "", s: null, gone: false }); show("sMe"); renderMe();
+    const denied = e => /permission/i.test(String((e && (e.code || e.message)) || e));
     try {
       const map = await B.get("uidmap/" + me().uid);
-      if (!map || !map.sid) { MEP.gone = true; return renderMe(); }
+      if (!map || !map.sid) { MEP.gone = true; renderMe(); return cleanGone(null); }
       MEP.sid = map.sid;
-      MEP.off = B.on("students/" + map.sid, s => { MEP.s = s; MEP.gone = !s || (s.v || 1) !== (map.v || 1); renderMe(); });
+      let s0 = null; try { s0 = await B.get("students/" + map.sid); } catch (e) { if (!denied(e)) throw e; }
+      if (!s0 || (s0.v || 1) !== (map.v || 1)) { MEP.gone = true; renderMe(); return cleanGone(map); }      // 13.0: alumno borrado o cuenta antigua
+      MEP.off = B.on("students/" + map.sid, s => { MEP.s = s; MEP.gone = !s || (s.v || 1) !== (map.v || 1); renderMe(); if (MEP.gone) cleanGone(map); },
+        e => { if (denied(e)) { MEP.gone = true; renderMe(); cleanGone(map); } });
       Promise.resolve(B.update("students/" + map.sid, { last: B.now() })).catch(() => {});
     } catch (e) { console.error(e); MEP.gone = true; renderMe(); }
+  }
+  /* 13.0: si el profesor ha borrado al alumno (o la cuenta es de una contraseña antigua), esta cuenta de acceso ya no sirve:
+     se borra su enlace (uidmap) y la propia cuenta de Firebase Auth (lo único que el profesor no puede borrar sin servidor). */
+  let cleaning = false;
+  async function cleanGone(map) {
+    if (cleaning || !me() || !me().stu) return; cleaning = true;
+    try { if (map) await B.remove("uidmap/" + me().uid); } catch (e) { console.error(e); }
+    try { sessionStorage.setItem("vdmGone", "1"); await B.accDelete(); await B.logout(); } catch (e) { console.error(e); }
+    cleaning = false;
   }
   function renderMe() {
     const el = $("meBox"); if (!el || !$("sMe").classList.contains("on")) return;
@@ -427,7 +477,6 @@ window.VDStudents = function (V) {
     if (window.SSTORY) SSTORY.meRender(MEP.sid, s);         // 12C: historias del grupo
   }
   /* 12F: apodo libre (con filtro); el profe puede fijarlo o borrarlo */
-  const BAD = ["puta", "puto", "mierda", "joder", "polla", "cabron", "gilipollas", "imbecil", "subnormal", "maricon", "zorra", "fuck", "shit", "bitch", "nigg", "hitler", "nazi", "raisk"];   // la misma lista está en las reglas (students/$sid/nick)
   async function changeNick() {
     const s = MEP.s; if (!s || s.nickLock) return;
     let ban = []; try { ban = Object.values(await B.get("nban/" + s.t) || {}); } catch (e) {}
@@ -436,7 +485,7 @@ window.VDStudents = function (V) {
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="nkOk">${esc(t("save"))}</button></div>`,
       { onOpen: (m, done) => { const i = m.querySelector("#nkN"), go = () => { const v = i.value.trim().replace(/\s+/g, " "), n = V.letters(v);
           if (!/^[\p{L}\p{N} _-]{3,16}$/u.test(v)) return m.querySelector("#nkErr").textContent = t("meNickBad");
-          if (BAD.concat(ban).some(w => w && n.includes(w)) || /coño|türa/i.test(v)) return m.querySelector("#nkErr").textContent = t("meNickBan");
+          if (VDNick.hit(v, ban)) return m.querySelector("#nkErr").textContent = t("meNickBan");               // 13.0: misma red que las reglas + filtro ampliado
           done({ v }); }; i.focus(); i.select(); m.querySelector("#nkOk").onclick = go; i.onkeydown = e => { if (e.key === "Enter") go(); }; } });
     if (!r) return;
     try { await B.update("students/" + MEP.sid, { nick: r.v === s.u ? null : r.v }); toast(t("savedOk")); } catch (e) { console.error(e); toast(t("saveError"), true); }

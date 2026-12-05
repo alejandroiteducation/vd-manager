@@ -4,3 +4,9 @@ Animales (a01–a30): Noto Emoji, © Google LLC, licencia Apache 2.0
   https://github.com/googlefonts/noto-emoji  (obtenidos del paquete @svgmoji/noto)
 Banderas (f-xx): flag-icons, © Panayiotis Lipiridis, licencia MIT
   https://github.com/lipis/flag-icons
+
+13.0 (05/12/2026) · banderas añadidas a petición del propietario (uso interno y restringido del centro, no comercial):
+  f-ps (Palestina), f-pe (Perú), f-dk (Dinamarca), f-in (India), f-ir (Irán): imágenes aportadas por el propietario.
+  f-un (ONU): imagen aportada por el propietario; lleva marcas de agua de Dreamstime (banco de imágenes). Sustituir antes de un uso público.
+  f-paz (Paz mundial): imagen encontrada en Google por el propietario (https://share.google/G5qPGS5IC85TRldCv); autor y licencia sin verificar.
+  Todas encuadradas en cuadrado 160×160 con la misma lógica que «✂ Encuadre» (Rellenar; ONU: Encajar con fondo blanco).
