@@ -1,0 +1,6 @@
+Avatares predeterminados de VD Manager
+
+Animales (a01–a30): Noto Emoji, © Google LLC, licencia Apache 2.0
+  https://github.com/googlefonts/noto-emoji  (obtenidos del paquete @svgmoji/noto)
+Banderas (f-xx): flag-icons, © Panayiotis Lipiridis, licencia MIT
+  https://github.com/lipis/flag-icons

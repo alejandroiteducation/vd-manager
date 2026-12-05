@@ -1,0 +1,117 @@
+/* VD Manager · Biblioteca (Fase 11B): explorador, editor de sets y visor de flashcards */
+#pVlib{max-width:1300px}
+.vlbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vlbar .btn.icon{padding:6px 10px}
+.vlpath{flex:1 1 260px;margin:0;min-width:0;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:2px 4px}
+.vlpath .crumb{padding:3px 6px}
+.vlq{flex:0 1 240px;font-size:16px;padding:7px 10px}
+.vltools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
+.vlsort{padding:6px;font-size:15px}
+.vlmob{display:none}
+.vlbanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:none;margin:0 0 10px}
+.vlmain{display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px;min-height:52vh}
+.vltree{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:6px 4px;overflow:auto;max-height:70vh}
+.vltn{display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:8px;cursor:pointer;font-size:15px;font-weight:600;white-space:nowrap;border:2px solid transparent}
+.vltn:hover{background:var(--line)}
+.vltn.on{background:rgba(252,163,17,.18);color:var(--accent)}
+.vltnn{overflow:hidden;text-overflow:ellipsis}
+.vltog{background:none;border:none;color:var(--muted);width:18px;padding:0;font-size:13px;cursor:pointer;flex:0 0 auto}
+.vlpane{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:4px;min-height:52vh;outline:none;user-select:none;-webkit-user-select:none;overflow:auto;max-height:70vh}
+.vlpane:focus-visible{border-color:var(--accent)}
+.vlrow{display:grid;grid-template-columns:40px minmax(0,1fr) 90px 160px 120px;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:2px solid transparent;cursor:default;font-size:15px}
+.vlrow.vlhd{color:var(--accent);font-size:13px;font-weight:700;border-bottom:1px solid var(--line);border-radius:0;cursor:default}
+.vlit:hover{background:rgba(255,255,255,.05)}
+.vlit.sel{background:rgba(252,163,17,.22);border-color:rgba(252,163,17,.55)}
+.vlit.foc{border-color:var(--accent)}
+.vlit.cut{opacity:.5}
+.vlnm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vlnum,.vlhm{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vlic{display:flex;align-items:center;justify-content:center}
+.vlsic{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:6px}
+.vlset{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:7px;background:linear-gradient(135deg,#27406b,#3b5a8f);color:var(--accent);font-weight:900;font-size:16px}
+.vlset.b{width:76px;height:76px;font-size:36px;border-radius:14px}
+/* carpeta dibujada con CSS (color elegible) */
+.vlfold{--fc:#fcbf49;position:relative;display:inline-block;width:30px;height:22px;background:var(--fc);border-radius:2px 5px 5px 5px;margin-top:5px;flex:0 0 auto;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.vlfold::before{content:"";position:absolute;left:0;top:-5px;width:13px;height:6px;background:var(--fc);border-radius:3px 3px 0 0;filter:brightness(.88)}
+.vlfold.s{width:18px;height:13px;margin-top:3px}.vlfold.s::before{top:-3px;width:8px;height:4px}
+.vlfold.b{width:70px;height:52px;margin-top:10px;border-radius:4px 10px 10px 10px}.vlfold.b::before{top:-10px;width:30px;height:11px}
+.vlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.vltile{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 6px;border-radius:10px;border:2px solid transparent;cursor:default;min-width:0}
+.vlbig{height:86px;display:flex;align-items:center;justify-content:center}
+.vlbig img{width:80px;height:80px;object-fit:contain;background:#fff;border-radius:12px}
+.vltile .vlnm{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:15px;margin-top:4px}
+.vlsub{color:var(--muted);font-size:12px;max-width:100%;overflow-wrap:anywhere}
+.vlstatus{color:var(--muted);font-size:13px;margin-top:6px;min-height:18px;display:flex;gap:8px;align-items:center}
+.vlempty{padding:50px 10px}
+.dropinto{border-color:var(--ok)!important;background:rgba(46,196,182,.18)!important}
+.dropbefore{box-shadow:inset 0 3px 0 var(--ok)}
+.vlchk{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0}
+#modal .vlchk label{display:flex;align-items:center;gap:6px;font-weight:600;margin:0}
+.vlfmt .btn{flex:1 1 160px}
+.vlcolors{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.vlcol{background:var(--panel2);border:3px solid transparent;border-radius:12px;padding:8px 10px;cursor:pointer}
+.vlcol.on{border-color:var(--accent)}
+.vlcolrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:6px;margin:6px 0}
+.vlcolrow .field{padding:6px 8px;font-size:15px}
+.vlcolrow input.field{flex:1 1 140px;min-width:110px}
+#modal .vlcolrow label{display:flex;align-items:center;gap:4px;margin:0;font-weight:600;font-size:14px}
+.vlcimg{font-weight:700;padding:0 6px}
+.vlmigl{line-height:1.5}
+.vlrep{max-height:160px;overflow:auto;margin:4px 0 10px;font-size:14px}
+/* editor */
+.vled .edname{cursor:pointer}
+.vlsave{font-size:14px;font-weight:700}.vlsave.ok{color:var(--ok)}.vlsave.bad{color:#ff8fa3}.vlsave.wait{color:var(--muted)}
+table.vltab{min-width:560px}
+table.vltab td.c-t input{min-width:130px}
+table.vltab td.c-syl input{min-width:110px;font-size:14px}
+table.vltab th small{font-weight:600}
+.vlcell{display:flex;gap:4px;align-items:center}
+.vlcell input[data-v]{flex:1}
+table.ed .vlcell .vlart{flex:0 0 auto;width:68px;min-width:58px;padding:7px 4px}
+/* visor de flashcards a pantalla completa */
+#sVfc{position:fixed;inset:0;z-index:45;padding:0;background:var(--bg);overflow:auto}
+#sVfc.on{display:block}
+.vfc{min-height:100%;display:flex;flex-direction:column;gap:10px;padding:10px 12px 14px;max-width:1100px;margin:0 auto}
+.vftop{display:flex;align-items:center;gap:8px}
+.vftitle{flex:1;min-width:0;font-weight:900;color:var(--accent);font-size:clamp(17px,2.4vw,24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vfcount{font-weight:800;color:var(--muted)}
+.vftop .btn.icon.on{background:var(--accent);color:var(--dark)}
+.vfcard{position:relative;flex:1;min-height:55vh;background:#fff;color:#14213d;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 14px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.vfimg{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0;width:100%}
+.vfimg img{max-width:min(92%,640px);max-height:46vh;object-fit:contain}
+.vfimg.s img{max-height:24vh}
+.vffront,.vfback{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.vfback{border-top:2px dashed #ccd3e0;padding-top:10px;min-height:56px;justify-content:center}
+.vfhide{color:#8a94ab;font-size:17px;font-weight:700}
+.vfl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;text-align:center}
+.vflt{font-size:clamp(22px,4vw,38px);font-weight:700}
+.vfl.big .vflt{font-size:clamp(32px,7vw,68px);font-weight:900}
+.vfll{color:#8a94ab;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;width:100%}
+.vfsay{border:none;background:#eef1f7;border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer}
+.vfnav{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.vfnav .btn{min-width:64px;font-size:19px}
+.vftools{font-size:15px}
+.vfcard .fcmk{position:absolute;top:12px;right:14px}
+@media(max-width:899px){
+  .vlmob{display:inline-block}
+  .vlmain{grid-template-columns:minmax(0,1fr)}
+  .vltree{display:none;position:fixed;left:0;top:56px;bottom:70px;width:min(82vw,320px);z-index:35;max-height:none;box-shadow:6px 0 24px rgba(0,0,0,.5)}
+  .vlmain.drawer .vltree{display:block}
+  .vlrow{grid-template-columns:40px minmax(0,1fr) 70px}
+  .vlhm{display:none}
+  .vlq{flex:1 1 100%}
+  .vlgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+  .vfcard{min-height:50vh}
+}
+/* 11C: flashcards con «solo audio» */
+.fcsides.vl3{grid-template-columns:1fr 1fr 1fr}
+.vfaud{display:flex;gap:12px;justify-content:center;margin:6px 0}
+.vfsay.big{width:84px;height:84px;font-size:40px;background:#fff3d6;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+@media(max-width:600px){.fcsides.vl3{grid-template-columns:1fr}}
+/* 11C: filas de Enlaces / Guardadas / Ejercicios en móvil (los botones bajan a otra línea) */
+@media(max-width:600px){
+  #lList .litem{flex-wrap:wrap}
+  #lList .litem .bmain{flex:1 1 55%;min-width:0}
+  #lList .litem > .btn{flex:0 0 auto}
+}
+.hwdue{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}

@@ -1,0 +1,483 @@
+{
+  "rules": {
+    "teachers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        "imgdata": {
+          "$img": {
+            ".read": "auth != null && root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $uid"
+          }
+        }
+      }
+    },
+    "shares": {
+      "$code": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)"
+      }
+    },
+    "rooms": {
+      "$pin": {
+        ".read": "auth != null && (!data.exists() || data.child('owner').val() === auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)",
+        ".validate": "$pin.matches(/^[0-9]{6}$/)",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('owner').exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists() && (data.exists() || root.child('rooms').child($pin).child('locked').val() !== true)",
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 20 && newData.child('av').isString() && newData.child('av').val().length <= 12",
+            "rej": {
+              ".validate": "root.child('rooms').child($pin).child('owner').val() === auth.uid"
+            }
+          },
+          ".read": "auth != null"
+        },
+        "sc": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('players').child($uid).exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists()"
+          },
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "ans": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('players').child($uid).exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists()",
+            ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists() && auth.uid === $uid"
+          }
+        },
+        "role": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('players').child($uid).exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists()",
+            ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists() && auth.uid === $uid"
+          }
+        },
+        "live": {
+          "$k": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('game').exists() && root.child('rooms').child($pin).child('players').child($uid).exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists()"
+            }
+          },
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "md": {
+          "$m": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('game').child('mt').child($m).exists() && root.child('rooms').child($pin).child('players').child($uid).exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists()"
+            }
+          },
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "fx": {
+          "$uid": {
+            "$id": {
+              ".write": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists() && (!data.exists() || auth.uid === $uid)"
+            },
+            ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists() && auth.uid === $uid"
+          }
+        },
+        "feed": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+          },
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "pev": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+          },
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "owner": {
+          ".read": "auth != null"
+        },
+        "locked": {
+          ".read": "auth != null"
+        },
+        "group": {
+          ".read": "auth != null"
+        },
+        "ban": {
+          ".read": "auth != null"
+        },
+        "kicked": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid"
+          }
+        },
+        "game": {
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "gimg": {
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "vimg": {
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "fr": {
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        }
+      }
+    },
+    "invites": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && query.orderByChild === 't' && query.equalTo === auth.uid",
+      ".indexOn": [
+        "t"
+      ],
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('t').val() === auth.uid) || (data.exists() && data.child('t').val() === auth.uid && (!newData.exists() || newData.child('t').val() === auth.uid)))) || (data.exists() && !newData.exists() && data.child('exp').val() > now && !root.child('uidmap').child(auth.uid).exists() && newData.parent().parent().child('uidmap').child(auth.uid).child('inv').val() === $code))",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChildren(['t','exp']) && newData.child('exp').isNumber()"
+      }
+    },
+    "uidmap": {
+      "$auid": {
+        ".read": "auth != null && auth.uid === $auid",
+        ".write": "auth != null && auth.uid === $auid && !data.exists() && newData.child('inv').isString() && newData.child('sid').isString() && !newData.parent().parent().child('invites').child(newData.child('inv').val()).exists() && root.child('invites').child(newData.child('inv').val()).child('exp').val() > now && root.child('invites').child(newData.child('inv').val()).child('t').val() === newData.child('t').val() && ((!root.child('invites').child(newData.child('inv').val()).child('sid').exists() && newData.child('v').val() === 1 && !root.child('students').child(newData.child('sid').val()).exists() && newData.parent().parent().child('students').child(newData.child('sid').val()).exists()) || (root.child('invites').child(newData.child('inv').val()).child('sid').val() === newData.child('sid').val() && root.child('invites').child(newData.child('inv').val()).child('v').val() === newData.child('v').val()))",
+        ".validate": "newData.hasChildren(['sid','t','v','inv']) && newData.child('v').isNumber()"
+      }
+    },
+    "students": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && query.orderByChild === 't' && query.equalTo === auth.uid",
+      ".indexOn": [
+        "t"
+      ],
+      "$sid": {
+        ".read": "auth != null && (data.child('t').val() === auth.uid || (root.child('uidmap').child(auth.uid).child('sid').val() === $sid && data.child('v').val() === root.child('uidmap').child(auth.uid).child('v').val()))",
+        ".write": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && data.exists() && data.child('t').val() === auth.uid && (!newData.exists() || newData.child('t').val() === auth.uid)) || (!data.exists() && newData.exists() && !root.child('uidmap').child(auth.uid).exists() && newData.parent().parent().child('uidmap').child(auth.uid).child('sid').val() === $sid && newData.parent().parent().child('uidmap').child(auth.uid).child('t').val() === newData.child('t').val() && root.child('invites').child(newData.parent().parent().child('uidmap').child(auth.uid).child('inv').val()).child('t').val() === newData.child('t').val() && !root.child('invites').child(newData.parent().parent().child('uidmap').child(auth.uid).child('inv').val()).child('sid').exists() && root.child('invites').child(newData.parent().parent().child('uidmap').child(auth.uid).child('inv').val()).child('grp').val() === newData.child('grp').val() && newData.child('v').val() === 1))",
+        ".validate": "$sid.matches(/^[a-z0-9]{8,20}$/) && newData.hasChildren(['t','u','v']) && newData.child('u').isString() && newData.child('u').val().length >= 3 && newData.child('u').val().length <= 16 && newData.child('v').isNumber()",
+        "av": {
+          ".write": "auth != null && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true",
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "last": {
+          ".write": "auth != null && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val()",
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "v": {
+          ".write": "auth != null && !root.child('uidmap').child(auth.uid).exists() && newData.parent().parent().parent().child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('invites').child(newData.parent().parent().parent().child('uidmap').child(auth.uid).child('inv').val()).child('sid').val() === $sid && root.child('invites').child(newData.parent().parent().parent().child('uidmap').child(auth.uid).child('inv').val()).child('v').val() === newData.val()"
+        },
+        "nick": {
+          ".write": "auth != null && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('nickLock').val() !== true && root.child('students').child($sid).child('blk').val() !== true",
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16 && !newData.val().toLowerCase().matches(/.*(puta|puto|mierda|joder|coño|polla|cabron|cabrón|gilipollas|imbecil|imbécil|subnormal|maricon|maricón|zorra|fuck|shit|bitch|nigg|hitler|nazi|raisk|türa).*/)"
+        },
+        "nickLock": {
+          ".validate": "newData.isBoolean()"
+        },
+        "blk": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "usernames": {
+      "$key": {
+        ".read": true,
+        ".write": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && ((data.exists() && !newData.exists() && root.child('students').child(data.child('sid').val()).child('t').val() === auth.uid) || (!data.exists() && newData.exists() && root.child('students').child(newData.child('sid').val()).child('t').val() === auth.uid))) || (!data.exists() && newData.exists() && !root.child('uidmap').child(auth.uid).exists() && newData.child('sid').val() === newData.parent().parent().child('uidmap').child(auth.uid).child('sid').val() && newData.child('v').val() === 1 && !root.child('students').child(newData.child('sid').val()).exists()))",
+        ".validate": "newData.hasChildren(['sid','v']) && newData.child('sid').isString() && newData.child('v').isNumber() && $key.length >= 3 && $key.length <= 16",
+        "v": {
+          ".write": "auth != null && !root.child('uidmap').child(auth.uid).exists() && data.parent().child('sid').val() === newData.parent().parent().parent().child('uidmap').child(auth.uid).child('sid').val() && root.child('invites').child(newData.parent().parent().parent().child('uidmap').child(auth.uid).child('inv').val()).child('sid').val() === data.parent().child('sid').val() && root.child('invites').child(newData.parent().parent().parent().child('uidmap').child(auth.uid).child('inv').val()).child('v').val() === newData.val()"
+        }
+      }
+    },
+    "pub": {
+      "fc": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && data.child('owner').val() === auth.uid && (!newData.exists() || newData.child('owner').val() === auth.uid)))",
+          ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChildren(['owner','cards'])"
+        }
+      },
+      "res": {
+        "$code": {
+          ".read": "auth != null && root.child('pub').child('fc').child($code).child('owner').val() === auth.uid",
+          ".write": "auth != null && root.child('pub').child('fc').child($code).child('owner').val() === auth.uid && !newData.exists()",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('pub').child('fc').child($code).exists() && root.child('pub').child('fc').child($code).child('named').val() === true",
+            ".validate": "newData.hasChildren(['n','s']) && newData.child('n').isString() && newData.child('n').val().length <= 40 && newData.child('s').isNumber()"
+          }
+        }
+      }
+    },
+    "hw": {
+      "$id": {
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && data.child('owner').val() === auth.uid) || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === data.child('owner').val() && data.child('groups').child(root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val()).exists()))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && data.child('owner').val() === auth.uid && (!newData.exists() || newData.child('owner').val() === auth.uid)))",
+        ".validate": "$id.matches(/^[a-z0-9]{6,24}$/) && newData.hasChildren(['owner','title','goal','groups','openAt','dueAt','qs']) && newData.child('goal').isNumber() && newData.child('openAt').isNumber() && newData.child('dueAt').isNumber() && newData.child('dueAt').val() > newData.child('openAt').val()"
+      }
+    },
+    "hwimg": {
+      "$id": {
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && root.child('hw').child($id).child('owner').val() === auth.uid) || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === root.child('hw').child($id).child('owner').val() && root.child('hw').child($id).child('groups').child(root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val()).exists()))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('hw').child($id).child('owner').val() === auth.uid || newData.parent().parent().child('hw').child($id).child('owner').val() === auth.uid)"
+      }
+    },
+    "hwl": {
+      "$t": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+        "$g": {
+          ".read": "auth != null && root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $t && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val() === $g"
+        }
+      }
+    },
+    "hwres": {
+      "$id": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('hw').child($id).child('owner').val() === auth.uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('hw').child($id).child('owner').val() === auth.uid && !newData.exists()",
+        "$sid": {
+          ".read": "auth != null && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true",
+          ".write": "auth != null && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true && root.child('students').child($sid).child('t').val() === root.child('hw').child($id).child('owner').val() && root.child('hw').child($id).child('groups').child(root.child('students').child($sid).child('grp').val()).exists() && now >= root.child('hw').child($id).child('openAt').val() && now <= root.child('hw').child($id).child('dueAt').val() && newData.exists()",
+          ".validate": "newData.child('cor').isNumber() && newData.child('wr').isNumber() && newData.child('pts').isNumber() && newData.child('cor').val() >= 0 && newData.child('wr').val() >= 0"
+        }
+      }
+    },
+    "hwans": {
+      "$id": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('hw').child($id).child('owner').val() === auth.uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('hw').child($id).child('owner').val() === auth.uid && !newData.exists()",
+        "$sid": {
+          ".read": "auth != null && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true",
+          "$a": {
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true && root.child('students').child($sid).child('t').val() === root.child('hw').child($id).child('owner').val() && root.child('hw').child($id).child('groups').child(root.child('students').child($sid).child('grp').val()).exists() && now >= root.child('hw').child($id).child('openAt').val() && now <= root.child('hw').child($id).child('dueAt').val()",
+            ".validate": "newData.hasChildren(['k','ok']) && newData.child('k').isNumber() && newData.child('ok').isBoolean()"
+          }
+        }
+      }
+    },
+    "album": {
+      "$sid": {
+        ".read": "auth != null && ((root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val()) || (auth.token.firebase.sign_in_provider === 'google.com' && root.child('students').child($sid).child('t').val() === auth.uid))",
+        ".write": "auth != null && ((root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true) || (auth.token.firebase.sign_in_provider === 'google.com' && root.child('students').child($sid).child('t').val() === auth.uid && !newData.exists()))"
+      }
+    },
+    "fleets": {
+      "$pin": {
+        ".read": "auth != null && root.child('rooms').child($pin).child('owner').val() === auth.uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('rooms').child($pin).child('owner').val() === auth.uid",
+        "$m": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('game').child('mt').child($m).exists() && (root.child('rooms').child($pin).child('game').child('mt').child($m).child('a').val() === $uid || root.child('rooms').child($pin).child('game').child('mt').child($m).child('b').val() === $uid) && !root.child('rooms').child($pin).child('game').child('mt').child($m).child('st').exists() && root.child('rooms').child($pin).child('players').child($uid).exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists()"
+          }
+        }
+      }
+    },
+    "com": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && data.child('owner').val() === auth.uid && (!newData.exists() || newData.child('owner').val() === auth.uid)))",
+        ".validate": "!newData.exists() || newData.hasChildren(['owner','name','tpl','ex'])"
+      }
+    },
+    "story": {
+      "$t": {
+        "$st": {
+          ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t) || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $t && data.child('m').child('groups').child(root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val()).exists()))",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t"
+        }
+      }
+    },
+    "storyimg": {
+      "$t": {
+        "$st": {
+          ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t) || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $t && root.child('story').child($t).child($st).child('m').child('groups').child(root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val()).exists()))",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t"
+        }
+      }
+    },
+    "storyl": {
+      "$t": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+        "$g": {
+          ".read": "auth != null && root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $t && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val() === $g"
+        }
+      }
+    },
+    "stp": {
+      "$sid": {
+        ".read": "auth != null && ((root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val()) || (auth.token.firebase.sign_in_provider === 'google.com' && root.child('students').child($sid).child('t').val() === auth.uid))",
+        ".write": "auth != null && ((root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true) || (auth.token.firebase.sign_in_provider === 'google.com' && root.child('students').child($sid).child('t').val() === auth.uid && !newData.exists()))",
+        "$k": {
+          "n": {
+            "$node": {
+              "s": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+              },
+              "best": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "last": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "tries": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "ms": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              }
+            }
+          },
+          "me": {
+            "lives": {
+              "n": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+              }
+            }
+          },
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "coins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "lvl": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "wx": {
+            "xp": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            }
+          },
+          "streak": {
+            "c": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "wc": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "wn": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            }
+          },
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('students').child($sid).child('t').val() === auth.uid && !newData.exists()"
+        }
+      }
+    },
+    "storyrk": {
+      "$t": {
+        "$st": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+          "$g": {
+            ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $t && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val() === $g))",
+            "$sid": {
+              ".write": "auth != null && (root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('blk').val() !== true && root.child('students').child($sid).child('t').val() === $t && root.child('students').child($sid).child('grp').val() === $g) && root.child('story').child($t).child($st).child('m').child('cfg').child('rank').val() === true",
+              ".validate": "!newData.exists() || newData.hasChildren(['u','xp','at'])",
+              "u": {
+                ".validate": "newData.isString() && newData.val().length <= 24"
+              },
+              "av": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "xp": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "wxp": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "wk": {
+                ".validate": "newData.isString() && newData.val().length <= 12"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$o": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "strep": {
+      "$t": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+        "$id": {
+          ".write": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t && data.exists()) || (!data.exists() && newData.exists() && root.child('uidmap').child(auth.uid).child('sid').val() === newData.child('sid').val() && root.child('students').child(newData.child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(newData.child('sid').val()).child('blk').val() !== true && root.child('students').child(newData.child('sid').val()).child('t').val() === $t && root.child('students').child(newData.child('sid').val()).child('grp').val() === newData.child('grp').val()))",
+          ".validate": "!newData.exists() || newData.hasChildren(['sid','u','st','at','snap'])",
+          "sid": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "u": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "grp": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "st": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "stn": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "msg": {
+            ".validate": "newData.isString() && newData.val().length <= 140"
+          },
+          "snap": {
+            "xp": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "lvl": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "stars": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "done": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "streak": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "ms": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "wxp": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "worlds": {
+              "$i": {
+                "n": {
+                  ".validate": "newData.isString() && newData.val().length <= 40"
+                },
+                "p": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                },
+                "$o": {
+                  ".validate": false
+                }
+              }
+            },
+            "$o": {
+              ".validate": false
+            }
+          },
+          "seen": {
+            ".validate": "newData.isBoolean() && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t"
+          },
+          "ok": {
+            ".validate": "newData.isBoolean() && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length <= 300 && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t"
+          },
+          "$o": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "nban": {
+      "$t": {
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t) || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $t))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $t",
+        "$i": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        }
+      }
+    }
+  }
+}
