@@ -6,10 +6,12 @@ const N = require(path.join(APP, "js", "nickfilter.js"));
 const rules = JSON.parse(fs.readFileSync(path.join(APP, "database.rules.json"), "utf8"));
 const v = rules.rules.students.$sid.nick[".validate"];
 const ruleWords = v.match(/matches\(\/\.\*\((.*?)\)\.\*\/\)/)[1].split("|");
-const RULE = new RegExp(".*(" + ruleWords.join("|") + ").*");
+/* 14.0 (AUD-008): además, palabras al principio (^…) y al final (…$) del apodo */
+const ruleStart = (v.match(/matches\(\/\^\(([^/]*?)\)\.\*\/\)/) || [, ""])[1].split("|").filter(Boolean), ruleEnd = (v.match(/matches\(\/\.\*\(([^/]*?)\)\$\/\)/) || [, ""])[1].split("|").filter(Boolean);
+const RULE = new RegExp(".*(" + ruleWords.join("|") + ").*" + (ruleStart.length ? "|^(" + ruleStart.join("|") + ").*" : "") + (ruleEnd.length ? "|.*(" + ruleEnd.join("|") + ")$" : ""));
 let ok = 0, bad = 0; const fail = (m) => { bad++; console.log("FALLO", m); };
 const chk = (m, c) => c ? ok++ : fail(m);
-chk("la red básica de la app = la de las reglas", JSON.stringify(N.BASIC) === JSON.stringify(ruleWords));
+chk("la red básica de la app = la de las reglas", JSON.stringify(N.BASIC) === JSON.stringify(ruleWords) && JSON.stringify(N.START || []) === JSON.stringify(ruleStart) && JSON.stringify(N.END || []) === JSON.stringify(ruleEnd));
 // [apodo, se bloquea en la app, se bloquea en el servidor, grupo]
 const CASES = [
   // permitidos (nombres y apodos normales)
@@ -26,8 +28,11 @@ const CASES = [
   ["$hit", 1, 0, "símbolos"], ["sh!t", 1, 0, "símbolos"], ["puuuuta", 1, 0, "letras repetidas"], ["zorrrra", 1, 0, "letras repetidas"], ["cabron", 1, 1, "sin tilde (básica)"], ["рuta", 1, 0, "р cirílica"],
   ["c0ñ0", 1, 0, "leet con ñ"], ["fvck", 0, 0, "v por u: no se cubre (lo revisa el profe)"], ["fuk", 1, 0, "variante"], ["pendejo", 1, 0, "ampliada"], ["Whore", 1, 0, "ampliada"],
   ["mudak", 1, 0, "ruso latino"], ["пидор", 1, 0, "ruso"], ["sitapea", 1, 0, "estonio"],
-  // falsos positivos conocidos de la red básica (el servidor los rechaza: la app también, para no dar un error raro)
-  ["computadora", 1, 1, "FP conocido (puta)"], ["disputa", 1, 1, "FP conocido"], ["diputado", 1, 1, "FP conocido"], ["Shitake", 1, 1, "FP conocido (shit)"], ["Nazir", 1, 1, "FP conocido (nazi)"],
+  // 14.0 (AUD-008): los falsos positivos de la red básica ya pasan (clases de caracteres en la regla) …
+  ["computadora", 0, 0, "antes FP (puta tras m)"], ["disputa", 0, 0, "antes FP (tras s)"], ["diputado", 0, 0, "antes FP (tras i)"], ["Shitake", 0, 0, "antes FP (shit + a)"], ["Nazir", 0, 0, "antes FP (nazi + r)"],
+  ["imputado", 0, 0, "puta tras m"], ["cómputo", 0, 0, "puto tras m"],
+  // … sin perder lo que hay que bloquear
+  ["hijoputa", 1, 1, "tras o"], ["hijo de puta", 1, 1, "tras espacio"], ["putada", 1, 1, "al principio"], ["Puto", 1, 1, "al principio"], ["Shit", 1, 1, "shit al final"], ["nazis", 1, 1, "nazi + s"], ["Nazi", 1, 1, "nazi al final"], ["shit!", 1, 1, "shit + signo"],
 ];
 for (const [s, app, srv, g] of CASES) {
   const h = N.hit(s), sv = RULE.test(s.toLowerCase());

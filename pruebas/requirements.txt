@@ -1,2 +1,3 @@
-playwright>=1.48
-pillow>=10
+# Pruebas de VD Manager · versiones fijas (14.0, AUD-017). Las mismas con las que se han pasado las pruebas antes de entregar.
+playwright==1.63.0
+pillow==13.0.0

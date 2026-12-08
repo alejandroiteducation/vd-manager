@@ -157,7 +157,7 @@
         },
         "nick": {
           ".write": "auth != null && root.child('uidmap').child(auth.uid).child('sid').val() === $sid && root.child('students').child($sid).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child($sid).child('nickLock').val() !== true && root.child('students').child($sid).child('blk').val() !== true",
-          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16 && !newData.val().toLowerCase().matches(/.*(puta|puto|mierda|joder|coño|polla|cabron|cabrón|gilipollas|imbecil|imbécil|subnormal|maricon|maricón|zorra|fuck|shit|bitch|nigg|hitler|nazi|raisk|türa|сука|бля|хуй|хуе|хуя|пизд|ебан|ебат|мудак|cyka|blyat|blyad|pizd).*/)"
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16 && !newData.val().toLowerCase().matches(/.*([^msi]put[ao]|mierda|joder|coño|polla|cabron|cabrón|gilipollas|imbecil|imbécil|subnormal|maricon|maricón|zorra|fuck|shit[^a]|bitch|nigg|hitler|nazi[^r]|raisk|türa|сука|бля|хуй|хуе|хуя|пизд|ебан|ебат|мудак|cyka|blyat|blyad|pizd).*/) && !newData.val().toLowerCase().matches(/^(put[ao]).*/) && !newData.val().toLowerCase().matches(/.*(shit|nazi)$/)"
         },
         "nickLock": {
           ".validate": "newData.isBoolean()"

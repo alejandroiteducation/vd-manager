@@ -1,6 +1,7 @@
 """Fase 13.0 · consolidación de la auditoría v0.32 (modo demo). python3 test-13-0-demo.py [d|m|all]
    A. Borrado completo del alumno: «qué se borra», una sola escritura, 0 rastros en toda la base; la cuenta se limpia sola al volver a entrar.
    B. Deberes: la respuesta se guarda sin veredicto; % y tiempo con la clave; ⚠ si no cuadra; nota a mano («ajustada por el profesor»); CSV.
+   14.0: AUD-012 (si falla una lectura previa, no se borra nada) y AUD-013 (texto honesto de la cuenta de acceso; el error de borrarla se dice).
    Necesita la copia con FIREBASE_CONFIG = null en http://localhost:8765/ (como las demás)."""
 import sys, json, os, time, traceback
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
@@ -100,12 +101,22 @@ def run(mobile):
         as_user(p, teacher); p.wait_for_selector("#sDash.on")
         # ---------- A. borrado completo ----------
         nav(p, "class", "Clase"); p.locator("[data-vsub='stu']:visible").first.click(); p.wait_for_timeout(600)
+        # 14.0 · AUD-012: si una lectura previa falla, NO se borra nada (antes seguía como si no hubiera nada que borrar)
+        p.evaluate("localStorage.setItem('vdmDemoFail', JSON.stringify({get: 'hwres/h1/'}))"); before0 = json.dumps(p.evaluate(DB), sort_keys=True)
+        p.locator(f"[data-smore='{MARI}']").click(); p.wait_for_timeout(250); p.locator("#menu.on button[data-i]", has_text="Borrar").last.click(); p.wait_for_timeout(1200)
+        mt0 = p.inner_text("#mbox")
+        ok(tag + " AUD-012a lectura fallida: «No se ha borrado nada… inténtalo otra vez» y sin botón de borrar", "No se ha borrado nada" in mt0 and not vis(p, "#delGo"), mt0[:200])
+        ok(tag + " AUD-012b la base no ha cambiado", json.dumps(p.evaluate(DB), sort_keys=True) == before0)
+        p.locator("#mbox [data-close]").last.click(); p.wait_for_timeout(300); p.evaluate("localStorage.removeItem('vdmDemoFail')")
         p.locator(f"[data-smore='{MARI}']").click(); p.wait_for_timeout(250); p.locator("#menu.on button[data-i]", has_text="Borrar").last.click(); p.wait_for_timeout(1200)
         mt = p.inner_text("#mbox")
+        ok(tag + " AUD-013a texto honesto: la app no puede borrar la cuenta de acceso; queda pendiente", "no la puede borrar" in mt and "pendiente" in mt, mt[:500])
         ok(tag + " A1 «qué se borra» con recuentos", all(s in mt for s in ["usuario «Mari»", "nombre real", "respuestas de deberes (1)", "Notas puestas a mano (1)", "Historia (2)", "Informes de progreso (1)", "cromos (2)", "sin usar (1)", "enlaces de ejercicios (1)", "cuenta de acceso"]), mt[:600])
         ok(tag + " A2 ofrece Bloquear y avisa de que no se puede deshacer", vis(p, "#mbox [data-a=blk]") and "No se puede deshacer" in mt)
         before = p.evaluate(DB)
-        p.locator("#delGo").click(); p.wait_for_timeout(1200)
+        p.locator("#delGo").click(); p.wait_for_timeout(900)
+        ok(tag + " AUD-013b aviso: «datos borrados · cuenta de acceso pendiente»", "cuenta de acceso pendiente" in p.inner_text("#toasts"), p.inner_text("#toasts"))
+        p.wait_for_timeout(300)
         after = p.evaluate(DB); s_after = json.dumps(after, ensure_ascii=False)
         leftovers = [w for w in [MARI, "acc-mari", "María Pérez", "Mariposa", "\"Mari\"", "REC333"] if w in s_after]
         ok(tag + " A3 0 rastros de Mari en TODA la base (sid, cuenta, nombre real, apodo, usuario, código)", not leftovers, leftovers)
@@ -122,9 +133,12 @@ def run(mobile):
         p.locator(f"[data-smore='{KATI}']").click(); p.wait_for_timeout(250); p.locator("#menu.on button[data-i]", has_text="Borrar").last.click(); p.wait_for_timeout(1200)
         p.locator("#delGo").click(); p.wait_for_timeout(1200)
         ok(tag + " A8 Kati borrada: solo queda su enlace técnico (uidmap, sin nombre)", db(p, "students/" + KATI) is None and db(p, "uidmap/acc-kati") is not None and db(p, f"teachers/{U}/hwg/h1/{KATI}") is None)
+        p.evaluate("localStorage.setItem('vdmDemoFail', JSON.stringify({accDelete: true}))")        # 14.0 · AUD-013: la cuenta de acceso no se puede borrar
         as_user(p, {"uid": "acc-kati", "name": "", "anon": True, "stu": True}); p.wait_for_timeout(1200)
         s_after = json.dumps(p.evaluate(DB), ensure_ascii=False)
         ok(tag + " A9 al entrar, la cuenta limpia su uidmap → 0 rastros de Kati", KATI not in s_after and "acc-kati" not in s_after and "Katrin" not in s_after, [w for w in [KATI, "acc-kati", "Katrin"] if w in s_after])
+        ok(tag + " AUD-013c si borrar la cuenta de acceso falla, se dice (y se reintentará)", "no se ha podido borrar" in p.inner_text("#homeErr"), p.inner_text("#homeErr"))
+        p.evaluate("localStorage.removeItem('vdmDemoFail')")
         p.screenshot(path=f"/tmp/t130_{tag}.png")
         b.close()
 

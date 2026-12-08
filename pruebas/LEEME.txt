@@ -112,3 +112,19 @@ test-13-0-frame.py · `python3 test-13-0-frame.py d|m|all` (19 + 19): ✂ Encuad
 Cambios en pruebas anteriores por la v0.33: test-rules.js y test-rules-12.js (las respuestas de deberes llevan «a» y no «ok»), test-10b y test-8c (lo mismo, comprobado con la
   corrección por la clave), test-pwa-demo (devuelve código de error), test-10 (abre el editor pulsando el nombre del set: el centro de la tarjeta ya no lo abre desde la 11C; fallaba también en la v0.32). test-10c sigue sembrando respuestas antiguas (con ok): comprueba que se siguen leyendo.
 
+
+v0.34 (Fase 14.0 · cimientos: menú Flashcards · Sets · Favoritos, migración a sets, auditoría v0.33, imágenes de las fichas):
+Preparar el ordenador una vez (versiones fijas, Chromium incluido): bash pruebas/preparar.sh   (AUD-017; ci.sh avisa claro si falta Chromium y lo cuenta como ❌)
+test-preguntas.js · `node test-preguntas.js ../vdmanager` (26): modelo único de pregunta (js/preguntas.js): 15 tipos (14 + «auto»), validar (qué falta), normalizar,
+  1000 fichas antiguas al azar → modelo → vuelta sin perder un campo, lo que la ficha antigua no sabe guardar se conserva, cambiar de tipo conservando lo que encaja, ejemplo JSON del plan.
+test-sets.js · `node test-sets.js ../vdmanager` (55): migración y adaptador (js/sets.js) con una base en memoria: copia de seguridad, mismos ids, lo antiguo intacto, lecturas y
+  escrituras con la forma antigua (también update multiruta y library mixta), suscripciones, vigilante (nada escribe en lo antiguo), cambios tardíos de la v0.33 (id nuevo o más
+  reciente; lo borrado no vuelve), ↩ Deshacer y volver a migrar, comprobación que falla (no se queda a medias), cuenta vacía.
+test-14-0-demo.py · `python3 test-14-0-demo.py d|m|all` (46 + 7): cuenta con el formato anterior (menú v0.33) que publica parejas, flashcards, plantilla y deberes → primera vez
+  con la v0.34: migración comprobada, copia, aviso, menú nuevo, todo en su sitio, editor; jugar y deberes con un set migrado; los enlaces de antes abren; volver a publicar y retirar;
+  ⭐ Favoritos; vigilante (lo antiguo byte a byte igual); «Quitar imagen» se respeta en Flashcards y Sets, «↺ Automática», «🗑 Borrar imagen» (aviso de N fichas, papelera,
+  recuperar → vuelve a las fichas); Ajustes → Datos (estado, copia descargable, ↩ Deshacer con el menú de antes, 🔁 volver). Móvil: barra y «Más», aviso, Plantillas, ☆, «Quitar».
+Cambios en pruebas anteriores por la v0.34: test-apodos.js (AUD-008: los 5 falsos positivos ya pasan; casos nuevos que siguen bloqueados; regla en 3 partes ^…, medio, …$),
+  test-13-0-offline.py (AUD-015: data/ cuenta en SHELL), test-13-0-frame.py (R2: «sin copia editable», AUD-016), test-13-0-demo.py (+5: AUD-012 y AUD-013).
+  Las pruebas antiguas que siembran banks/cards en la base después de entrar siguen funcionando: al abrir, lo antiguo que no estaba se pasa a sets. Las que LEEN banks/cards de la
+  base para comprobar (p. ej. 7a, 11b, 11c) se adaptan en la 14E.

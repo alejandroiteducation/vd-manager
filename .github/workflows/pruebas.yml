@@ -34,12 +34,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Instalar lo necesario
+      - name: Instalar lo necesario (versiones fijas · pruebas/preparar.sh)
         run: |
-          python -m pip install --quiet -r pruebas/requirements.txt
-          python -m playwright install --with-deps chromium
-          (cd pruebas && npm install --no-audit --no-fund --silent)
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          if [ "$MODO" = "completas" ]; then python -m pip install --quiet opencv-contrib-python-headless; fi
+          bash pruebas/preparar.sh "$MODO"
       - name: Pruebas (${{ env.MODO }})
         run: bash pruebas/ci.sh "$MODO"

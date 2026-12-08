@@ -668,7 +668,9 @@ window.VDVlib = function (V) {
       colsOf(s).map(c => c.type === "img" ? `<th class="c-img">🖼</th>` : `<th>${esc(c.label)} <small class="muted">${esc((c.lang || "").toUpperCase())}</small></th>${c.syl ? `<th class="c-syl">${esc(t("vlSyl"))}</th>` : ""}`).join("") + `<th></th></tr>`;
   }
   function imgCell(r) {
-    return r.img && V.hasImg(r.img) ? `<button class="imgbtn has" data-pick="1" title="${esc(t("vlColImg"))}"><img data-img="${r.img}" alt=""></button>` : `<button class="imgbtn" data-pick="1" title="${esc(t("noImage"))}">＋</button>`;
+    return r.img && V.hasImg(r.img) ? `<button class="imgbtn has" data-pick="1" title="${esc(t("vlColImg"))}"><img data-img="${r.img}" alt=""></button>`
+      : r.imgM ? `<button class="imgbtn off" data-pick="1" title="${esc(t("imgOff"))}">🚫</button>`                     // 14.0: «sin imagen» a propósito
+      : `<button class="imgbtn" data-pick="1" title="${esc(t("noImage"))}">＋</button>`;
   }
   function rowHTML(r, i) {
     const s = S[ED.id], blank = rowEmpty(r), sel = ED.sel.has(r.id);
@@ -712,7 +714,7 @@ window.VDVlib = function (V) {
       const pick = o => { const out = {}; for (const [k, x] of Object.entries(o || {})) if (ids.has(k) && String(x ?? "").trim()) out[k] = String(x).trim(); return out; };
       const v = pick(r.v), a = pick(r.a), sy = pick(r.sy);
       if (Object.keys(v).length) c.v = v; if (Object.keys(a).length) c.a = a; if (Object.keys(sy).length) c.sy = sy;
-      if (r.img) { c.img = r.img; if (r.imgM) c.imgM = true; } if (r.ex) c.ex = r.ex;
+      if (r.img) c.img = r.img; if (r.imgM) c.imgM = true; if (r.ex) c.ex = r.ex;                  // 14.0: imgM se guarda también sin imagen («sin imagen»)
       obj[r.id] = c; n++;
     });
     try {
@@ -819,7 +821,8 @@ window.VDVlib = function (V) {
     const s = S[ED.id], m = mainCol(s), word = m ? (r.v[m.id] || "").trim() : "", cand = word ? V.imgsByKey(word) : [], all = V.imgs();
     const btn = id => `<button data-id="${id}" class="${id === r.img ? "on" : ""}"><img data-img="${id}" alt="">${esc((all[id] || {}).name || "")}</button>`;
     const act = await openModal(`<h2>${esc(t("imageFor", { w: word || "—" }))}</h2>
-      <div class="row"><button class="btn small acc" id="kUp">⬆ ${esc(t("uploadNew"))}</button>${r.img ? `<button class="btn small" id="kFr">✂ ${esc(t("frTitle"))}</button><button class="btn small" id="kNone">${esc(t("removeImg"))}</button>` : ""}${r.imgM ? `<button class="btn small" id="kAuto">${esc(t("autoImg"))}</button>` : ""}<input type="file" id="kFile" accept="image/*" hidden></div>
+      <div class="row"><button class="btn small acc" id="kUp">⬆ ${esc(t("uploadNew"))}</button>${r.img ? `<button class="btn small" id="kFr">✂ ${esc(t("frTitle"))}</button><button class="btn small" id="kNone">${esc(t("removeImg"))}</button><button class="btn small bad" id="kDel">🗑 ${esc(t("imgDelBtn"))}</button>` : ""}${r.imgM ? `<button class="btn small" id="kAuto">↺ ${esc(t("autoImg"))}</button>` : ""}<input type="file" id="kFile" accept="image/*" hidden></div>
+      ${r.img ? `<p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("imgNoneVsDel"))}</p>` : ""}
       ${cand.length ? `<label>${esc(t("matches"))}</label><div class="pick">${cand.map(btn).join("")}</div>` : `<p class="muted">${esc(t("noMatchImg"))}</p>`}
       <label>${esc(t("searchLibrary"))}</label><input class="field w" id="kQ" type="search" placeholder="${esc(t("imgSearchPh"))}"><div class="pick" id="kAll"></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
@@ -832,13 +835,15 @@ window.VDVlib = function (V) {
         const kn = mm.querySelector("#kNone"); if (kn) kn.onclick = () => done({ img: "" });
         const kf = mm.querySelector("#kFr"); if (kf) kf.onclick = () => done({ frame: true });
         const ka = mm.querySelector("#kAuto"); if (ka) ka.onclick = () => done({ auto: true });
+        const kd = mm.querySelector("#kDel"); if (kd) kd.onclick = () => done({ del: true });
       } });
     if (!act || !ED) return;
     if (act.frame) { if (await V.reframeImg(r.img)) renderRows(); return; }                       // 13.0
+    if (act.del) { await saveNow(); await V.deleteImgs([r.img]); return; }                          // 14.0: borrar de la biblioteca de imágenes (y de todas las fichas)
     let img = act.img;
     if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: word || t("vlColImg") }); if (!ids.length) return; img = ids[0]; }
     pushHist();
-    if (act.auto) { r.imgM = false; r.img = ""; autoImg(r); } else { r.img = img || ""; r.imgM = !!img; }
+    if (act.auto) { r.imgM = false; r.img = ""; autoImg(r); } else { r.img = img || ""; r.imgM = true; }      // 14.0: «Quitar imagen» = sin imagen a propósito (la automática ya no la rellena)
     renderRows(); scheduleSave();
   }
   async function cardsToSet(ids, move) {
@@ -853,7 +858,7 @@ window.VDVlib = function (V) {
     const cmap = mapCols(colsOf(src), colsOf(dst)), cur = await B.get(P("vlib/c/" + r)) || {}; let pos = Object.keys(cur).length; const add = {};
     ED.rows.filter(x => ids.includes(x.id)).forEach(x => { const c = { pos: pos++ }, v = {}, a = {}, sy = {};
       for (const [from, to] of Object.entries(cmap)) { if (x.v[from]) v[to] = x.v[from]; if (x.a[from]) a[to] = x.a[from]; if (x.sy[from]) sy[to] = x.sy[from]; }
-      if (!Object.keys(v).length) return; c.v = v; if (Object.keys(a).length) c.a = a; if (Object.keys(sy).length) c.sy = sy; if (x.img && imgCol(dst)) { c.img = x.img; if (x.imgM) c.imgM = true; } if (x.ex) c.ex = x.ex;
+      if (!Object.keys(v).length) return; c.v = v; if (Object.keys(a).length) c.a = a; if (Object.keys(sy).length) c.sy = sy; if (x.img && imgCol(dst)) { c.img = x.img; if (x.imgM) c.imgM = true; } else if (x.imgM && !x.img && imgCol(dst)) c.imgM = true; if (x.ex) c.ex = x.ex;
       add[move && !cur[x.id] ? x.id : rid()] = c; });
     const n = Object.keys(add).length; if (!n) return toast(t("vlCardsNoMatch"), true);
     await B.update(P("vlib/c/" + r), add); await write({ [`s/${r}/n`]: (dst.n || 0) + n, [`s/${r}/updatedAt`]: B.now() });
@@ -1251,7 +1256,7 @@ window.VDVlib = function (V) {
     const co = {};
     words.forEach((c, i) => {
       const v = { es: String(c.es).trim() }; ["et", "en", "ru"].forEach(l => { if (String(c[l] || "").trim()) v[l] = String(c[l]).trim(); });
-      const o = { v, pos: i }; if (c.art) o.a = { es: c.art }; if (c.sylM && c.syl) o.sy = { es: c.syl }; if (c.img) { o.img = c.img; if (c.imgM) o.imgM = true; }
+      const o = { v, pos: i }; if (c.art) o.a = { es: c.art }; if (c.sylM && c.syl) o.sy = { es: c.syl }; if (c.img) { o.img = c.img; if (c.imgM) o.imgM = true; } else if (c.imgM) o.imgM = true;
       const ex = {}; ["gap", "hint", "tm"].forEach(k => { if (c[k] !== undefined && c[k] !== null && c[k] !== "") ex[k] = c[k]; }); if (Object.keys(ex).length) o.ex = ex;
       co[c.id || rid() + i] = o;
     });
@@ -1264,7 +1269,7 @@ window.VDVlib = function (V) {
     if (ES_ARTS.includes(art) && art) w.art = art;
     const sy = String((c.sy || {})[m.id] || "").trim(); if (sy) { w.syl = sy; w.sylM = true; }
     ["et", "en", "ru"].forEach(l => { const v = by(l); if (v) w[l] = v; });
-    if (c.img && V.hasImg(c.img)) { w.img = c.img; if (c.imgM) w.imgM = true; }
+    if (c.img && V.hasImg(c.img)) { w.img = c.img; if (c.imgM) w.imgM = true; } else if (c.imgM && !c.img) w.imgM = true;      // 14.0: «sin imagen» pasa al set
     const ex = c.ex || {}; ["gap", "hint", "tm"].forEach(k => { if (ex[k] !== undefined && ex[k] !== "") w[k] = ex[k]; });
     return w;
   }
@@ -1351,7 +1356,7 @@ window.VDVlib = function (V) {
   /* Imágenes: dónde se usan en la Biblioteca (para borrar imágenes sin dejar fichas rotas) */
   async function usage(ids) {
     const all = await B.get(P("vlib/c")) || {}, out = [];
-    for (const [sid, cards] of Object.entries(all)) for (const [cid, c] of Object.entries(cards || {})) if (c && c.img && ids.includes(c.img)) out.push({ img: c.img, path: `vlib/c/${sid}/${cid}`, set: (S[sid] || {}).name || "?", word: Object.values(c.v || {})[0] || "" });
+    for (const [sid, cards] of Object.entries(all)) for (const [cid, c] of Object.entries(cards || {})) if (c && c.img && ids.includes(c.img)) out.push({ img: c.img, m: !!c.imgM, path: `vlib/c/${sid}/${cid}`, set: (S[sid] || {}).name || "?", word: Object.values(c.v || {})[0] || "" });
     return out;
   }
   function imgsGone(ids) { if (ED) { let ch = false; ED.rows.forEach(r => { if (ids.includes(r.img)) { r.img = ""; r.imgM = false; autoImg(r); ch = true; } }); if (ch) { renderRows(); scheduleSave(); } } }

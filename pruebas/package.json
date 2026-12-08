@@ -1,6 +1,6 @@
 {
   "name": "vd-manager-pruebas",
   "private": true,
-  "description": "Pruebas de VD Manager (simulador de reglas de Firebase y lector de QR para la prueba de la cámara)",
-  "dependencies": { "targaryen": "^3.1.0", "jsqr": "^1.4.0" }
+  "description": "Pruebas de VD Manager (simulador de reglas de Firebase y lector de QR para la prueba de la cámara). Versiones fijas + package-lock.json (14.0, AUD-017): instalar con «npm ci».",
+  "dependencies": { "targaryen": "3.1.0", "jsqr": "1.4.0" }
 }

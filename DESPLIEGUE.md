@@ -1,4 +1,4 @@
-# VD Manager · Despliegue (v0.33 · GitHub Pages + app instalable + pruebas en GitHub)
+# VD Manager · Despliegue (v0.34 · GitHub Pages + app instalable + pruebas en GitHub)
 
 La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de sitio. Desde la v0.32 el sitio principal es **GitHub Pages**; Netlify se queda mientras haya enlaces y QR repartidos con su dirección.
 **Regla de siempre:** con cada zip nuevo, primero las reglas y después la web. La versión que debe salir abajo a la izquierda está en el título de este archivo.
@@ -16,6 +16,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 | 0.31 (12.1) | bloqueo en deberes, avatar y álbum · palabrotas en el apodo · salas privadas | bloqueados con deberes; salas abiertas |
 | 0.32 (PWA) | — (sin cambios) | — |
 | 0.33 (13.0) | borrar alumno entero (`hwres`/`hwans` de un alumno, `uidmap`, `pub/res`, `students/…/au`) · respuestas de deberes sin veredicto (`hwans` exige `a`, no admite `ok`) · apodos: palabras en ruso | el borrado del alumno falla entero («no se ha borrado nada») y los deberes no guardan respuestas |
+| 0.34 (14.0) | apodos: regla afinada (AUD-008: computadora, disputa, diputado, Shitake o Nazir ya valen; hijoputa, nazis… siguen bloqueados). Los sets nuevos (`teachers/{t}/sets`, `setq`, `setx`, `setfolders`, `mig14`, `bak`) van dentro de la cuenta del profesor: no necesitan reglas nuevas | esos apodos los sigue rechazando el servidor (la app ya los acepta: el alumno vería un error al guardar) |
 
 ## 1. GitHub Pages: la primera vez (≈ 20 min)
 **a. Cuenta y programa**
@@ -35,7 +36,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 7. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → `USUARIO.github.io` → Add.
 
 **e. Comprobar**
-8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.33»** → «Soy profesor» → entrar con Google.
+8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.34»** → «Soy profesor» → entrar con Google.
 
 ## 2. Actualizar con cada zip nuevo (≈ 2 min)
 1. (Si el zip trae reglas nuevas: paso 0.)
@@ -51,6 +52,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 - **Completas** (todas las fases, con partidas de verdad; tardan bastante): pestaña **Actions** → «Pruebas» → **Run workflow** → «completas». También se lanzan solas cada domingo.
 - La web publicada no cambia: `pruebas/` también queda en el sitio, pero no la usa nadie (el repositorio ya es público).
 - En Windows, si no ves `.github` al copiar: Explorador → Vista → Mostrar → Elementos ocultos.
+- **Desde la v0.34 (AUD-017)** todo va con versiones fijas: `pruebas/requirements.txt`, `pruebas/package-lock.json` y `pruebas/preparar.sh` (instala Python, Chromium y npm; GitHub Actions lo usa). En tu ordenador: `bash pruebas/preparar.sh` una vez y luego `bash pruebas/ci.sh rapidas`. Si falta Chromium, `ci.sh` lo dice claro y las pruebas en navegador cuentan como ❌ (no se dan por buenas).
 
 ## 3. La app en el móvil y en el ordenador (PWA)
 - **Android / Chrome / Edge:** en la portada sale **«📲 Instalar la app»** (o menú ⋮ → *Instalar aplicación*). En el ordenador, icono 📲 en la barra de direcciones.
@@ -63,14 +65,22 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 - Los enlaces y QR ya repartidos (`…netlify.app/?pin=…`, `?hw=…`, `?fc=…`, `?alta=…`) siguen funcionando **mientras Netlify siga publicado**; los nuevos que generes desde GitHub llevarán la dirección de GitHub.
 - Recomendación: dejar Netlify con la v0.31 sin tocarlo (no gasta créditos si no despliegas) hasta que caduquen los enlaces antiguos; después, borrarlo.
 
+## 2c. La primera vez con la v0.34 (Fase 14.0: Flashcards · Sets · Favoritos)
+- Al entrar como profesor, la app pasa **sola** tus Actividades y Ejercicios al formato nuevo de sets: primero guarda una **copia de seguridad** (solo texto) en tu cuenta, copia todo con los **mismos ids** y lo **comprueba ficha a ficha**. Si algo no cuadra, no se queda a medias: sigues con el formato anterior y se reintenta al volver a abrir. Lo antiguo **no se borra**.
+- Sale un aviso en 🎮 Sets con «💾 Descargar copia» y «↩ Deshacer». En **Ajustes → Copia de seguridad → Sets (formato nuevo)**: estado, copias descargables, ↩ Deshacer (vuelve el menú de la v0.33 con lo que hayas cambiado) y 🔁 volver al formato nuevo.
+- **Hazlo primero en el ordenador**, con la v0.34 ya publicada. Si un móvil todavía tiene la v0.33 en caché y cambia algo, al abrir la v0.34 se detecta y se pasa (lo creado o cambiado después).
+- Enlaces y QR ya repartidos (`?fc=`, `?hw=`, `?pin=`) siguen funcionando: abren copias publicadas que no dependen de esto.
+
 ## Comprobación tras desplegar (10 minutos, con un móvil de alumno)
-1. **Profesor:** entrar; ver 📚 Biblioteca, 🎮 Actividades, 🎬 Vídeos, 🧩 Ejercicios, 🗺 Historia y el pie «v0.33».
+1. **Profesor:** entrar; ver 🃏 Flashcards, 🎮 Sets (pestañas 🎮 Sets · 🧩 Plantillas · 💾 Guardadas · 🔗 Enlaces), 🎬 Vídeos, ⭐ Favoritos, 🗺 Historia y el pie «v0.34». Que estén todas tus actividades (🎮 Sets), ejercicios (🧩 Plantillas) y sets de vocabulario (🃏 Flashcards).
 2. **Sala de juego:** abrir sala → en el móvil, entrar con el PIN y un apodo → partida corta → que el móvil vea preguntas y puntos → terminar. Expulsar a un alumno de prueba: debe ver «expulsado».
 3. **Historia:** publicar una historia, abrir un mundo para un grupo → alumno con perfil: jugar una lección (⭐, XP) → 📤 informe → profesor: 📊 Estadísticas → 📥 Informes («coincide»).
 4. **Gestión:** Clase → Alumnos → ⋯ → ⛔ Bloquear a un alumno de prueba → en su móvil: aviso y sin deberes → desbloquear.
 5. **App:** en el móvil, «📲 Instalar la app» → abrirla desde el icono → entrar. Después, **modo avión** → cerrar y abrir la app → debe salir «📴 Sin conexión» (no una página de error).
 6. **13.0 · deberes:** abrir unos deberes con resultados → columnas «% aciertos», «Tiempo», «Nota»; ✏ poner una nota a mano.
 7. **13.0 · imágenes:** Ajustes → Imágenes → subir una foto apaisada → «Original» (no se corta) → ✂ Encuadre → probar «Cuadrado» + «Rellenar» y arrastrar.
-8. **13.0 · borrar alumno (cuenta de prueba):** Clase → Alumnos → ⋯ → Borrar → leer «qué se borra» → Borrar todo. En GitHub: ✔ verde en el commit.
+8. **13.0 · borrar alumno (cuenta de prueba):** Clase → Alumnos → ⋯ → Borrar → leer «qué se borra» (la cuenta de acceso queda «pendiente») → Borrar todo. En GitHub: ✔ verde en el commit.
+9. **14.0 · sets:** ▶ Jugar con un set migrado · 📝 unos deberes desde él · ☆ en un set → aparece en ⭐ Favoritos · un enlace o QR antiguo sigue abriendo en el móvil.
+10. **14.0 · imágenes:** en una ficha, «Quitar imagen» → sale 🚫 → recargar: sigue sin imagen; «↺ Volver a la automática» la recupera. «🗑 Borrar imagen» (con una de prueba): avisa de en cuántas fichas está → Ajustes → Papelera → recuperar → vuelve a esas fichas.
 
 Si algo falla, anotar qué paso, en qué dispositivo y el mensaje (si lo hay).

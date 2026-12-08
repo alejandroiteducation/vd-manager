@@ -19,7 +19,7 @@ window.VDEx = function (V) {
 
   function teacherOn() {
     teacherOff();
-    S.offs.push(B.on(P("ex"), v => { S.ex = v || {}; if (S.box && S.box.isConnected) render(S.box); }));
+    S.offs.push(B.on(P("ex"), v => { S.ex = v || {}; if (S.box && S.box.isConnected) render(S.box); if (window.s14FavRefresh) window.s14FavRefresh(); }));
     S.offs.push(B.on(P("tasks"), v => { S.tasks = v || {}; }));
   }
   function teacherOff() { S.offs.forEach(f => { try { f(); } catch (e) {} }); S.offs = []; S.ex = {}; S.tasks = {}; }
@@ -34,7 +34,7 @@ window.VDEx = function (V) {
       ${list().length > 6 ? `<input class="field" id="exQ" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(S.q)}" style="max-width:320px">` : ""}
       <div class="exlist">${L.map(e => `<div class="excardt"><div class="exico" data-xplay="${e.id}">${X.T[e.tpl] ? X.T[e.tpl].ico : "🧩"}</div><div class="exinfo"><b data-xed="${e.id}">${esc(e.name || "—")}</b>
         <small>${esc(t("exT_" + e.tpl))} · ${vals(e.items).length || (e.text ? "📝" : "")} ${esc(t("exItems"))}${e.com ? " · 🌍" : ""}</small></div>
-        <div class="exacts"><button class="btn small acc" data-xplay="${e.id}">▶</button><button class="btn small" data-xboard="${e.id}" title="${esc(t("exBoard"))}">📽</button><button class="btn small" data-xlink="${e.id}" title="${esc(t("exLink"))}">🔗</button><button class="btn small" data-xmenu="${e.id}">⋯</button></div></div>`).join("")
+        <div class="exacts"><button class="btn small acc" data-xplay="${e.id}">▶</button><button class="btn small" data-xboard="${e.id}" title="${esc(t("exBoard"))}">📽</button><button class="btn small" data-xlink="${e.id}" title="${esc(t("exLink"))}">🔗</button><button class="btn small" data-xmenu="${e.id}">⋯</button>${V.starBtn ? V.starBtn("ex", e.id, e.fav) : ""}</div></div>`).join("")
         || `<p class="muted">${esc(t("exEmpty"))}</p>`}</div><h3 style="margin:18px 0 4px">🧩 ${esc(t("exOld"))}</h3>`;
     box.querySelectorAll("[data-xplay]").forEach(b => b.onclick = () => playId(b.dataset.xplay));
     box.querySelectorAll("[data-xboard]").forEach(b => b.onclick = () => playId(b.dataset.xboard, true));

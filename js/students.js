@@ -269,7 +269,8 @@ window.VDStudents = function (V) {
   async function deletePlan(sid) {
     const s = TS.students[sid] || await B.get("students/" + sid); if (!s) return null;
     const uid = me().uid, T = `teachers/${uid}`, upd = {}, n = { hw: 0, grades: 0, story: 0, rep: 0, cromos: 0, inv: 0, acc: 0, links: 0, real: !!realName(sid) };
-    const get = async p => { try { return await B.get(p); } catch (e) { console.error(p, e); return null; } };
+    /* 14.0 (AUD-012): «no existe» (null) ≠ «no se pudo leer» (error). Si falla una lectura, el plan lo apunta y NO se borra nada. */
+    const fails = [], get = async p => { try { return await B.get(p); } catch (e) { console.warn("no se pudo leer", p, e); fails.push(p); return null; } };
     upd["students/" + sid] = null; upd["album/" + sid] = null; upd["stp/" + sid] = null;
     upd[`${T}/roster/${sid}`] = null; upd[`${T}/nickok/${sid}`] = null;
     if (s.u) { const k = uKey(s.u), un = await get("usernames/" + k); if (un && un.sid === sid) upd["usernames/" + k] = null; }
@@ -289,11 +290,13 @@ window.VDStudents = function (V) {
     for (const a of au) { upd["uidmap/" + a] = null; n.acc++;
       for (const c of codes) { upd[`pub/res/${c}/${a}`] = null; } }
     if (au.length && codes.length) { const rs = await Promise.all(codes.flatMap(c => au.map(a => get(`pub/res/${c}/${a}`)))); n.links = rs.filter(Boolean).length; }
-    return { s, upd, n };
+    return { s, upd, n, fails };
   }
   async function deleteStudent(sid) {
     const s0 = TS.students[sid]; if (!s0) return;
-    const P = await deletePlan(sid); if (!P) return;
+    let P = null; try { P = await deletePlan(sid); } catch (e) { console.error(e); P = { fails: ["students/" + sid] }; }
+    if (P && P.fails && P.fails.length) return openModal(`<h2>🗑 ${esc(t("delTitle", { u: s0.u }))}</h2><p class="lbbad" style="font-size:17px">⚠ ${esc(t("delReadFail"))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`);
+    if (!P) return;
     const { n } = P, li = (ico, k, p) => `<li>${ico} ${esc(t(k, p))}</li>`;
     const what = [li("👤", "delWhatProfile", { u: s0.u }), n.real ? li("🪪", "delWhatReal") : "", li("📝", "delWhatHw", { n: n.hw }), n.grades ? li("✏", "delWhatGrades", { n: n.grades }) : "",
       li("🗺", "delWhatStory", { n: n.story }), n.rep ? li("📤", "delWhatRep", { n: n.rep }) : "", li("🃏", "delWhatAlbum", { n: n.cromos }), n.inv ? li("🔑", "delWhatInv", { n: n.inv }) : "",
@@ -304,7 +307,7 @@ window.VDStudents = function (V) {
       { onOpen: (m, done) => m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => done(b.dataset.a)) });
     if (a === "blk") return toggleBlock(sid);
     if (a !== "del") return;
-    try { await B.update("", P.upd); toast(t("stuDeleted", { u: s0.u })); }
+    try { await B.update("", P.upd); toast(n.acc ? t("stuDeletedAcc", { u: s0.u }) : t("stuDeleted", { u: s0.u })); }        // 14.0 (AUD-013): texto honesto
     catch (e) { console.error(e); toast(t("delFail"), true); }
   }
 
@@ -407,10 +410,10 @@ window.VDStudents = function (V) {
       openMe();
     } catch (e) {
       console.error(e); AL.busy = false;
-      if (created) { await B.accDelete(); try { await B.logout(); } catch (x) {} }
+      let left = false; if (created) { try { await B.accDelete(); } catch (x) { console.error(x); left = true; } try { await B.logout(); } catch (x) {} }        // 14.0 (AUD-013): sin tragarse el error
       const k = e && e.code === "taken" ? "accUserTaken" : e && String(e.code || "").includes("email-already-in-use") ? "altaCodeNone" : errKey(e) || "altaFail";
       if (k === "accUserTaken") { AL.step = "user"; renderAlta(); }
-      setM("alMsg", k, "bad"); const b = $("alCreate") || $("alNext2"); if (b) b.disabled = false;
+      setM("alMsg", k, "bad"); if (left) { const el = $("alMsg"); if (el) el.textContent += " " + t("altaAccLeft"); } const b = $("alCreate") || $("alNext2"); if (b) b.disabled = false;
     }
   }
   document.addEventListener("click", e => {
@@ -453,7 +456,9 @@ window.VDStudents = function (V) {
   async function cleanGone(map) {
     if (cleaning || !me() || !me().stu) return; cleaning = true;
     try { if (map) await B.remove("uidmap/" + me().uid); } catch (e) { console.error(e); }
-    try { sessionStorage.setItem("vdmGone", "1"); await B.accDelete(); await B.logout(); } catch (e) { console.error(e); }
+    sessionStorage.setItem("vdmGone", "1");
+    try { await B.accDelete(); } catch (e) { console.warn("no se pudo borrar la cuenta de acceso", e); sessionStorage.setItem("vdmGone", "fail"); }       // 14.0 (AUD-013): si falla, se dice (se reintenta al volver a entrar)
+    try { await B.logout(); } catch (e) { console.error(e); }
     cleaning = false;
   }
   function renderMe() {

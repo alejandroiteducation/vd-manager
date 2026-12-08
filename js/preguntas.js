@@ -1,0 +1,185 @@
+/* VD Manager · Modelo único de pregunta (Fase 14.0). Sin pantalla: lo usan la migración (js/sets.js) y, desde la 14B/14C,
+   la importación, el editor de sets, los juegos y los deberes. Funciona en el navegador (window.QM) y en node (module.exports).
+
+   UNA PREGUNTA (teachers/{t}/setq/{set}/{id}). Mismas claves que el JSON para importar (fase14.md §3.8):
+     tipo              uno de TIPOS (abajo)
+     texto             enunciado / palabra / frase · «hueco»: Yo [tengo/tenía] fiebre · «ordena»: dolor_de_cabeza = un solo trozo
+     texto_et          enunciado en estonio (opcional)
+     correcta          [respuestas válidas] (elegir, intrusa = la intrusa, traduce = traducciones válidas)
+     incorrectas       [incorrectas] (elegir; intrusa = las demás del banco)       auto_incorrectas  true = las pone la app
+     idioma            idioma de la respuesta en «traduce» (es, et, en, ru)
+     vf                true/false («Verdadero/falso»)
+     grupo             grupo del elemento («Clasifica»; los grupos están en la cabecera del set)
+     pares             [{a, b}] («Relaciona», 3–6)
+     pista             texto de ayuda («Ahorcado»; también la imagen o el audio de media)
+     expl              explicación tras contestar
+     palabra           {es, art, syl, sylM, et, en, ru, gap, hint}: solo «auto» = la ficha de palabra de siempre (el juego genera la pregunta)
+     media             {img, imgM, aud, fc:{set, ficha}}   img = id de la biblioteca de imágenes · imgM = elegida a mano
+                        (imgM sin img = «sin imagen» a propósito: la imagen automática no la rellena)
+     tiempo            vacío = el del set · 0 = sin límite · segundos (5–120; lo antiguo puede llegar a 300)
+     barajar           true/false        puntos  1 | 2 | "jefe"        tildes  "exigir" | "avisar" | "no"
+     pos               orden
+     x                 campos antiguos que no tienen sitio (para no perder nada)
+   Mayúsculas y signos se ignoran siempre al corregir (14C). */
+(function (root) {
+  "use strict";
+  const TIPOS = ["auto", "elegir", "vf", "intrusa", "hueco", "ordena", "letras", "anagrama", "traduce", "dictado", "ahorcado", "clasifica", "relaciona", "voz", "elegir_audio"];
+  const ICO = { auto: "🎲", elegir: "🔘", vf: "✅", intrusa: "🕵", hueco: "🧩", ordena: "🔀", letras: "🔤", anagrama: "🔠", traduce: "🌍", dictado: "✍", ahorcado: "🪢", clasifica: "🗂", relaciona: "🔗", voz: "🗣", elegir_audio: "🔘🔊" };
+  /* qué partes usa cada tipo (además de las comunes: media, tiempo, barajar, puntos, tildes, expl, texto_et, pos) */
+  const USA = {
+    auto: ["palabra"], elegir: ["texto", "correcta", "incorrectas", "auto_incorrectas"], elegir_audio: ["texto", "correcta", "incorrectas", "auto_incorrectas"],
+    vf: ["texto", "vf"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas"], hueco: ["texto"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto"],
+    traduce: ["texto", "correcta", "idioma"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo"], relaciona: ["pares"], voz: ["texto"]
+  };
+  const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "pos", "x"];
+  const PAL = ["es", "art", "syl", "sylM", "et", "en", "ru", "gap", "hint"];
+  const LANGS = ["es", "et", "en", "ru"];
+  const TILDES = ["exigir", "avisar", "no"];
+
+  const str = v => v == null ? "" : String(v).trim();
+  const list = v => (Array.isArray(v) ? v : v == null || v === "" ? [] : typeof v === "object" ? Object.values(v) : String(v).split("|")).map(str).filter(Boolean);
+  const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+  const empty = v => v == null || v === "" || v === false || (Array.isArray(v) && !v.length) || (isObj(v) && !Object.keys(v).length);
+  const clean = o => { for (const k of Object.keys(o)) if (empty(o[k])) delete o[k]; return o; };
+  const num = v => { const n = Math.round(+v); return isFinite(n) ? n : null; };
+
+  /* ---------- normalizar: forma canónica (sin vacíos, listas de verdad, números) ---------- */
+  function normalizar(q0) {
+    const q = Object.assign({}, q0 || {}), o = {};
+    o.tipo = TIPOS.includes(q.tipo) ? q.tipo : "elegir";
+    if (q.texto != null) o.texto = str(q.texto);
+    if (q.texto_et != null) o.texto_et = str(q.texto_et);
+    o.correcta = list(q.correcta); o.incorrectas = list(q.incorrectas);
+    if (q.auto_incorrectas) o.auto_incorrectas = true;
+    if (LANGS.includes(q.idioma)) o.idioma = q.idioma;
+    if (q.grupo != null) o.grupo = str(q.grupo);
+    if (q.pares != null) o.pares = (Array.isArray(q.pares) ? q.pares : Object.values(q.pares || {})).map(p => Array.isArray(p) ? { a: str(p[0]), b: str(p[1]) } : { a: str(p && p.a), b: str(p && p.b) }).filter(p => p.a || p.b);
+    if (q.pista != null) o.pista = str(q.pista);
+    if (q.expl != null) o.expl = str(q.expl);
+    if (isObj(q.palabra)) { const w = {}; PAL.forEach(k => { if (k === "sylM") { if (q.palabra.sylM) w.sylM = true; } else if (q.palabra[k] != null) w[k] = str(q.palabra[k]); }); o.palabra = clean(w); }
+    if (isObj(q.media)) { const m = {}; if (str(q.media.img)) m.img = str(q.media.img); if (q.media.imgM) m.imgM = true; if (str(q.media.aud)) m.aud = str(q.media.aud);
+      if (isObj(q.media.fc) && str(q.media.fc.set)) m.fc = clean({ set: str(q.media.fc.set), ficha: str(q.media.fc.ficha) }); o.media = clean(m); }
+    if (q.puntos === 2 || q.puntos === "2") o.puntos = 2; else if (q.puntos === "jefe") o.puntos = "jefe";
+    if (TILDES.includes(q.tildes)) o.tildes = q.tildes;
+    if (q.pos != null && num(q.pos) != null) o.pos = num(q.pos);
+    if (isObj(q.x) && Object.keys(q.x).length) o.x = JSON.parse(JSON.stringify(q.x));
+    clean(o);
+    /* después de limpiar: valores que pueden ser false o 0 a propósito */
+    if (q.tiempo !== undefined && q.tiempo !== null && q.tiempo !== "") { const t = num(q.tiempo); if (t != null && t >= 0) o.tiempo = Math.min(300, t); }   // 0 = sin límite
+    if (q.vf != null && q.vf !== "") o.vf = q.vf === true || q.vf === "true" || q.vf === "V" || q.vf === "v" || q.vf === 1;
+    if (q.barajar != null && q.barajar !== "") o.barajar = !!q.barajar;
+    return o;
+  }
+
+  /* ---------- validar: lista de lo que falta (claves de texto qm_*) ---------- */
+  const huecos = s => (String(s || "").match(/\[[^\]]+\]/g) || []).map(h => h.slice(1, -1).split("/").map(str).filter(Boolean));
+  function validar(q0) {
+    const q = normalizar(q0), e = [], u = USA[q.tipo] || [];
+    if (q.tipo === "auto") { if (!(q.palabra && q.palabra.es)) e.push("palabra"); return e; }
+    if (u.includes("texto") && !q.texto) e.push("texto");
+    if (["elegir", "elegir_audio", "intrusa", "traduce"].includes(q.tipo) && !q.correcta) e.push("correcta");
+    if (["elegir", "elegir_audio"].includes(q.tipo) && !q.incorrectas && !q.auto_incorrectas) e.push("incorrectas");
+    if (q.tipo === "intrusa" && (q.incorrectas || []).length < 2 && !q.auto_incorrectas) e.push("incorrectas");
+    if (q.tipo === "vf" && q.vf == null) e.push("vf");
+    if (q.tipo === "hueco" && !huecos(q.texto).length) e.push("hueco");
+    if (q.tipo === "ordena" && q.texto && q.texto.split(/\s+/).length < 2) e.push("ordena");
+    if (q.tipo === "clasifica" && !q.grupo) e.push("grupo");
+    if (q.tipo === "relaciona" && ((q.pares || []).filter(p => p.a && p.b).length < 3 || (q.pares || []).length > 6)) e.push("pares");
+    if (q.tipo === "elegir_audio" && !(q.media && q.media.aud) && !q.texto) e.push("audio");
+    if (q.tiempo != null && q.tiempo !== 0 && (q.tiempo < 5 || q.tiempo > 120)) e.push("tiempo");
+    return e;
+  }
+
+  /* ---------- nueva pregunta de un tipo ---------- */
+  function nueva(tipo, base) {
+    const q = Object.assign({ tipo: TIPOS.includes(tipo) ? tipo : "elegir" }, base || {});
+    if (q.tipo === "vf" && q.vf == null) q.vf = true;
+    if (q.tipo === "traduce" && !q.idioma) q.idioma = "et";
+    if (q.tipo === "auto" && !q.palabra) q.palabra = { es: "" };
+    return normalizar(q);
+  }
+
+  /* ---------- cambiar de tipo conservando lo que encaja (§3.5) ---------- */
+  function cambiarTipo(q0, tipo) {
+    const q = normalizar(q0); if (!TIPOS.includes(tipo) || tipo === q.tipo) return q;
+    const o = { tipo }; COMUNES.forEach(k => { if (q[k] !== undefined) o[k] = q[k]; });
+    const w = q.palabra || {}, txt = q.texto || w.es || "", u = USA[tipo];
+    if (tipo === "auto") { o.palabra = clean({ es: q.texto ? q.texto.replace(/\[([^\]/]+)[^\]]*\]/g, "$1").replace(/_/g, " ") : "", et: q.tipo === "traduce" && q.idioma === "et" ? (q.correcta || [])[0] : "" }); if (!o.palabra.es && q.pares) o.palabra.es = q.pares[0].a; return normalizar(o); }
+    if (u.includes("texto")) o.texto = txt;
+    if (u.includes("correcta")) o.correcta = q.correcta || (q.tipo === "auto" ? [tipo === "traduce" ? w.et || w.en || "" : w.es || ""].filter(Boolean) : q.tipo === "hueco" ? huecos(q.texto)[0] : undefined);
+    if (u.includes("incorrectas")) { o.incorrectas = q.incorrectas; if (q.auto_incorrectas || !q.incorrectas) o.auto_incorrectas = true; }
+    if (tipo === "traduce") o.idioma = q.idioma || (w.et ? "et" : w.en ? "en" : "et");
+    if (tipo === "vf") o.vf = q.vf != null ? q.vf : true;
+    if (tipo === "grupo" || tipo === "clasifica") o.grupo = q.grupo;
+    if (tipo === "ahorcado") o.pista = q.pista || w.et || w.hint || (q.texto_et || "");
+    if (tipo === "relaciona") o.pares = q.pares || (q.tipo === "auto" && w.es ? [{ a: w.es, b: w.et || w.en || "" }] : q.correcta && q.texto ? [{ a: q.texto, b: q.correcta[0] }] : []);
+    if (tipo === "hueco" && q.correcta && txt && !huecos(txt).length && txt.includes(q.correcta[0])) o.texto = txt.replace(q.correcta[0], "[" + q.correcta.join("/") + "]");
+    if (tipo === "elegir_audio" && !(o.media && o.media.aud)) o.media = Object.assign({}, o.media, { aud: "tts" });
+    if (q.tipo === "elegir_audio" && tipo !== "elegir_audio" && o.media && o.media.aud === "tts") { o.media = Object.assign({}, o.media); delete o.media.aud; }
+    return normalizar(o);
+  }
+
+  /* ---------- fichas antiguas (Actividades: teachers/{t}/cards) ↔ modelo ---------- */
+  const W_KEYS = ["es", "art", "syl", "sylM", "et", "en", "ru", "gap", "hint"], Q_KEYS = ["q", "a", "alt", "w1", "w2", "w3", "qet", "exp"];
+  const TEXT = new Set([...W_KEYS, ...Q_KEYS, "img"].filter(k => k !== "sylM"));
+  /* forma canónica de una ficha antigua (para comparar): sin vacíos, tm numérico, type explícito */
+  function legacyCanon(c0) {
+    const c = Object.assign({}, c0 || {}), o = { type: c.type === "q" ? "q" : "word" };
+    for (const [k, v] of Object.entries(c)) { if (k === "type" || k === "id" || k === "_b") continue;
+      if (k === "tm") { const t = num(v); if (t > 0) o.tm = t; continue; }
+      if (k === "pos") { if (num(v) != null) o.pos = num(v); continue; }
+      if (k === "sylM" || k === "imgM") { if (v) o[k] = true; continue; }
+      if (typeof v === "string" || (typeof v === "number" && TEXT.has(k))) { const s = String(v).trim(); if (s) o[k] = s; continue; }
+      if (!empty(v)) o[k] = v; }
+    if (o.type === "q") {                                                        // lo que el juego antiguo trata igual: alt «a | b» = «a|b», w1–w3 sin huecos, a vacío + alt = primera alternativa
+      const alts = list(o.alt); delete o.alt; if (!o.a && alts.length) o.a = alts.shift(); if (alts.length) o.alt = alts.join("|");
+      const ws = [o.w1, o.w2, o.w3].map(str).filter(Boolean); delete o.w1; delete o.w2; delete o.w3; ws.forEach((v, i) => { o["w" + (i + 1)] = v; });
+    }
+    return o;
+  }
+  function deLegacy(c0, prev) {
+    const c = legacyCanon(c0), q = {}, x = {}, mine = new Set(["type", "img", "imgM", "tm", "pos", ...(c.type === "q" ? Q_KEYS : W_KEYS)]);
+    for (const [k, v] of Object.entries(c)) if (!mine.has(k)) x[k] = v;           // campos que no son de su tipo: se guardan aparte
+    if (c.type === "q") {
+      q.tipo = "elegir"; q.texto = c.q || "";
+      q.correcta = [c.a, ...list(c.alt)].map(str).filter(Boolean);
+      q.incorrectas = [c.w1, c.w2, c.w3].map(str).filter(Boolean);
+      if (!q.incorrectas.length) q.auto_incorrectas = true;
+      if (c.qet) q.texto_et = c.qet; if (c.exp) q.expl = c.exp;
+    } else {
+      q.tipo = "auto"; const w = {}; W_KEYS.forEach(k => { if (c[k] != null) w[k] = c[k]; }); q.palabra = w; q.texto = c.es || "";
+    }
+    if (c.img || c.imgM) q.media = clean({ img: c.img || "", imgM: !!c.imgM });
+    if (c.tm) q.tiempo = c.tm;
+    if (c.pos != null) q.pos = c.pos;
+    if (Object.keys(x).length) q.x = x;
+    const p = prev ? normalizar(prev) : null;
+    if (p && aLegacyTipo(p.tipo) === c.type) {                                  // lo que la ficha antigua no sabe guardar, se conserva
+      ["barajar", "puntos", "tildes"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
+      if (p.tiempo === 0 && !c.tm) q.tiempo = 0;
+      if (p.media && (p.media.aud || p.media.fc)) q.media = clean(Object.assign({}, q.media, { aud: p.media.aud, fc: p.media.fc }));
+      if (c.type === "q" && p.incorrectas && p.incorrectas.length > 3 && p.incorrectas.slice(0, 3).join("\n") === q.incorrectas.join("\n")) q.incorrectas = p.incorrectas;
+      if (c.type === "q" && p.tipo === "elegir_audio") q.tipo = "elegir_audio";
+    }
+    return normalizar(q);
+  }
+  const aLegacyTipo = tipo => tipo === "auto" ? "word" : tipo === "elegir" || tipo === "elegir_audio" ? "q" : null;
+  /* null = no se puede representar como ficha antigua (tipos nuevos de la 14C): los juegos antiguos no la ven */
+  function aLegacy(q0) {
+    const q = normalizar(q0), lt = aLegacyTipo(q.tipo); if (!lt) return null;
+    const c = Object.assign({}, q.x || {});
+    if (lt === "word") { c.type = "word"; const w = q.palabra || {}; W_KEYS.forEach(k => { if (w[k] != null && w[k] !== "") c[k] = w[k]; }); if (!c.es) c.es = q.texto || ""; }
+    else { c.type = "q"; c.q = q.texto || ""; const r = q.correcta || []; if (r[0]) c.a = r[0]; if (r.length > 1) c.alt = r.slice(1).join("|");
+      (q.incorrectas || []).slice(0, 3).forEach((v, i) => { c["w" + (i + 1)] = v; }); if (q.texto_et) c.qet = q.texto_et; if (q.expl) c.exp = q.expl; }
+    if (q.media && q.media.img) c.img = q.media.img; if (q.media && q.media.imgM) c.imgM = true;
+    if (q.tiempo > 0) c.tm = q.tiempo;
+    if (q.pos != null) c.pos = q.pos;
+    return legacyCanon(c);
+  }
+  /* comparación estable (claves ordenadas) */
+  const stable = v => Array.isArray(v) ? "[" + v.map(stable).join(",") + "]" : isObj(v) ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}" : JSON.stringify(v);
+  const igualLegacy = (a, b) => stable(legacyCanon(a)) === stable(legacyCanon(b));
+
+  const api = { TIPOS, ICO, USA, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, version: 1 };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.QM = api;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -11,11 +11,11 @@ URL = os.environ.get("VDM_URL", "http://localhost:8765/index.html"); REAL = os.e
 res = []; errs = []
 def ok(name, cond, extra=""):
     res.append((name, bool(cond))); print(("PASS " if cond else "FAIL ") + name + (" " + str(extra) if (extra and not cond) else ""))
-EXC = {"DESPLIEGUE.md", "database.rules.json", ".nojekyll", "sw.js", "avatars/LICENCIAS.txt"}
+EXC = {"DESPLIEGUE.md", "database.rules.json", ".nojekyll", ".gitignore", "sw.js", "avatars/LICENCIAS.txt"}
 def app_files():
     out = []
     for root, ds, fs in os.walk(APP):
-        ds[:] = [d for d in ds if d not in ("data", "pruebas", ".github", ".git")]
+        ds[:] = [d for d in ds if d not in ("pruebas", ".github", ".git")]          # 14.0 (AUD-015): data/ también cuenta
         for f in fs:
             rel = os.path.relpath(os.path.join(root, f), APP).replace(os.sep, "/")
             if rel not in EXC and not rel.endswith(".md"): out.append(rel)

@@ -1,0 +1,2 @@
+# Solo para «completas» (lector de QR de la prueba de la cámara 7C). Versión fija (14.0, AUD-017).
+opencv-python-headless==5.0.0.93

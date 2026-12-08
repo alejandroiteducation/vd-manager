@@ -80,7 +80,7 @@ def run(mobile):
         k2b, m2b = img_by(p, "playa")
         ok(tag + " R1 reencuadrar desde el original: 4:3 (640×480), mismo id, con versión v", k2b == k2 and m2b.get("w") == 640 and m2b.get("h") == 480 and m2b.get("v"), m2b)
         p.locator("[data-imore='old1']").click(); p.wait_for_timeout(200); p.locator("#menu.on button[data-i]", has_text="Encuadre").first.click(); p.wait_for_selector(".frov")
-        ok(tag + " R2 imagen antigua: avisa de que no hay original", "sin original" in p.inner_text(".frov"))
+        ok(tag + " R2 imagen antigua: avisa de que no hay copia editable (14.0, AUD-016)", "sin copia editable" in p.inner_text(".frov"))
         p.click(".frov [data-k=ar] [data-v=r169]"); p.click("#frOk"); p.wait_for_timeout(1000)
         mo = (me(p).get("images") or {}).get("old1", {})
         ok(tag + " R3 imagen antigua: se encuadra y pasa a tener original", (mo.get("fr") or {}).get("ar") == "r169" and (me(p).get("imgorig") or {}).get("old1", "").startswith("data:image"), mo)
