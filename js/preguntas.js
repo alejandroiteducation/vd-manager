@@ -14,8 +14,13 @@
      pista             texto de ayuda («Ahorcado»; también la imagen o el audio de media)
      expl              explicación tras contestar
      palabra           {es, art, syl, sylM, et, en, ru, gap, hint}: solo «auto» = la ficha de palabra de siempre (el juego genera la pregunta)
-     media             {img, imgM, aud, fc:{set, ficha}}   img = id de la biblioteca de imágenes · imgM = elegida a mano
+     media             {img, imgM, aud, voz, fc:{set, ficha}}   img = id de la biblioteca de imágenes · imgM = elegida a mano
                         (imgM sin img = «sin imagen» a propósito: la imagen automática no la rellena)
+                        aud = "tts" (voz automática) o id de un audio grabado (teachers/{t}/auds) · voz = lo que lee la voz automática
+                        (vacío = lo de cada tipo: el texto; en «Elegir con audio», la correcta) · fc = flashcard de la que salen imagen y palabra
+     opciones          14C: cómo se ven las opciones: "imagen" | "audio" (vacío = texto) · Elegir, Elegir con audio, Intrusa; Relaciona: la izquierda
+     modo              14C: "elegir" en «Rellena el hueco» (vacío = escribir); las opciones = las del hueco + incorrectas (o automáticas)
+     idioma_o          14C: idioma del texto en «Traduce» (vacío = es si la respuesta no es en español; si no, et)
      tiempo            vacío = el del set · 0 = sin límite · segundos (5–120; lo antiguo puede llegar a 300)
      barajar           true/false        puntos  1 | 2 | "jefe"        tildes  "exigir" | "avisar" | "no"
      pos               orden
@@ -27,14 +32,15 @@
   const ICO = { auto: "🎲", elegir: "🔘", vf: "✅", intrusa: "🕵", hueco: "🧩", ordena: "🔀", letras: "🔤", anagrama: "🔠", traduce: "🌍", dictado: "✍", ahorcado: "🪢", clasifica: "🗂", relaciona: "🔗", voz: "🗣", elegir_audio: "🔘🔊" };
   /* qué partes usa cada tipo (además de las comunes: media, tiempo, barajar, puntos, tildes, expl, texto_et, pos) */
   const USA = {
-    auto: ["palabra"], elegir: ["texto", "correcta", "incorrectas", "auto_incorrectas"], elegir_audio: ["texto", "correcta", "incorrectas", "auto_incorrectas"],
-    vf: ["texto", "vf"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas"], hueco: ["texto"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto"],
-    traduce: ["texto", "correcta", "idioma"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo"], relaciona: ["pares"], voz: ["texto"]
+    auto: ["palabra"], elegir: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones"], elegir_audio: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones"],
+    vf: ["texto", "vf"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones"], hueco: ["texto", "modo", "incorrectas", "auto_incorrectas"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto", "pista"],
+    traduce: ["texto", "correcta", "idioma", "idioma_o"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo"], relaciona: ["pares", "opciones"], voz: ["texto"]
   };
   const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "pos", "x"];
   const PAL = ["es", "art", "syl", "sylM", "et", "en", "ru", "gap", "hint"];
   const LANGS = ["es", "et", "en", "ru"];
   const TILDES = ["exigir", "avisar", "no"];
+  const OPCIONES = ["imagen", "audio"], MODOS = ["elegir"];
 
   const str = v => v == null ? "" : String(v).trim();
   const list = v => (Array.isArray(v) ? v : v == null || v === "" ? [] : typeof v === "object" ? Object.values(v) : String(v).split("|")).map(str).filter(Boolean);
@@ -52,12 +58,15 @@
     o.correcta = list(q.correcta); o.incorrectas = list(q.incorrectas);
     if (q.auto_incorrectas) o.auto_incorrectas = true;
     if (LANGS.includes(q.idioma)) o.idioma = q.idioma;
+    if (LANGS.includes(q.idioma_o)) o.idioma_o = q.idioma_o;
+    if (OPCIONES.includes(q.opciones)) o.opciones = q.opciones;
+    if (MODOS.includes(q.modo)) o.modo = q.modo;
     if (q.grupo != null) o.grupo = str(q.grupo);
     if (q.pares != null) o.pares = (Array.isArray(q.pares) ? q.pares : Object.values(q.pares || {})).map(p => Array.isArray(p) ? { a: str(p[0]), b: str(p[1]) } : { a: str(p && p.a), b: str(p && p.b) }).filter(p => p.a || p.b);
     if (q.pista != null) o.pista = str(q.pista);
     if (q.expl != null) o.expl = str(q.expl);
     if (isObj(q.palabra)) { const w = {}; PAL.forEach(k => { if (k === "sylM") { if (q.palabra.sylM) w.sylM = true; } else if (q.palabra[k] != null) w[k] = str(q.palabra[k]); }); o.palabra = clean(w); }
-    if (isObj(q.media)) { const m = {}; if (str(q.media.img)) m.img = str(q.media.img); if (q.media.imgM) m.imgM = true; if (str(q.media.aud)) m.aud = str(q.media.aud);
+    if (isObj(q.media)) { const m = {}; if (str(q.media.img)) m.img = str(q.media.img); if (q.media.imgM) m.imgM = true; if (str(q.media.aud)) m.aud = str(q.media.aud); if (str(q.media.voz)) m.voz = str(q.media.voz);
       if (isObj(q.media.fc) && str(q.media.fc.set)) m.fc = clean({ set: str(q.media.fc.set), ficha: str(q.media.fc.ficha) }); o.media = clean(m); }
     if (q.puntos === 2 || q.puntos === "2") o.puntos = 2; else if (q.puntos === "jefe") o.puntos = "jefe";
     if (TILDES.includes(q.tildes)) o.tildes = q.tildes;
@@ -73,15 +82,17 @@
 
   /* ---------- validar: lista de lo que falta (claves de texto qm_*) ---------- */
   const huecos = s => (String(s || "").match(/\[[^\]]+\]/g) || []).map(h => h.slice(1, -1).split("/").map(str).filter(Boolean));
+  const letrasDe = s => Array.from(String(s || "").normalize("NFC")).filter(c => /\p{L}/u.test(c));
   function validar(q0) {
     const q = normalizar(q0), e = [], u = USA[q.tipo] || [];
     if (q.tipo === "auto") { if (!(q.palabra && q.palabra.es)) e.push("palabra"); return e; }
-    if (u.includes("texto") && !q.texto) e.push("texto");
+    if (u.includes("texto") && !q.texto && q.tipo !== "intrusa" && !(q.tipo === "elegir_audio" && q.media && q.media.aud)) e.push("texto");
     if (["elegir", "elegir_audio", "intrusa", "traduce"].includes(q.tipo) && !q.correcta) e.push("correcta");
     if (["elegir", "elegir_audio"].includes(q.tipo) && !q.incorrectas && !q.auto_incorrectas) e.push("incorrectas");
     if (q.tipo === "intrusa" && (q.incorrectas || []).length < 2 && !q.auto_incorrectas) e.push("incorrectas");
     if (q.tipo === "vf" && q.vf == null) e.push("vf");
-    if (q.tipo === "hueco" && !huecos(q.texto).length) e.push("hueco");
+    if (q.tipo === "hueco" && q.texto && !huecos(q.texto).length) e.push("hueco");
+    if (["letras", "anagrama", "ahorcado"].includes(q.tipo) && q.texto && letrasDe(q.texto).length < 2) e.push("texto");
     if (q.tipo === "ordena" && q.texto && q.texto.split(/\s+/).length < 2) e.push("ordena");
     if (q.tipo === "clasifica" && !q.grupo) e.push("grupo");
     if (q.tipo === "relaciona" && ((q.pares || []).filter(p => p.a && p.b).length < 3 || (q.pares || []).length > 6)) e.push("pares");
@@ -107,11 +118,17 @@
     if (tipo === "auto") { o.palabra = clean({ es: q.texto ? q.texto.replace(/\[([^\]/]+)[^\]]*\]/g, "$1").replace(/_/g, " ") : "", et: q.tipo === "traduce" && q.idioma === "et" ? (q.correcta || [])[0] : "" }); if (!o.palabra.es && q.pares) o.palabra.es = q.pares[0].a; return normalizar(o); }
     if (u.includes("texto")) o.texto = txt;
     if (u.includes("correcta")) o.correcta = q.correcta || (q.tipo === "auto" ? [tipo === "traduce" ? w.et || w.en || "" : w.es || ""].filter(Boolean) : q.tipo === "hueco" ? huecos(q.texto)[0] : undefined);
-    if (u.includes("incorrectas")) { o.incorrectas = q.incorrectas; if (q.auto_incorrectas || !q.incorrectas) o.auto_incorrectas = true; }
+    if (u.includes("incorrectas")) { o.incorrectas = q.incorrectas; if (tipo !== "hueco" && (q.auto_incorrectas || !q.incorrectas)) o.auto_incorrectas = true; if (tipo === "hueco" && q.modo === "elegir" && q.auto_incorrectas) o.auto_incorrectas = true; }
+    if (u.includes("opciones") && q.opciones) o.opciones = q.opciones;
+    if (u.includes("modo") && q.modo) o.modo = q.modo;
+    if (u.includes("idioma_o") && q.idioma_o) o.idioma_o = q.idioma_o;
     if (tipo === "traduce") o.idioma = q.idioma || (w.et ? "et" : w.en ? "en" : "et");
     if (tipo === "vf") o.vf = q.vf != null ? q.vf : true;
     if (tipo === "grupo" || tipo === "clasifica") o.grupo = q.grupo;
     if (tipo === "ahorcado") o.pista = q.pista || w.et || w.hint || (q.texto_et || "");
+    if (tipo === "anagrama" && (q.pista || w.et || w.hint)) o.pista = q.pista || w.et || w.hint;
+    if (["letras", "anagrama", "ahorcado", "dictado", "voz"].includes(tipo) && q.tipo === "hueco" && huecos(txt).length) o.texto = tipo === "dictado" || tipo === "voz" ? txt.replace(/\[([^\]/]+)[^\]]*\]/g, "$1") : huecos(txt)[0][0];
+    if (["letras", "anagrama", "ahorcado"].includes(tipo) && q.tipo === "relaciona" && q.pares && q.pares[0]) o.texto = q.pares[0].a;
     if (tipo === "relaciona") o.pares = q.pares || (q.tipo === "auto" && w.es ? [{ a: w.es, b: w.et || w.en || "" }] : q.correcta && q.texto ? [{ a: q.texto, b: q.correcta[0] }] : []);
     if (tipo === "hueco" && q.correcta && txt && !huecos(txt).length && txt.includes(q.correcta[0])) o.texto = txt.replace(q.correcta[0], "[" + q.correcta.join("/") + "]");
     if (tipo === "elegir_audio" && !(o.media && o.media.aud)) o.media = Object.assign({}, o.media, { aud: "tts" });
@@ -155,9 +172,9 @@
     if (Object.keys(x).length) q.x = x;
     const p = prev ? normalizar(prev) : null;
     if (p && aLegacyTipo(p.tipo) === c.type) {                                  // lo que la ficha antigua no sabe guardar, se conserva
-      ["barajar", "puntos", "tildes"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
+      ["barajar", "puntos", "tildes", "opciones"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
       if (p.tiempo === 0 && !c.tm) q.tiempo = 0;
-      if (p.media && (p.media.aud || p.media.fc)) q.media = clean(Object.assign({}, q.media, { aud: p.media.aud, fc: p.media.fc }));
+      if (p.media && (p.media.aud || p.media.fc || p.media.voz)) q.media = clean(Object.assign({}, q.media, { aud: p.media.aud, fc: p.media.fc, voz: p.media.voz }));
       if (c.type === "q" && p.incorrectas && p.incorrectas.length > 3 && p.incorrectas.slice(0, 3).join("\n") === q.incorrectas.join("\n")) q.incorrectas = p.incorrectas;
       if (c.type === "q" && p.tipo === "elegir_audio") q.tipo = "elegir_audio";
     }
@@ -180,6 +197,6 @@
   const stable = v => Array.isArray(v) ? "[" + v.map(stable).join(",") + "]" : isObj(v) ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}" : JSON.stringify(v);
   const igualLegacy = (a, b) => stable(legacyCanon(a)) === stable(legacyCanon(b));
 
-  const api = { TIPOS, ICO, USA, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, version: 1 };
+  const api = { TIPOS, ICO, USA, LANGS, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.QM = api;
 })(typeof window !== "undefined" ? window : globalThis);

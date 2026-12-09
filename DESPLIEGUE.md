@@ -1,4 +1,4 @@
-# VD Manager · Despliegue (v0.34 · GitHub Pages + app instalable + pruebas en GitHub)
+# VD Manager · Despliegue (v0.37 · GitHub Pages + app instalable + pruebas en GitHub)
 
 La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de sitio. Desde la v0.32 el sitio principal es **GitHub Pages**; Netlify se queda mientras haya enlaces y QR repartidos con su dirección.
 **Regla de siempre:** con cada zip nuevo, primero las reglas y después la web. La versión que debe salir abajo a la izquierda está en el título de este archivo.
@@ -17,6 +17,9 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 | 0.32 (PWA) | — (sin cambios) | — |
 | 0.33 (13.0) | borrar alumno entero (`hwres`/`hwans` de un alumno, `uidmap`, `pub/res`, `students/…/au`) · respuestas de deberes sin veredicto (`hwans` exige `a`, no admite `ok`) · apodos: palabras en ruso | el borrado del alumno falla entero («no se ha borrado nada») y los deberes no guardan respuestas |
 | 0.34 (14.0) | apodos: regla afinada (AUD-008: computadora, disputa, diputado, Shitake o Nazir ya valen; hijoputa, nazis… siguen bloqueados). Los sets nuevos (`teachers/{t}/sets`, `setq`, `setx`, `setfolders`, `mig14`, `bak`) van dentro de la cuenta del profesor: no necesitan reglas nuevas | esos apodos los sigue rechazando el servidor (la app ya los acepta: el alumno vería un error al guardar) |
+| 0.35 (14A) | — (sin cambios: las flashcards siguen en `teachers/{t}/vlib`; `desc` y `vis` son campos nuevos del set) | — |
+| 0.36 (14B) | — (sin cambios: los sets nuevos y la papelera siguen dentro de `teachers/{t}`) | — |
+| 0.37 (14C) | — (sin cambios: las preguntas siguen en `teachers/{t}/setq`; los audios grabados, en `teachers/{t}/auds` y `auddata`) | — |
 
 ## 1. GitHub Pages: la primera vez (≈ 20 min)
 **a. Cuenta y programa**
@@ -36,7 +39,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 7. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → `USUARIO.github.io` → Add.
 
 **e. Comprobar**
-8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.34»** → «Soy profesor» → entrar con Google.
+8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.37»** → «Soy profesor» → entrar con Google.
 
 ## 2. Actualizar con cada zip nuevo (≈ 2 min)
 1. (Si el zip trae reglas nuevas: paso 0.)
@@ -72,7 +75,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 - Enlaces y QR ya repartidos (`?fc=`, `?hw=`, `?pin=`) siguen funcionando: abren copias publicadas que no dependen de esto.
 
 ## Comprobación tras desplegar (10 minutos, con un móvil de alumno)
-1. **Profesor:** entrar; ver 🃏 Flashcards, 🎮 Sets (pestañas 🎮 Sets · 🧩 Plantillas · 💾 Guardadas · 🔗 Enlaces), 🎬 Vídeos, ⭐ Favoritos, 🗺 Historia y el pie «v0.34». Que estén todas tus actividades (🎮 Sets), ejercicios (🧩 Plantillas) y sets de vocabulario (🃏 Flashcards).
+1. **Profesor:** entrar; ver 🃏 Flashcards, 🎮 Sets (una sola lista con el filtro Todos · Sets · Plantillas), 🎬 Vídeos (con la pestaña 🔗 Enlaces), 📡 Partidas (con 💾 Guardadas), ⭐ Favoritos, 🗺 Historia y el pie «v0.37». Que estén todas tus actividades (🎮 Sets), ejercicios (🧩 Plantillas) y sets de vocabulario (🃏 Flashcards).
 2. **Sala de juego:** abrir sala → en el móvil, entrar con el PIN y un apodo → partida corta → que el móvil vea preguntas y puntos → terminar. Expulsar a un alumno de prueba: debe ver «expulsado».
 3. **Historia:** publicar una historia, abrir un mundo para un grupo → alumno con perfil: jugar una lección (⭐, XP) → 📤 informe → profesor: 📊 Estadísticas → 📥 Informes («coincide»).
 4. **Gestión:** Clase → Alumnos → ⋯ → ⛔ Bloquear a un alumno de prueba → en su móvil: aviso y sin deberes → desbloquear.
@@ -82,5 +85,12 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 8. **13.0 · borrar alumno (cuenta de prueba):** Clase → Alumnos → ⋯ → Borrar → leer «qué se borra» (la cuenta de acceso queda «pendiente») → Borrar todo. En GitHub: ✔ verde en el commit.
 9. **14.0 · sets:** ▶ Jugar con un set migrado · 📝 unos deberes desde él · ☆ en un set → aparece en ⭐ Favoritos · un enlace o QR antiguo sigue abriendo en el móvil.
 10. **14.0 · imágenes:** en una ficha, «Quitar imagen» → sale 🚫 → recargar: sigue sin imagen; «↺ Volver a la automática» la recupera. «🗑 Borrar imagen» (con una de prueba): avisa de en cuántas fichas está → Ajustes → Papelera → recuperar → vuelve a esas fichas.
+
+11. **14A · flashcards:** 🃏 Flashcards → «＋ Nuevas flashcards» → se abre el editor sin ventana → título, idiomas, 5 palabras con Tab y Ctrl+Enter → «Guardado» → volver y abrirlo: está igual. «📋 Pegar lista» con unas líneas de Excel. «🖼 Imágenes → palabras» con 2 fotos llamadas como la palabra.
+
+12. **14B · sets:** 🎮 Sets → «+ Nuevo set» → «📋 Pegar o importar», tipo «🗂 Clasifica», pegar «TENER: fiebre, frío…» y «ESTAR: cansado…» → «Crear con N preguntas» → la tarjeta dice «N preguntas». En otra, pegar un JSON con una coma de menos → aviso con la línea. ⋯ de un set: Copiar, Fusionar, Mover; 🗑 → Ajustes → Papelera → recuperar. «Atrás» del móvil vuelve a la pantalla anterior.
+
+13. **14C · editor del set:** ✏ en un set → se abre el editor nuevo (columna izquierda + lista). «➕ Añadir pregunta» → probar varios tipos (Elegir, Rellena el hueco, Ordena la frase, Relaciona, Ahorcado…) con **👁 Vista previa**: contestar bien → ✔ y mal → ✘ → Guardar. 🎙 **Grabado**: grabar 3 segundos (el navegador pide el micrófono) → ▶ Escuchar → Guardar. 🃏 «Desde Flashcards» en una pregunta. ⏱ «Tiempo para todas». Importar de Flashcards, de una lista y de otro set. En el móvil: la ventana ocupa la pantalla y «Atrás» la cierra.
+14. **14C · compartir y exportar:** ⋯ → 🔗 Compartir → con otra cuenta de profesor (o la tuya), ⋯ de la lista → «Importar» con el código → el set llega con todos sus tipos. ⬇ Exportar → CSV → importarlo: mismas preguntas. ⋯ → 🖥 Pizarra → «🆕 Tipos nuevos del set» → una partida corta en la pizarra.
 
 Si algo falla, anotar qué paso, en qué dispositivo y el mensaje (si lo hay).

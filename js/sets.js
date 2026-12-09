@@ -27,6 +27,10 @@ window.VDSets = (function () {
   const ROOTS = new Set(["banks", "cards", "bankfolders", "ex", "library"]);
   const REN = { q: { name: "titulo", folder: "carpeta", cover: "portada" }, ex: { name: "titulo" }, pz: { name: "titulo" } };
   const NEWH = ["motor", "creacion", "tipo", "tiempo", "grupos"];                  // solo en la cabecera nueva (fav sí pasa a lo antiguo)
+  /* 14B: campos de la cabecera que el código antiguo no conoce. Al reescribir un set entero (editor de plantillas, parejas, set) se conservan;
+     en las plantillas (ex/pz) no pasan a la forma antigua. nx = nº de preguntas de tipos nuevos (no caben en la ficha antigua): n + nx = total. */
+  const KEEP = ["fav", "carpeta", "portada", "desc", "vis", "nx", "tipo", "tiempo", "grupos"], NEWONLY = ["carpeta", "portada", "desc", "vis", "nx"];
+  const keepFrom = (h, prev) => { if (h && prev) KEEP.forEach(k => { if (h[k] === undefined && prev[k] !== undefined) h[k] = prev[k]; }); return h; };
   const HEAD_EX = new Set(["name", "createdAt", "updatedAt", "com", "fav", "pub", "pubAt", "pubAt0"]);
   const HEAD_PZ = new Set(["name", "parent", "order", "pub", "pubAt", "pubAt0", "createdAt", "updatedAt", "fav"]);
   const PZK = { pairs: "parejas", ws: "sopa", cw: "crucigrama" };
@@ -42,10 +46,10 @@ window.VDSets = (function () {
   function toBank(h) { if (!h || h.motor !== "q") return null; const b = {}; ents(h).forEach(([k, v]) => { b[unK(REN.q, k)] = v; }); return b; }
   function splitEx(e) { const h = { motor: "ex" }, body = {}; ents(e).forEach(([k, v]) => { if (HEAD_EX.has(k)) h[renK(REN.ex, k)] = v; else body[k] = v; });
     h.creacion = e.tpl || "plantilla"; h.n = vals(e.items).length; return [h, body]; }
-  function toEx(h, body) { if (!h || h.motor !== "ex") return null; const e = Object.assign({}, body || {}); ents(h).forEach(([k, v]) => { if (!NEWH.includes(k) && k !== "n") e[unK(REN.ex, k)] = v; }); return e; }
+  function toEx(h, body) { if (!h || h.motor !== "ex") return null; const e = Object.assign({}, body || {}); ents(h).forEach(([k, v]) => { if (!NEWH.includes(k) && !NEWONLY.includes(k) && k !== "n") e[unK(REN.ex, k)] = v; }); return e; }
   function splitPz(n) { const h = { motor: "pz" }, body = {}; ents(n).forEach(([k, v]) => { if (k === "type") return; if (HEAD_PZ.has(k)) h[renK(REN.pz, k)] = v; else body[k] = v; });
     h.creacion = PZK[(n.cfg || {}).kind] || "parejas"; return [h, body]; }
-  function toLib(h, body) { if (!h || h.motor !== "pz") return null; const n = Object.assign({ type: "pz" }, body || {}); ents(h).forEach(([k, v]) => { if (!NEWH.includes(k) && k !== "n") n[unK(REN.pz, k)] = v; }); return n; }
+  function toLib(h, body) { if (!h || h.motor !== "pz") return null; const n = Object.assign({ type: "pz" }, body || {}); ents(h).forEach(([k, v]) => { if (!NEWH.includes(k) && !NEWONLY.includes(k) && k !== "n") n[unK(REN.pz, k)] = v; }); return n; }
 
   /* ---------- preguntas: antiguo ↔ nuevo ---------- */
   const qOf = (card, prev) => QM.deLegacy(card, prev);
@@ -116,7 +120,7 @@ window.VDSets = (function () {
       return out;
     }
     if (root === "banks") {
-      if (!rest.length && !merge) { put("sets/" + id, v == null ? null : headQ(v)); return out; }
+      if (!rest.length && !merge) { put("sets/" + id, v == null ? null : keepFrom(headQ(v), await headOf(id))); return out; }
       const fields = fieldsOf();
       for (const [k, x] of ents(fields)) { const [k0, ...kr] = k.split("/"); put("sets/" + id + "/" + [renK(REN.q, k0), ...kr].join("/"), x); }
       return out;
@@ -134,7 +138,7 @@ window.VDSets = (function () {
       return out;
     }
     if (root === "ex") {
-      if (!rest.length && !merge) { if (v == null) { put("sets/" + id, null); put("setx/" + id, null); } else { const [h, b] = splitEx(v); h.fav = h.fav || (await headOf(id) || {}).fav; put("sets/" + id, h); put("setx/" + id, b); } return out; }
+      if (!rest.length && !merge) { if (v == null) { put("sets/" + id, null); put("setx/" + id, null); } else { const [h, b] = splitEx(v); keepFrom(h, await headOf(id)); put("sets/" + id, h); put("setx/" + id, b); } return out; }
       const fields = fieldsOf();
       for (const [k, x] of ents(fields)) { const [k0, ...kr] = k.split("/"); if (HEAD_EX.has(k0)) put("sets/" + id + "/" + [renK(REN.ex, k0), ...kr].join("/"), x); else { put("setx/" + id + "/" + k, x); if (k0 === "tpl" && !kr.length) put("sets/" + id + "/creacion", x); if (k0 === "items" && !kr.length) put("sets/" + id + "/n", vals(x).length); } }
       return out;
@@ -142,7 +146,7 @@ window.VDSets = (function () {
     if (root === "library") {
       const h = await headOf(id), isPz = h && h.motor === "pz";
       if (!rest.length && !merge) {
-        if (v && v.type === "pz") { const [hh, b] = splitPz(v); if (isPz && h.fav && hh.fav === undefined) hh.fav = h.fav; put("sets/" + id, hh); put("setx/" + id, b); }
+        if (v && v.type === "pz") { const [hh, b] = splitPz(v); if (isPz) keepFrom(hh, h); put("sets/" + id, hh); put("setx/" + id, b); }
         else if (v == null && isPz) { put("sets/" + id, null); put("setx/" + id, null); }
         else { put("library/" + id, v); if (isPz) { put("sets/" + id, null); put("setx/" + id, null); } }
         return out;
@@ -252,12 +256,12 @@ window.VDSets = (function () {
     const [banks, ex, lib, S, BF, SF] = await Promise.all([g("banks"), g("ex"), g("library"), g("sets"), g("bankfolders"), g("setfolders")]), sets = S || {}, upd = {};
     const newer = (o, id) => (!known[id] && !sets[id]) || ((o.updatedAt || 0) > since && (!sets[id] || (sets[id].updatedAt || 0) < o.updatedAt));
     for (const [id, b] of ents(banks)) { if (!b) continue; max = Math.max(max, b.updatedAt || 0); if (!newer(b, id) || (sets[id] && sets[id].motor !== "q")) continue;
-      const h = headQ(b); if (sets[id] && sets[id].fav) h.fav = true; const cards = await g("cards/" + id), prev = await g("setq/" + id);
+      const h = keepFrom(headQ(b), sets[id]); const cards = await g("cards/" + id), prev = await g("setq/" + id);
       upd[TP("sets/" + id)] = h; upd[TP("setq/" + id)] = qsMerge(cards || {}, prev); known[id] = 1; n++; }
     for (const [id, e] of ents(ex)) { if (!e) continue; max = Math.max(max, e.updatedAt || 0); if (!newer(e, id) || (sets[id] && sets[id].motor !== "ex")) continue;
-      const [h, b] = splitEx(e); if (sets[id] && sets[id].fav) h.fav = true; upd[TP("sets/" + id)] = h; upd[TP("setx/" + id)] = b; known[id] = 1; n++; }
+      const [h, b] = splitEx(e); keepFrom(h, sets[id]); upd[TP("sets/" + id)] = h; upd[TP("setx/" + id)] = b; known[id] = 1; n++; }
     for (const [id, x] of ents(lib)) { if (!x || x.type !== "pz") continue; max = Math.max(max, x.updatedAt || 0); if (!newer(x, id) || (sets[id] && sets[id].motor !== "pz")) continue;
-      const [h, b] = splitPz(x); if (sets[id] && sets[id].fav) h.fav = true; upd[TP("sets/" + id)] = h; upd[TP("setx/" + id)] = b; known[id] = 1; n++; }
+      const [h, b] = splitPz(x); keepFrom(h, sets[id]); upd[TP("sets/" + id)] = h; upd[TP("setx/" + id)] = b; known[id] = 1; n++; }
     let nf = 0; for (const [fid, f] of ents(BF)) if (f && !knownF[fid] && !(SF || {})[fid]) { upd[TP("setfolders/" + fid)] = f; knownF[fid] = 1; nf++; }   // carpetas nuevas
     if (n || nf) { upd[TP("mig14/ids")] = known; upd[TP("mig14/f")] = knownF; await R.raw.update("", upd); }
     if (max > since) await R.raw.update(TP("mig14"), { sync: max });
@@ -274,11 +278,11 @@ window.VDSets = (function () {
   async function undo() {
     if (R.mode !== "new") return { ok: false };
     const [S, Q, X, F, L] = await Promise.all(["sets", "setq", "setx", "setfolders", "library"].map(k => g(k)));
-    const old = await readOld(), at = now(), bak2 = stampOf(at) + "-antes-de-deshacer";
-    await R.raw.set(TP("bak/" + bak2), Object.assign({ at, ver: "0.34", motivo: "antes-de-deshacer" }, old));
+    const old = await readOld(), at = now(), bak2 = stampOf(at) + "-antes-de-deshacer", nuevos = newOnly(Q);
+    await R.raw.set(TP("bak/" + bak2), Object.assign({ at, ver: "0.37", motivo: "antes-de-deshacer" }, old, Object.keys(nuevos).length ? { setqNuevas: nuevos } : {}));      // 14C: también las preguntas de tipos nuevos
     const banks = {}, cards = {}, ex = {}, libUpd = {}, skipped = [];
     ents(S).forEach(([id, h]) => {
-      if (h.motor === "q") { const b = toBank(h); NEWH.forEach(k => delete b[k]); banks[id] = b; const m = {}; ents((Q || {})[id]).forEach(([cid, q]) => { const c = cardOf(q); if (c) m[cid] = c; else skipped.push(h.titulo + " · " + (q.texto || cid)); }); if (Object.keys(m).length) cards[id] = m; }
+      if (h.motor === "q") { const b = toBank(h); NEWH.forEach(k => delete b[k]); ["vis", "nx"].forEach(k => delete b[k]); banks[id] = b; const m = {}; ents((Q || {})[id]).forEach(([cid, q]) => { const c = cardOf(q); if (c) m[cid] = c; else skipped.push(h.titulo + " · " + (q.texto || cid)); }); if (Object.keys(m).length) cards[id] = m; }
       else if (h.motor === "ex") ex[id] = toEx(h, (X || {})[id]);
       else if (h.motor === "pz") libUpd[id] = toLib(h, (X || {})[id]);
     });
@@ -290,15 +294,29 @@ window.VDSets = (function () {
     resetSubs(); R.mode = "old";
     return { ok: true, skipped, bak2 };
   }
+  /* 14C: las preguntas de tipos nuevos no caben en el formato v0.33. «Deshacer» no las borra (siguen en setq) y «Volver al formato nuevo»
+     las devuelve a sus sets (mismos ids) después de pasar otra vez lo antiguo; los sets borrados mientras tanto no vuelven. */
+  const newOnly = Q => { const o = {}; ents(Q).forEach(([sid, qs]) => ents(qs).forEach(([qid, q]) => { if (q && !cardOf(q)) (o[sid] = o[sid] || {})[qid] = q; })); return o; };
   async function remigrate(ver) {                                                   // tras «Deshacer»: volver al formato nuevo desde lo antiguo
     if (R.mode !== "old") return { mode: R.mode };
+    const keep = newOnly(await g("setq"));
     await clearNew(); await R.raw.set(TP("mig14"), null); resetSubs();
-    const r = await migrate(ver); return r;
+    const r = await migrate(ver);
+    if (r && r.mode === "new" && Object.keys(keep).length) {
+      const S = await g("sets") || {}, Q = await g("setq") || {}, up = {}; let n = 0;
+      ents(keep).forEach(([sid, qs]) => { const h = S[sid]; if (!h || h.motor !== "q") return; const have = Q[sid] || {};
+        ents(qs).forEach(([qid, q]) => { if (have[qid]) return; up[TP("setq/" + sid + "/" + qid)] = q; n++; });
+        const all = Object.assign({}, have); ents(qs).forEach(([qid, q]) => { if (!all[qid]) all[qid] = q; });
+        up[TP("sets/" + sid + "/nx")] = vals(all).filter(q => !cardOf(q)).length; });
+      if (n) await R.raw.update("", up);
+      r.nuevas = n;
+    }
+    return r;
   }
   async function backups() { const b = await R.raw.get(TP("bak")) || {}; return Object.keys(b).sort().reverse().map(k => ({ k, at: b[k].at, motivo: b[k].motivo })); }
   async function backupData(k) { return R.raw.get(TP("bak/" + k)); }
   function reset() { resetSubs(); R.mode = "off"; R.T = ""; R.uid = ""; R.st = null; }
 
   return { wrap, boot, undo, remigrate, backups, backupData, reset, mode: () => R.mode, status: () => clone(R.st),
-    _raw: () => R.raw, _conv: { headQ, toBank, splitEx, toEx, splitPz, toLib, canonHead, buildNew, verify } };
+    _raw: () => R.raw, _conv: { headQ, toBank, splitEx, toEx, splitPz, toLib, canonHead, buildNew, verify, keepFrom, KEEP } };
 })();

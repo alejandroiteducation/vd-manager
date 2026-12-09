@@ -9,7 +9,7 @@ def mk(page, game, tmode=None, secs=None):
     page.evaluate("(g)=>HW.create({banks:['b1'], game:g})", game); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
     if tmode: page.click(f"[data-ftmo={tmode}]"); page.wait_for_timeout(150)
     if secs: page.fill("#hfT", str(secs))
-    if not page.locator(".chip.on").count(): page.locator(".chip").first.click(); page.wait_for_timeout(100)
+    if not page.locator("#pHw .chip.on").count(): page.locator("#pHw .chip").first.click(); page.wait_for_timeout(100)      # 14B: solo los grupos del formulario
     page.fill("#hfTitle", f"H {game} {tmode}"); page.click("#hfGo"); page.wait_for_timeout(1500)
     return [(k, h) for k, h in page.evaluate(DB + ".hw||{}").items() if h["title"] == f"H {game} {tmode}"][-1]
 def run(mobile):

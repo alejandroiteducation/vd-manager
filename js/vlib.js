@@ -125,7 +125,7 @@ window.VDVlib = function (V) {
     offs.push(B.on(P("vlib/s"), v => {
       S = v || {}; ready.s = true;
       for (const k of [...X.sel]) { const p = parseKey(k); if (!getNode(p.k, p.id)) X.sel.delete(k); }
-      if (ED && !S[ED.id] && !ED.loading) { ED = null; }
+      if (ED && !ED.draft && !S[ED.id] && !ED.loading) { ED = null; }
       render(); if (ED && !ED.loading) renderEdHead();
     }));
   }
@@ -182,7 +182,7 @@ window.VDVlib = function (V) {
     const q = X.q.trim(), path = fPath(X.cur), endF = !ED && !q;
     const parts = [`<button class="crumb${endF && !X.cur ? " on" : ""}" data-go="" data-drop="">📚 ${esc(t("vlTitle"))}</button>`];
     path.forEach((p, i) => parts.push(`<span class="sep">›</span><button class="crumb${endF && i === path.length - 1 ? " on" : ""}" data-go="${p.id}" data-drop="${p.id}">${esc(p.name)}</button>`));
-    if (ED && S[ED.id]) parts.push(`<span class="sep">›</span><span class="crumb on">🃏 ${esc(S[ED.id].name)}</span>`);
+    if (ED && (ED.draft || S[ED.id])) parts.push(`<span class="sep">›</span><span class="crumb on">🃏 ${esc(ED.draft ? (String(ED.draft.name || "").trim() || t("vlNewSet")) : S[ED.id].name)}</span>`);
     if (q && !ED) parts.push(`<span class="sep">›</span><span class="crumb on">🔍 ${esc(t("vlResults", { q }))}</span>`);
     $("vlPath").innerHTML = parts.join("");
     $("vlBack").disabled = !X.hist.length && !ED; $("vlFwd").disabled = !X.fwd.length || !!ED; $("vlUp").disabled = !X.cur && !ED;
@@ -216,7 +216,7 @@ window.VDVlib = function (V) {
       return `<div class="${itemCls(k)} vltile" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""} title="${esc(x.name)}">${bigIcon(x)}<div class="vlnm">${esc(x.name)}${x.pub ? " 🔗" : ""}</div><div class="vlsub">${esc(q ? pathText(x) : subOf(x))}</div></div>`; }).join("")}</div>`;
     else $("vlPane").innerHTML = `<div class="vlrow vlhd"><span></span><span>${esc(t("vlColName"))}</span><span>${esc(t("vlColCards"))}</span><span class="vlhm">${esc(t(q ? "vlColWhere" : "vlColLangs"))}</span><span class="vlhm">${esc(t("vlColMod"))}</span></div>` +
       list.map(x => { const k = key(x);
-        return `<div class="${itemCls(k)} vlrow" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""}><span class="vlic">${smallIcon(x)}</span><span class="vlnm">${esc(x.name)}${x.pub ? ` <span title="${esc(t("vlPublished"))}">🔗</span>` : ""}</span>
+        return `<div class="${itemCls(k)} vlrow" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""}><span class="vlic">${smallIcon(x)}</span><span class="vlnm">${esc(x.name)}${x.pub ? ` <span title="${esc(t("vlPublished"))}">🔗</span>` : ""}${x.vis === "pub" ? ` <span title="${esc(t("vlPubl"))}">🌐</span>` : ""}</span>
           <span class="vlnum">${x.k === "s" ? (x.n || 0) : esc(t("vlNItems", { n: kidsF(x.id).length + kidsS(x.id).length }))}</span><span class="vlhm">${esc(q ? pathText(x) : x.k === "s" ? langsOf(x) : "")}</span><span class="vlhm">${esc(fmtDate(x.updatedAt))}</span></div>`; }).join("");
     V.hydrate($("vlPane"), true);
   }
@@ -253,7 +253,7 @@ window.VDVlib = function (V) {
   async function fwd() { if (!X.fwd.length) return; const id = X.fwd.pop(); X.hist.push(X.cur); await go(id, { push: false }); V.navPush(); }
   async function up() { if (ED) return closeEd(); if (X.cur) go(fPar(X.cur)); }
   function openItem(k) { const p = parseKey(k); if (p.k === "f") go(p.id); else openEd(p.id); }
-  const navState = () => ({ vf: X.cur, vs: ED ? ED.id : null });
+  const navState = () => ({ vf: X.cur, vs: ED && !ED.draft && S[ED.id] ? ED.id : null });
   async function applyNav(st) {
     st = st || {};
     if (st.vs && S[st.vs]) { if (!ED || ED.id !== st.vs) await openEd(st.vs, { push: false }); return; }
@@ -338,29 +338,6 @@ window.VDVlib = function (V) {
     pushUndo(t("vlNewFolder"), () => hardDelete([{ k: "f", id }]));
     if (pid) X.open.add(pid);
     render(); if (pid === X.cur) selectOnly("f:" + id); return id;
-  }
-  async function newSet(pid) {
-    pid = pid && F[pid] ? pid : "";
-    const ls = ["es", "et", "en", "ru"];
-    const r = await openModal(`<h2>＋ ${esc(t("vlNewSet"))}</h2>
-      <label>${esc(t("vlSetName"))} *</label><input class="field w" id="vlSN" maxlength="80">
-      <label>${esc(t("vlSetCols"))}</label>
-      <div class="vlchk"><label><input type="checkbox" data-c="img" checked> 🖼 ${esc(t("vlColImg"))}</label>${ls.map(l => `<label><input type="checkbox" data-c="${l}" ${l === "es" || l === "et" ? "checked" : ""}> ${esc(langName(l))}</label>`).join("")}</div>
-      <p class="muted" style="font-size:13px;margin:4px 0">${esc(t("vlColsLater"))}</p><p class="msg bad" id="vlSErr"></p>
-      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlSOk">${esc(t("create"))}</button></div>`,
-      { sticky: true, onOpen: (m, done) => {
-        const i = m.querySelector("#vlSN"); i.focus();
-        const ok = () => { const name = i.value.trim(), ch = [...m.querySelectorAll("[data-c]:checked")].map(x => x.dataset.c);
-          if (!name) return m.querySelector("#vlSErr").textContent = t("nameRequired");
-          if (!ch.some(c => c !== "img")) return m.querySelector("#vlSErr").textContent = t("vlNeedText");
-          done({ name, ch }); };
-        m.querySelector("#vlSOk").onclick = ok; i.onkeydown = e => { if (e.key === "Enter") ok(); };
-      } });
-    if (!r) return;
-    const cols = []; if (r.ch.includes("img")) cols.push(imgColDef()); ls.forEach(l => { if (r.ch.includes(l)) cols.push(mkCol(l)); });
-    const id = await createSet(pid, r.name, cols, {});
-    pushUndo(t("vlNewSet"), () => hardDelete([{ k: "s", id }]));
-    openEd(id);
   }
   async function createSet(pid, name, cols, cards, extra) {
     const id = rid(), now = B.now();
@@ -566,6 +543,7 @@ window.VDVlib = function (V) {
     const inField = !!(e.target.closest && e.target.closest("input,textarea,select,[contenteditable]"));
     const mod = e.ctrlKey || e.metaKey, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (ED) {
+      if (e.target.closest && e.target.closest("#vlEdTitle,#vlEdDesc,#vlPP")) return;              // 14A: deshacer del propio campo
       if (mod && k === "z") { e.preventDefault(); commitPending(); e.shiftKey ? edRedo() : edUndo(); }
       else if (mod && k === "y") { e.preventDefault(); commitPending(); edRedo(); }
       return;
@@ -597,23 +575,54 @@ window.VDVlib = function (V) {
     }
   });
 
-  /* ======================= EDITOR DE SET ======================= */
+  /* ======================= EDITOR DE SET (14A: tipo Quizlet) =======================
+     Sin ventana previa: «＋ Nuevas flashcards» abre el editor como BORRADOR (ED.draft): no se crea nada en la base hasta que se escribe
+     el título o la primera palabra (si se sale sin nada, no queda un set vacío). Cabecera: título · descripción · idiomas (2 visibles,
+     el resto al desplegar ▸ cada fila) · 🔒/🌐 · importar a la vista (pegar en el propio editor, Excel/CSV, JSON, imágenes → palabras).
+     Fila: nº · 🖼 · palabra · traducción · 🔊 · ⋮⋮ · 🗑 · ▸. Teclado: Ctrl+Enter = tarjeta nueva debajo · Enter/Mayús+Enter = bajar/subir ·
+     Alt+↑/↓ = mover · Ctrl+Z/Y. Pegar varias líneas en una casilla las reparte en filas. */
+  const VI = window.VImport;
   const normRow = r => ({ id: r.id || rid(), v: { ...(r.v || {}) }, a: { ...(r.a || {}) }, sy: { ...(r.sy || {}) }, img: r.img || "", imgM: !!r.imgM, ex: r.ex || null, pos: r.pos || 0 });
   const blankRow = () => normRow({});
   const rowEmpty = r => !Object.values(r.v).some(x => String(x || "").trim());
   const snap = () => JSON.stringify(ED.rows);
+  const curS = () => ED ? (ED.draft || S[ED.id]) : null;                      // el set del editor (o el borrador)
+  const visCols = s => textCols(s).slice(0, 2), hidCols = s => textCols(s).slice(2);
+  const realRows = () => ED.rows.filter(r => !rowEmpty(r));
   function ensureBlank() { const l = ED.rows[ED.rows.length - 1]; if (!l || !rowEmpty(l)) ED.rows.push(blankRow()); }
   const autoSyl = s => s && window.Silabeo ? window.Silabeo.split(s).syl : "";
   function autoImg(r) {
-    const s = S[ED.id]; if (!imgCol(s) || r.imgM) return false;
+    const s = curS(); if (!imgCol(s) || r.imgM) return false;
     const m = mainCol(s), w = m ? (r.v[m.id] || "").trim() : "", c = w ? V.imgsByKey(w) : [];
     const v = c.includes(r.img) ? r.img : (c[0] || ""); if (v !== (r.img || "")) { r.img = v; return true; } return false;
+  }
+  const newED = (id, extra) => Object.assign({ id, draft: null, rows: [], hist: [], fut: [], pre: null, timer: null, sel: new Set(), last: null, loading: false, open: new Set(), selMode: false, metaP: null, panel: false }, extra || {});
+  async function newSet(pid) {
+    pid = pid && F[pid] ? pid : "";
+    if (ED) await closeEd(true);
+    const ll = LSget("vlLangs", ["es", "et"]), l1 = LANGS.includes(ll[0]) && ll[0] ? ll[0] : "es", l2 = LANGS.includes(ll[1]) && ll[1] && ll[1] !== l1 ? ll[1] : (l1 === "et" ? "es" : "et");
+    const cols = [imgColDef(), mkCol(l1), mkCol(l2)];
+    ED = newED(rid(), { draft: { name: "", desc: "", vis: "", folder: pid, cols, fc: defFc(cols) } });
+    X.cur = pid; X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(pid); ensureBlank(); render(); buildEd(); V.navPush(); window.scrollTo(0, 0);
+    setTimeout(() => { const ti = $("vlEdTitle"); if (ti) ti.focus(); }, 30);
+  }
+  /* el borrador pasa a ser un set de verdad (al escribir el título o la primera palabra) */
+  async function materialize() {
+    if (!ED || !ED.draft) return true;
+    const d = ED.draft; if (!String(d.name || "").trim() && !realRows().length) return false;
+    const now = B.now(), pid = d.folder && F[d.folder] ? d.folder : "", id = ED.id;
+    const meta = { name: uniqueName(pid, String(d.name || "").trim() || t("vlUntitled"), "s"), folder: pid, cols: d.cols, fc: d.fc || defFc(d.cols), n: 0, order: nextOrd(pid), createdAt: now, updatedAt: now };
+    if (d.desc && d.desc.trim()) meta.desc = d.desc.trim(); if (d.vis === "pub") meta.vis = "pub";
+    const pr = write({ ["s/" + id]: meta });                       // write() pone el set en S al momento: otro guardado a la vez ya no crea otro
+    ED.draft = null; pushUndo(t("vlNewSet"), () => hardDelete([{ k: "s", id }]));
+    try { await pr; } catch (e) { if (ED && ED.id === id && !S[id]) ED.draft = d; throw e; }
+    return true;
   }
   async function openEd(id, { push = true } = {}) {
     const s = S[id]; if (!s) return;
     if (ED) await closeEd(true);
-    ED = { id, rows: [], hist: [], fut: [], pre: null, timer: null, sel: new Set(), last: null, loading: true };
-    X.cur = sFol(s); X.sel.clear(); X.q = ""; expandTo(X.cur); render(); if (push) V.navPush();
+    ED = newED(id, { loading: true });
+    X.cur = sFol(s); X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(X.cur); render(); if (push) V.navPush();
     $("vlEd").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
     const cards = await B.get(P("vlib/c/" + id)) || {};
     if (!ED || ED.id !== id) return;
@@ -623,80 +632,119 @@ window.VDVlib = function (V) {
     buildEd(); window.scrollTo(0, 0); if (ch) scheduleSave();
   }
   async function closeEd(silent) {
-    if (!ED) return; commitPending(); if (ED.timer) await saveNow();
+    if (!ED) return; commitPending(); if (ED.timer || ED.draft || ED.metaP) await saveNow();
     ED = null; render(); if (!silent) V.navPush();
   }
-  const tb = () => $("vlEd").querySelector("tbody");
+  const tb = () => $("vlTab") && $("vlTab").querySelector("tbody");
+  const trOf = r => tb() && tb().querySelector(`tr[data-id="${CSS.escape(r.id)}"]`);
   function setSave(cls, txt) { const e = $("vlSave"); if (e) { e.className = "vlsave " + cls; e.textContent = txt; } }
+  const langOpts = (sel, label) => LANGS.map(l => `<option value="${l}"${l === (sel || "") ? " selected" : ""}>${esc(l ? langName(l) : (label || langName("")))}</option>`).join("");
   function buildEd() {
-    if (!ED) return; const s = S[ED.id]; if (!s) return;
+    if (!ED) return; const s = curS(); if (!s) return;
     $("vlEd").innerHTML = `
-      <div class="edtop"><button class="btn small" id="vlEdBack">← ${esc(t("back"))}</button><span class="sp"></span><span id="vlSave" class="vlsave"></span></div>
-      <div class="row"><span class="edname" id="vlEdName" title="${esc(t("rename"))}"></span><span class="muted" id="vlEdMeta" style="font-size:14px"></span></div>
-      <div class="row" style="margin:2px 0 6px">
-        <button class="btn acc" id="vlEdFc">🃏 ${esc(t("vlFc"))}</button>
-        <button class="btn" id="vlEdPub"></button>
-        <button class="btn" id="vlEdFcCfg">⚙ ${esc(t("vlFcCfg"))}</button>
-        <button class="btn" id="vlEdCols">▥ ${esc(t("vlCols"))}</button>
+      <div class="edtop"><button class="btn small" id="vlEdBack">${esc(t("back"))}</button><span class="sp"></span><span id="vlSave" class="vlsave"></span><button class="btn small acc" id="vlEdSave">${esc(t("save"))}</button></div>
+      <div class="vlhead">
+        <input class="field vltitle" id="vlEdTitle" maxlength="80" autocomplete="off" placeholder="${esc(t("vlTitlePh"))}" aria-label="${esc(t("vlSetName"))}">
+        <input class="field vldesc" id="vlEdDesc" maxlength="300" autocomplete="off" placeholder="${esc(t("vlDescPh"))}" aria-label="${esc(t("vlDesc"))}">
+        <div class="vlhrow">
+          <div class="vllangs"><span class="muted">${esc(t("vlLangs"))}</span><select class="field" id="vlEdL1" aria-label="${esc(t("vlLang1"))}"></select><button class="btn icon" id="vlEdSwap" title="${esc(t("vlSwap"))}">⇄</button><select class="field" id="vlEdL2" aria-label="${esc(t("vlLang2"))}"></select><span id="vlEdLx" class="vlxls"></span><button class="btn small" id="vlEdLAdd">＋ ${esc(t("vlLangAdd"))}</button></div>
+          <span class="sp"></span>
+          <div class="vlvis" role="group" title="${esc(t("vlVisHelp"))}"><button class="btn small" data-vis="">🔒 ${esc(t("vlPriv"))}</button><button class="btn small" data-vis="pub">🌐 ${esc(t("vlPubl"))}</button></div>
+        </div>
+        <div class="muted vlmeta" id="vlEdMeta"></div>
       </div>
-      <div class="row">
-        <button class="btn icon" id="vlEdUndo" title="Ctrl+Z">↶</button><button class="btn icon" id="vlEdRedo" title="Ctrl+Y">↷</button>
-        <button class="btn small acc" id="vlEdPaste">${esc(t("massPaste"))}</button>
-        <button class="btn small" id="vlEdImp">${esc(t("importBtn"))}</button><input type="file" id="vlEdFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden>
-        <button class="btn small" id="vlEdExp">${esc(t("exportBtn"))}</button>
+      <div class="vlimp">
+        <span class="muted vlimpl">${esc(t("vlImport"))}</span>
+        <button class="btn small acc" id="vlEdPaste">📋 ${esc(t("vlPasteList"))}</button>
+        <button class="btn small" id="vlEdImp">📊 ${esc(t("vlExcelCsv"))}</button><input type="file" id="vlEdFile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
+        <button class="btn small" id="vlEdJson">{ } JSON</button><input type="file" id="vlEdJsonF" accept=".json,.txt,application/json" hidden>
+        <button class="btn small" id="vlEdImgs">🖼 ${esc(t("vlImgWords"))}</button><input type="file" id="vlEdImgF" accept="image/*" multiple hidden>
         <span class="sp"></span>
-        <label class="muted" style="font-size:14px">🔊 <select class="field" id="vlEdRate" style="padding:4px 6px;font-size:14px"><option value="1">${esc(t("rateNormal"))}</option><option value="0.7">${esc(t("rateSlow"))}</option></select></label>
+        <button class="btn icon" id="vlEdUndo" title="Ctrl+Z">↶</button><button class="btn icon" id="vlEdRedo" title="Ctrl+Y">↷</button>
+        <button class="btn small" id="vlEdFc">🃏 ${esc(t("vlFc"))}</button>
+        <button class="btn small" id="vlEdPub"></button>
+        <button class="btn icon" id="vlEdMore" title="${esc(t("actions"))}">⋯</button>
       </div>
+      <div id="vlImpMsg"></div>
+      <div class="vlpp" id="vlPP" style="display:none"></div>
       <div class="selbar" id="vlEdSel"><b id="vlEdSelN"></b><span class="sp"></span><button class="btn small" id="vlEdSelCp">⧉ ${esc(t("vlCardsCopy"))}</button><button class="btn small" id="vlEdSelMv">➜ ${esc(t("vlCardsMove"))}</button><button class="btn small bad" id="vlEdSelDel">🗑 ${esc(t("delete"))}</button><button class="btn small" id="vlEdSelX">✕</button></div>
-      <div class="twrap"><table class="ed vltab"><thead></thead><tbody></tbody></table></div>
-      <div class="row" style="margin-top:10px"><button class="btn acc" id="vlEdSave">${esc(t("saveNow"))}</button></div>
-      <p class="muted" style="font-size:13px">${esc(t("vlEdHelp"))}</p>`;
-    $("vlEdRate").value = String(LSget("vdmRate", 1));
+      <div class="twrap"><table class="ed vltab" id="vlTab"><thead></thead><tbody></tbody></table></div>
+      <div class="row vladd"><button class="btn" id="vlEdAdd">＋ ${esc(t("vlAddCard"))}</button><span class="muted vlkbd">Ctrl+Enter</span><span class="sp"></span><span class="muted" id="vlEdCount"></span></div>
+      <p class="muted" style="font-size:13px">${esc(t("vlEdHelp14"))}</p>`;
     renderEdHead(); renderRows();
+    if (ED.panel) openPaste(true);
   }
   function renderEdHead() {
-    if (!ED || !$("vlEdName")) return; const s = S[ED.id]; if (!s) return;
-    $("vlEdName").textContent = s.name + " ✏";
-    const fp = fPath(sFol(s)).map(p => p.name).join(" › ");
-    $("vlEdMeta").textContent = [fp ? "📁 " + fp : "📚 " + t("vlTitle"), t("vlNCards", { n: ED.rows.filter(r => !rowEmpty(r)).length }), langsOf(s)].join(" · ");
+    if (!ED || !$("vlEdTitle")) return; const s = curS(); if (!s) return;
+    const ti = $("vlEdTitle"), de = $("vlEdDesc");
+    if (document.activeElement !== ti && !(ED.metaP && ED.metaP.name !== undefined)) ti.value = ED.draft ? ED.draft.name : (s.name || "");
+    if (document.activeElement !== de && !(ED.metaP && ED.metaP.desc !== undefined)) de.value = (ED.draft ? ED.draft.desc : s.desc) || "";
+    const tc = textCols(s), sig = JSON.stringify(tc.map(c => [c.id, c.lang, c.label]));
+    if ($("vlEdL1").dataset.sig !== sig) {
+      $("vlEdL1").dataset.sig = sig;
+      $("vlEdL1").innerHTML = langOpts(tc[0] && tc[0].lang, tc[0] && tc[0].label);
+      $("vlEdL2").innerHTML = tc[1] ? langOpts(tc[1].lang, tc[1].label) : `<option value="-" selected>—</option>` + langOpts("@none");
+      $("vlEdSwap").disabled = tc.length < 2;
+      $("vlEdLx").innerHTML = tc.slice(2).map(c => `<span class="vlxl"><select class="field" data-xl="${esc(c.id)}" aria-label="${esc(c.label)}">${langOpts(c.lang, c.label)}</select><button class="btn icon" data-xlrm="${esc(c.id)}" title="${esc(t("vlLangRm"))}">✕</button></span>`).join("");
+      $("vlEdLAdd").disabled = colsOf(s).length >= MAXC;
+    }
+    const vis = (ED.draft ? ED.draft.vis : s.vis) === "pub" ? "pub" : "";
+    $("vlEd").querySelectorAll("[data-vis]").forEach(b => b.classList.toggle("acc", b.dataset.vis === vis));
+    const fp = fPath(ED.draft ? ED.draft.folder : sFol(s)).map(p => p.name).join(" › "), n = realRows().length;
+    $("vlEdMeta").textContent = [fp ? "📁 " + fp : "🃏 " + t("vlTitle"), ED.draft ? t("vlDraft") : t("vlNCards", { n }), langsOf(s)].join(" · ");
     $("vlEdPub").textContent = s.pub ? "▦ " + t("vlPubQR", { code: s.pub }) : "🔗 " + t("vlPublish");
+    $("vlEdCount").textContent = t("vlNCards", { n });
+    if (ED.draft) setSave("wait", t("vlDraftNote"));
     renderPath();
   }
   function headHTML() {
-    const s = S[ED.id];
-    return `<tr><th></th><th class="c-chk"><input type="checkbox" id="vlSelAll" aria-label="${esc(t("selAllTitle"))}"></th><th>#</th>` +
-      colsOf(s).map(c => c.type === "img" ? `<th class="c-img">🖼</th>` : `<th>${esc(c.label)} <small class="muted">${esc((c.lang || "").toUpperCase())}</small></th>${c.syl ? `<th class="c-syl">${esc(t("vlSyl"))}</th>` : ""}`).join("") + `<th></th></tr>`;
+    const s = curS(), vc = visCols(s);
+    const th = c => c ? `${esc(c.label)} <small class="muted">${esc((c.lang || "").toUpperCase())}</small>` : "";
+    return `<tr><th class="c-chk"><input type="checkbox" id="vlSelAll" aria-label="${esc(t("selAllTitle"))}"></th><th class="c-num">#</th><th class="c-img">🖼</th><th class="c-l1">${th(vc[0])}</th><th class="c-l2">${th(vc[1])}</th><th class="c-acts" colspan="4"></th></tr>`;
   }
   function imgCell(r) {
-    return r.img && V.hasImg(r.img) ? `<button class="imgbtn has" data-pick="1" title="${esc(t("vlColImg"))}"><img data-img="${r.img}" alt=""></button>`
-      : r.imgM ? `<button class="imgbtn off" data-pick="1" title="${esc(t("imgOff"))}">🚫</button>`                     // 14.0: «sin imagen» a propósito
-      : `<button class="imgbtn" data-pick="1" title="${esc(t("noImage"))}">＋</button>`;
+    return r.img && V.hasImg(r.img) ? `<button class="imgbtn has" data-pick="1" tabindex="-1" title="${esc(t("vlColImg"))}"><img data-img="${r.img}" alt=""></button>`
+      : r.imgM ? `<button class="imgbtn off" data-pick="1" tabindex="-1" title="${esc(t("imgOff"))}">🚫</button>`                     // 14.0: «sin imagen» a propósito
+      : `<button class="imgbtn" data-pick="1" tabindex="-1" title="${esc(t("noImage"))}">＋</button>`;
   }
+  function cellHTML(c, r) {
+    const art = !c.art ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart" tabindex="-1" aria-label="${esc(t("vlColArt"))}">${ES_ARTS.map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
+      : `<input data-a="${esc(c.id)}" class="vlart" tabindex="-1" value="${esc(r.a[c.id] || "")}" placeholder="${esc(t("vlArtPh"))}" autocomplete="off" spellcheck="false">`;
+    return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(c.label)}" autocomplete="off" spellcheck="false"${c.lang ? ` lang="${esc(c.lang)}"` : ""}></div>`;
+  }
+  const canMore = s => hidCols(s).length > 0 || textCols(s).some(c => c.syl);
+  function hiddenN(r, s) { return hidCols(s).filter(c => String(r.v[c.id] || "").trim()).length + textCols(s).filter(c => c.syl && String(r.sy[c.id] || "").trim()).length; }
+  const moreBtn = (r, s) => { const n = hiddenN(r, s), op = ED.open.has(r.id); return canMore(s) ? `<button data-more="1" tabindex="-1" aria-expanded="${op}" title="${esc(t("vlMoreRow"))}">${op ? "▾" : "▸"}${n ? `<b>${n}</b>` : ""}</button>` : ""; };
   function rowHTML(r, i) {
-    const s = S[ED.id], blank = rowEmpty(r), sel = ED.sel.has(r.id);
-    let h = `<tr data-id="${r.id}" class="${blank ? "blank" : ""}${sel ? " selrow" : ""}"><td class="drag" ${blank ? "" : 'data-drag="1"'}>${blank ? "" : "⋮⋮"}</td>
-      <td class="c-chk"><input type="checkbox" data-sel="1" ${blank ? "disabled" : ""}${sel ? " checked" : ""} aria-label="${esc(t("selRow"))}"></td><td class="c-num">${blank ? "" : i + 1}</td>`;
-    for (const c of colsOf(s)) {
-      if (c.type === "img") { h += `<td class="c-img">${imgCell(r)}</td>`; continue; }
-      const art = !c.art ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart">${ES_ARTS.map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
-        : `<input data-a="${esc(c.id)}" class="vlart" value="${esc(r.a[c.id] || "")}" placeholder="${esc(t("vlArtPh"))}" autocomplete="off" spellcheck="false">`;
-      h += `<td class="c-t"><div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" autocomplete="off" spellcheck="false"${c.lang ? ` lang="${esc(c.lang)}"` : ""}></div></td>`;
-      if (c.syl) h += `<td class="c-syl"><input data-sy="${esc(c.id)}" value="${esc(r.sy[c.id] || "")}" placeholder="${esc(autoSyl(r.v[c.id]))}" autocomplete="off" spellcheck="false"></td>`;
-    }
-    return h + `<td class="act"><button data-say="1" title="${esc(t("listen"))}">🔊</button><button data-dup="1" title="${esc(t("dupRow"))}">⧉</button><button data-del="1" title="${esc(t("deleteRow"))}">🗑</button></td></tr>`;
+    const s = curS(), blank = rowEmpty(r), sel = ED.sel.has(r.id), vc = visCols(s), op = ED.open.has(r.id);
+    let h = `<tr data-id="${r.id}" class="vlr${blank ? " blank" : ""}${sel ? " selrow" : ""}${op ? " open" : ""}">
+      <td class="c-chk"><input type="checkbox" data-sel="1" tabindex="-1" ${blank ? "disabled" : ""}${sel ? " checked" : ""} aria-label="${esc(t("selRow"))}"></td><td class="c-num">${blank ? "" : i + 1}</td><td class="c-img">${imgCell(r)}</td>`;
+    h += [0, 1].map(k => `<td class="c-t c-l${k + 1}">${vc[k] ? cellHTML(vc[k], r) : ""}</td>`).join("");
+    h += `<td class="act c-say"><button data-say="1" tabindex="-1" title="${esc(t("listen"))}">🔊</button></td><td class="drag c-drag" ${blank ? "" : 'data-drag="1"'} title="${esc(t("vlDragRow"))}">${blank ? "" : "⋮⋮"}</td>
+      <td class="act c-del"><button data-del="1" tabindex="-1" title="${esc(t("deleteRow"))}">🗑</button></td><td class="act c-more">${moreBtn(r, s)}</td></tr>`;
+    if (op && canMore(s)) h += detHTML(r, s);
+    return h;
+  }
+  function detHTML(r, s) {
+    const it = hidCols(s).map(c => `<label class="vldl"><span>${esc(c.label)} <small>${esc((c.lang || "").toUpperCase())}</small></span>${cellHTML(c, r)}</label>`).join("")
+      + textCols(s).filter(c => c.syl).map(c => `<label class="vldl"><span>${esc(t("vlSyl"))} · ${esc(c.label)}</span><input data-sy="${esc(c.id)}" value="${esc(r.sy[c.id] || "")}" placeholder="${esc(autoSyl(r.v[c.id]))}" autocomplete="off" spellcheck="false"></label>`).join("");
+    return `<tr class="vldet" data-det="${r.id}"><td colspan="9"><div class="vldetin">${it}<span class="sp"></span><button class="btn small" data-dup="1">⧉ ${esc(t("dupRow"))}</button></div></td></tr>`;
   }
   function renderRows() {
-    if (!ED || !$("vlEd").querySelector("table")) return;
-    const T = $("vlEd").querySelector("table");
+    if (!ED || !$("vlTab")) return;
+    const T = $("vlTab");
+    T.classList.toggle("selmode", ED.selMode || ED.sel.size > 0);
     T.querySelector("thead").innerHTML = headHTML();
     let i = 0; tb().innerHTML = ED.rows.map(r => rowHTML(r, rowEmpty(r) ? i : i++)).join("");
     V.hydrate(T); refreshEdSel(); refreshUndoBtns();
+    if ($("vlEdCount")) $("vlEdCount").textContent = t("vlNCards", { n: realRows().length });
   }
-  const rowOf = el => { const tr = el.closest("tr[data-id]"); return tr && ED ? ED.rows.find(r => r.id === tr.dataset.id) : null; };
+  function renumber() { let i = 0; ED.rows.forEach(r => { const tr = trOf(r); if (!tr) return; const b = rowEmpty(r); tr.querySelector(".c-num").textContent = b ? "" : ++i; }); if ($("vlEdCount")) $("vlEdCount").textContent = t("vlNCards", { n: i }); }
+  const rowOf = el => { const tr = el.closest("tr[data-id], tr[data-det]"); if (!tr || !ED) return null; const id = tr.dataset.id || tr.dataset.det; return ED.rows.find(r => r.id === id) || null; };
   function refreshEdSel() {
     if (!ED) return; for (const id of [...ED.sel]) if (!ED.rows.find(r => r.id === id && !rowEmpty(r))) ED.sel.delete(id);
     $("vlEdSel").classList.toggle("on", ED.sel.size > 0); $("vlEdSelN").textContent = t("vlNSelCards", { n: ED.sel.size });
-    const all = $("vlSelAll"), n = ED.rows.filter(r => !rowEmpty(r)).length; if (all) { all.checked = n > 0 && ED.sel.size === n; all.indeterminate = ED.sel.size > 0 && ED.sel.size < n; }
+    const all = $("vlSelAll"), n = realRows().length; if (all) { all.checked = n > 0 && ED.sel.size === n; all.indeterminate = ED.sel.size > 0 && ED.sel.size < n; }
   }
   function refreshUndoBtns() { if (!$("vlEdUndo")) return; $("vlEdUndo").disabled = !ED.hist.length && ED.pre == null; $("vlEdRedo").disabled = !ED.fut.length; }
   function pushHist(sn) { ED.hist.push(sn ?? snap()); if (ED.hist.length > 100) ED.hist.shift(); ED.fut = []; refreshUndoBtns(); }
@@ -707,6 +755,8 @@ window.VDVlib = function (V) {
   function scheduleSave() { if (!ED) return; setSave("wait", t("saving")); clearTimeout(ED.timer); ED.timer = setTimeout(saveNow, 600); }
   async function saveNow() {
     if (!ED || ED.loading) return; clearTimeout(ED.timer); ED.timer = null;
+    if (ED.draft) { let made; try { made = await materialize(); } catch (e) { console.error(e); return setSave("bad", t("saveError")); } if (!made) { setSave("wait", t("vlDraftNote")); return; } }
+    if (!ED) return;
     const id = ED.id, s = S[id]; if (!s) return;
     const ids = new Set(colsOf(s).map(c => c.id)), obj = {}; let n = 0;
     ED.rows.forEach(r => {
@@ -717,15 +767,197 @@ window.VDVlib = function (V) {
       if (r.img) c.img = r.img; if (r.imgM) c.imgM = true; if (r.ex) c.ex = r.ex;                  // 14.0: imgM se guarda también sin imagen («sin imagen»)
       obj[r.id] = c; n++;
     });
+    const map = { [`s/${id}/n`]: n, [`s/${id}/updatedAt`]: B.now() }; let renamed = false;
+    if (ED.metaP) { const mp = ED.metaP; ED.metaP = null;
+      if (mp.name !== undefined) { const nm = uniqueName(sFol(s), String(mp.name).trim() || t("vlUntitled"), "s", id); if (nm !== s.name) { map[`s/${id}/name`] = nm; renamed = true; } }
+      if (mp.desc !== undefined) { const d = String(mp.desc).trim(); if (d !== (s.desc || "")) map[`s/${id}/desc`] = d || null; } }
     try {
       await B.set(P("vlib/c/" + id), Object.keys(obj).length ? obj : null);
-      await write({ [`s/${id}/n`]: n, [`s/${id}/updatedAt`]: B.now() });
-      if (ED && ED.id === id) setSave("ok", t("saved"));
+      await write(map);
+      if (renamed && S[id] && S[id].pub) publish(id, { quiet: true });
+      if (ED && ED.id === id) { setSave("ok", t("saved")); renderEdHead(); }
     } catch (e) { console.error(e); setSave("bad", t("saveError")); }
   }
-  async function flush() { if (ED) { commitPending(); if (ED.timer) await saveNow(); } }
-  window.addEventListener("pagehide", () => { if (ED && ED.timer) saveNow(); });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && ED && ED.timer) saveNow(); });
+  async function flush() { if (ED) { commitPending(); if (ED.timer || ED.metaP) await saveNow(); } }
+  /* el borrador se convierte en set para lo que lo necesita (flashcards, enlace, columnas…) */
+  async function needSet() { commitPending(); await saveNow(); if (!ED || ED.draft) { toast(t("vlDraftFirst"), true); return null; } return ED.id; }
+  window.addEventListener("pagehide", () => { if (ED && (ED.timer || ED.metaP)) saveNow(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && ED && (ED.timer || ED.metaP)) saveNow(); });
+
+  /* ---------- columnas (idiomas) desde la cabecera ---------- */
+  async function applyCols(cols, remap, swap) {
+    commitPending(); const s = curS(); if (!s) return;
+    if (remap && Object.keys(remap).length) ED.rows.forEach(r => ["v", "a", "sy"].forEach(f => { const o = r[f]; for (const [a, b] of Object.entries(remap)) if (a in o) { o[b] = o[a]; delete o[a]; } }));
+    const f0 = fcOf(s), ren = id => (remap && remap[id]) || (swap ? (id === swap[0] ? swap[1] : id === swap[1] ? swap[0] : id) : id), ids = new Set(cols.map(c => c.id));
+    const keep = l => l.map(ren).filter(i => ids.has(i));
+    let fc = { front: keep(f0.front), back: keep(f0.back), audio: keep(f0.audio).filter(i => cols.some(c => c.id === i && c.type !== "img" && c.lang)), shuf: f0.shuf };
+    cols.forEach(c => { if (![...fc.front, ...fc.back, ...fc.audio].includes(c.id)) (c.type === "img" ? fc.front : fc.back).push(c.id); });
+    if (!fc.front.length && !fc.audio.length) fc = Object.assign(defFc(cols), { audio: [] });
+    const tc = cols.filter(c => c.type !== "img"); LSset("vlLangs", [tc[0] ? tc[0].lang : "es", tc[1] ? tc[1].lang : ""]);
+    if (ED.draft) { ED.draft.cols = cols; ED.draft.fc = fc; }
+    else { await write({ [`s/${ED.id}/cols`]: cols, [`s/${ED.id}/fc`]: fc, [`s/${ED.id}/updatedAt`]: B.now() }); if (S[ED.id] && S[ED.id].pub) publish(ED.id, { quiet: true }); }
+    if (!ED) return; ED.rows.forEach(autoImg); renderEdHead(); renderRows(); scheduleSave();
+  }
+  /* idioma de una columna de texto (colId) o, sin colId, segunda columna nueva. Si otro idioma ya lo tiene, se intercambian. */
+  function setColLang(colId, lang) {
+    const s = curS(); if (!s) return; const cols = colsOf(s).map(c => ({ ...c }));
+    const tix = cols.map((c, i) => c.type !== "img" ? i : -1).filter(i => i >= 0);
+    const ti = colId ? cols.findIndex(c => c.id === colId) : -1;
+    const other = lang ? cols.findIndex((c, i) => c.type !== "img" && c.lang === lang && i !== ti) : -1;
+    if (ti < 0 && other === tix[0]) { $("vlEdL1").dataset.sig = ""; return renderEdHead(); }          // el mismo idioma en las dos: no cambia nada
+    if (other >= 0) {
+      if (ti < 0) { const [c] = cols.splice(other, 1); cols.splice(cols.indexOf(cols[tix[0]]) + 1, 0, c); }
+      else [cols[ti], cols[other]] = [cols[other], cols[ti]];
+      return applyCols(cols);
+    }
+    if (ti < 0) { const c = mkCol(lang); if (cols.some(x => x.id === c.id)) c.id = "c" + rid().slice(-6); cols.splice(tix.length ? tix[0] + 1 : cols.length, 0, c); return applyCols(cols); }
+    const c = cols[ti], old = c.lang, remap = {};
+    c.lang = lang; if (!c.label || c.label === (old ? t("vlLang_" + old) : t("vlColText"))) c.label = lang ? t("vlLang_" + lang) : t("vlColText");
+    if (lang === "es") { c.art = true; c.syl = true; } else { delete c.syl; if (old === "es") delete c.art; }
+    if (lang && c.id !== lang && !cols.some(x => x.id === lang)) { remap[c.id] = lang; c.id = lang; }
+    return applyCols(cols, remap);
+  }
+  function swapLangs() {
+    const s = curS(), cols = colsOf(s).map(c => ({ ...c })), tix = cols.map((c, i) => c.type !== "img" ? i : -1).filter(i => i >= 0); if (tix.length < 2) return;
+    const a = cols[tix[0]].id, b = cols[tix[1]].id; [cols[tix[0]], cols[tix[1]]] = [cols[tix[1]], cols[tix[0]]];
+    return applyCols(cols, null, [a, b]);
+  }
+  function addLang() {
+    const s = curS(), cols = colsOf(s).map(c => ({ ...c })); if (cols.length >= MAXC) return;
+    const used = new Set(cols.map(c => c.lang)), l = ["es", "et", "en", "ru", "fr", "de", "it", "pt", "fi"].find(x => !used.has(x)) || "";
+    const c = mkCol(l); if (cols.some(x => x.id === c.id)) c.id = "c" + rid().slice(-6); cols.push(c);
+    toast(t("vlLangAdded", { l: c.label })); return applyCols(cols);
+  }
+  async function rmLang(colId) {
+    const s = curS(), c = colsOf(s).find(x => x.id === colId); if (!c) return;
+    const n = ED.rows.filter(r => String(r.v[colId] || "").trim()).length;
+    if (n && !await confirmBox(t("vlColsGoneQ", { cols: c.label }), t("delete"))) return;
+    return applyCols(colsOf(s).filter(x => x.id !== colId).map(x => ({ ...x })));
+  }
+  async function ensureImgCol() { const s = curS(); if (!s || imgCol(s)) return; await applyCols([imgColDef(), ...colsOf(s).map(c => ({ ...c }))]); }
+  function setVis(v) {
+    if (!ED) return;
+    if (ED.draft) { ED.draft.vis = v; renderEdHead(); return; }
+    write({ [`s/${ED.id}/vis`]: v === "pub" ? "pub" : null, [`s/${ED.id}/updatedAt`]: B.now() }).then(() => { renderEdHead(); toast(t(v === "pub" ? "vlVisPubOk" : "vlVisPrivOk")); });
+  }
+
+  /* ---------- filas: añadir, mover, enfocar ---------- */
+  function focusRow(r, field) {
+    const tr = trOf(r); if (!tr) return;
+    const el = (field && tr.querySelector(`[data-v="${CSS.escape(field)}"]`)) || tr.querySelector("input[data-v]");
+    if (el) { el.focus(); try { el.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+  }
+  function addRowAfter(r) {
+    commitPending(); let target;
+    if (!r) target = ED.rows[ED.rows.length - 1];
+    else if (rowEmpty(r)) target = r;
+    else { const i = ED.rows.indexOf(r), nx = ED.rows[i + 1];
+      if (nx && rowEmpty(nx)) target = nx;
+      else { pushHist(); target = blankRow(); ED.rows.splice(i + 1, 0, target); renderRows(); } }
+    const first = visCols(curS())[0]; focusRow(target, first && first.id);
+  }
+  function moveRow(r, d, field) {
+    if (!r || rowEmpty(r)) return; const L = ED.rows, i = L.indexOf(r), j = i + d;
+    if (j < 0 || j >= L.length || rowEmpty(L[j])) return;
+    commitPending(); pushHist(); [L[i], L[j]] = [L[j], L[i]]; renderRows(); scheduleSave(); focusRow(r, field);
+  }
+  function focusSib(r, el, d) {
+    const L = ED.rows, i = L.indexOf(r), nx = L[i + d]; if (!nx) return;
+    const tr = trOf(nx); if (!tr) return; const sel = el.dataset.v ? `[data-v="${CSS.escape(el.dataset.v)}"]` : null;
+    const target = (sel && tr.querySelector(sel)) || tr.querySelector("input[data-v]"); if (target) { target.focus(); try { target.select(); } catch (e) {} }
+  }
+  /* líneas → filas (pegar en una casilla o en «Pegar lista») */
+  function linesToRows(lines, startCol, sep) {
+    const tc = textCols(curS()), si = Math.max(0, startCol ? tc.findIndex(c => c.id === startCol) : 0);
+    return lines.map(l => { const cells = VI.celdas(l, sep || "auto"), r = blankRow();
+      cells.forEach((v, k) => { const c = tc[si + k]; if (!c || !v) return; if (c.art && c.lang === "es") { const p = VI.partirArt(v); if (p.art) { r.a[c.id] = p.art; v = p.w; } } r.v[c.id] = v; });
+      return r; }).filter(r => !rowEmpty(r));
+  }
+  function insertRows(rows, after) {
+    if (!rows.length) return 0; commitPending(); pushHist();
+    rows.forEach(autoImg);
+    if (after && !rowEmpty(after)) { const i = ED.rows.indexOf(after); ED.rows.splice(i + 1, 0, ...rows); }
+    else if (after && rowEmpty(after) && ED.rows.indexOf(after) < ED.rows.length - 1) { const i = ED.rows.indexOf(after); ED.rows.splice(i, 1, ...rows); }
+    else ED.rows = [...realRows(), ...rows];
+    afterStructural(); return rows.length;
+  }
+  /* «Quitar»/«🗑 Borrar»/«✂»/«↺»: el menú de imagen de siempre (14.0). 14A: elegir imagen en una fila sin palabra → la palabra sale del nombre */
+  function fillWordFromImg(r, id) {
+    const m = mainCol(curS()); if (!m || String(r.v[m.id] || "").trim()) return;
+    const p = VI.palabraDeArchivo(((V.imgs() || {})[id] || {}).name || ""); if (!p.w) return;
+    r.v[m.id] = p.w; if (p.art && m.art) r.a[m.id] = p.art;
+  }
+
+  /* ---------- «📋 Pegar lista» dentro del editor (sin ventana) ---------- */
+  function openPaste(force) {
+    const el = $("vlPP"); if (!el) return;
+    if (!force && el.style.display !== "none") { ED.panel = false; el.style.display = "none"; el.innerHTML = ""; return; }
+    ED.panel = true; const tc = textCols(curS());
+    el.innerHTML = `<div class="row" style="margin:0 0 6px"><b>📋 ${esc(t("vlPasteList"))}</b><span class="sp"></span>
+        <label class="muted" style="font-size:14px">${esc(t("vlSep"))} <select class="field" id="vlPPsep" style="padding:4px 6px;font-size:14px"><option value="auto">${esc(t("vlSepAuto"))}</option><option value="tab">Tab</option><option value=";">;</option><option value=",">,</option><option value="=">=</option><option value="-">-</option></select></label>
+        <button class="btn icon" id="vlPPx" title="${esc(t("close"))}">✕</button></div>
+      <p class="muted" style="font-size:13px;margin:0 0 6px">${esc(t("vlPasteHelp14", { cols: tc.map(c => c.label).join(" ; ") }))}</p>
+      <textarea class="field" id="vlPPt" spellcheck="false" placeholder="perro ; koer&#10;el gato ; kass&#10;la vaca ; lehm"></textarea>
+      <label style="font-weight:600;font-size:14px"><input type="checkbox" id="vlPPskip" checked> ${esc(t("pasteSkipDup"))}</label>
+      <div class="msg" id="vlPPsum"></div><div class="prev" id="vlPPprev"></div>
+      <div class="row"><button class="btn small acc" id="vlPPok" disabled></button></div>`;
+    el.style.display = ""; const ta = $("vlPPt"); ta.focus(); ppUpdate();
+  }
+  let PP = { rows: [], json: null };
+  function ppUpdate() {
+    if (!ED || !$("vlPPt")) return; const txt = $("vlPPt").value, s = curS(), tc = textCols(s), m0 = mainCol(s), skip = $("vlPPskip").checked;
+    const have = new Set(ED.rows.map(r => norm(r.v[m0.id] || "")).filter(Boolean)), seen = new Set(); PP = { rows: [], json: null };
+    const sum = $("vlPPsum"); sum.className = "msg"; let errs = [];
+    if (/^\s*[[{]/.test(txt) || /^\s*```/.test(txt)) {
+      let r; try { r = parseJsonText(txt, ""); } catch (e) { sum.className = "msg bad"; sum.innerHTML = esc(e.json ? jsonErrMsg(e.json) : e.list ? e.list.map(cardErrMsg).join(" · ") : t("vlImpNone")); $("vlPPprev").innerHTML = ""; $("vlPPok").disabled = true; $("vlPPok").textContent = t("vlPasteAdd", { n: 0 }); return; }
+      PP.json = r; errs = (r.report.errores || []).map(cardErrMsg);
+      const src = r.sets[0]; if (src) { const cm = realRows().length ? mapCols(src.cols, colsOf(s)) : null; PP.rows = V.cardList(src.cards).map(c => { const x = blankRow();
+        if (cm) for (const [f, to] of Object.entries(cm)) { if (c.v && c.v[f]) x.v[to] = c.v[f]; if (c.a && c.a[f]) x.a[to] = c.a[f]; if (c.sy && c.sy[f]) x.sy[to] = c.sy[f]; }
+        else { x.v = { ...(c.v || {}) }; x.a = { ...(c.a || {}) }; x.sy = { ...(c.sy || {}) }; }
+        if (c.img) { x.img = c.img; x.imgM = !!c.imgM; } return x; }).filter(x => !rowEmpty(x)); }
+    } else PP.rows = linesToRows(txt.split(/\r?\n/).filter(l => l.trim()), null, $("vlPPsep").value);
+    const mk = PP.json && !realRows().length ? (mainCol(PP.json.sets[0]) || m0) : m0;
+    PP.rows.forEach(r => { const k = norm(r.v[mk.id] || ""); r._dup = !!k && (have.has(k) || seen.has(k)); if (k) seen.add(k); });
+    const add = PP.rows.filter(r => !(skip && r._dup)), cols = PP.json && !realRows().length ? textCols(PP.json.sets[0]) : tc;
+    sum.innerHTML = (PP.rows.length ? esc(t("vlPasteSum", { add: add.length, dup: PP.rows.filter(r => r._dup).length })) : "") + (errs.length ? `<div class="lbbad">${errs.slice(0, 6).map(esc).join("<br>")}${errs.length > 6 ? "<br>…" : ""}</div>` : "");
+    $("vlPPprev").innerHTML = PP.rows.length ? `<table><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr>${PP.rows.slice(0, 60).map(r => `<tr class="${r._dup ? (skip ? "skip" : "dupe") : ""}">${cols.map(c => `<td>${esc(((r.a[c.id] ? r.a[c.id] + " " : "") + (r.v[c.id] || "")))}</td>`).join("")}</tr>`).join("")}</table>` : "";
+    const ok = $("vlPPok"); ok.disabled = !add.length; ok.textContent = t("vlPasteAdd", { n: add.length });
+  }
+  async function ppAdd() {
+    const skip = $("vlPPskip").checked, add = PP.rows.filter(r => !(skip && r._dup)).map(r => { delete r._dup; return r; }); if (!add.length) return;
+    if (PP.json && !realRows().length) await adoptFrom(PP.json.sets[0]);
+    const n = insertRows(add, null); openPaste(); toast(t("pastedOk", { n }) + " · Ctrl+Z");
+  }
+  /* un set importado en un editor vacío: se queda con sus idiomas (y su título y descripción si están vacíos) */
+  async function adoptFrom(src) {
+    if (!ED || !src) return; const cols = src.cols.some(c => c.type === "img") ? src.cols.map(c => ({ ...c })) : [imgColDef(), ...src.cols.map(c => ({ ...c }))];
+    if (ED.draft) { if (!String(ED.draft.name || "").trim() && src.title) ED.draft.name = src.title; if (!String(ED.draft.desc || "").trim() && src.desc) ED.draft.desc = src.desc; }
+    else if (src.desc && !(S[ED.id] || {}).desc) ED.metaP = Object.assign({}, ED.metaP, { desc: src.desc });
+    await applyCols(cols);
+  }
+  /* ---------- 🖼 Imágenes → palabras (varias a la vez o arrastrándolas; una sobre el hueco de una fila = la imagen de esa fila) ---------- */
+  const isImgFile = f => /^image\//.test(f.type || "") || /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(f.name || "");
+  async function imagesToRows(files, target) {
+    files = [...files].filter(isImgFile); if (!files.length || !ED) return;
+    commitPending(); const m0 = mainCol(curS()), w0 = target && m0 ? String(target.v[m0.id] || "").trim() : "";
+    const ids = await V.uploadFlow(files, target && w0 && files.length === 1 ? { forName: w0 } : {});
+    if (!ids || !ids.length || !ED) return;
+    await ensureImgCol(); if (!ED) return;
+    const m = mainCol(curS()), all = V.imgs() || {}; pushHist(); let added = 0, put = 0; const news = [];
+    for (const id of ids) {
+      const p = VI.palabraDeArchivo((all[id] || {}).name || "");
+      if (target && ids.length === 1) { target.img = id; target.imgM = true; fillWordFromImg(target, id); put++; continue; }
+      const ex = ED.rows.find(r => !rowEmpty(r) && p.w && norm(r.v[m.id] || "") === norm(p.w) && !(r.img && r.imgM));
+      if (ex) { ex.img = id; ex.imgM = true; put++; continue; }
+      if (!p.w) continue; const r = blankRow(); r.v[m.id] = p.w; if (p.art && m.art) r.a[m.id] = p.art; r.img = id; r.imgM = true; news.push(r); added++;
+    }
+    if (news.length) ED.rows = [...realRows(), ...news];
+    afterStructural(); toast(t("vlImgWordsDone", { n: added, m: put }));
+  }
+  function impMsg(lines, bad) {
+    const el = $("vlImpMsg"); if (!el) return; lines = [].concat(lines || []).filter(Boolean);
+    el.innerHTML = lines.length ? `<div class="banner vlimpmsg${bad ? " bad" : ""}"><div>${lines.slice(0, 8).map(esc).join("<br>")}${lines.length > 8 ? "<br>… (+" + (lines.length - 8) + ")" : ""}</div><span class="sp"></span><button class="btn icon" id="vlImpMsgX">✕</button></div>` : "";
+  }
 
   function wireEd() {
     const ed = $("vlEd");
@@ -733,68 +965,125 @@ window.VDVlib = function (V) {
       if (!ED || ED.loading) return;
       const id = e.target.id || (e.target.closest("button") || {}).id;
       if (id === "vlEdBack") return closeEd();
-      if (e.target.closest("#vlEdName")) return rename("s", ED.id);
-      if (id === "vlEdFc") { await flush(); return openFc(ED.id); }
-      if (id === "vlEdPub") { await flush(); return qrSet(ED.id); }
-      if (id === "vlEdFcCfg") return fcCfgModal(ED.id);
-      if (id === "vlEdCols") return colsModal(ED.id);
+      if (id === "vlEdFc") { const sid = await needSet(); return sid && openFc(sid); }
+      if (id === "vlEdPub") { const sid = await needSet(); return sid && qrSet(sid); }
+      if (id === "vlEdMore") { e.stopPropagation(); return edMore(e.target.closest("button")); }
       if (id === "vlEdUndo") return edUndo();
       if (id === "vlEdRedo") return edRedo();
-      if (id === "vlEdPaste") return pasteModal();
+      if (id === "vlEdPaste") return openPaste();
+      if (id === "vlPPx") return openPaste();
+      if (id === "vlPPok") return ppAdd();
       if (id === "vlEdImp") return $("vlEdFile").click();
-      if (id === "vlEdExp") { await flush(); return exportModal([ED.id]); }
-      if (id === "vlEdSave") { commitPending(); return saveNow(); }
-      if (id === "vlEdSelX") { ED.sel.clear(); renderRows(); return; }
+      if (id === "vlEdJson") return $("vlEdJsonF").click();
+      if (id === "vlEdImgs") return $("vlEdImgF").click();
+      if (id === "vlImpMsgX") return impMsg(null);
+      if (id === "vlEdSave") { commitPending(); await saveNow(); if (ED && ED.draft) toast(t("vlDraftFirst"), true); return; }
+      if (id === "vlEdAdd") return addRowAfter(null);
+      if (id === "vlEdSwap") return swapLangs();
+      if (id === "vlEdLAdd") return addLang();
+      const xr = e.target.closest("[data-xlrm]"); if (xr) return rmLang(xr.dataset.xlrm);
+      const vb = e.target.closest("[data-vis]"); if (vb) return setVis(vb.dataset.vis);
+      if (id === "vlEdSelX") { ED.sel.clear(); ED.selMode = false; renderRows(); return; }
       if (id === "vlEdSelDel") return delRows([...ED.sel]);
       if (id === "vlEdSelCp") return cardsToSet([...ED.sel], false);
       if (id === "vlEdSelMv") return cardsToSet([...ED.sel], true);
       const r = rowOf(e.target); if (!r) return;
       if (e.target.closest("[data-pick]")) return pickImg(r);
-      if (e.target.closest("[data-say]")) { const s = S[ED.id], m = mainCol(s); return m && speakLang(((r.a[m.id] ? r.a[m.id] + " " : "") + (r.v[m.id] || "")).trim(), m.lang); }
+      if (e.target.closest("[data-say]")) { const s = curS(), m = mainCol(s); return m && speakLang(((r.a[m.id] ? r.a[m.id] + " " : "") + (r.v[m.id] || "")).trim(), m.lang); }
+      if (e.target.closest("[data-more]")) { ED.open.has(r.id) ? ED.open.delete(r.id) : ED.open.add(r.id); renderRows(); return; }
       if (e.target.closest("[data-dup]")) { if (rowEmpty(r)) return; commitPending(); pushHist(); const c = normRow(JSON.parse(JSON.stringify(r))); c.id = rid(); ED.rows.splice(ED.rows.indexOf(r) + 1, 0, c); return afterStructural(); }
       if (e.target.closest("[data-del]")) { if (rowEmpty(r)) return; return delRows([r.id]); }
       const ck = e.target.closest("[data-sel]");
       if (ck) {
-        if (e.shiftKey && ED.last) { const list = ED.rows.filter(x => !rowEmpty(x)).map(x => x.id), a = list.indexOf(ED.last), b = list.indexOf(r.id); if (a >= 0 && b >= 0) { const [p, q] = a < b ? [a, b] : [b, a]; list.slice(p, q + 1).forEach(x => ED.sel.add(x)); } }
+        if (e.shiftKey && ED.last) { const list = realRows().map(x => x.id), a = list.indexOf(ED.last), b = list.indexOf(r.id); if (a >= 0 && b >= 0) { const [p, q] = a < b ? [a, b] : [b, a]; list.slice(p, q + 1).forEach(x => ED.sel.add(x)); } }
         else ck.checked ? ED.sel.add(r.id) : ED.sel.delete(r.id);
         ED.last = r.id; renderRows();
       }
     });
     ed.addEventListener("change", e => {
-      if (!ED) return;
-      if (e.target.id === "vlSelAll") { ED.rows.forEach(r => { if (!rowEmpty(r)) e.target.checked ? ED.sel.add(r.id) : ED.sel.delete(r.id); }); return renderRows(); }
-      if (e.target.id === "vlEdRate") return LSset("vdmRate", +e.target.value);
-      if (e.target.id === "vlEdFile") { const f = [...e.target.files]; e.target.value = ""; if (f.length) importIntoSet(f[0]); return; }
-      if (e.target.dataset.a !== undefined) { const r = rowOf(e.target); if (r) { r.a[e.target.dataset.a] = e.target.value; scheduleSave(); } }
+      if (!ED) return; const tg = e.target, d = tg.dataset;
+      if (tg.id === "vlSelAll") { ED.rows.forEach(r => { if (!rowEmpty(r)) tg.checked ? ED.sel.add(r.id) : ED.sel.delete(r.id); }); return renderRows(); }
+      if (tg.id === "vlEdFile" || tg.id === "vlEdJsonF") { const f = [...tg.files]; tg.value = ""; if (f.length) importIntoSet(f[0]); return; }
+      if (tg.id === "vlEdImgF") { const f = [...tg.files]; tg.value = ""; if (f.length) imagesToRows(f, null); return; }
+      if (tg.id === "vlEdL1" || tg.id === "vlEdL2") { const tc = textCols(curS()), k = tg.id === "vlEdL1" ? 0 : 1; if (tg.value === "-") return; return setColLang(tc[k] ? tc[k].id : null, tg.value); }
+      if (d.xl) return setColLang(d.xl, tg.value);
+      if (tg.id === "vlPPsep" || tg.id === "vlPPskip") return ppUpdate();
+      if (tg.id === "vlEdTitle" || tg.id === "vlEdDesc") { if (!ED.draft) saveNow(); return; }
+      if (d.a !== undefined) { const r = rowOf(tg); if (r) { r.a[d.a] = tg.value; scheduleSave(); } }
+      if (d.v !== undefined) {                                                      // «el perro» escrito de corrido → artículo + palabra
+        const r = rowOf(tg), c = textCols(curS()).find(x => x.id === d.v);
+        if (r && c && c.art && c.lang === "es" && !r.a[c.id]) { const p = VI.partirArt(tg.value); if (p.art) { r.a[c.id] = p.art; r.v[c.id] = p.w; tg.value = p.w; const sel = tg.parentNode.querySelector("select[data-a]"); if (sel) sel.value = p.art; if (autoImg(r)) { const tr = trOf(r), td = tr && tr.querySelector("td.c-img"); if (td) { td.innerHTML = imgCell(r); V.hydrate(td); } } scheduleSave(); } }
+      }
       commitPending(); refreshUndoBtns();
     });
     ed.addEventListener("focusin", e => { if (ED && (e.target.dataset.v || e.target.dataset.a || e.target.dataset.sy) && ED.pre == null) ED.pre = snap(); });
-    ed.addEventListener("focusout", e => { if (ED && (e.target.dataset.v || e.target.dataset.a || e.target.dataset.sy) && ED.timer) saveNow(); });
+    ed.addEventListener("focusout", e => {
+      if (!ED) return;
+      if ((e.target.id === "vlEdTitle" || e.target.id === "vlEdDesc") && ED.metaP) { saveNow(); return; }
+      if ((e.target.dataset.v || e.target.dataset.a || e.target.dataset.sy) && ED.timer) saveNow();
+    });
     ed.addEventListener("input", e => {
-      if (!ED) return; const d = e.target.dataset; if (!d.v && !d.a && !d.sy) return;
-      const r = rowOf(e.target); if (!r) return; const tr = e.target.closest("tr");
-      if (d.a) r.a[d.a] = e.target.value;
-      if (d.sy) r.sy[d.sy] = e.target.value;
+      if (!ED) return; const tg = e.target, d = tg.dataset;
+      if (tg.id === "vlEdTitle" || tg.id === "vlEdDesc") {
+        const k = tg.id === "vlEdTitle" ? "name" : "desc";
+        if (ED.draft) { ED.draft[k] = tg.value; if (k === "name") renderPath(); } else ED.metaP = Object.assign({}, ED.metaP, { [k]: tg.value });
+        return scheduleSave();
+      }
+      if (tg.id === "vlPPt") return ppUpdate();
+      if (!d.v && !d.a && !d.sy) return;
+      const r = rowOf(tg); if (!r) return; const tr = trOf(r); if (!tr) return;
+      if (d.a) r.a[d.a] = tg.value;
+      if (d.sy) r.sy[d.sy] = tg.value;
       if (d.v) {
-        const wasBlank = rowEmpty(r); r.v[d.v] = e.target.value;
-        const syl = tr.querySelector(`[data-sy="${CSS.escape(d.v)}"]`); if (syl) syl.placeholder = autoSyl(e.target.value);
+        const wasBlank = rowEmpty(r); r.v[d.v] = tg.value;
+        const det = tb().querySelector(`tr[data-det="${CSS.escape(r.id)}"]`), syl = det && det.querySelector(`[data-sy="${CSS.escape(d.v)}"]`); if (syl) syl.placeholder = autoSyl(tg.value);
         if (autoImg(r)) { const c = tr.querySelector("td.c-img"); if (c) { c.innerHTML = imgCell(r); V.hydrate(c); } }
         const blank = rowEmpty(r);
         if (blank !== wasBlank) {
           tr.classList.toggle("blank", blank);
-          if (!blank && ED.rows[ED.rows.length - 1] === r) {
-            const n = ED.rows.filter(x => !rowEmpty(x)).length, nb = blankRow(); ED.rows.push(nb); tb().insertAdjacentHTML("beforeend", rowHTML(nb, n));
-            const dg = tr.querySelector(".drag"); dg.dataset.drag = "1"; dg.textContent = "⋮⋮"; tr.querySelector(".c-num").textContent = n; const ck = tr.querySelector("[data-sel]"); if (ck) ck.disabled = false;
-          }
+          const dg = tr.querySelector(".c-drag"); if (blank) { delete dg.dataset.drag; dg.textContent = ""; } else { dg.dataset.drag = "1"; dg.textContent = "⋮⋮"; }
+          const ck = tr.querySelector("[data-sel]"); if (ck) ck.disabled = blank;
+          if (!blank && ED.rows[ED.rows.length - 1] === r) { const nb = blankRow(); ED.rows.push(nb); tb().insertAdjacentHTML("beforeend", rowHTML(nb, 0)); }
+          renumber();
         }
       }
+      if (d.sy || (d.v && hidCols(curS()).some(c => c.id === d.v))) { const mb = tr.querySelector(".c-more"); if (mb) mb.innerHTML = moreBtn(r, curS()); }
       refreshUndoBtns(); scheduleSave();
+    });
+    ed.addEventListener("keydown", e => {
+      if (!ED) return; const tg = e.target, mod = e.ctrlKey || e.metaKey;
+      if ((tg.id === "vlEdTitle" || tg.id === "vlEdDesc") && e.key === "Enter" && !mod) { e.preventDefault(); if (tg.id === "vlEdTitle") $("vlEdDesc").focus(); else { const r = realRows()[0] || ED.rows[0]; focusRow(r); } return; }
+      const inp = tg.closest && tg.closest("tbody input[data-v], tbody input[data-a], tbody select[data-a], tbody input[data-sy]");
+      if (mod && e.key === "Enter") { e.preventDefault(); return addRowAfter(inp ? rowOf(inp) : null); }
+      if (!inp) return;
+      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); return moveRow(rowOf(inp), e.key === "ArrowUp" ? -1 : 1, inp.dataset.v); }
+      if (e.key === "Enter" && !e.altKey && inp.tagName === "INPUT") { e.preventDefault(); focusSib(rowOf(inp), inp, e.shiftKey ? -1 : 1); }
+    });
+    /* pegar varias líneas en una casilla → una fila por línea */
+    ed.addEventListener("paste", e => {
+      const inp = e.target.closest && e.target.closest("tbody input[data-v]"); if (!inp || !ED) return;
+      const txt = (e.clipboardData || window.clipboardData).getData("text") || "", lines = txt.replace(/\r/g, "").split("\n").filter(l => l.trim());
+      if (lines.length < 2) return;
+      e.preventDefault(); const r = rowOf(inp), rows = linesToRows(lines, inp.dataset.v, "auto");
+      const n = insertRows(rows, r); if (n) toast(t("vlPastedRows", { n }) + " · Ctrl+Z");
+    });
+    /* arrastrar archivos al editor: imágenes → palabras (sobre el hueco de una fila: la imagen de esa fila) · CSV/Excel/JSON → importar */
+    const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
+    ed.addEventListener("dragover", e => { if (!ED || !hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; ed.classList.add("vldrop"); });
+    ed.addEventListener("dragleave", e => { if (e.target === ed) ed.classList.remove("vldrop"); });
+    ed.addEventListener("drop", async e => {
+      if (!ED || !hasFiles(e)) return; e.preventDefault(); ed.classList.remove("vldrop");
+      const files = [...e.dataTransfer.files], im = files.filter(isImgFile), other = files.filter(f => !isImgFile(f));
+      const onCell = e.target.closest && e.target.closest("td.c-img"), r = onCell ? rowOf(onCell) : null;
+      if (im.length) await imagesToRows(im, im.length === 1 && r ? r : null);
+      if (other.length) importIntoSet(other[0]);
     });
     /* reordenar filas arrastrando ⋮⋮ (ratón y dedo) */
     let dr = null;
     ed.addEventListener("pointerdown", e => {
       const h = e.target.closest("[data-drag]"); if (!h || !ED) return;
       e.preventDefault(); commitPending(); const tr = h.closest("tr"); dr = { tr, start: snap() }; tr.classList.add("dragging");
+      const det = tb().querySelector(`tr[data-det="${CSS.escape(tr.dataset.id)}"]`); if (det) det.remove();
       try { h.setPointerCapture(e.pointerId); } catch (x) {}
     });
     ed.addEventListener("pointermove", e => {
@@ -806,24 +1095,34 @@ window.VDVlib = function (V) {
       if (!dr) return; dr.tr.classList.remove("dragging");
       const order = [...tb().querySelectorAll("tr[data-id]")].map(x => x.dataset.id), old = dr.start; dr = null;
       const rows = order.map(id => ED.rows.find(r => r.id === id)).filter(Boolean);
-      if (JSON.stringify(rows.map(r => r.id)) === JSON.stringify(ED.rows.map(r => r.id))) return;
+      if (JSON.stringify(rows.map(r => r.id)) === JSON.stringify(ED.rows.map(r => r.id))) return renderRows();
       pushHist(old); ED.rows = [...rows.filter(r => !rowEmpty(r)), ...rows.filter(r => rowEmpty(r))]; afterStructural();
     };
     ed.addEventListener("pointerup", end); ed.addEventListener("pointercancel", end);
   }
+  async function edMore(anchor) {
+    const slow = +LSget("vdmRate", 1) < 1;
+    openMenu(anchor, [
+      { label: "⚙ " + t("vlFcCfg"), run: async () => { const id = await needSet(); if (id) fcCfgModal(id); } },
+      { label: "▥ " + t("vlCols"), run: async () => { const id = await needSet(); if (id) colsModal(id); } },
+      { label: "⬇ " + t("exportBtn"), run: async () => { const id = await needSet(); if (id) exportModal([id]); } },
+      { label: "☑ " + t(ED.selMode ? "vlSelRowsEnd" : "vlSelRows"), run: () => { ED.selMode = !ED.selMode; if (!ED.selMode) ED.sel.clear(); renderRows(); } },
+      { label: "🔊 " + t(slow ? "vlRateNormal" : "vlRateSlow"), run: () => { LSset("vdmRate", slow ? 1 : 0.7); toast("🔊 " + t(slow ? "rateNormal" : "rateSlow")); } }
+    ]);
+  }
   async function delRows(ids) {
     if (!ids.length) return; commitPending(); pushHist();
-    ED.rows = ED.rows.filter(r => !ids.includes(r.id)); ids.forEach(i => ED.sel.delete(i)); afterStructural();
+    ED.rows = ED.rows.filter(r => !ids.includes(r.id)); ids.forEach(i => { ED.sel.delete(i); ED.open.delete(i); }); afterStructural();
     toast(t("vlCardsDeleted", { n: ids.length }) + " · Ctrl+Z");
   }
   async function pickImg(r) {
     commitPending();
-    const s = S[ED.id], m = mainCol(s), word = m ? (r.v[m.id] || "").trim() : "", cand = word ? V.imgsByKey(word) : [], all = V.imgs();
+    const s = curS(), m = mainCol(s), word = m ? (r.v[m.id] || "").trim() : "", cand = word ? V.imgsByKey(word) : [], all = V.imgs();
     const btn = id => `<button data-id="${id}" class="${id === r.img ? "on" : ""}"><img data-img="${id}" alt="">${esc((all[id] || {}).name || "")}</button>`;
     const act = await openModal(`<h2>${esc(t("imageFor", { w: word || "—" }))}</h2>
       <div class="row"><button class="btn small acc" id="kUp">⬆ ${esc(t("uploadNew"))}</button>${r.img ? `<button class="btn small" id="kFr">✂ ${esc(t("frTitle"))}</button><button class="btn small" id="kNone">${esc(t("removeImg"))}</button><button class="btn small bad" id="kDel">🗑 ${esc(t("imgDelBtn"))}</button>` : ""}${r.imgM ? `<button class="btn small" id="kAuto">↺ ${esc(t("autoImg"))}</button>` : ""}<input type="file" id="kFile" accept="image/*" hidden></div>
-      ${r.img ? `<p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("imgNoneVsDel"))}</p>` : ""}
-      ${cand.length ? `<label>${esc(t("matches"))}</label><div class="pick">${cand.map(btn).join("")}</div>` : `<p class="muted">${esc(t("noMatchImg"))}</p>`}
+      ${r.img ? `<p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("imgNoneVsDel"))}</p>` : ""}${!word ? `<p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("vlImgNameHelp"))}</p>` : ""}
+      ${cand.length ? `<label>${esc(t("matches"))}</label><div class="pick">${cand.map(btn).join("")}</div>` : word ? `<p class="muted">${esc(t("noMatchImg"))}</p>` : ""}
       <label>${esc(t("searchLibrary"))}</label><input class="field w" id="kQ" type="search" placeholder="${esc(t("imgSearchPh"))}"><div class="pick" id="kAll"></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
       { wide: true, onOpen: (mm, done) => {
@@ -841,13 +1140,14 @@ window.VDVlib = function (V) {
     if (act.frame) { if (await V.reframeImg(r.img)) renderRows(); return; }                       // 13.0
     if (act.del) { await saveNow(); await V.deleteImgs([r.img]); return; }                          // 14.0: borrar de la biblioteca de imágenes (y de todas las fichas)
     let img = act.img;
-    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: word || t("vlColImg") }); if (!ids.length) return; img = ids[0]; }
+    if (act.upload) { const ids = await V.uploadFlow(act.upload, word ? { forName: word } : {}); if (!ids.length) return; img = ids[0]; }
+    if (img) await ensureImgCol(); if (!ED) return;
     pushHist();
-    if (act.auto) { r.imgM = false; r.img = ""; autoImg(r); } else { r.img = img || ""; r.imgM = true; }      // 14.0: «Quitar imagen» = sin imagen a propósito (la automática ya no la rellena)
-    renderRows(); scheduleSave();
+    if (act.auto) { r.imgM = false; r.img = ""; autoImg(r); } else { r.img = img || ""; r.imgM = true; if (img) fillWordFromImg(r, img); }      // 14.0: «Quitar imagen» = sin imagen a propósito
+    afterStructural();
   }
   async function cardsToSet(ids, move) {
-    commitPending(); await saveNow();
+    commitPending(); await saveNow(); if (!ED || ED.draft) return;
     const others = Object.entries(S).filter(([id]) => id !== ED.id).map(([id, s]) => ({ id, ...s })).sort(byName);
     if (!others.length) return toast(t("vlNoOtherSet"), true);
     const r = await openModal(`<h2>${esc(t(move ? "vlCardsMove" : "vlCardsCopy"))} (${ids.length})</h2><select class="field w" id="vlTo" size="10" style="font-size:16px">${others.map(s => `<option value="${s.id}">${esc(pathText({ k: "s", id: s.id, ...s }))} › ${esc(s.name)}</option>`).join("")}</select>
@@ -874,35 +1174,6 @@ window.VDVlib = function (V) {
       if (m) { out[c.id] = m.id; used.add(m.id); }
     }
     return out;
-  }
-  function pasteModal() {
-    commitPending(); const s = S[ED.id], tc = textCols(s);
-    let parsed = [];
-    openModal(`<h2>${esc(t("massPaste"))}</h2><p class="muted" style="font-size:14px">${esc(t("vlPasteHelp", { cols: tc.map(c => c.label).join(" ; ") }))}</p>
-      <textarea class="field" id="vlPT" spellcheck="false" placeholder="perro;koer&#10;la casa;maja"></textarea>
-      <label style="font-weight:600"><input type="checkbox" id="vlPSkip" checked> ${esc(t("pasteSkipDup"))}</label>
-      <div class="msg" id="vlPSum"></div><div class="prev" id="vlPPrev"></div>
-      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlPOk" disabled></button></div>`,
-      { wide: true, sticky: true, onOpen: (m, done) => {
-        const ta = m.querySelector("#vlPT"); ta.focus();
-        const m0 = mainCol(s), have = new Set(ED.rows.map(r => norm(r.v[m0.id] || "")).filter(Boolean));
-        const upd = () => {
-          const skip = m.querySelector("#vlPSkip").checked, seen = new Set();
-          parsed = ta.value.split(/\r?\n/).filter(l => l.trim()).map(l => {
-            const cells = (l.includes("\t") ? l.split("\t") : l.split(";")).map(x => x.trim()), r = blankRow();
-            tc.forEach((c, i) => { let v = cells[i] || ""; if (c.art && c.lang === "es") { const mm = v.match(/^(el|la|los|las)\s+(.+)$/i); if (mm) { r.a[c.id] = mm[1].toLowerCase(); v = mm[2]; } } if (v) r.v[c.id] = v; });
-            const k = norm(r.v[m0.id] || ""); r._dup = !!k && (have.has(k) || seen.has(k)); if (k) seen.add(k); return r; }).filter(r => !rowEmpty(r));
-          const add = parsed.filter(r => !(skip && r._dup));
-          m.querySelector("#vlPSum").textContent = parsed.length ? t("vlPasteSum", { add: add.length, dup: parsed.filter(r => r._dup).length }) : "";
-          m.querySelector("#vlPPrev").innerHTML = parsed.length ? `<table><tr>${tc.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr>${parsed.slice(0, 80).map(r => `<tr class="${r._dup ? (skip ? "skip" : "dupe") : ""}">${tc.map(c => `<td>${esc(((r.a[c.id] ? r.a[c.id] + " " : "") + (r.v[c.id] || "")))}</td>`).join("")}</tr>`).join("")}</table>` : "";
-          const ok = m.querySelector("#vlPOk"); ok.disabled = !add.length; ok.textContent = t("vlPasteAdd", { n: add.length });
-        };
-        m.addEventListener("input", upd); m.addEventListener("change", upd); upd();
-        m.querySelector("#vlPOk").onclick = () => {
-          const skip = m.querySelector("#vlPSkip").checked, add = parsed.filter(r => !(skip && r._dup)); if (!add.length) return;
-          pushHist(); ED.rows = ED.rows.filter(r => !rowEmpty(r)); add.forEach(r => { delete r._dup; autoImg(r); ED.rows.push(r); }); afterStructural(); done(true); toast(t("pastedOk", { n: add.length }));
-        };
-      } });
   }
 
   /* ======================= COLUMNAS Y AJUSTES DE FLASHCARDS ======================= */
@@ -1162,27 +1433,56 @@ window.VDVlib = function (V) {
     });
     return { name, cols, cards };
   }
+  /* 14A: JSON con número de línea en los errores (js/importar.js). Formatos: el de la app (vdm-set/vdm-sets) y el de flashcards
+     {"titulo", "descripcion", "idiomas": ["es","et"], "tarjetas": [{"es": "perro", "et": "koer", "imagen": "perro"}]} (o una lista de tarjetas). */
+  function oneVdm(s, base, out) { if (!s || !Array.isArray(s.cols)) return; const cards = {}; arr(s.cards).forEach((c, i) => { const o = { v: c.v || {}, pos: i }; if (c.a) o.a = c.a; if (c.sy) o.sy = c.sy; if (c.ex) o.ex = c.ex; if (c.img) { const im = V.imgsByKey(c.img)[0]; if (im) { o.img = im; o.imgM = true; } } cards[rid() + i] = o; }); out.push({ name: s.name || base, desc: s.desc || "", cols: s.cols.slice(0, MAXC), cards, fc: s.fc, path: s.path || [] }); }
+  function flashToSet(f, base, report) {
+    const cols = [imgColDef()], idmap = {};
+    f.idiomas.forEach(k => {
+      const h = HEAD[norm(k)], lang = h && !h.startsWith("@") ? h : (LANGS.includes(k) && k ? k : "");
+      if (h && h.startsWith("@")) return;
+      const same = lang && cols.find(c => c.lang === lang); if (same) { idmap[k] = same.id; return; }
+      if (cols.length >= MAXC) { report.cut = true; return; }
+      const c = lang ? mkCol(lang) : { id: "c" + rid().slice(-6) + cols.length, type: "text", lang: "", label: k }; cols.push(c); idmap[k] = c.id;
+    });
+    const es = cols.find(c => c.lang === "es") || cols.find(c => c.type !== "img"), cards = {};
+    f.tarjetas.forEach((c, i) => {
+      const v = {}; for (const [k, x] of Object.entries(c.v)) if (idmap[k]) v[idmap[k]] = x; if (!Object.keys(v).length) return;
+      const o = { v, pos: i }; if (c.art && es) o.a = { [es.id]: c.art }; if (c.syl && es) o.sy = { [es.id]: c.syl };
+      if (c.imagen) { const im = V.imgsByKey(c.imagen)[0]; if (im) { o.img = im; o.imgM = true; } else report.noImg = (report.noImg || 0) + 1; }
+      cards[rid() + i] = o;
+    });
+    return { name: f.titulo || base, title: f.titulo, desc: f.desc, cols, cards };
+  }
+  function parseJsonText(txt, base) {
+    const out = [], report = {}, r = VI.parseJSON(txt);
+    if (!r.ok) { const e = new Error("json"); e.json = r.error; throw e; }
+    const j = r.value;
+    if (j && j.format === "vdm-set") oneVdm(j, base, out); else if (j && j.format === "vdm-sets") arr(j.sets).forEach(s => oneVdm(s, base, out));
+    else { const f = VI.flashDeJSON(j, r.locs); report.errores = f.errores; if (!f.tarjetas.length) { const e = new Error("json"); e.list = f.errores.length ? f.errores : [{ code: "sinTarjetas", line: 1 }]; throw e; } out.push(flashToSet(f, base, report)); }
+    return { sets: out, report };
+  }
+  const jsonErrMsg = e => t("impJsonAt", { line: e.line, col: e.col, msg: t("impErr_" + e.code) }) + (e.near ? " · «" + e.near + "»" : "");
+  const cardErrMsg = x => x.code === "sinTarjetas" ? t("impNoCards") : t("impCard_" + (x.code || "sinTexto"), { n: x.n || "?", line: x.line || "?" });
   async function parseFile(file) {
     const base = file.name.replace(/\.[a-z0-9]{2,5}$/i, "").trim() || "Set", report = {}, out = [];
-    if (/\.json$/i.test(file.name)) {
-      const j = JSON.parse(await file.text());
-      const one = s => { if (!s || !Array.isArray(s.cols)) return; const cards = {}; arr(s.cards).forEach((c, i) => { const o = { v: c.v || {}, pos: i }; if (c.a) o.a = c.a; if (c.sy) o.sy = c.sy; if (c.ex) o.ex = c.ex; if (c.img) { const im = V.imgsByKey(c.img)[0]; if (im) { o.img = im; o.imgM = true; } } cards[rid() + i] = o; }); out.push({ name: s.name || base, cols: s.cols.slice(0, MAXC), cards, fc: s.fc, path: s.path || [] }); };
-      if (j && j.format === "vdm-set") one(j); else if (j && j.format === "vdm-sets") arr(j.sets).forEach(one);
-      else if (Array.isArray(j) && j.length && typeof j[0] === "object") { const hs = [...new Set(j.flatMap(o => Object.keys(o)))]; const s = rowsToSet(base, [hs, ...j.map(o => hs.map(h => o[h]))], report); if (s) out.push(s); }
-      else throw new Error("format");
-    } else if (/\.xlsx?$/i.test(file.name)) {
+    if (/\.json$/i.test(file.name)) return parseJsonText(await file.text(), base);
+    if (/\.xlsx?$/i.test(file.name)) {
       await V.loadScript("xlsx"); const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
       wb.SheetNames.forEach(sn => { const s = rowsToSet(wb.SheetNames.length > 1 ? `${base} · ${sn}` : base, XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" }), report); if (s) out.push(s); });
-    } else { const s = rowsToSet(base, V.parseCSV(await file.text()), report); if (s) out.push(s); }
+    } else { const txt = await file.text(); if (/^\s*[[{]/.test(txt)) return parseJsonText(txt, base); const s = rowsToSet(base, V.parseCSV(txt), report); if (s) out.push(s); }
+    out.forEach(s => { s.title = ""; });
     return { sets: out, report };
   }
   async function importFiles(files, pid) {
-    const all = [], rep = { cut: false, noImg: 0, fail: [] };
-    for (const f of files) { try { const r = await parseFile(f); all.push(...r.sets); if (r.report.cut) rep.cut = true; rep.noImg += r.report.noImg || 0; } catch (e) { console.error(e); rep.fail.push(f.name); } }
+    const all = [], rep = { cut: false, noImg: 0, fail: [], errs: [] };
+    for (const f of files) { try { const r = await parseFile(f); all.push(...r.sets); if (r.report.cut) rep.cut = true; rep.noImg += r.report.noImg || 0; (r.report.errores || []).forEach(x => rep.errs.push(f.name + ": " + cardErrMsg(x))); }
+      catch (e) { if (!e.json && !e.list) console.error(e); rep.fail.push(f.name + (e.json ? " → " + jsonErrMsg(e.json) : e.list ? " → " + e.list.map(cardErrMsg).join(" · ") : "")); } }
     if (!all.length) return toast(t("vlImpNone") + (rep.fail.length ? " (" + rep.fail.join(", ") + ")" : ""), true);
     const ok = await openModal(`<h2>⬆ ${esc(t("vlImpT"))}</h2><p>${esc(t("vlImpWhere", { where: folderLabel(pid) }))}</p>
       <div class="prev"><table><tr><th>${esc(t("vlColName"))}</th><th>${esc(t("vlCols"))}</th><th>${esc(t("vlColCards"))}</th></tr>${all.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.cols.map(c => c.type === "img" ? "🖼" : c.label).join(" · "))}</td><td>${Object.keys(s.cards).length}</td></tr>`).join("")}</table></div>
       ${rep.cut ? `<p class="lbbad" style="font-size:14px">${esc(t("vlImpCut", { max: MAXC }))}</p>` : ""}${rep.noImg ? `<p class="muted" style="font-size:14px">${esc(t("vlImpNoImg", { n: rep.noImg }))}</p>` : ""}${rep.fail.length ? `<p class="lbbad" style="font-size:14px">${esc(t("vlImpFail", { f: rep.fail.join(", ") }))}</p>` : ""}
+      ${rep.errs.length ? `<p class="lbbad" style="font-size:14px">${rep.errs.slice(0, 8).map(esc).join("<br>")}</p>` : ""}
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlIOk">${esc(t("vlImpGo", { n: all.length }))}</button></div>`,
       { wide: true, onOpen: (m, done) => { m.querySelector("#vlIOk").onclick = () => done(true); } });
     if (!ok) return;
@@ -1190,24 +1490,28 @@ window.VDVlib = function (V) {
     for (const s of all) {
       let fid = pid;
       for (const nm of arr(s.path)) { const ex = kidsF(fid).find(f => norm(f.name) === norm(nm)); if (ex) fid = ex.id; else { const id = rid(), now = B.now(); await write({ ["f/" + id]: { name: nm, parent: fid, color: "", order: nextOrd(fid), createdAt: now, updatedAt: now } }); created.push({ k: "f", id }); fid = id; } }
-      const id = await createSet(fid, s.name, s.cols, s.cards, s.fc ? { fc: s.fc } : null); if (fid === pid) created.push({ k: "s", id });
+      const extra = {}; if (s.fc) extra.fc = s.fc; if (s.desc) extra.desc = s.desc;
+      const id = await createSet(fid, s.name, s.cols, s.cards, Object.keys(extra).length ? extra : null); if (fid === pid) created.push({ k: "s", id });
     }
     pushUndo(t("vlImpT"), () => hardDelete(created)); toast(t("vlImpDone", { n: all.length })); render();
   }
   async function importIntoSet(file) {
-    if (!ED) return; commitPending();
-    let r; try { r = await parseFile(file); } catch (e) { console.error(e); return toast(t("vlImpNone"), true); }
-    const s = S[ED.id], src = r.sets[0]; if (!src) return toast(t("vlImpNone"), true);
-    const cm = mapCols(src.cols, colsOf(s)), lost = src.cols.filter(c => c.type !== "img" && !cm[c.id]).map(c => c.label);
+    if (!ED) return; commitPending(); impMsg(null);
+    let r; try { r = await parseFile(file); } catch (e) { if (!e.json && !e.list) console.error(e); return impMsg(e.json ? [file.name, jsonErrMsg(e.json)] : e.list ? [file.name, ...e.list.map(cardErrMsg)] : t("vlImpNone"), true); }
+    const src = r.sets[0]; if (!src) return impMsg(t("vlImpNone"), true);
+    if (!realRows().length) { if (ED.draft && !String(ED.draft.name || "").trim() && !src.title) ED.draft.name = src.name; await adoptFrom(src); if (!ED) return; }
+    const s = curS(), cm = mapCols(src.cols, colsOf(s)), lost = src.cols.filter(c => c.type !== "img" && !cm[c.id]).map(c => c.label);
     const m0 = mainCol(s), have = new Set(ED.rows.map(x => norm(x.v[m0.id] || "")).filter(Boolean)); let add = 0, dup = 0;
     const rows = [];
     V.cardList(src.cards).forEach(c => { const x = blankRow();
       for (const [f, to] of Object.entries(cm)) { if (c.v && c.v[f]) x.v[to] = c.v[f]; if (c.a && c.a[f]) x.a[to] = c.a[f]; if (c.sy && c.sy[f]) x.sy[to] = c.sy[f]; }
       if (rowEmpty(x)) return; const k = norm(x.v[m0.id] || ""); if (k && have.has(k)) { dup++; return; } if (k) have.add(k);
-      if (c.img && imgCol(s)) { x.img = c.img; x.imgM = !!c.imgM; } else autoImg(x); rows.push(x); add++; });
-    if (!rows.length) return toast(t("vlImpIntoNone", { dup }), true);
-    pushHist(); ED.rows = [...ED.rows.filter(x => !rowEmpty(x)), ...rows]; afterStructural();
-    toast(t("vlImpInto", { n: add, dup }) + (lost.length ? " · " + t("vlImpLost", { cols: lost.join(", ") }) : ""));
+      if (c.img && imgCol(s)) { x.img = c.img; x.imgM = !!c.imgM; } rows.push(x); add++; });
+    const errs = (r.report.errores || []).map(cardErrMsg);
+    if (!rows.length) return impMsg([t("vlImpIntoNone", { dup }), ...errs], true);
+    insertRows(rows, null);
+    const msg = t("vlImpInto", { n: add, dup }) + (lost.length ? " · " + t("vlImpLost", { cols: lost.join(", ") }) : "") + (r.report.noImg ? " · " + t("vlImpNoImg", { n: r.report.noImg }) : "");
+    if (errs.length) impMsg([msg, ...errs], true); else toast(msg);
   }
   const csvCell = v => { v = String(v ?? ""); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   async function setTable(id) {

@@ -21,7 +21,7 @@ def boss(mobile):
     with sync_playwright() as p:
         b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login(page)
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-        page.locator("[data-play]").first.click(); page.wait_for_timeout(500); page.locator(".gcard").first.click(); page.wait_for_timeout(300)
+        page.locator("[data-play], [data-splay]").first.click(); page.wait_for_timeout(500); page.locator(".gcard").first.click(); page.wait_for_timeout(300)
         page.click("[data-mod=boss]"); page.wait_for_timeout(150)
         ok(tag+" jefe de la máquina: sin troleo", page.locator("#suTroll").count()==0)
         page.click("[data-bctrl=teacher]"); page.wait_for_timeout(150)

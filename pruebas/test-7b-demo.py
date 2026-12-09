@@ -17,7 +17,7 @@ def newpage(ctx,tag):
     pg.route("**/cdn.jsdelivr.net/**",lambda r:r.abort()); return pg
 def to_settings(page,game_idx=0):
     page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-    page.locator("[data-play]").first.click(); page.wait_for_timeout(500)
+    page.locator("[data-play], [data-splay]").first.click(); page.wait_for_timeout(500)
     page.locator(".gcard").nth(game_idx).click(); page.wait_for_timeout(300)
 types=lambda page: page.evaluate("[...document.querySelectorAll('[data-ty].on')].map(b=>b.dataset.ty)")
 def ui(mobile):
@@ -64,7 +64,7 @@ def editor(mobile):
     with sync_playwright() as p:
         b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login(page)
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-        page.locator(".bcard,.bitem").filter(has_text="Banco prueba").locator("[data-open]").first.click(); page.wait_for_selector("#pEdit",state="visible"); page.wait_for_timeout(500)
+        page.locator(".bcard,.bitem").filter(has_text="Banco prueba").locator("[data-open], [data-sopen]").first.click(); page.wait_for_selector("#pEdit",state="visible"); page.wait_for_timeout(500)
         ok(tag+" editor: columna ⏱ en palabras", page.locator("#eTable th.c-tm").count()==1 and page.locator("#eTable td.c-tm input").count()>=8)
         inp=page.locator("#eTable tbody tr").nth(0).locator("td.c-tm input")
         inp.click(); inp.type("a2b5x"); page.wait_for_timeout(200)

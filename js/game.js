@@ -122,6 +122,10 @@ window.VDGame = function (V) {
     : q.im ? `<b>${esc(q.w)}</b>` : `${esc(q.w2)} <span class="muted2">=</span> <b>${esc(q.w)}</b>`;
 
   function renderQ(el, q, st, o = {}) {
+    if (q.t === "vq" && window.VQ) {                                       // 14C: pregunta de un tipo nuevo → pieza común (js/vq.js)
+      return VQ.render(el, q.I, st, { interactive: !!o.interactive, reveal: !!o.reveal, board: !!o.board, manual: true, resp: st.vqResp, focus: !o.board,
+        onAnswer: v => { st.vqResp = v; if (o.onPick) o.onPick(v); } });
+    }
     const k = KIND(q), I = !!o.interactive, R = !!o.reveal;
     let h = `<div class="qPrompt">${esc(qPrompt(q))}</div>`;
     const side = (q.im ? imgTag(q.im) : "");
@@ -252,7 +256,7 @@ window.VDGame = function (V) {
     }
   }
   /* comprobar una respuesta (con la pista del dictado, que cuenta como fallo) */
-  const isRight = (q, given, st) => QG.check(q, given) && !(q.t === "dict" && st && st.hint > 0);
+  const isRight = (q, given, st) => q.t === "vq" ? !!(window.VQ && VQ.corregir(q.I, given).ok) : QG.check(q, given) && !(q.t === "dict" && st && st.hint > 0);
   const tfWord = (q, s) => QG.isTF(q.t) && (s === "V" || s === "F") ? (s === "V" ? t("tfTrue") : t("tfFalse")) : s;
   const gText = (q, given) => tfWord(q, QG.givenText(q, given));
   const rText = q => tfWord(q, QG.rightText(q));
@@ -260,6 +264,7 @@ window.VDGame = function (V) {
 
   /* solución que se enseña después de responder */
   function solutionHTML(q) {
+    if (q.t === "vq") return `<div class="sol good">${esc(q.I.sol)}</div>${q.I.expl ? `<div class="rule">💡 ${esc(q.I.expl)}</div>` : ""}`;      // 14C
     const k = KIND(q);
     if (q.it && (k === "tl" || k === "cl" || k === "hu" || k === "vo" || q.t === "tipo" || (q.t === "dict" && q.it))) {
       const it = q.it, r = QG.tildeRule(it);
@@ -309,6 +314,24 @@ window.VDGame = function (V) {
     const raw = await B.get(TP("cards/" + id)) || {};
     CARDS[id] = vals(raw).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)).map(c => { const x = { ...c }; if (x.type !== "q" && !x.img && !x.imgM) { const im = V.autoImg(x.es); if (im) x.img = im; } if (x.img && !V.hasImg(x.img)) delete x.img; return x; });
     return CARDS[id];
+  }
+  /* 14C: preguntas de tipos nuevos de cada set (teachers/{t}/setq; los juegos las usarán con la 14D; la Pizarra ya) */
+  const NEWQ = {};
+  async function loadNewQ(id) {
+    if (NEWQ[id]) return NEWQ[id];
+    if (!window.QM || !window.VQ) return (NEWQ[id] = []);
+    let raw = null; try { raw = await B.get(TP("setq/" + id)); } catch (e) { console.error(e); }
+    return (NEWQ[id] = vals(raw || {}).filter(q => q && !QM.aLegacyTipo(q.tipo)).map(q => QM.normalizar(q)).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)));
+  }
+  function vqList(ids, n) {                                    // instancias para la Pizarra: el pool (incorrectas automáticas, 🎲) sale de todos los sets elegidos
+    const pool = [], grupos = [];
+    ids.forEach(id => { (CARDS[id] || []).forEach(c => { if (c.type === "q") { if (c.a) pool.push(c.a); } else if (c.es) pool.push(((c.art ? c.art + " " : "") + c.es).trim()); });
+      (NEWQ[id] || []).forEach(q => { (q.correcta || []).slice(0, 1).forEach(x => pool.push(x)); if (q.texto && ["letras", "anagrama", "ahorcado", "dictado", "voz", "clasifica"].includes(q.tipo)) pool.push(q.texto); });
+      ((V.banks()[id] || {}).grupos || []).forEach(g => grupos.push(g)); });
+    const L = [];
+    ids.forEach(id => { const h = V.banks()[id] || {}; (NEWQ[id] || []).forEach(q => { const I = VQ.preparar(q, { pool: [...new Set(pool)], grupos: [...new Set(grupos)], tiempo: h.tiempo, imgOf: V.autoImg });
+      L.push({ t: "vq", I, tm: I.tiempo > 0 ? I.tiempo : 0, lbl: (window.QM ? QM.ICO[I.tipo] + " " : "") + (I.texto || I.sol || ""), sp: "" }); }); });
+    return QG.shuffle(L).slice(0, n);
   }
   const selBanks = () => (SU.banks || []).filter(id => V.banks()[id]);
   function suCtx() { return QG.context(selBanks().map(id => ({ id, name: V.banks()[id].name, cards: CARDS[id] || [] })), SU.cats); }
@@ -2686,7 +2709,7 @@ window.VDGame = function (V) {
   const WCOL = ["#e63946", "#fca311", "#2ec4b6", "#4895ef", "#9b5de5", "#f4a261", "#ffd166", "#06d6a0"];
   let BD = null;
   const boardTouchOK = ty => !["wr", "hu"].includes((QG.TYPES[ty] || {}).k);          // la pizarra es táctil: sin preguntas de escribir (las orales las marca el profesor)
-  const bdManual = q => KIND(q) === "vo";
+  const bdManual = q => q.t === "vq" ? !!(window.VQ && (VQ.ESCRIBE(q.I) || VQ.ORAL(q.I))) : KIND(q) === "vo";      // 14C: las de escribir y hablar las marca el profesor
   const BDEF = { mode: "teams", wheel: true, nTeams: 2, names: [], n: 12, diff: "med", emo: "👹", f: "g1", tmode: "card", timer: 20 };
   async function openBoard(preset) {
     H.mode = "board";
@@ -2695,7 +2718,7 @@ window.VDGame = function (V) {
     BD = { cfg: Object.assign(clone(BDEF), last), qs: [], i: 0 };
     if (preset === "boss") BD.cfg.mode = "boss"; if (preset === "ruleta") { BD.cfg.mode = "teams"; BD.cfg.wheel = true; SU.types = ["tilde"]; }
     show("sBoard"); $("sBoard").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
-    await Promise.all(SU.banks.map(loadCards)); renderBoardSetup();
+    await Promise.all(SU.banks.map(loadCards)); await Promise.all(SU.banks.map(loadNewQ)); renderBoardSetup();
   }
   function renderBoardSetup() {
     const c = BD.cfg, ctx = suCtx(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es"));
@@ -2714,6 +2737,7 @@ window.VDGame = function (V) {
         ${c.tmode === "fixed" ? `<input class="field num" type="number" id="bdT" min="5" max="300" value="${c.timer > 0 ? c.timer : 20}"> s` : ""}</div><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("bdTmNote"))}</p>`}
       <h3>2. ${esc(t("setupBanks"))}</h3><div class="bpick">${banks.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b><small>${b.nw || 0} ${esc(t("wordsShort"))} · ${b.nq || 0} ${esc(t("qsShort"))}</small></span></label>`).join("")}</div>
       <h3>3. ${esc(t("setupTypes"))}</h3>${["w", "q", "t"].map(g => `<div class="tgroup"><div class="tgh">${esc(t({ w: "tgWords", q: "tgQs", t: "tgTildes" }[g]))}</div>${QG.ORDER.filter(x => QG.TYPES[x].g === g && boardTouchOK(x)).map(typeChip).join("")}</div>`).join("")}
+      ${(() => { const nn = SU.banks.reduce((a, id) => a + (NEWQ[id] || []).length, 0); return nn && c.mode !== "tenis" ? `<div class="tgroup"><div class="tgh">🆕 ${esc(t("boardNewQ"))}</div><button class="tgl${c.nx !== false ? " on" : ""}" data-bnx="1">🆕 ${esc(t("boardNewQ"))}<small>${nn}</small></button><p class="muted" style="font-size:13px;margin:4px 0">${esc(t("boardNewQH"))}</p></div>` : ""; })()}
       <p class="muted" style="font-size:13px">${esc(t("bdOnlyTouch"))}</p>
       <p class="msg bad" id="bdErr"></p><div class="row c"><button class="btn acc" id="bdGo" style="font-size:22px">▶ ${esc(t("start"))}</button></div></div>`;
     const read = () => { if ($("bdN")) c.nTeams = num($("bdN").value, 2); if ($("bdWheel")) c.wheel = $("bdWheel").checked; if ($("bdQ")) c.n = clamp(num($("bdQ").value, 12), 3, 100); if ($("bdT")) c.timer = clamp(num($("bdT").value, 20), 5, 300); };
@@ -2725,11 +2749,16 @@ window.VDGame = function (V) {
     $("sBoard").querySelectorAll("[data-be]").forEach(b => b.onclick = () => { read(); c.emo = b.dataset.be; renderBoardSetup(); });
     $("sBoard").querySelectorAll("[data-bd]").forEach(b => b.onclick = () => { read(); c.diff = b.dataset.bd; renderBoardSetup(); });
     $("sBoard").querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { read(); const ty = b.dataset.ty; SU.types = SU.types.includes(ty) ? SU.types.filter(x => x !== ty) : [...SU.types, ty]; renderBoardSetup(); });
-    $("sBoard").querySelectorAll("[data-bank]").forEach(b => b.onchange = async () => { read(); const id = b.dataset.bank; SU.banks = b.checked ? [...new Set([...SU.banks, id])] : SU.banks.filter(x => x !== id); if (b.checked) await loadCards(id); renderBoardSetup(); });
+    $("sBoard").querySelectorAll("[data-bank]").forEach(b => b.onchange = async () => { read(); const id = b.dataset.bank; SU.banks = b.checked ? [...new Set([...SU.banks, id])] : SU.banks.filter(x => x !== id); if (b.checked) { await loadCards(id); await loadNewQ(id); } renderBoardSetup(); });
+    $("sBoard").querySelectorAll("[data-bnx]").forEach(b => b.onclick = () => { read(); c.nx = c.nx === false; renderBoardSetup(); });
     $("bdGo").onclick = () => { read(); const ctx2 = suCtx(); let types = SU.types.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty));
       if (!types.length && SU.banks.length) types = QG.ORDER.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty) && (QG.TYPES[ty].k !== "vo"));
-      if (!SU.banks.length) { $("bdErr").textContent = t("errNoBank"); return; } if (!types.length) { $("bdErr").textContent = t("errNoTypes"); return; }
-      LSset("vdmBoardCfg", c); const qs = QG.makeList(ctx2, types, c.mode === "tenis" ? 120 : c.n); if (!qs.length) { $("bdErr").textContent = t("errNoTypes"); return; }
+      const nNew = c.mode === "tenis" || c.nx === false ? 0 : SU.banks.reduce((a, id) => a + (NEWQ[id] || []).length, 0);      // 14C: preguntas de tipos nuevos
+      if (!SU.banks.length) { $("bdErr").textContent = t("errNoBank"); return; } if (!types.length && !nNew) { $("bdErr").textContent = t("errNoTypes"); return; }
+      const N = c.mode === "tenis" ? 120 : c.n, nLeg = SU.banks.reduce((a, id) => a + (CARDS[id] || []).length, 0);
+      const take = !nNew ? 0 : types.length ? Math.min(nNew, Math.max(1, Math.round(N * nNew / (nNew + nLeg)))) : Math.min(nNew, N);
+      LSset("vdmBoardCfg", c); let qs = types.length ? QG.makeList(ctx2, types, N - take) : []; if (take) qs = QG.shuffle([...qs, ...vqList(SU.banks, take)]);
+      if (!qs.length) { $("bdErr").textContent = t("errNoTypes"); return; }
       if (c.mode !== "tenis") applyTm(qs, { tmode: c.tmode || "card", timer: c.timer });
       const f = { easy: .5, med: .6, hard: .7 }[c.diff] || .6;
       const wheel = c.wheel && c.mode === "teams";
@@ -2854,7 +2883,7 @@ window.VDGame = function (V) {
     tOffs.push(B.on(TP("games"), v => { HIST = v || {}; V.renderLive(); }));
     tOffs.push(B.on(TP("stats"), v => { STATS = v || {}; }));
   }
-  function teacherOff() { tOffs.forEach(u => { try { u(); } catch (e) {} }); tOffs = []; LEAGUES = {}; HIST = {}; STATS = {}; Object.keys(CARDS).forEach(k => delete CARDS[k]); }
+  function teacherOff() { tOffs.forEach(u => { try { u(); } catch (e) {} }); tOffs = []; LEAGUES = {}; HIST = {}; STATS = {}; Object.keys(CARDS).forEach(k => delete CARDS[k]); Object.keys(NEWQ).forEach(k => delete NEWQ[k]); }
   function onRoom(v) {
     const g = v && v.game;
     if (window.VID) VID.onRoom(v);                                 // 11D: los vídeos en directo los lleva js/video-live.js
@@ -2912,7 +2941,7 @@ window.VDGame = function (V) {
   return {
     quickPlay,
     openSetup: (p, c, a, o) => { H.mode = "setup"; return openSetup(p, c, a, o); }, setupPop, openBoard, showHost: () => { H.mode = "game"; showHost(); },
-    statCell, statsFromHw, realDiff, mode: () => H.mode, plays: name => Object.values(HIST || {}).filter(g => (g.banks || []).includes(name)).length,
+    statCell, statsFromHw, realDiff, mode: () => H.mode, dropCards: id => { delete CARDS[id]; delete NEWQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar plays: name => Object.values(HIST || {}).filter(g => (g.banks || []).includes(name)).length,
     onRoom, studentGame, stopAll, lobbyExtra, bindLobby, renderLeagues, renderHistory, teacherOn, teacherOff,
     ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS,
     /* Fase 5C/5D: piezas que usan los deberes y el álbum (js/hw.js) */

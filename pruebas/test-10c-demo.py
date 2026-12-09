@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errs.append(str(e))); page.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
     login(page)
     page.evaluate("(g)=>HW.create({banks:['b1'], game:g})", "classic"); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
-    page.locator(".chip").first.click(); page.fill("#hfTitle", "HS"); page.click("#hfGo"); page.wait_for_timeout(1500)
+    page.locator("#pHw .chip").first.click(); page.fill("#hfTitle", "HS"); page.click("#hfGo"); page.wait_for_timeout(1500)
     hid, hw = [(k, h) for k, h in page.evaluate(DB + ".hw||{}").items() if h["title"] == "HS"][-1]
     q = next(x for x in hw["qs"] if x.get("ck")); k = hw["qs"].index(q); bid = hw["bk"][q["bk"]]["id"]
     page.evaluate("""([id,k])=>{const db=JSON.parse(localStorage.getItem('vdmDemoDB')); db.hwans=db.hwans||{}; db.hwans[id]={s1:{}};

@@ -67,7 +67,7 @@ def run(mobile):
         ok(tag+" navegador atrás desde el primer paso → panel", vis(page,"#sDash.on"))
         # --- C. desde la tarjeta del banco: Juego → Ajustes
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-        page.locator("[data-play]").first.click(); page.wait_for_timeout(500)
+        page.locator("[data-splay]").first.click(); page.wait_for_timeout(500)                     # 14B: tarjeta nueva del set
         ok(tag+" ▶ de la tarjeta empieza en Juego (banco elegido)", page.locator(".gcard").count()==4)
         page.locator(".gcard").first.click(); page.wait_for_timeout(300)
         page.click("[data-mod=ffa]"); page.click("[data-am=touch]"); page.wait_for_timeout(200)
@@ -83,11 +83,11 @@ def run(mobile):
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500)
         # --- D. deberes rápidos
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-        page.locator("[data-hw]").first.click(); page.wait_for_selector("#qhT"); page.wait_for_timeout(200)
+        page.locator("[data-shw]").first.click(); page.wait_for_selector("#qhT"); page.wait_for_timeout(200)
         ok(tag+" ventana de deberes simple", vis(page,"#qhT") and vis(page,"#qhD") and vis(page,"#qhG") and vis(page,"[data-qg]") or page.locator("[data-qg]").count()==1)
         ok(tag+" objetivo por defecto 20", page.input_value("#qhG")=="20")
         page.screenshot(path=f"/tmp/hwquick_{tag}.png")
-        page.locator(".chip").first.click(); page.wait_for_timeout(100)
+        page.locator("#mbox .chip").first.click(); page.wait_for_timeout(100)                         # 14B: la lista tiene ahora chips de filtro detrás
         page.click("#qhOk"); page.wait_for_timeout(1500)
         hw=page.evaluate("(()=>{const db=JSON.parse(localStorage.getItem('vdmDemoDB'));return Object.values(db.hw||{})[0]})()")
         ok(tag+" deberes creados", hw is not None)

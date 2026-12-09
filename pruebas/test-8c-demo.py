@@ -48,7 +48,7 @@ def make_hw(page, game, tn=None):
     page.evaluate("(g)=>HW.create({banks:['b1'], game:g})", game); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
     if tn:
         page.click(f"[data-ftnf={tn['f']}]"); page.wait_for_timeout(150); page.click(f"[data-ftnl={tn['lv']}]"); page.wait_for_timeout(150)
-    if not page.locator(".chip.on").count(): page.locator(".chip").first.click(); page.wait_for_timeout(100)
+    if not page.locator("#pHw .chip.on").count(): page.locator("#pHw .chip").first.click(); page.wait_for_timeout(100)      # 14B: solo los grupos del formulario (Sets tiene chips de filtro)
     page.fill("#hfTitle", "Deberes " + game); page.click("#hfGo"); page.wait_for_timeout(1500)
     hws = page.evaluate(DB + ".hw||{}")
     return [(k, h) for k, h in hws.items() if h["title"] == "Deberes " + game][-1]
@@ -148,7 +148,7 @@ def duel_tq(mobile):
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500)
         for tq in (False, True):
             page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-            page.locator("[data-play]").first.click(); page.wait_for_timeout(500)
+            page.locator("[data-play], [data-splay]").first.click(); page.wait_for_timeout(500)
             page.locator(".gcard").first.click(); page.wait_for_timeout(300)
             page.click("[data-mod=duel]"); page.wait_for_timeout(200)
             ok(tag + f" Partido Classic: casilla «tiempo de cada ficha» presente (tq={tq})", page.locator("#suTq").count() == 1)

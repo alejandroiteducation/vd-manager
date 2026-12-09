@@ -128,3 +128,47 @@ Cambios en pruebas anteriores por la v0.34: test-apodos.js (AUD-008: los 5 falso
   test-13-0-offline.py (AUD-015: data/ cuenta en SHELL), test-13-0-frame.py (R2: «sin copia editable», AUD-016), test-13-0-demo.py (+5: AUD-012 y AUD-013).
   Las pruebas antiguas que siembran banks/cards en la base después de entrar siguen funcionando: al abrir, lo antiguo que no estaba se pasa a sets. Las que LEEN banks/cards de la
   base para comprobar (p. ej. 7a, 11b, 11c) se adaptan en la 14E.
+
+v0.35 (Fase 14A · editor de Flashcards tipo Quizlet):
+test-importar.js · `node test-importar.js ../vdmanager` (49): importador común (js/importar.js), sin navegador. JSON con línea y columna en los errores (coma que falta, coma
+  de más, comillas tipográficas o simples, sin cerrar, «:», nombres sin comillas, texto sobrante, ```json de ChatGPT sin cambiar las líneas, BOM) · flashcards desde JSON · pegado por
+  tipo de pregunta (los 15 tipos; Clasifica en 3 formas; ACEPTACIÓN 14B: tener/estar en 2 líneas → 40 «Clasifica») · CSV/Excel con y sin cabecera · set del JSON de fase14.md §3.8
+  (errores por pregunta con número y línea, tipo desconocido, plantilla) · el ejemplo del texto para ChatGPT se importa con los 15 tipos.
+test-14a-demo.py · `python3 test-14a-demo.py d|m|all` (35 + 4): «＋ Nuevas flashcards» sin ventana previa (borrador vacío no crea nada) · ACEPTACIÓN: 20 palabras con el
+  teclado (Tab, Ctrl+Enter) con 0 ventanas abiertas (un vigilante cuenta cada vez que se abre #modal), guardado solo y al reabrir igual · Ctrl+Enter en medio, Alt+↑, Enter ·
+  3.er idioma en el desplegable ▸ (contador), cambiar idioma = intercambio sin perder palabras, ⇄, quitar idioma · pegar varias líneas en una casilla · «Pegar lista» en el editor
+  (repetidas, tabulador de Excel) · JSON con error → línea, sin ventana · JSON de flashcards en un borrador (título, descripción, idiomas, imagen por nombre) · CSV · imágenes →
+  palabras (nombre del archivo; a la fila que ya tiene la palabra) · imagen en una fila vacía pone la palabra · 🌐 Público · ⋯ · seleccionar filas · enlace · pantalla completa ·
+  carpetas. Móvil: palabra y traducción una encima de otra, sin barra horizontal, «＋ Añadir tarjeta».
+
+v0.36 (Fase 14B · Sets: lista única y «Crear set»):
+test-14b-demo.py · `python3 test-14b-demo.py d|m|all` (41 + 3): usa los datos de ejemplo de test-14-0-demo.py. Lista única sin pestañas (tarjeta tipo Blooket: portada,
+  «N preguntas» o el tipo de plantilla, ☆, ▶ Jugar, 📝 Asignar, ✏ 🗑 ⋯), filtro Todos/Sets/Plantillas, buscador, A → Z, ⋯ por tipo, plantilla a una carpeta (la forma antigua
+  no se entera y el editor de plantillas no la pierde al reescribirla), copiar, fusionar (solo compatibles), papelera de set y plantilla clásica con su contenido y recuperar,
+  ▶ Jugar set/plantilla, 📝 Asignar, 💾 Guardadas en 📡 Partidas, 🔗 Enlaces en 🎬 Vídeos, «Atrás» del navegador · «Crear set» sin ventana: manual (carpeta, tipo, tiempo),
+  ACEPTACIÓN tener/estar → 40 «Clasifica», aviso al jugar con tipos nuevos, el editor antiguo avisa y no los pierde al guardar, ACEPTACIÓN JSON con error → línea, JSON §3.8 y
+  CSV con errores por pregunta, texto para ChatGPT (portapapeles), formatos, desde Flashcards (Traduce y 🎲), plantilla con palabras, título obligatorio · ⭐ Favoritos con la
+  misma tarjeta. Móvil: una columna, filtro, crear con un pegado.
+Cambios en pruebas anteriores por la v0.36: test-14-0-demo.py (A7, A9–A12, A14, B1, C2–C4, M4, M6: sin pestañas en Sets → filtro, Guardadas en Partidas, Enlaces en Vídeos,
+  tarjeta nueva en Sets y Favoritos) · test-6b-demo.py (▶ y 📝 de la tarjeta nueva; el clic en el grupo de deberes, dentro de la ventana) ·
+  test-importar.js 50 (+1: V/F en la columna «correcta»).
+  Completas (v0.36): selectores de la tarjeta nueva en test-7a/7b/7c/8c (▶ [data-splay], abrir [data-sopen]), test-10 (abrir), test-11d (⚡ Jugar ya en el ⋯) y el clic en el
+  grupo de los deberes acotado a #pHw en test-8c/9/10b/10c (la lista de Sets tiene chips de filtro y uno está activo). 7a, 7b, 7d, 8c, 11b, 11c, 11e siguen pendientes de la 14E.
+
+v0.37 (Fase 14C · editor del set y 14 tipos):
+test-vq.js · `node test-vq.js ../vdmanager` (49): pieza común de preguntas (js/vq.js), sin navegador. ACEPTACIÓN a nivel de datos: los 14 tipos validan, se preparan y se
+  corrigen con la clave (respuesta correcta ✔, otra ✘, sin respuesta ✘; la respuesta va por valor) · lo que ve el alumno (opciones, incorrectas automáticas del set, misma
+  semilla = mismo orden, sin barajar = orden escrito, fichas de Ordena con «_», letras revueltas, hueco en modo elegir y con dos huecos, grupos del set, Relaciona desordenada,
+  Ahorcado con 6 fallos, opciones en imagen, idioma de Traduce, voz automática) · reglas: tildes exigir/avisar/no, mayúsculas y signos, la ñ no es tilde, varias válidas,
+  Voz dentro de la frase o marcada por el profesor · 🎲 automático: 7 formas, cada una se corrige con la palabra · modelo v2 (opciones, modo, idioma_o, voz) en cambiarTipo,
+  en el importador y en el texto para ChatGPT (sus 16 ejemplos se importan sin errores).
+test-14c-demo.py · `python3 test-14c-demo.py d|m|all` (51 + 4; Chromium con micrófono de prueba): editor del set (columna izquierda y lista, «Atrás») · ACEPTACIÓN: los
+  14 tipos se crean en la ventana de pregunta, la vista previa los corrige con la clave (correcta ✔ y otra ✘) y se guardan en setq en el modelo único (validan) + 🎲 ·
+  cabecera n/nx/grupos · reabrir · cambiar de tipo conserva · Esc con cambios · incorrectas automáticas y Sugerir · falta algo → no guarda · reglas y tiempo propio · imagen
+  (#modal encima de la ventana) · audio grabado (auds + auddata) · 🃏 desde Flashcards · duplicar, borrar y ↩ Deshacer, Alt+↓, ⏱ tiempo para todas, Info, selección en
+  bloque · importar de una lista, de Flashcards y de otro set · compartir con código y recibir (paquete v2 con preguntas y audio) · exportar/importar JSON y CSV campo a
+  campo · imprimir: tipos nuevos como «enunciado → solución» · Pizarra con los tipos nuevos. Móvil: editor sin barra horizontal, ventana a pantalla completa, «Atrás» la cierra.
+Cambios en pruebas anteriores por la v0.37: test-14-0-demo.py (A14, E2a–E2c, M6: el editor de Sets es el nuevo; «Quitar imagen» y «↺ Automática» desde la ventana de
+  pregunta) · test-14b-demo.py (B3, B18: se abre el editor nuevo; B7/B8: el editor nuevo enseña las 40 «Clasifica» y añadir una pregunta no las pierde) · test-sets.js 56
+  (F7 ya no exige que se pierdan las preguntas de tipos nuevos; F8 nueva: vuelven a su set tras ↩ Deshacer → 🔁 Volver) · test-10-demo.py (completas: el % de aciertos en
+  la lista del editor nuevo).

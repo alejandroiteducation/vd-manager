@@ -13,7 +13,7 @@ def seed2(page):
       localStorage.setItem('vdmDemoDB',JSON.stringify(db)); }""")
 def open_set(page,name):
     page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-    page.locator(".bcard,.bitem").filter(has_text=name).locator("[data-open]").first.click(); page.wait_for_selector("#pEdit", state="visible"); page.wait_for_timeout(500)
+    page.locator(".bcard,.bitem").filter(has_text=name).locator("[data-open], [data-sopen]").first.click(); page.wait_for_selector("#pEdit", state="visible"); page.wait_for_timeout(500)
 def run(mobile):
     tag="M" if mobile else "D"
     with sync_playwright() as p:
@@ -105,7 +105,7 @@ def relflow(mobile, rit):
         page=ctx.new_page(); page.on("pageerror",lambda e:errs.append(tag+" "+str(e))); page.route("**/cdn.jsdelivr.net/**",lambda r:r.abort())
         T.login(page)
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-        page.locator("[data-play]").first.click(); page.wait_for_timeout(500)
+        page.locator("[data-play], [data-splay]").first.click(); page.wait_for_timeout(500)
         page.locator(".gcard").first.click(); page.wait_for_timeout(300)
         page.click("[data-mod=ffa]"); page.click("#suAdv"); page.wait_for_timeout(200)
         page.click(f"[data-rit={rit}]")

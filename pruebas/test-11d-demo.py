@@ -251,7 +251,7 @@ def run(mobile):
         page.locator("#s_prefs [data-pfuse='game|b:calm']").click(); page.wait_for_timeout(500)
         ok(tag + " F2 receta «Repaso tranquilo» como mis ajustes de partidas", (me(page).get("prefs") or {}).get("def", {}).get("game", {}).get("tmode") == "none")
         # partida normal: la configuración sale con mis ajustes y ⭐ está en la pantalla
-        nav(page, "banks", "Actividades"); page.locator("[data-play=b1]").first.click(); page.wait_for_timeout(900)
+        nav(page, "banks", "Actividades"); page.locator("[data-play=b1], .s14card[data-sid=b1] [data-splay]").first.click(); page.wait_for_timeout(900)
         if page.locator("[data-game=classic]").count(): page.locator("[data-game=classic]").first.click(); page.wait_for_timeout(700)
         ok(tag + " F3 configurar partida: barra ⭐ y «con tus ajustes»", vis(page, "#hBody .pfbar") and "con tus ajustes" in page.inner_text("#hBody .pfbar"), page.inner_text("#hBody")[:200])
         page.locator("#hBody [data-pfsave]").click(); page.wait_for_selector("#pfName"); page.fill("#pfName", "Viernes"); page.click("#pfOk"); page.wait_for_timeout(600)
@@ -261,8 +261,11 @@ def run(mobile):
         # ⚡ Jugar ya
         if not page.locator("#sDash.on").count() and page.locator("#hBack:visible").count(): page.click("#hBack"); page.wait_for_timeout(400)
         nav(page, "banks", "Actividades")
-        if page.locator("[data-qplay=b1]").count():
-            page.locator("[data-qplay=b1]").first.click(); page.wait_for_timeout(1500)
+        qp = page.locator("[data-qplay=b1]").count()
+        if not qp and page.locator(".s14card[data-sid=b1] [data-smore]").count():                       # 14B: ⚡ Jugar ya está en el ⋯ de la tarjeta nueva
+            page.locator(".s14card[data-sid=b1] [data-smore]").first.click(); page.wait_for_timeout(250); qp = page.locator("#menu button", has_text="Jugar ya").count()
+        if qp:
+            (page.locator("[data-qplay=b1]") if page.locator("[data-qplay=b1]").count() else page.locator("#menu button", has_text="Jugar ya")).first.click(); page.wait_for_timeout(1500)
             r = room(page, (me(page).get("live") or {}).get("pin", ""))
             ok(tag + " F5 ⚡ Jugar ya: partida creada sin configurar, con mis ajustes", r and r.get("game") and r["game"].get("gm") != "video" and r["game"].get("tmode", "none") in ("none", None) or (r and r.get("game") and not r["game"].get("speed")), (r or {}).get("game", {}).get("mod"))
         else: ok(tag + " F5 ⚡ Jugar ya en la tarjeta", False)

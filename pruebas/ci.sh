@@ -64,7 +64,12 @@ run "Motor del Tenis" node test-tenis.js
 run "Motor de la Flota" node test-flota.js
 run "14.0 · modelo único de pregunta" node test-preguntas.js "$APP"
 run "14.0 · migración y adaptador de sets" node test-sets.js "$APP"
+run "14A/14B · importador (JSON con líneas, pegado por tipo)" node test-importar.js "$APP"
+run "14C · pieza común de preguntas (los 14 tipos + 🎲, corrección con la clave)" node test-vq.js "$APP"
 runb "14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil)" "$PY" test-14-0-demo.py all
+runb "14A · editor de Flashcards tipo Quizlet (escritorio + móvil)" "$PY" test-14a-demo.py all
+runb "14B · Sets: lista única y Crear set (escritorio + móvil)" "$PY" test-14b-demo.py all
+runb "14C · editor del set y 14 tipos (escritorio + móvil)" "$PY" test-14c-demo.py all
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

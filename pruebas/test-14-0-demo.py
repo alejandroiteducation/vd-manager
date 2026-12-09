@@ -27,7 +27,14 @@ def nav(p, k, label):
     if p.locator(f"[data-nav={k}]:visible").count(): p.locator(f"[data-nav={k}]:visible").first.click()
     else: p.locator("[data-nav=more]:visible").first.click(); p.wait_for_timeout(250); p.locator("#menu button[data-i]", has_text=label).first.click()
     p.wait_for_timeout(500)
-def tab(p, k): p.locator(f"[data-asub={k}]:visible").first.click(); p.wait_for_timeout(450)
+def tab(p, k):
+    """14B: Sets ya no tiene pestañas: «sets»/«tpl» = filtro de la lista · «saved» = 📡 Partidas › 💾 Guardadas · «links» = 🎬 Vídeos › 🔗 Enlaces"""
+    if k in ("sets", "tpl"):
+        if not vis(p, "#bKind"): nav(p, "banks", "Sets")
+        p.locator(f"#bKind [data-skind={'all' if k == 'sets' else 'tpl'}]").click()
+    elif k == "saved": nav(p, "games", "Partidas"); p.locator("[data-vsub=saved]:visible").first.click()
+    elif k == "links": nav(p, "vid", "Vídeos"); p.locator("[data-vidsub=links]").click()
+    p.wait_for_timeout(450)
 def navtext(p, mobile):
     if not mobile: return p.inner_text("#side")
     t = p.inner_text("#bnav"); p.locator("[data-nav=more]:visible").first.click(); p.wait_for_timeout(250); t += "\n" + p.inner_text("#menu"); p.keyboard.press("Escape"); p.wait_for_timeout(150); return t
@@ -68,8 +75,11 @@ def oldsnap(p, u): return json.dumps({k: db(p, f"teachers/{u}/{k}") for k in OLD
 def card_by_name(p, name):
     return p.locator(".bcard", has=p.locator(".bname", has_text=name)).first
 def edit_row(p, word):
-    """fila del editor de Sets (pEdit) que contiene la palabra"""
-    return p.locator("#pEdit tr[data-id]", has=p.locator(f"input[value='{word}']")).first
+    """fila del editor de Sets que contiene la palabra (14C: editor nuevo, #pSetEd)"""
+    return p.locator("#seList .serow", has=p.locator(".setxt", has_text=word)).first
+def open_q(p, word):
+    edit_row(p, word).locator("[data-qopen]").click(); p.wait_for_selector("#seWin.on"); p.wait_for_timeout(250)
+def save_q(p): p.locator("#seWin [data-w=save]").click(); p.wait_for_timeout(700)
 def vl_row(p, word): return p.locator("#vlEd tr[data-id]", has=p.locator(f"input[value='{word}'], textarea:text-is('{word}')")).first
 
 def run(mobile):
@@ -96,7 +106,7 @@ def run(mobile):
         exc = [k for k, x in (db(p, f"teachers/{u}/tasks") or {}).items() if x.get("id") == "e1"]
         p.keyboard.press("Escape"); p.wait_for_timeout(200)
         p.evaluate("HW.create({banks:['b2']})"); p.wait_for_selector("#hfGo"); p.wait_for_timeout(300)
-        if not p.locator(".chip.on").count(): p.locator(".chip").first.click(); p.wait_for_timeout(100)
+        if not p.locator("#pHw .chip.on").count(): p.locator("#pHw .chip").first.click(); p.wait_for_timeout(100)
         p.fill("#hfTitle", "Deberes de capitales"); p.click("#hfGo"); p.wait_for_timeout(1300)
         hw0 = [k for k, h in (db(p, "hw") or {}).items() if h.get("title") == "Deberes de capitales"]
         ok(tag + " 0.2 publicados con el formato anterior: parejas, flashcards, plantilla y deberes", bool(pz) and bool(vlc) and len(exc) == 1 and len(hw0) == 1 and db(p, f"teachers/{u}/library/p1/pub") == pz, (pz, vlc, exc, hw0))
@@ -117,37 +127,37 @@ def run(mobile):
         t = navtext(p, False)
         ok(tag + " A6 menú nuevo: 🃏 Flashcards · 🎮 Sets · ⭐ Favoritos (sin Biblioteca, Actividades ni Ejercicios)", all(x in t for x in ["Flashcards", "Sets", "Favoritos"]) and not any(x in t for x in ["Biblioteca", "Actividades", "Ejercicios"]), t)
         nav(p, "banks", "Sets"); tab(p, "sets")
-        tabs = p.inner_text("#aTabsL")
-        ok(tag + " A7 Sets con pestañas 🎮 Sets · 🧩 Plantillas · 💾 Guardadas · 🔗 Enlaces", all(x in tabs for x in ["🎮 Sets", "🧩 Plantillas", "💾 Guardadas", "🔗 Enlaces"]), tabs)
+        ok(tag + " A7 (14B) Sets sin pestañas: una lista con el filtro Todos · Sets · Plantillas", not vis(p, "#aTabsL .tab") and "Plantillas" in p.inner_text("#bKind"), p.inner_text("#bKind"))
         lst = p.inner_text("#bFolders") + "\n" + p.inner_text("#bList")
         ok(tag + " A8 la lista: carpeta «Carpeta 7» y el set «Capitales» (3 preguntas)", "Carpeta 7" in lst and "Capitales" in lst and "3 preguntas" in lst, lst[:500])
         p.locator("[data-fopen]", has_text="Carpeta 7").first.click(); p.wait_for_timeout(500)
-        ok(tag + " A9 dentro de la carpeta: «Animales» (3 palabras, 1 pregunta)", "Animales" in p.inner_text("#bList") and "3 palabras" in p.inner_text("#bList"), p.inner_text("#bList")[:300])
-        tab(p, "tpl"); tp = p.inner_text("#pLib")
-        ok(tag + " A10 🧩 Plantillas: la plantilla «Sopa de animales» y las parejas clásicas (publicadas)", "Sopa de animales" in tp and "Parejas de animales" in tp and pz in tp, tp[:600])
-        tab(p, "saved"); ok(tag + " A11 💾 Guardadas: la partida guardada", "Classic guardado" in p.inner_text("#pLib"))
-        tab(p, "links"); ok(tag + " A12 🔗 Enlaces: el enlace", "Escape room" in p.inner_text("#pLib"))
+        ok(tag + " A9 dentro de la carpeta: «Animales» (4 preguntas: 3 palabras y 1 pregunta)", "Animales" in p.inner_text("#bList") and "4 preguntas" in p.inner_text("#bList"), p.inner_text("#bList")[:300])
+        p.locator("[data-bcrumb='']").first.click(); p.wait_for_timeout(300); tab(p, "tpl"); tp = p.inner_text("#bList")
+        ok(tag + " A10 🧩 Plantillas (filtro): la plantilla «Sopa de animales» y las parejas clásicas (publicadas 🔗)", "Sopa de animales" in tp and "Parejas de animales" in tp and "🔗" in card_by_name(p, "Parejas de animales").inner_text() and db(p, f"teachers/{u}/sets/p1/pub") == pz, tp[:600])
+        tab(p, "saved"); ok(tag + " A11 💾 Guardadas (14B: en 📡 Partidas): la partida guardada", "Classic guardado" in p.inner_text("#pGames"))
+        tab(p, "links"); ok(tag + " A12 🔗 Enlaces (14B: en 🎬 Vídeos): el enlace", "Escape room" in p.inner_text("#pVidWrap"))
         nav(p, "vlib", "Flashcards"); ok(tag + " A13 🃏 Flashcards: el set de vocabulario «Granja»", "Granja" in p.inner_text("#pVlib"), p.inner_text("#pVlib")[:200])
         nav(p, "banks", "Sets"); tab(p, "sets"); p.locator("[data-bcrumb='']").first.click(); p.wait_for_timeout(300); p.locator("[data-fopen]", has_text="Carpeta 7").first.click(); p.wait_for_timeout(400)
-        p.locator("#bList [data-open]").first.click(); p.wait_for_selector("#pEdit tr[data-id]"); p.wait_for_timeout(500)
-        ok(tag + " A14 editor: las 3 palabras con su imagen (vaca elegida a mano)", edit_row(p, "perro").count() and edit_row(p, "gato").count() and edit_row(p, "vaca").locator(".imgbtn.has").count() == 1)
-        # ---------- E2 (Sets): Quitar imagen se respeta ----------
-        edit_row(p, "gato").locator("[data-pick]").click(); p.wait_for_selector("#kNone"); p.click("#kNone"); p.wait_for_timeout(1200)
+        p.locator("#bList [data-sopen]").first.click(); p.wait_for_selector("#pSetEd .serow"); p.wait_for_timeout(500)
+        ok(tag + " A14 editor (14C: el nuevo): las 3 palabras con su imagen (vaca elegida a mano)", edit_row(p, "perro").locator(".semedia img").count() == 1 and edit_row(p, "gato").locator(".semedia img").count() == 1 and edit_row(p, "vaca").locator(".semedia img[data-img=im_vaca]").count() == 1)
+        # ---------- E2 (Sets): Quitar imagen se respeta (14C: desde la ventana de pregunta) ----------
+        open_q(p, "gato"); p.locator("#seWin [data-w=img]").click(); p.wait_for_selector("#kNone"); p.click("#kNone"); p.wait_for_timeout(400)
+        e2 = p.locator("#seWin .swno").count() == 1; save_q(p)
         q = db(p, f"teachers/{u}/setq/b1/w2")
-        ok(tag + " E2a Sets: «Quitar imagen» → 🚫 y se guarda «sin imagen» (imgM sin img)", edit_row(p, "gato").locator(".imgbtn.off").count() == 1 and (q.get("media") or {}) == {"imgM": True}, q)
+        ok(tag + " E2a Sets: «Quitar imagen» → 🚫 y se guarda «sin imagen» (imgM sin img)", e2 and edit_row(p, "gato").locator(".semedia img").count() == 0 and (q.get("media") or {}) == {"imgM": True}, q)
         p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900)
-        if not vis(p, "#pEdit tr[data-id]"): p.locator("[data-fopen]", has_text="Carpeta 7").first.click(); p.wait_for_timeout(300); p.locator("#bList [data-open]").first.click(); p.wait_for_selector("#pEdit tr[data-id]")
-        p.wait_for_timeout(600)
-        ok(tag + " E2b Sets: tras recargar sigue sin imagen (la automática no la vuelve a poner)", edit_row(p, "gato").locator(".imgbtn.off").count() == 1 and not (db(p, f"teachers/{u}/setq/b1/w2/media") or {}).get("img"))
-        edit_row(p, "gato").locator("[data-pick]").click(); p.wait_for_selector("#kAuto"); p.click("#kAuto"); p.wait_for_timeout(1200)
+        if not vis(p, "#pSetEd .serow"): nav(p, "banks", "Sets"); p.locator("[data-fopen]", has_text="Carpeta 7").first.click(); p.wait_for_timeout(300); p.locator("#bList [data-sopen]").first.click(); p.wait_for_selector("#pSetEd .serow")
+        p.wait_for_timeout(600); open_q(p, "gato")
+        ok(tag + " E2b Sets: tras recargar sigue sin imagen (la automática no la vuelve a poner)", p.locator("#seWin .swno").count() == 1 and not (db(p, f"teachers/{u}/setq/b1/w2/media") or {}).get("img"))
+        p.locator("#seWin [data-w=img]").click(); p.wait_for_selector("#kAuto"); p.click("#kAuto"); p.wait_for_timeout(400); save_q(p)
         ok(tag + " E2c Sets: «↺ Volver a la automática» la recupera", (db(p, f"teachers/{u}/setq/b1/w2/media") or {}).get("img") == "im_gato")
         # ---------- B. jugar, deberes, enlaces ----------
-        p.click("#eBack"); p.wait_for_timeout(500); tab(p, "sets"); p.locator("[data-bcrumb='']").first.click(); p.wait_for_timeout(300)
-        card_by_name(p, "Capitales").locator("[data-play]").click(); p.wait_for_timeout(800)
+        p.locator("#pSetEd [data-se=back]").click(); p.wait_for_timeout(500); tab(p, "sets"); p.locator("[data-bcrumb='']").first.click(); p.wait_for_timeout(300)
+        card_by_name(p, "Capitales").locator("[data-splay]").click(); p.wait_for_timeout(800)
         ok(tag + " B1 ▶ Jugar con un set migrado: elegir juego con el set ya puesto", p.locator(".gcard").count() == 4)
         p.goto(URL); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(800)
         p.evaluate("HW.create({banks:['b1']})"); p.wait_for_selector("#hfGo"); p.wait_for_timeout(300)
-        if not p.locator(".chip.on").count(): p.locator(".chip").first.click(); p.wait_for_timeout(100)
+        if not p.locator("#pHw .chip.on").count(): p.locator("#pHw .chip").first.click(); p.wait_for_timeout(100)
         p.fill("#hfTitle", "Deberes de animales"); p.click("#hfGo"); p.wait_for_timeout(1500)
         hw1 = [h for h in (db(p, "hw") or {}).values() if h.get("title") == "Deberes de animales"]
         ok(tag + " B2 deberes nuevos desde un set migrado (preguntas generadas de sus fichas)", hw1 and len(hw1[0].get("qs") or []) >= 3 and "Animales" in json.dumps(hw1[0].get("banks"), ensure_ascii=False), hw1[0].get("banks") if hw1 else None)
@@ -168,15 +178,15 @@ def run(mobile):
         nav(p, "banks", "Sets"); tab(p, "sets")
         card_by_name(p, "Capitales").locator("[data-star]").click(); p.wait_for_timeout(600)
         ok(tag + " C1 ☆ en un set → ⭐ (guardado en el set)", db(p, f"teachers/{u}/sets/b2/fav") is True and card_by_name(p, "Capitales").locator(".s14star.on").count() == 1)
-        tab(p, "tpl"); p.locator(".excardt", has_text="Sopa de animales").locator("[data-star]").click(); p.wait_for_timeout(500)
-        p.locator("#lList [data-lid=p1] [data-star]").click(); p.wait_for_timeout(500)
+        tab(p, "tpl"); card_by_name(p, "Sopa de animales").locator("[data-star]").click(); p.wait_for_timeout(500)
+        card_by_name(p, "Parejas de animales").locator("[data-star]").click(); p.wait_for_timeout(500)
         nav(p, "fav", "Favoritos"); fv = p.inner_text("#pFav")
-        ok(tag + " C2 ⭐ Favoritos: set, plantilla y plantilla clásica, sin carpetas", all(x in fv for x in ["Capitales", "Sopa de animales", "Parejas de animales"]) and p.locator("#pFav [data-fid]").count() == 3, fv)
-        p.locator("#pFav [data-fid=b2] [data-fplay]").click(); p.wait_for_timeout(800)
+        ok(tag + " C2 ⭐ Favoritos: set, plantilla y plantilla clásica, sin carpetas", all(x in fv for x in ["Capitales", "Sopa de animales", "Parejas de animales"]) and p.locator("#pFav .s14card").count() == 3, fv)
+        p.locator("#pFav .s14card[data-sid=b2] [data-splay]").click(); p.wait_for_timeout(800)
         ok(tag + " C3 ▶ Jugar desde Favoritos", p.locator(".gcard").count() == 4)
         p.goto(URL); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(700); nav(p, "fav", "Favoritos")
-        p.locator("#pFav [data-fid=p1] [data-fstar]").click(); p.wait_for_timeout(700)
-        ok(tag + " C4 quitar de Favoritos", p.locator("#pFav [data-fid]").count() == 2 and not db(p, f"teachers/{u}/sets/p1/fav"))
+        p.locator("#pFav .s14card[data-sid=p1] [data-star]").click(); p.wait_for_timeout(700)
+        ok(tag + " C4 quitar de Favoritos", p.locator("#pFav .s14card").count() == 2 and not db(p, f"teachers/{u}/sets/p1/fav"))
         # ---------- E1/E3 (Flashcards y borrar) ----------
         nav(p, "vlib", "Flashcards")
         p.locator("#vlPane [data-k]", has_text="Granja").first.dblclick(); p.wait_for_timeout(900)
@@ -233,13 +243,13 @@ def run_mobile(p, b, tag):
     ok(tag + " M3 aviso de la novedad visible; «Aceptar» lo cierra y no vuelve", vis(p, "#s14Note .s14note"))
     p.click("#s14Ok"); p.wait_for_timeout(300); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900); nav(p, "banks", "Sets")
     ok(tag + " M3b …cerrado tras recargar", not vis(p, "#s14Note .s14note"))
-    tab(p, "tpl"); ok(tag + " M4 pestaña 🧩 Plantillas en el móvil", "Sopa de animales" in p.inner_text("#pLib") and "Parejas de animales" in p.inner_text("#pLib"))
+    tab(p, "tpl"); ok(tag + " M4 filtro 🧩 Plantillas en el móvil", "Sopa de animales" in p.inner_text("#bList") and "Parejas de animales" in p.inner_text("#bList"))
     tab(p, "sets"); card_by_name(p, "Capitales").locator("[data-star]").click(); p.wait_for_timeout(600)
     nav(p, "fav", "Favoritos"); ok(tag + " M5 ☆ y ⭐ Favoritos en el móvil", "Capitales" in p.inner_text("#pFav"))
     nav(p, "banks", "Sets"); tab(p, "sets"); p.locator("[data-fopen]", has_text="Carpeta 7").first.click(); p.wait_for_timeout(400)
-    p.locator("#bList [data-open]").first.click(); p.wait_for_selector("#pEdit tr[data-id]"); p.wait_for_timeout(500)
-    edit_row(p, "perro").locator("[data-pick]").click(); p.wait_for_selector("#kNone"); p.click("#kNone"); p.wait_for_timeout(1300)
-    ok(tag + " M6 «Quitar imagen» en el móvil: 🚫 y guardado", edit_row(p, "perro").locator(".imgbtn.off").count() == 1 and (db(p, f"teachers/{u}/setq/b1/w1/media") or {}) == {"imgM": True})
+    p.locator("#bList [data-sopen]").first.click(); p.wait_for_selector("#pSetEd .serow"); p.wait_for_timeout(500)
+    open_q(p, "perro"); p.locator("#seWin [data-w=img]").click(); p.wait_for_selector("#kNone"); p.click("#kNone"); p.wait_for_timeout(400); m6 = p.locator("#seWin .swno").count() == 1; save_q(p)
+    ok(tag + " M6 «Quitar imagen» en el móvil: 🚫 y guardado", m6 and edit_row(p, "perro").locator(".semedia img").count() == 0 and (db(p, f"teachers/{u}/setq/b1/w1/media") or {}) == {"imgM": True})
     p.screenshot(path="/tmp/t140_M.png"); b.close()
 
 if __name__ == "__main__":

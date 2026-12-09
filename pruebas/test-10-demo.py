@@ -25,8 +25,9 @@ def run(mobile):
           db.teachers[u].stats={b1:{'w:camion':{n:20,ok:5},'w:arbol':{n:4,ok:1}}}; localStorage.setItem('vdmDemoDB',JSON.stringify(db));}""")
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(800)
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
-        page.locator(".bcard .bname[data-open]").first.click()   # 13.0: el centro de la tarjeta ya no abre el editor; page.wait_for_timeout(600)
-        txt=page.inner_text("#eTable") if vis(page,"#eTable") else ""
+        page.locator(".bcard .bname[data-open], .bcard .bname[data-sopen]").first.click()   # 13.0: el centro de la tarjeta ya no abre el editor; page.wait_for_timeout(600)
+        page.wait_for_timeout(900)   # 14C: el editor nuevo (#seList) enseña el % en cada pregunta
+        txt=page.inner_text("#eTable") if vis(page,"#eTable") else page.inner_text("#seList") if vis(page,"#seList") else ""
         ok(tag+" editor: % de aciertos de la ficha con ≥ 10 intentos (25 %)", "25 %" in txt)
         ok(tag+" editor: sin % con < 10 intentos (árbol)", txt.count(" %")==1, txt.count(" %"))
         # --- ajustes: dificultad real

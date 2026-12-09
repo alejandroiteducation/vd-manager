@@ -55,6 +55,13 @@ window.VDEx = function (V) {
       { label: "🗑 " + t("delete"), run: async () => { if (await confirmBox(t("exDelQ", { name: e.name }), t("delete"))) await B.remove(P("ex/" + id)); } }]);
   }
 
+  /* 14B: lo propio de las plantillas para el ⋯ de la tarjeta del set (lo común —mover, copiar, borrar, título— lo pone la lista) */
+  function menuExtra(id) {
+    const e = S.ex[id]; if (!e) return [];
+    const cp = X.compat(e).filter(k => k !== e.tpl);
+    return [{ label: "🔀 " + t("exConvert"), run: () => convertModal(id), disabled: !cp.length }, { label: "🔗 " + t("exLink"), run: () => publish(id) }, { label: "📊 " + t("exResults"), run: () => tasksModal(id) },
+      { label: "💾 " + t("exHtml"), run: () => exportHtml(id) }, { label: "🌍 " + t(e.com ? "exComUpd" : "exComPub"), run: () => comPublish(id) }];
+  }
   /* ======================= CATÁLOGO «➕ Crear» ======================= */
   function catalog(cb) {
     const cats = {}; X.ORDER.forEach(k => { const c = X.T[k].cat; (cats[c] = cats[c] || []).push(k); });
@@ -197,18 +204,18 @@ window.VDEx = function (V) {
 
   /* ======================= ENLACE / TAREA (pub/fc + pub/res) ======================= */
   async function newCode(data) { for (let i = 0; i < 12; i++) { let c = ""; for (let k = 0; k < 6; k++) c += CH[Math.floor(Math.random() * CH.length)]; if (await B.create("pub/fc/" + c, data)) return c; } return ""; }
-  async function publishDialog(name) {
+  async function publishDialog(name, opts) {                                     // 14B: opts.free = «👤 Individual» (práctica libre marcada)
     const d = new Date(B.now() + 7 * 864e5); d.setHours(23, 59, 0, 0);
     return openModal(`<h2>🔗 ${esc(t("exLink"))} · ${esc(name)}</h2>
-      <label class="exradio"><input type="radio" name="pm" value="named" checked> <b>👤 ${esc(t("exNamed"))}</b><br><small class="muted">${esc(t("exNamedH"))}</small></label>
-      <label class="exradio"><input type="radio" name="pm" value="free"> <b>🏃 ${esc(t("exPractice"))}</b><br><small class="muted">${esc(t("exPracticeH"))}</small></label>
+      <label class="exradio"><input type="radio" name="pm" value="named" ${opts && opts.free ? "" : "checked"}> <b>👤 ${esc(t("exNamed"))}</b><br><small class="muted">${esc(t("exNamedH"))}</small></label>
+      <label class="exradio"><input type="radio" name="pm" value="free" ${opts && opts.free ? "checked" : ""}> <b>🏃 ${esc(t("exPractice"))}</b><br><small class="muted">${esc(t("exPracticeH"))}</small></label>
       <label class="lbl">${esc(t("exDue"))}</label><input class="field" type="datetime-local" id="pdDue" value="">
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="pdOk">🔗 ${esc(t("exPublish"))}</button></div>`,
       { onOpen: (m, done) => m.querySelector("#pdOk").onclick = () => { const v = m.querySelector("#pdDue").value; done({ named: m.querySelector("[name=pm]:checked").value === "named", due: v ? new Date(v).getTime() : 0 }); } });
   }
-  async function publish(id) {
+  async function publish(id, opts) {
     const e = S.ex[id]; if (!e) return; const msg = X.need(e); if (msg) return toast(msg, true);
-    const o = await publishDialog(e.name); if (!o) return;
+    const o = await publishDialog(e.name, opts); if (!o) return;
     const ex = clone(e); const imgs = await imgsOf(ex); delete ex.com;
     const code = await newCode({ owner: V.user.uid, kind: "ex2", name: e.name, cards: [0], ex, imgs, named: o.named, due: o.due, createdAt: B.now() });
     if (!code) return toast(t("saveError"), true);
@@ -316,5 +323,5 @@ ${css}</style></head><body><div id="app"></div><script>${js.replace(/<\/script/g
     await B.set(P("ex/" + id), ex); toast("🧮 " + ex.name); return id;
   }
 
-  return { teacherOn, teacherOff, render, catalog, edit, playId, tryPlay, publish, openPublicData, exportHtml, community, mathModal, tasksModal, newCode, showLink, publishDialog, repsTable, _S: S };
+  return { teacherOn, teacherOff, render, catalog, edit, playId, tryPlay, publish, openPublicData, exportHtml, community, mathModal, tasksModal, newCode, showLink, publishDialog, repsTable, menuExtra, _S: S };
 };

@@ -258,6 +258,17 @@ window.VDPuzzles = function (V) {
       { label: t("delete"), bad: true, run: () => V.deleteLib(id) }
     ]);
   }
+  /* 14B: lo propio de las parejas/sopa/crucigrama clásicos para el ⋯ de la tarjeta del set (lo común —mover, copiar, borrar, título— lo pone la lista) */
+  function menuExtra(id) {
+    const n = lib()[id]; if (!n) return [];
+    return [
+      { label: "📄 " + t("pzWord"), run: () => exportItem(id, "word") },
+      { label: "▦ " + t("libShowQR"), run: () => qr(id) },
+      { label: "🔗 " + t("copyLink"), run: () => copyLink(id) },
+      { label: n.pub ? "↻ " + t("fcUpdate") : "🔗 " + t("fcPublish"), run: () => publish(id) },
+      ...(n.pub ? [{ label: t("fcRevoke"), run: () => revoke(id) }] : [])
+    ];
+  }
   async function openTeacher(id) {
     const n = lib()[id]; if (!n) return;
     const deck = await buildDeck(n.cfg || {});
@@ -464,5 +475,5 @@ window.VDPuzzles = function (V) {
 
   /* ---- pruebas / acceso interno ---- */
   const dbg = { generate, genWS, genCW, genPairs, prepWords, norm, printHTML, eligible, state: S };
-  return { meta, icoOf, create, editModal, menu, publish, revoke, qr, openTeacher, openPublicData, exportItem, isPz: n => !!n && n.type === "pz", dbg };
+  return { meta, icoOf, create, editModal, menu, menuExtra, publish, revoke, qr, openTeacher, openPublicData, exportItem, isPz: n => !!n && n.type === "pz", dbg };
 };

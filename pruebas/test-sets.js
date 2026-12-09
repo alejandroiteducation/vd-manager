@@ -171,7 +171,9 @@ const OLD = {
   check("F5", (await W.get(U + "/banks/b1")).name === "Animales 2" && (await W.get(U + "/cards/b1/k5")).es === "vaca", "modo antiguo: el adaptador ya no traduce");
   const r4 = await SETS.boot("prof1", "0.34"); check("F6", r4.mode === "old" && r4.off, "tras deshacer, al abrir no migra solo");
   const r5 = await SETS.remigrate("0.34");
-  check("F7", r5.mode === "new" && (await db.get(U + "/sets/b1")).titulo === "Animales 2" && (await db.get(U + "/setq/b1/k5")).palabra.es === "vaca" && !(await db.get(U + "/setq/b1/n1")), "volver a migrar (desde lo antiguo)");
+  check("F7", r5.mode === "new" && (await db.get(U + "/sets/b1")).titulo === "Animales 2" && (await db.get(U + "/setq/b1/k5")).palabra.es === "vaca", "volver a migrar (desde lo antiguo)");
+  check("F8", r5.nuevas === 2 && (await db.get(U + "/setq/b1/n1")) && (await db.get(U + "/setq/b1/n2")).tipo === "dictado" && (await db.get(U + "/sets/b1/nx")) === 2 && db.dump().teachers.prof1.bak[u.bak2].setqNuevas.b1.n2,
+    "14C: las preguntas de tipos nuevos vuelven a su set (no se pierden con Deshacer → Volver) y están en la copia de antes de deshacer");
 
   // ---------- G · comprobación que falla → no se queda a medias ----------
   const db2 = memDB(); db2.load({ teachers: { p2: { banks: { x: { name: "X", updatedAt: 1 } }, cards: { x: { c: { type: "word", es: "uno" } } } } } });

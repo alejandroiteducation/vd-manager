@@ -50,7 +50,8 @@ const esN = {
   dupQ: "Pregunta repetida en este set",
   importAddOne: "Añadir a mis sets",
   importAddMany: "Añadir {n} sets",
-  exportEmpty: "Este set está vacío."
+  exportEmpty: "Este set está vacío.",
+  bfRoot: "🎮 Sets (raíz)"
 };
 const etN = {
   vlMkAct: "Loo nende sõnadega set",
@@ -99,7 +100,8 @@ const etN = {
   dupQ: "Korduv küsimus selles setis",
   importAddOne: "Lisa minu setidesse",
   importAddMany: "Lisa {n} setti",
-  exportEmpty: "See set on tühi."
+  exportEmpty: "See set on tühi.",
+  bfRoot: "🎮 Sets (juurkaust)"
 };
 const es = {
   imgOff: "Sin imagen (a propósito): la imagen automática no la rellena. Pulsa para elegir una o volver a la automática.",
@@ -118,7 +120,7 @@ const es = {
   s14Late: "Se han pasado {n} cambios hechos con la versión anterior de la app.",
   s14Fail: "No se ha podido pasar al formato nuevo: sigues con el anterior y no se ha perdido nada. Se reintentará al volver a abrir.",
   s14NoteT: "Novedad: Flashcards, Sets y Favoritos",
-  s14NoteB: "Tus actividades son ahora sets (🎮 Sets) y tus ejercicios, sets plantilla (🧩 Plantillas). La Biblioteca se llama 🃏 Flashcards y ⭐ Favoritos sustituye a Ejercicios: marca un set con ☆ para tenerlo a mano. Se ha guardado una copia de seguridad de todo; si algo no te convence, puedes deshacerlo en Ajustes → Datos.",
+  s14NoteB: "Tus actividades y tus ejercicios son ahora sets (🎮 Sets: una sola lista; filtra «Plantillas» para ver los ejercicios). La Biblioteca se llama 🃏 Flashcards y ⭐ Favoritos sustituye a Ejercicios: marca un set con ☆ para tenerlo a mano. Se ha guardado una copia de seguridad de todo; si algo no te convence, puedes deshacerlo en Ajustes → Datos.",
   s14Bak: "Descargar copia",
   s14Undo: "Deshacer",
   s14Redo: "Volver al formato nuevo",
@@ -160,7 +162,7 @@ const et = {
   s14Late: "Üle toodi {n} muudatust, mis tehti rakenduse eelmise versiooniga.",
   s14Fail: "Uude vormingusse üleminek ei õnnestunud: jätkad vanaga ja midagi ei läinud kaotsi. Proovitakse uuesti, kui rakenduse uuesti avad.",
   s14NoteT: "Uus: Flashcards, Sets ja Lemmikud",
-  s14NoteB: "Sinu tegevused on nüüd setid (🎮 Sets) ja harjutused mallidega setid (🧩 Mallid). Raamatukogu nimi on 🃏 Flashcards ja ⭐ Lemmikud asendab Harjutusi: märgi set tähega ☆, et see oleks käepärast. Kõigest tehti varukoopia; kui miski ei meeldi, saad selle tagasi võtta: Seaded → Andmed.",
+  s14NoteB: "Sinu tegevused ja harjutused on nüüd setid (🎮 Sets: üks loend; filter «Mallid» näitab harjutusi). Raamatukogu nimi on 🃏 Flashcards ja ⭐ Lemmikud asendab Harjutusi: märgi set tähega ☆, et see oleks käepärast. Kõigest tehti varukoopia; kui miski ei meeldi, saad selle tagasi võtta: Seaded → Andmed.",
   s14Bak: "Laadi koopia alla",
   s14Undo: "Võta tagasi",
   s14Redo: "Tagasi uude vormingusse",

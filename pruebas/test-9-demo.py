@@ -268,7 +268,7 @@ def hw_student(page):
 def make_hw(page, game, fl=None):
     page.evaluate("(g)=>HW.create({banks:['b1'], game:g})", game); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
     if fl: page.click(f"[data-ffls='{fl['size']}']"); page.wait_for_timeout(150); page.click(f"[data-ffll={fl['lv']}]"); page.wait_for_timeout(150)
-    if not page.locator(".chip.on").count(): page.locator(".chip").first.click(); page.wait_for_timeout(100)
+    if not page.locator("#pHw .chip.on").count(): page.locator("#pHw .chip").first.click(); page.wait_for_timeout(100)      # 14B: solo los grupos del formulario
     page.fill("#hfTitle", "Deberes " + game); page.click("#hfGo"); page.wait_for_timeout(1500)
     hws = page.evaluate(DBJ + ".hw||{}")
     return [(k, h) for k, h in hws.items() if h["title"] == "Deberes " + game][-1]
