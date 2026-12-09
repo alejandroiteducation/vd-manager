@@ -12,7 +12,9 @@
    Formato de r:  elegir · elegir_audio · intrusa · clasifica = texto · vf = true/false · hueco = [texto por hueco] · ordena = [fichas]
                   letras · anagrama · traduce · dictado = texto · ahorcado = {g: letras probadas} · relaciona = {miss: fallos}
                   voz = {heard: lo oído} o {ok, manual: true} (lo marca el profesor)
-   Reglas: mayúsculas y signos se ignoran siempre · tildes: «exigir» = fallo con aviso · «avisar» = acierto con aviso · «no» = acierto.
+                  14D: relaciona = {miss, p: [[izq, der], …]} (todas las parejas probadas, por su nº de pareja): la clave cuenta los fallos
+   14D: otras respuestas válidas (q.otras) y «Es exactamente / Contiene» (q.compara; Voz = contiene por defecto, como siempre).
+   Reglas: mayúsculas y signos se ignoran siempre · v0.37.1: respuestas con género (aburrido/a, trabajador/a, el/la estudiante, tengo/tenía; QM.variantes) · tildes: «exigir» = fallo con aviso · «avisar» = acierto con aviso · «no» = acierto.
    render(el, I, st, o) dibuja la pregunta. o: {interactive, reveal, resp, res, board, onAnswer(r)}. st guarda lo que va haciendo el alumno. */
 (function (root) {
   "use strict";
@@ -38,12 +40,24 @@
   const ARTS = /^(el|la|los|las|un|una|unos|unas)\s+/;
   const sinArt = s => norm(s).replace(ARTS, "");
   const uniq = (L, key = norm) => { const seen = new Set(), o = []; L.forEach(v => { const k = key(v); if (k && !seen.has(k)) { seen.add(k); o.push(v); } }); return o; };
-  function compara(given, valids, tildes) {
+  const VAR = s => QM && QM.variantes ? QM.variantes(s) : [s];              // v0.37.1: aburrido/a → aburrido, aburrida · tengo/tenía → cualquiera
+  const conVariantes = L => [].concat(...(L || []).map(VAR));
+  /* modo "contiene" (14D): vale si la respuesta contiene una válida como palabras enteras («es el perro» contiene «el perro») */
+  const igual = (g, v, modo) => modo === "contiene" ? !!v && (" " + g + " ").includes(" " + v + " ") : g === v;
+  function compara(given, valids0, tildes, modo) {
     const g = norm(given); if (!g) return { ok: false, aviso: null };
-    if ((valids || []).some(v => norm(v) === g)) return { ok: true, aviso: null };
+    const valids = conVariantes(valids0);
+    if ((valids || []).some(v => igual(g, norm(v), modo))) return { ok: true, aviso: null };
     const gs = sinTildes(g);
-    if ((valids || []).some(v => sinTildes(norm(v)) === gs)) return tildes === "no" ? { ok: true, aviso: null } : tildes === "avisar" ? { ok: true, aviso: "tilde" } : { ok: false, aviso: "tilde" };
+    if ((valids || []).some(v => igual(gs, sinTildes(norm(v)), modo))) return tildes === "no" ? { ok: true, aviso: null } : tildes === "avisar" ? { ok: true, aviso: "tilde" } : { ok: false, aviso: "tilde" };
     return { ok: false, aviso: null };
+  }
+  /* 14D · Relaciona: fallos contados con la clave a partir de las parejas probadas (si las hay) */
+  function relFallos(I, r) {
+    if (!r) return { miss: 0, done: false };
+    if (Array.isArray(r.p)) { const okL = new Set(); let miss = 0; r.p.forEach(x => { if (Array.isArray(x) && +x[0] === +x[1]) okL.add(+x[0]); else miss++; });
+      return { miss, done: (I.pares || []).every(p => okL.has(p.i)) }; }
+    return { miss: +r.miss || 0, done: r.miss != null };
   }
   const letras = s => QM ? QM.letrasDe(s) : Array.from(String(s || "")).filter(c => /\p{L}/u.test(c));
   const baseL = c => sinTildes(String(c).toLowerCase());
@@ -74,9 +88,9 @@
   function concretar(q, ctx, R) {
     const { L, w, es, img } = posiblesAuto(q, ctx);
     let k = ctx.auto && (L.includes(ctx.auto) || ctx.auto === "elegir_et" && L.includes("elegir_et")) ? ctx.auto : L.length ? L[Math.floor(R() * L.length)] : "dictado";
-    const comunes = {}; ["tiempo", "puntos", "tildes", "barajar", "expl"].forEach(x => { if (q[x] !== undefined) comunes[x] = q[x]; });
+    const comunes = {}; ["tiempo", "puntos", "tildes", "barajar", "expl", "compara"].forEach(x => { if (q[x] !== undefined) comunes[x] = q[x]; });
     const media = Object.assign({}, q.media || {}); if (img) media.img = img;
-    const valid = uniq([es, w.es].filter(Boolean));
+    const valid = uniq([es, w.es, ...(q.otras || [])].filter(Boolean));
     let o;
     if (k === "elegir") o = { tipo: "elegir", texto: "", correcta: [es], auto_incorrectas: true, media };
     else if (k === "elegir_et") o = { tipo: "elegir", texto: w.et, correcta: [es], auto_incorrectas: true, media: {} };
@@ -97,6 +111,8 @@
     if (q.tipo === "auto") { const c = concretar(q, ctx, R); autoK = c.auto; delete c.auto; q = c; }
     const I = { tipo: q.tipo, src, auto: autoK, texto: q.texto || "", texto_et: q.texto_et || "", media: Object.assign({}, q.media || {}), pista: q.pista || "", expl: q.expl || "",
       tildes: q.tildes || ctx.tildes || "exigir", puntos: q.puntos || 1, tiempo: q.tiempo != null ? q.tiempo : ctx.tiempo != null ? ctx.tiempo : null, opciones: q.opciones || "" };
+    if (q.compara) I.compara = q.compara;
+    const otras = q.otras || [];
     const baraja = q.barajar !== false;
     const img = v => ctx.imgOf ? ctx.imgOf(v) || "" : "";
     switch (q.tipo) {
@@ -113,7 +129,9 @@
       }
       case "vf": I.clave = q.vf !== false; break;
       case "hueco": {
-        const gaps = huecosDe(q.texto); I.clave = gaps; I.modo = q.modo === "elegir" ? "elegir" : "escribir";
+        const gaps = huecosDe(q.texto).map(g => QM && QM.unirGenero ? QM.unirGenero(g) : g); I.modo = q.modo === "elegir" ? "elegir" : "escribir";
+        if (gaps.length === 1 && otras.length && I.modo !== "elegir") gaps[0] = uniq([...gaps[0], ...otras]);           // 14D: otras válidas (un solo hueco)
+        I.clave = gaps;
         I.partes = String(q.texto || "").split(/\[[^\]]+\]/);
         if (I.modo === "elegir") {
           const first = gaps.map(g => g[0]); let wr = uniq((q.incorrectas || []).filter(v => !gaps.some(g => g.some(x => norm(x) === norm(v)))));
@@ -124,10 +142,10 @@
       }
       case "ordena": { const tk = String(q.texto || "").trim().split(/\s+/).filter(Boolean).map(x => x.replace(/_/g, " ")); I.clave = tk; I.fichas = shuffleDiff(tk.map((v, i) => ({ v, i })), R, x => norm(x.v)); break; }
       case "letras": { const L = letras(q.texto); I.clave = L.join(""); I.fichas = shuffleDiff(L.map((v, i) => ({ v, i })), R, x => x.v.toLowerCase()); I.palabras = String(q.texto || "").trim().split(/\s+/).map(w => letras(w).length).filter(Boolean); break; }
-      case "anagrama": { const L = letras(q.texto); I.clave = [q.texto]; I.revuelta = shuffleDiff(L, R, x => x.toLowerCase()).join("").toUpperCase(); break; }
-      case "traduce": I.clave = q.correcta || []; I.idioma = q.idioma || "et"; I.idioma_o = q.idioma_o || (I.idioma === "es" ? "et" : "es"); break;
-      case "dictado": I.clave = [q.texto]; if (!I.media.aud) I.media.aud = "tts"; break;
-      case "voz": I.clave = [q.texto]; break;
+      case "anagrama": { const L = letras(q.texto); I.clave = [q.texto, ...otras]; I.revuelta = shuffleDiff(L, R, x => x.toLowerCase()).join("").toUpperCase(); break; }
+      case "traduce": I.clave = uniq([...(q.correcta || []), ...otras]); I.idioma = q.idioma || "et"; I.idioma_o = q.idioma_o || (I.idioma === "es" ? "et" : "es"); break;
+      case "dictado": I.clave = [q.texto, ...otras]; if (!I.media.aud) I.media.aud = "tts"; break;
+      case "voz": I.clave = [q.texto, ...otras]; break;
       case "ahorcado": I.palabra = q.texto || ""; I.necesarias = [...new Set(letras(q.texto).map(baseL))]; I.fallosMax = 6; I.clave = [q.texto]; break;
       case "clasifica": { const g = uniq([...(ctx.grupos || []), q.grupo].filter(Boolean)); I.grupos = g; I.clave = q.grupo || ""; break; }
       case "relaciona": {
@@ -148,18 +166,19 @@
       case "vf": { const v = r === true || r === "true" || r === "V" ? true : r === false || r === "false" || r === "F" ? false : null; res.ok = v !== null && v === I.clave; break; }
       case "hueco": {
         const L = Array.isArray(r) ? r : [r]; let ok = true, av = null;
-        I.clave.forEach((g, i) => { const c = compara(L[i], g, I.modo === "elegir" ? "exigir" : I.tildes); if (!c.ok) ok = false; if (c.aviso) av = "tilde"; });
+        I.clave.forEach((g, i) => { const c = I.modo === "elegir" ? compara(L[i], g, "exigir") : compara(L[i], g, I.tildes, I.compara); if (!c.ok) ok = false; if (c.aviso) av = "tilde"; });
         res = { ok: ok && I.clave.length > 0, aviso: av }; break;
       }
       case "ordena": res.ok = norm((Array.isArray(r) ? r : String(r).split(/\s+/)).join(" ")) === norm(I.clave.join(" ")); break;
       case "letras": res.ok = norm(Array.isArray(r) ? r.join("") : r) === norm(I.clave); break;
-      case "anagrama": case "traduce": case "dictado": res = compara(r, I.clave, I.tildes); break;
+      case "anagrama": case "traduce": case "dictado": res = compara(r, I.clave, I.tildes, I.compara); break;
       case "ahorcado": { const g = new Set(Array.from(String((r && r.g) || "")).map(baseL)); const fallos = [...g].filter(c => !I.necesarias.includes(c)).length; res.ok = I.necesarias.every(c => g.has(c)) && fallos < I.fallosMax; break; }
       case "clasifica": res.ok = norm(r) === norm(I.clave); break;
-      case "relaciona": res.ok = !!r && r.miss === 0; break;
+      case "relaciona": { const f = relFallos(I, r); res.ok = f.done && f.miss === 0; break; }
       case "voz": {
         if (r && r.manual) { res.ok = !!r.ok; break; }
-        const h = sinTildes(norm(r && r.heard)), w = sinTildes(norm(I.clave[0])); res.ok = !!h && (h === w || (" " + h + " ").includes(" " + w + " ")); break;
+        const h = sinTildes(norm(r && r.heard)), ex = I.compara === "exacta";
+        res.ok = !!h && conVariantes(I.clave).some(c => { const w = sinTildes(norm(c)); return !!w && (h === w || (!ex && (" " + h + " ").includes(" " + w + " "))); }); break;
       }
     }
     if (!res.ok && res.aviso !== "tilde") res.aviso = null;
@@ -186,7 +205,7 @@
       case "ordena": return (Array.isArray(r) ? r : [r]).join(" ");
       case "letras": return Array.isArray(r) ? r.join("") : String(r);
       case "ahorcado": return String((r && r.g) || "").split("").join(" ");
-      case "relaciona": return r.miss === 0 ? "✔" : "✘ ×" + r.miss;
+      case "relaciona": { const f = relFallos(I, r); return f.miss === 0 ? "✔" : "✘ ×" + f.miss; }
       case "voz": return r.manual ? (r.ok ? "✔" : "✘") : (r.heard || "—");
       default: return String(r);
     }
@@ -251,7 +270,7 @@
           return IN ? `<input class="typein vqgapin" data-vqg="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(st.h[i] || "")}" size="${Math.max(4, (I.clave[i][0] || "").length + 1)}">` : `<span class="blank">___</span>`;
         };
         h.push(`<div class="qText vqsent">${I.partes.map((p, i) => esc(p) + (i < I.clave.length ? gapHTML(i) : "")).join("")}</div>`);
-        if (I.pista && !RV) h.push(`<div class="qHint">(${esc(I.pista)})</div>`);
+        if (I.pista && !RV && !o.noHint) h.push(`<div class="qHint">(${esc(I.pista)})</div>`);
         if (I.modo === "elegir" && !RV) h.push(`<div class="opts">${I.opts.map((x, i) => `<button type="button" class="opt c${i % 4}${st.h.includes(x.v) ? " sel" : ""}" data-vqho="${i}" ${IN ? "" : "disabled"}>${esc(x.v)}</button>`).join("")}</div>`);
         if (IN && I.modo !== "elegir") h.push(accKeys("es"));
         if (IN) h.push(`<div><button type="button" class="btn ok" data-vqok="1">✔ ${esc(T("vqCheck"))}</button></div>`);
@@ -282,7 +301,7 @@
         if (IN) {
           if (SRC && !o.manual) h.push(`<button type="button" class="btn acc mic" data-vqmic="1">🎤 ${esc(T("vqMic"))}</button><div class="muted2 vqmicmsg">${esc(st.msg || T("vqMicTries"))}</div>`);
           else h.push(`<div class="muted2 vqmicmsg">${esc(T(SRC ? "vqManual" : "vqMicNo"))}</div>`);
-          h.push(`<div class="row c"><button type="button" class="btn ok" data-vqman="1">✔ ${esc(T("vqSaidOk"))}</button><button type="button" class="btn bad" data-vqman="0">✘ ${esc(T("vqSaidBad"))}</button></div>`);
+          h.push(`<div class="row c"><button type="button" class="btn ok" data-vqman="1">✔ ${esc(T(o.self ? "vqSaidOkMe" : "vqSaidOk"))}</button><button type="button" class="btn bad" data-vqman="0">✘ ${esc(T(o.self ? "vqSaidBadMe" : "vqSaidBad"))}</button></div>`);   // 14D: en el móvil, en primera persona
         }
         break;
       case "ahorcado": {
@@ -356,8 +375,8 @@
     /* relaciona: la pareja equivocada se avisa en el momento (como en los juegos) */
     on("[data-vql]", b => { st.sel = +b.dataset.vql; el.querySelectorAll("[data-vql]").forEach(x => x.classList.toggle("sel", x === b)); });
     on("[data-vqr]", b => { if (st.sel == null) { b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 400); return; }
-      const r = +b.dataset.vqr; if (r === st.sel) { st.done[st.sel] = r; st.sel = null; } else { st.miss = (st.miss || 0) + 1; b.classList.add("wrong", "shake"); setTimeout(() => { b.classList.remove("wrong", "shake"); }, 400); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} if (st.miss) { const hp = el.querySelector(".vqhelp"); if (hp) hp.textContent = T("vqMatchHelp") + " · ✘ " + st.miss; } return; }
-      if (Object.keys(st.done).length === I.pares.length) return send({ miss: st.miss || 0 }); redo(); });
+      const r = +b.dataset.vqr; (st.tries = st.tries || []).push([st.sel, r]); if (r === st.sel) { st.done[st.sel] = r; st.sel = null; } else { st.miss = (st.miss || 0) + 1; b.classList.add("wrong", "shake"); setTimeout(() => { b.classList.remove("wrong", "shake"); }, 400); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} if (st.miss) { const hp = el.querySelector(".vqhelp"); if (hp) hp.textContent = T("vqMatchHelp") + " · ✘ " + st.miss; } return; }
+      if (Object.keys(st.done).length === I.pares.length) return send({ miss: st.miss || 0, p: st.tries || [] }); redo(); });
     /* voz */
     on("[data-vqman]", b => send({ ok: b.dataset.vqman === "1", manual: true }));
     on("[data-vqmic]", b => {
@@ -387,6 +406,6 @@
     const f = el.querySelector("input.typein"); if (f && o.focus !== false) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
 
-  const api = { setEnv, preparar, corregir, solucion, textoDado, render, play, posiblesAuto, compara, norm, sinTildes, rng, ESCRIBE, ORAL, vozDe, version: 1 };
+  const api = { setEnv, preparar, corregir, solucion, textoDado, render, play, posiblesAuto, compara, relFallos, norm, sinTildes, rng, ESCRIBE, ORAL, vozDe, ENV, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.VQ = api;
 })(typeof window !== "undefined" ? window : globalThis);

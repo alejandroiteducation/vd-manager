@@ -21,6 +21,9 @@
      opciones          14C: cómo se ven las opciones: "imagen" | "audio" (vacío = texto) · Elegir, Elegir con audio, Intrusa; Relaciona: la izquierda
      modo              14C: "elegir" en «Rellena el hueco» (vacío = escribir); las opciones = las del hueco + incorrectas (o automáticas)
      idioma_o          14C: idioma del texto en «Traduce» (vacío = es si la respuesta no es en español; si no, et)
+     otras             14D: otras respuestas válidas escritas a mano (Dictado, Anagrama, Voz, Traduce, Hueco de un solo hueco y 🎲)
+     compara           14D: "contiene" = vale si la respuesta contiene una válida (palabras enteras) · "exacta" · vacío = lo del tipo
+                        (Voz: contiene, como siempre; los demás: exacta)
      tiempo            vacío = el del set · 0 = sin límite · segundos (5–120; lo antiguo puede llegar a 300)
      barajar           true/false        puntos  1 | 2 | "jefe"        tildes  "exigir" | "avisar" | "no"
      pos               orden
@@ -36,11 +39,13 @@
     vf: ["texto", "vf"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones"], hueco: ["texto", "modo", "incorrectas", "auto_incorrectas"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto", "pista"],
     traduce: ["texto", "correcta", "idioma", "idioma_o"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo"], relaciona: ["pares", "opciones"], voz: ["texto"]
   };
-  const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "pos", "x"];
+  const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "otras", "compara", "pos", "x"];
   const PAL = ["es", "art", "syl", "sylM", "et", "en", "ru", "gap", "hint"];
   const LANGS = ["es", "et", "en", "ru"];
   const TILDES = ["exigir", "avisar", "no"];
-  const OPCIONES = ["imagen", "audio"], MODOS = ["elegir"];
+  const OPCIONES = ["imagen", "audio"], MODOS = ["elegir"], COMPARA = ["exacta", "contiene"];
+  /* 14D: tipos en los que el alumno escribe o dice la respuesta (otras válidas y «Es exactamente / Contiene») */
+  const ESCRIBEN = ["auto", "hueco", "anagrama", "traduce", "dictado", "voz"];
 
   const str = v => v == null ? "" : String(v).trim();
   const list = v => (Array.isArray(v) ? v : v == null || v === "" ? [] : typeof v === "object" ? Object.values(v) : String(v).split("|")).map(str).filter(Boolean);
@@ -70,6 +75,8 @@
       if (isObj(q.media.fc) && str(q.media.fc.set)) m.fc = clean({ set: str(q.media.fc.set), ficha: str(q.media.fc.ficha) }); o.media = clean(m); }
     if (q.puntos === 2 || q.puntos === "2") o.puntos = 2; else if (q.puntos === "jefe") o.puntos = "jefe";
     if (TILDES.includes(q.tildes)) o.tildes = q.tildes;
+    if (q.otras != null) o.otras = list(q.otras);
+    if (COMPARA.includes(q.compara)) o.compara = q.compara;
     if (q.pos != null && num(q.pos) != null) o.pos = num(q.pos);
     if (isObj(q.x) && Object.keys(q.x).length) o.x = JSON.parse(JSON.stringify(q.x));
     clean(o);
@@ -172,7 +179,7 @@
     if (Object.keys(x).length) q.x = x;
     const p = prev ? normalizar(prev) : null;
     if (p && aLegacyTipo(p.tipo) === c.type) {                                  // lo que la ficha antigua no sabe guardar, se conserva
-      ["barajar", "puntos", "tildes", "opciones"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
+      ["barajar", "puntos", "tildes", "opciones", "otras", "compara"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
       if (p.tiempo === 0 && !c.tm) q.tiempo = 0;
       if (p.media && (p.media.aud || p.media.fc || p.media.voz)) q.media = clean(Object.assign({}, q.media, { aud: p.media.aud, fc: p.media.fc, voz: p.media.voz }));
       if (c.type === "q" && p.incorrectas && p.incorrectas.length > 3 && p.incorrectas.slice(0, 3).join("\n") === q.incorrectas.join("\n")) q.incorrectas = p.incorrectas;
@@ -197,6 +204,66 @@
   const stable = v => Array.isArray(v) ? "[" + v.map(stable).join(",") + "]" : isObj(v) ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}" : JSON.stringify(v);
   const igualLegacy = (a, b) => stable(legacyCanon(a)) === stable(legacyCanon(b));
 
-  const api = { TIPOS, ICO, USA, LANGS, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, version: 2 };
+  /* ---------- v0.37.1 · respuestas con género (las usan QG.check en los juegos actuales y js/vq.js) ----------
+     Una barra al final de la palabra = variante de género/número: aburrido/a → aburrido, aburrida · trabajador/a → trabajadora ·
+     inglés/a → inglesa (la tilde de -és/-án/-ón se va) · cansados/as → cansadas · aburrida/o → aburrido. Palabras enteras a los dos lados
+     (tengo/tenía, el/la) = cualquiera de las dos; el/la, los/las, un/una… también se pueden omitir (el/la estudiante → estudiante).
+     Con números (24/7, 1/2) no se toca nada. */
+  const ARTP = /^(el|la|los|las|un|una|unos|unas)$/i;
+  const sinTildeFinal = w => w.replace(/([áéíóú])([ns])$/i, (m, v, c) => v.normalize("NFD").replace(/́/g, "").normalize("NFC") + c);
+  function femenino(w, suf) {                                                    // null = no es una variante de género (son dos palabras)
+    w = String(w || ""); const s = String(suf || "").toLowerCase(), n = w.length;
+    if (!/\p{L}$/u.test(w)) return null;
+    if (s === "a") {
+      if (/[oe]$/i.test(w)) return n >= 3 ? w.slice(0, -1) + "a" : null;          // aburrido → aburrida · este → esta
+      if (/[aáéíóúiu]$/i.test(w)) return null;
+      return n >= 4 || /^un$/i.test(w) ? sinTildeFinal(w) + "a" : null;           // trabajador → trabajadora · inglés → inglesa · un → una (no «en/a»)
+    }
+    if (s === "as") return n >= 3 && /[oe]s$/i.test(w) ? w.slice(0, -2) + "as" : null;      // cansados → cansadas · ingleses → inglesas · los → las
+    if (s === "o") return n >= 3 && /a$/i.test(w) ? w.slice(0, -1) + "o" : null;
+    if (s === "os") return n >= 3 && /as$/i.test(w) ? w.slice(0, -2) + "os" : null;
+    return null;
+  }
+  /* 14D (§2.31, opción A): con varias barras, el género es COHERENTE: todas las variantes en masculino o todas en femenino
+     («los/as alumnos/as» → los alumnos · las alumnas, nunca «los alumnas»). Las palabras enteras (tengo/tenía) siguen libres. */
+  const GART = { el: "la", los: "las", un: "una", unos: "unas" }, GART_F = { la: "el", las: "los", una: "un", unas: "unos" };
+  function variantes(s, o) {
+    s = String(s ?? ""); if (!s.includes("/")) return [s];
+    const toks = [];                                                           // {free:[…]} libre · {m:[…], f:[…]} variante de género
+    for (const tk of s.split(/(\s+)/)) {
+      let T = { free: [tk] };
+      const m = tk.includes("/") && tk.match(/^([¿¡"'«(]*)(\S*?)([?!.,;:"'»)]*)$/u);
+      if (m) {
+        const [, a, core, z] = m, parts = core.split("/"), w = x => a + x + z;
+        if (parts.length > 1 && parts.every(x => /\p{L}/u.test(x))) {
+          T = null;
+          if (parts.length === 2) {
+            const p0 = parts[0].toLowerCase(), p1 = parts[1].toLowerCase(), f = femenino(parts[0], parts[1]);
+            if (f) T = p1 === "a" || p1 === "as" ? { m: [w(parts[0])], f: [w(f)] } : { m: [w(f)], f: [w(parts[0])] };
+            else if (GART[p0] === p1) T = { m: [w(parts[0]), ""], f: [w(parts[1]), ""] };
+            else if (GART_F[p0] === p1) T = { m: [w(parts[1]), ""], f: [w(parts[0]), ""] };
+          }
+          if (!T) { T = { free: parts.map(w) }; if (parts.every(x => ARTP.test(x))) T.free.push(""); }
+        }
+      }
+      toks.push(T);
+    }
+    const combos = g => { let outs = [""]; for (const T of toks) { const alts = T.free || T[g]; const nx = []; outs.forEach(p => alts.forEach(x => nx.push(p + x))); outs = nx.slice(0, 64); } return outs; };
+    const all = toks.some(T => !T.free) ? [...combos("m"), ...combos("f")].slice(0, 64) : combos("m");
+    const res = all.map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (!o || o.literal !== false) res.push(s.trim());
+    return [...new Set(res)];
+  }
+  /* huecos: [cansado/a] llega partido en «cansado» y «a» → cansado, cansada (y [en/a] sigue siendo «en» o «a») */
+  function unirGenero(L) {
+    const o = []; let last = null;
+    (L || []).forEach(p => {
+      const m = last != null && /^(a|as|o|os)$/i.test(p) ? String(last).match(/^(.*?)(\p{L}+)$/u) : null, f = m && femenino(m[2], p);
+      if (f) o.push(m[1] + f); else { o.push(p); last = p; }
+    });
+    return [...new Set(o)];
+  }
+
+  const api = { TIPOS, ICO, USA, LANGS, ESCRIBEN, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.QM = api;
 })(typeof window !== "undefined" ? window : globalThis);

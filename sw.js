@@ -6,15 +6,15 @@
    - Firebase, Google, YouTube y CDN no se tocan (van siempre directos).
    - Subir VERSION con cada versión de la app (la prueba test-pwa la compara con APP_VERSION) y mantener SHELL completa
      (test-13-0-offline lo comprueba: todo archivo de la app debe estar aquí). */
-const VERSION = "0.37";
+const VERSION = "0.38-b1";
 const CACHE = "vdm-" + VERSION;
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./data/a-mi-burro.json", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png",
   "./icons/icon-512.png", "./icons/maskable-512.png", "./css/ex.css", "./css/frame.css", "./css/se.css", "./css/game.css", "./css/lesson.css", "./css/story.css",
   "./css/stu.css", "./css/video.css", "./css/vlib.css", "./i18n/ac.js", "./i18n/en.js", "./i18n/es.js", "./i18n/et.js", "./i18n/ex.js",
-  "./i18n/f13.js", "./i18n/fl.js", "./i18n/guia.js", "./i18n/pz.js", "./i18n/ru.js", "./i18n/s14.js", "./i18n/s14a.js", "./i18n/s14c.js", "./i18n/st.js", "./i18n/tn.js", "./i18n/vd.js", "./i18n/vl.js",
+  "./i18n/f13.js", "./i18n/fl.js", "./i18n/guia.js", "./i18n/pz.js", "./i18n/ru.js", "./i18n/s14.js", "./i18n/s14a.js", "./i18n/s14c.js", "./i18n/s14d.js", "./i18n/st.js", "./i18n/tn.js", "./i18n/vd.js", "./i18n/vl.js",
   "./js/avatars.js", "./js/encuadre.js", "./js/ex-core.js", "./js/ex.js", "./js/flash.js", "./js/flota.js", "./js/game.js", "./js/hw.js",
-  "./js/nickfilter.js", "./js/preguntas.js", "./js/vq.js", "./js/seteditor.js", "./js/importar.js", "./js/prefs.js", "./js/puzzles.js", "./js/qgen.js", "./js/ruleta-bank.js", "./js/sets.js", "./js/silabeo.js", "./js/story-core.js",
+  "./js/nickfilter.js", "./js/preguntas.js", "./js/vq.js", "./js/motor.js", "./js/mando.js", "./js/seteditor.js", "./js/importar.js", "./js/prefs.js", "./js/puzzles.js", "./js/qgen.js", "./js/ruleta-bank.js", "./js/sets.js", "./js/silabeo.js", "./js/story-core.js",
   "./js/story-lesson.js", "./js/story-rewards.js", "./js/story-stats.js", "./js/story-student.js", "./js/story.js", "./js/students.js",
   "./js/tenis.js", "./js/video-live.js", "./js/video.js", "./js/vlib.js", "./avatars/a01.webp", "./avatars/a02.webp", "./avatars/a03.webp",
   "./avatars/a04.webp", "./avatars/a05.webp", "./avatars/a06.webp", "./avatars/a07.webp", "./avatars/a08.webp", "./avatars/a09.webp",

@@ -2,6 +2,8 @@
 
    Datos: teachers/{uid}/prefs
      def/{ámbito}       ajustes por defecto del profesor  (ámbitos: "game" partidas en directo · "video" vídeos · "hw" deberes)
+                        14D: en las partidas ya no se usa: cada juego recuerda sus últimos ajustes (teachers/{t}/prefs/last/{juego}, js/game.js);
+                        un def/game anterior se toma como primeros ajustes de Classic (no se borra)
      rec/{id}           receta guardada {name, scope, cfg, at}
    - Cada pantalla de configuración pinta una barra: 🍳 receta (se aplica con un toque) · ⭐ guardar como mis ajustes · 💾 guardar receta.
    - Recetas de serie: Repaso tranquilo · Competición · Examen (no se pueden borrar).
@@ -86,9 +88,10 @@ window.VDPrefs = function (V) {
     PR.panel = el;
     el.innerHTML = `<h2>⭐ ${esc(t("pfTitle"))}</h2><p class="muted" style="font-size:14px;margin-top:0">${esc(t("pfHelp"))}</p>
       ${SCOPES.map(s => `<div class="pfsec"><h3>${esc(t("pfS_" + s))}</h3>
-        <div class="pfrow"><b>⭐ ${esc(t("pfMine"))}</b> ${PR.def[s] ? summary(s, PR.def[s]) + ` <button class="btn small" data-pfclr="${s}">↺ ${esc(t("pfReset"))}</button>` : `<span class="muted">${esc(t("pfAppDef"))}</span>`}</div>
+        ${s === "game" ? `<div class="pfrow"><span class="muted">🔁 ${esc(t("pfGameLast"))}</span></div>`          /* 14D: las partidas recuerdan los últimos ajustes de cada juego */
+          : `<div class="pfrow"><b>⭐ ${esc(t("pfMine"))}</b> ${PR.def[s] ? summary(s, PR.def[s]) + ` <button class="btn small" data-pfclr="${s}">↺ ${esc(t("pfReset"))}</button>` : `<span class="muted">${esc(t("pfAppDef"))}</span>`}</div>`}
         ${recipes(s).map(r => `<div class="pfrow"><b>${esc(r.name)}</b> ${summary(s, r.cfg)}
-          <button class="btn small" data-pfuse="${esc(s + "|" + r.id)}">⭐ ${esc(t("pfMakeDef"))}</button>${r.built ? "" : ` <button class="btn small" data-pfdel="${esc(r.id)}">🗑</button>`}</div>`).join("")}</div>`).join("")}
+          ${s === "game" ? "" : `<button class="btn small" data-pfuse="${esc(s + "|" + r.id)}">⭐ ${esc(t("pfMakeDef"))}</button>`}${r.built ? "" : ` <button class="btn small" data-pfdel="${esc(r.id)}">🗑</button>`}</div>`).join("")}</div>`).join("")}
       <p class="muted" style="font-size:13px">${esc(t("pfHow"))}</p>`;
     el.querySelectorAll("[data-pfclr]").forEach(b => b.onclick = async () => { if (await confirmBox(t("pfResetQ"), t("pfReset"))) await clearDef(b.dataset.pfclr); });
     el.querySelectorAll("[data-pfuse]").forEach(b => b.onclick = () => { const [s, id] = b.dataset.pfuse.split("|"); const r = recipe(s, id); if (r) setDef(s, Object.assign(def(s) || {}, r.cfg)); });

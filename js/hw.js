@@ -4,6 +4,9 @@
    hw/{id}               {owner, title, game, goal, groups:{gid: nombre}, openAt, dueAt, due0 (cierre original: «tarde»), speed, combo,
                           types, banks:[nombres], cfg:{banks, types, cats}, qs:[preguntas], bk:[{id, name, n}], cr (cromos), at}
    hwimg/{id}/{imgId}    imágenes de las preguntas (copia, como en las salas)
+   hwaud/{id}/{audId}    14D: audios grabados de las preguntas (copia, como las imágenes)
+   14D: los deberes de Classic y Ruleta usan el motor común (js/motor.js): qs lleva también preguntas de la pieza común ({t:"vq", I}),
+        con el tiempo (tm) y los puntos (pt: ×2, 👑 ×3) de cada pregunta; se corrigen con la clave (VQ.corregir). 📱 solo la voz marcada a mano.
    hwl/{prof}/{gid}/{id} {title, game, goal, openAt, dueAt, at}      lista ligera que lee cada grupo
    hwres/{id}/{sid}      {cor, wr, pts, ms, n, best, ses (intentos), first, last, done, doneAt}   solo el alumno y solo dentro de plazo
    hwans/{id}/{sid}/{k}  {k: nº de pregunta, a: respuesta dada (JSON), g: texto para leer, ms, h: pistas}   13.0: SIN veredicto; se corrige con la clave
@@ -32,11 +35,13 @@ window.VDHw = function (V) {
   const goalTxt = h => h.gp ? t("hwGoalShortP", { p: h.gp, n: h.goal }) : t("hwGoalShort", { n: h.goal });
   /* 13.0 · corrección con la clave. a = lo que contestó (JSON). Orales (vo) y parejas (mt): el resultado lo decide el móvil (📱).
      Respuestas antiguas (con ok, sin a): se usa su ok («antigua»). */
-  const DEV_K = new Set(["vo", "mt"]);
+  /* 14D: Relacionar guarda las parejas probadas (p) → se corrige con la clave; sin p (respuestas antiguas) sigue siendo 📱.
+     Voz de la pieza común: lo oído (heard) se corrige con la clave; marcada a mano ({ok, manual}) = 📱 */
+  const isDev = (q, g) => { const k = K().KIND(q); if (k === "vo") return true; if (k === "mt") return !(g && Array.isArray(g.p)); if (k === "vq") return q.I.tipo === "voz" && !!(g && g.manual) || (q.I.tipo === "relaciona" && !(g && Array.isArray(g.p))); return false; };
   function packAns(q, given) {
     const k = K().KIND(q); let v = given === undefined ? null : given;
     if (k === "vo" && v && typeof v === "object") v = { ok: !!v.ok, heard: String(v.heard || "").slice(0, 120) };
-    else if (k === "mt" && v && typeof v === "object") v = { miss: +v.miss || 0 };
+    else if ((k === "mt" || (k === "vq" && q.I.tipo === "relaciona")) && v && typeof v === "object") v = { miss: +v.miss || 0, ...(Array.isArray(v.p) ? { p: v.p.slice(0, 40).map(x => [+x[0], +x[1]]) } : {}) };
     let j = JSON.stringify(v); if (j == null) j = "null";
     if (j.length > 400) j = JSON.stringify(String(typeof v === "string" ? v : j).slice(0, 380));
     return j;
@@ -45,7 +50,8 @@ window.VDHw = function (V) {
     if (!q || !x) return { ok: false, bad: true };
     if (x.a == null) return { ok: !!x.ok, old: true };
     let g; try { g = JSON.parse(x.a); } catch (e) { return { ok: false, bad: true }; }
-    return { ok: !!QG.check(q, g) && !(q.t === "dict" && (+x.h || 0) > 0), dev: DEV_K.has(K().KIND(q)), g };
+    const ok = q.t === "vq" ? !!(window.VQ && VQ.corregir(q.I, g).ok) : !!QG.check(q, g) && !(q.t === "dict" && (+x.h || 0) > 0);      // 14D: los tipos nuevos, con la pieza común
+    return { ok, dev: isDev(q, g), g };
   }
   const ansList = o => ents(o).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([, x]) => x);
   /* totales de un alumno a partir de sus respuestas */
@@ -182,7 +188,7 @@ window.VDHw = function (V) {
       ${F.gp ? `<div class="row"><input class="field num" type="number" id="hfGp" min="50" max="100" value="${F.gp}"> ${esc(t("hwGpIn"))} <input class="field num" type="number" id="hfGoal" min="5" max="200" value="${F.goal}"> ${esc(t("hwGpLast"))}</div><p class="muted" style="font-size:13px;margin:0">${esc(t("hwGpHelp"))}</p>`
         : `<div class="row">${esc(t("hwGoal"))}: <input class="field num" type="number" id="hfGoal" min="1" max="500" value="${F.goal}"> <span class="muted" style="font-size:14px">${esc(t("hwGoalHelp"))}</span></div>`}
       <div class="row"><label><input type="checkbox" id="hfSpeed" ${F.speed ? "checked" : ""}> ⚡ ${esc(t("optSpeed"))}</label><label><input type="checkbox" id="hfCombo" ${F.combo ? "checked" : ""}> 🔥 ${esc(t("optCombo"))}</label></div>
-      ${["classic", "ruleta", "free"].includes(F.game) ? `<div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${(F.tmode || "none") === m ? " on" : ""}" data-ftmo="${m}" title="${esc(t("tmoh_" + m))}">${esc(t("tmo_" + m))}</button>`).join("")}
+      ${["classic", "ruleta", "free"].includes(F.game) ? `<div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${(F.tmode || "none") === m ? " on" : ""}" data-ftmo="${m}" title="${esc(t("tmoh_" + m))}">${esc(t(m === "card" && ["classic", "ruleta"].includes(F.game) ? "jgTmCard" : "tmo_" + m))}</button>`).join("")}
         ${F.tmode === "fixed" ? `<input class="field num" type="number" id="hfT" min="5" max="300" value="${F.timer > 0 ? F.timer : 20}"> s` : ""}</div>` : ""}
       ${F.game === "classic" ? `<p class="muted" style="font-size:13px;margin:0">${esc(t("hwDopaNote"))}</p>` : ""}
       <h3>5. ${esc(t("hwFGroups"))}</h3>
@@ -233,20 +239,22 @@ window.VDHw = function (V) {
     if (!F.openAt || !F.dueAt) return err("hwErrDates");
     if (F.dueAt <= F.openAt || F.dueAt <= now) return err("hwErrDue");
     status(t("loading"));
-    const C = await K().buildContent({ game: F.game === "free" ? "classic" : F.game, banks: F.banks, types: F.types, cats: F.cats, n: NQ });
-    if (!C.qs.length) return err("errNoTypes");
+    const C = await K().buildContent({ game: F.game === "free" ? "classic" : F.game, legacy: F.game === "free", banks: F.banks, types: F.types, cats: F.cats, n: NQ });
+    if (!C.qs.length) return err(C.sinTipo ? "jgNoQsAuto" : "errNoTypes");
     /* 10C: tiempo por pregunta en Classic/Ruleta/Libre (card = el de cada ficha · fixed = igual para todas · none = sin límite); Tenis y Flota usan el tiempo de su nivel */
     const tmode = ["classic", "ruleta", "free"].includes(F.game) ? (F.tmode || "none") : "none", tsec = Math.max(5, Math.min(300, +F.timer || 20));
     C.qs.forEach(q => { if (tmode === "fixed") q.tm = tsec; else if (tmode === "none") delete q.tm; });
     const id = rid(), gm = groupsMap(), title = F.title || F.banks.map(b => V.banks()[b].name).join(", ").slice(0, 80);
     const imgs = {}; for (const im of C.ids) { const d = await V.getImg(im); if (d) imgs[im] = d; }
+    const auds = {}; for (const a of (C.auds || [])) { try { const d = V.getAud ? await V.getAud(a) : null; if (d) auds[a] = d; } catch (e) { console.error(e); } }      // 14D: audios grabados
     const groups = {}; F.gids.forEach(g => groups[g] = gm[g].name);
     const hw = { owner: me().uid, title, game: F.game, goal: F.goal, ...(F.gp ? { gp: F.gp } : {}), groups, openAt: F.openAt, dueAt: F.dueAt, due0: F.dueAt, speed: !!F.speed, combo: !!F.combo, tmode, ...(tmode === "fixed" ? { timer: tsec } : {}),
-      types: C.types, banks: F.banks.map(b => V.banks()[b].name), cfg: { banks: F.banks, types: F.types, cats: F.cats }, qs: C.qs, bk: C.bk, at: now };
+      types: C.types, banks: F.banks.map(b => V.banks()[b].name), cfg: { banks: F.banks, types: F.types, cats: F.cats }, qs: C.qs, bk: C.bk, at: now,
+      ...(C.tipos ? { motor: 1, tipos: C.tipos } : {}) };
     if (C.cr && Object.keys(C.cr).length) hw.cr = C.cr;
     if (F.game === "tenis" || F.game === "free") hw.tn = Object.assign({}, TNDEF, F.tn || {});
     if (F.game === "flota" || F.game === "free") hw.fl = Object.assign({}, FLDEF, F.fl || {});            // Fase 9: tablero y nivel de la máquina          // Fase 8C: formato y nivel de la máquina (el alumno juega contra ella)
-    const upd = { ["hw/" + id]: hw }; if (Object.keys(imgs).length) upd["hwimg/" + id] = imgs;
+    const upd = { ["hw/" + id]: hw }; if (Object.keys(imgs).length) upd["hwimg/" + id] = imgs; if (Object.keys(auds).length) upd["hwaud/" + id] = auds;
     F.gids.forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = { title, game: F.game, goal: F.goal, ...(F.gp ? { gp: F.gp } : {}), openAt: F.openAt, dueAt: F.dueAt, at: now });
     await B.update("", upd);
     LSset("vdmGroup", F.gids[0]); toast(t("hwCreated"));
@@ -336,7 +344,7 @@ window.VDHw = function (V) {
   async function removeHw(id) {
     const h = TH.list[id]; if (!h) return;
     if (!await confirmBox(t("hwDeleteQ", { name: h.title }), t("delete"))) return;
-    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null, [`teachers/${me().uid}/hwg/${id}`]: null };
+    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwaud/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null, [`teachers/${me().uid}/hwg/${id}`]: null };
     (h.gids || []).forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = null);
     try { await B.update("", upd); toast(t("hwDeleted")); if (TH.cur === id) { TH.view = "list"; TH.cur = null; } render(); } catch (e) { console.error(e); toast(t("saveError"), true); }
   }
@@ -504,7 +512,7 @@ window.VDHw = function (V) {
   document.body.append(scr, alb);
   let HP = null;
   const back = () => { stopPlay(); if (window.STUD) STUD.openMe(); };
-  function stopPlay() { if (!HP) return; clearTimeout(HP.tm); clearInterval(HP.clk); if (HP.off) { try { HP.off(); } catch (e) {} } K().closeChest(); $("gFlash").classList.remove("on"); HP = null; }
+  function stopPlay() { if (!HP) return; clearTimeout(HP.tm); clearInterval(HP.clk); if (HP.off) { try { HP.off(); } catch (e) {} } K().closeChest(); $("gFlash").classList.remove("on"); if (K().vqRestoreEnv) K().vqRestoreEnv(); HP = null; }
   async function mySid() { if (SM.sid) return SM.sid; if (window.STUD && STUD.mySid()) return STUD.mySid(); const m = await B.get("uidmap/" + me().uid); return m && m.sid; }
   function msgScreen(title, msg, extra) {
     show("sHw"); $("hwTop").innerHTML = "";
@@ -651,6 +659,8 @@ window.VDHw = function (V) {
     if (now < hw.openAt) return msgScreen("⏳ " + esc(hw.title), t("hwOpensAt", { d: fmtWhen(hw.openAt) }));
     if (now > hw.dueAt) return closedScreen(hw, res);
     K().setImgSrc(async im => { const k = "h/" + id + "/" + im; let d = await V.IDB.get(k); if (!d) { d = await B.get(`hwimg/${id}/${im}`); if (d) V.IDB.set(k, d); } return d; });
+    if (K().setAudSrc) { K().setAudSrc(async a => { const k = "ha/" + id + "/" + a; let d = await V.IDB.get(k); if (!d) { try { d = await B.get(`hwaud/${id}/${a}`); } catch (e) { d = null; }      // 14D: audios de los deberes
+      if (!d && hw.owner) { try { d = await B.get(`teachers/${hw.owner}/auddata/${a}`); } catch (e) { d = null; } } if (d) V.IDB.set(k, d); } return d; }); K().vqStudentEnv(); }
     TH._pendingHw = hw;
     const gm = hw.game === "free" ? await chooseGame(hw) : hw.game;                  // libre elección: el alumno decide al abrir
     if (!gm) return back();
@@ -683,7 +693,7 @@ window.VDHw = function (V) {
     HP.q = HP.hw.qs[HP.k]; HP.busy = false; HP.st = { ans: null, bins: { aguda: [], llana: [], esdrujula: [] } };
     if (HP.dp) K().dopaPrep(HP.dp, HP.q, HP.st, HP.k);
     $("hwFb").className = ""; $("hwFb").innerHTML = "";
-    K().renderQ($("hwBox"), HP.q, HP.st, { interactive: true, onPick: ans => { HP.st.ans = ans; submit(); } });
+    K().renderQ($("hwBox"), HP.q, HP.st, { interactive: true, noHint: HP.hw.pistas === false, onPick: ans => { HP.st.ans = ans; submit(); } });
     qBarOff(); if (HP.q.tm && !HP.tn && !HP.fl) qBarOn(HP.q.tm);
     HP.qStart = B.now(); hud(); if (HP.tn) { tnBar(); tnClock(); } if (HP.fl) { flBar(); tnClock(HP.fl.nx.time); }
     if (HP.q.sp && (HP.q.t === "dict" || HP.q.t === "repetir")) K().say(HP.q.sp);
@@ -711,7 +721,8 @@ window.VDHw = function (V) {
     const flHit = HP.fl && HP.fl.nx && ok; if (HP.fl && HP.fl.nx && !ok) flPush({ ok: 0, ...(HP.timeout ? { to: 1 } : {}) });
     if (ok) { HP.str++; r.cor++; } else { if (pw !== "shield") HP.str = 0; r.wr++; }
     HP.pk.result(k, ok);
-    const pts = K().ptsFree(q, ok, ms, { speed: h.speed, combo: h.combo, str: HP.str, x2: pw === "x2" });
+    const wm = ok && h.game === "ruleta" && K().wheelPick ? K().wheelPick() : 1;            // 14D · Ruleta: tras cada acierto, la ruleta multiplica los puntos
+    const p0 = K().ptsFree(q, ok, ms, { speed: h.speed, combo: h.combo, str: HP.str, x2: pw === "x2" }), pts = p0 > 0 ? p0 * wm : p0;
     r.pts = Math.max(0, r.pts + pts); r.ms += ms; r.n++; r.best = Math.max(r.best || 0, HP.str); r.last = now;
     const dr = HP.dp ? K().dopaAfter(HP.dp, ok, k) : {};
     if (HP.win) { HP.win.push(!!ok); if (HP.win.length > h.goal) HP.win.splice(0, HP.win.length - h.goal); }
@@ -732,14 +743,14 @@ window.VDHw = function (V) {
       const go = () => { if (!HP) return; if (dr.fill) { hud(); K().dopaPick(HP.dp, () => { hud(); nextQ(); }); } else nextQ(); };
       if (newly) doneOverlay(go); else go();
     };
-    if (ok && q.x && !HP.tn && !HP.fl) {                          // 11C: si la ficha tiene explicación, se enseña también al acertar
+    if (ok && (q.x || (q.t === "vq" && q.I.expl)) && !HP.tn && !HP.fl) {                          // 11C: si la ficha tiene explicación, se enseña también al acertar (14D: también la de la pieza común)
       $("hwFb").className = "on";
-      $("hwFb").innerHTML = K().verdictHTML(q, true, given, pts, (pw === "x2" ? "✖️2 · " : "") + (h.combo && HP.str >= 3 ? "🔥 " + esc(t("streakOf", { n: HP.str })) : ""))
+      $("hwFb").innerHTML = K().verdictHTML(q, true, given, pts, (wm > 1 ? "🎡 ×" + wm + " · " : "") + (pw === "x2" ? "✖️2 · " : "") + (h.combo && HP.str >= 3 ? "🔥 " + esc(t("streakOf", { n: HP.str })) : ""))
         + `<button class="btn acc" id="hwNext" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
       const b = $("hwNext"); b.onclick = () => { b.disabled = true; after(); }; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 50);
     } else if (ok) {
-      const f = $("gFlash"); f.innerHTML = `✔ +${pts}${pw === "x2" ? " ✖️2" : ""}<small>${h.combo && HP.str >= 3 ? "🔥 " + esc(t("streakOf", { n: HP.str })) : esc(t("right"))}</small>`; f.classList.add("on");
-      HP.tm = setTimeout(() => { f.classList.remove("on"); if (flHit) flAim(after); else after(); }, 650);
+      const f = $("gFlash"); f.innerHTML = `✔ ${wm > 1 || h.game === "ruleta" ? "" : "+" + pts}${pw === "x2" ? " ✖️2" : ""}<small>${h.combo && HP.str >= 3 ? "🔥 " + esc(t("streakOf", { n: HP.str })) : esc(t("right"))}</small>`; f.classList.add("on");
+      HP.tm = setTimeout(async () => { f.classList.remove("on"); if (h.game === "ruleta" && K().spinWheelP) { await K().spinWheelP(wm, "+" + pts); if (!HP) return; } if (flHit) flAim(after); else after(); }, 650);
     } else {
       K().renderQ($("hwBox"), q, HP.st, { interactive: false, reveal: true });
       $("hwFb").className = "on";

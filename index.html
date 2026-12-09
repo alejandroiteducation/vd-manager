@@ -29,6 +29,7 @@
 <script src="i18n/s14.js"></script>
 <script src="i18n/s14a.js"></script>
 <script src="i18n/s14c.js"></script>
+<script src="i18n/s14d.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -37,8 +38,10 @@
 <script src="js/sets.js"></script>
 <script src="js/avatars.js"></script>
 <script src="js/qgen.js"></script>
+<script src="js/motor.js"></script>
 <script src="js/tenis.js"></script>
 <script src="js/flota.js"></script>
+<script src="js/mando.js"></script>
 <script src="js/game.js"></script>
 <script src="js/students.js"></script>
 <script src="js/flash.js"></script>
@@ -427,6 +430,7 @@
     </div>
     <div class="row c" id="lbBtns"><button class="btn small" id="lbEditN" data-i18n="lbChangeName"></button><button class="btn small" id="lbEditA" data-i18n="lbChangeAv"></button><button class="btn small" id="lbLeave" data-i18n="lbLeave"></button></div>
     <button class="btn acc" id="lbHome" style="display:none" data-i18n="lbHome"></button>
+    <button class="btn" id="lbRejoin" style="display:none;margin-top:8px" data-i18n="lbRejoin"></button>
   </div>
 </section>
 
@@ -660,7 +664,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.37";
+const APP_VERSION = "0.38-b1";
 
 /* ===================== Utilidades ===================== */
 const $ = id => document.getElementById(id);
@@ -749,7 +753,8 @@ function makeDemo(){
   const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const mutate=fn=>{ const run=()=>{ const t=load(); const r=fn(t); if(r!==false) commit(t); return r; };
     return navigator.locks ? navigator.locks.request("vdmDemoDB",run) : Promise.resolve(run()); };
-  /* 14.0 · fallos simulados SOLO en el modo demo, para las pruebas: localStorage vdmDemoFail = {get:"trozo de ruta", accDelete:true} */
+  /* 14.0 · fallos simulados SOLO en el modo demo, para las pruebas: localStorage vdmDemoFail = {get:"trozo de ruta", accDelete:true}
+     v0.37.1 (AUD-023): también {update:"trozo de ruta"} / {set:…}: falla la escritura entera si alguna ruta lo contiene (no se escribe nada) */
   const failOn=(op,p)=>{ let f=null; try{ f=JSON.parse(localStorage.getItem("vdmDemoFail")||"null"); }catch(e){} if(f&&f[op]&&(f[op]===true||String(p).includes(f[op]))) throw Object.assign(new Error("demo: fallo simulado "+op+" "+p),{code:"demo/simulated"}); };
   return {
     demo:true,
@@ -765,8 +770,8 @@ function makeDemo(){
     accDelete:async()=>{ failOn("accDelete","acc"); const A=JSON.parse(localStorage.getItem("vdmDemoAuth")||"{}"); for(const k in A) if(user&&A[k].uid===user.uid) delete A[k]; localStorage.setItem("vdmDemoAuth",JSON.stringify(A)); },
     logout:async()=>{ sessionStorage.removeItem("vdmDemoUser"); user=null; authCb&&authCb(null); },
     get:async p=>{ failOn("get",p); return getAt(load(),p); },
-    set:(p,v)=>mutate(t=>setAt(t,p,v)),
-    update:(p,v)=>mutate(t=>{ for(const k in v) setAt(t,p+"/"+k,v[k]); }),
+    set:async(p,v)=>{ failOn("set",p); return mutate(t=>setAt(t,p,v)); },
+    update:async(p,v)=>{ for(const k in v) failOn("update",p+"/"+k); return mutate(t=>{ for(const k in v) setAt(t,p+"/"+k,v[k]); }); },
     remove:p=>mutate(t=>setAt(t,p,null)),
     push:(p,v)=>mutate(t=>setAt(t,p+"/"+rid(),v)),
     on:(p,cb)=>{ const l={p,cb,last:undefined}; ls.add(l); setTimeout(fire,0); return ()=>ls.delete(l); },
@@ -1208,6 +1213,7 @@ function renderSets14() {
 }
 /* ---------- acciones de la tarjeta ---------- */
 async function s14Check(ids, what) {                    // sets con preguntas de tipos nuevos: los juegos y los deberes todavía no las usan (14D)
+  if (window.MOTOR) return true;                        // 14D: Classic, Ruleta y los deberes usan todos los tipos; la ficha de cada juego dice cuáles no usa (Tenis y Flota, hasta el bloque 2)
   const hs = ids.map(id => SETS[id]).filter(h => h && h.motor === "q"), nx = hs.reduce((a, h) => a + (h.nx || 0), 0); if (!nx) return true;
   const n = hs.reduce((a, h) => a + (h.n || 0), 0);
   if (!n) { await openModal(`<h2>🆕 ${esc(t("s14bNewT"))}</h2><p>${esc(t("s14bNewOnly", { n: nx }))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`); return false; }
@@ -1982,9 +1988,14 @@ async function getAud(id) {
   if (!d) { try { d = await B.get(P("auddata/" + id)); } catch (e) { console.error(e); } if (d) try { IDB.set(k, d); } catch (e) {} }
   if (d) audMem.set(id, d); return d;
 }
+/* v0.37.1 (AUD-023): las rutas de un audio sin escribirlas, para guardarlo en la MISMA escritura que la pregunta (o los dos o ninguno) */
+function audUp(a, id) {
+  id = id || "a" + rid();
+  return { id, up: { [P("auddata/" + id)]: a.data, [P("auds/" + id)]: { dur: a.dur || 0, size: a.size || 0, mime: a.mime || "", createdAt: B.now() } } };
+}
 async function saveAud(a) {
-  const id = "a" + rid();
-  await B.update("", { [P("auddata/" + id)]: a.data, [P("auds/" + id)]: { dur: a.dur || 0, size: a.size || 0, mime: a.mime || "", createdAt: B.now() } });
+  const { id, up } = audUp(a);
+  await B.update("", up);
   audMem.set(id, a.data); return id;
 }
 /* 14C · voz automática con velocidad (la vista previa y la Pizarra la piden lenta con 🐢) */
@@ -2999,13 +3010,14 @@ async function createBankWithCards(meta, cards) {
 /* --- exportar --- */
 /* 14C · exportar con el menú nuevo: Excel/CSV con las columnas del importador (todos los tipos: lo exportado se vuelve a importar igual);
    Word, PowerPoint y PDF imprimen 🎲 y Elegir como siempre y los tipos nuevos como «enunciado → solución»; JSON = paquete v2 */
-const QCOLS = ["tipo", "texto", "correcta", "incorrectas", "auto_incorrectas", "vf", "grupo", "pares", "pista", "idioma", "idioma_o", "modo", "opciones", "tiempo", "puntos", "tildes", "barajar", "audio", "voz", "expl", "texto_et", "et", "en", "ru", "art", "syl", "gap", "imagen"];
+const QCOLS = ["tipo", "texto", "correcta", "incorrectas", "auto_incorrectas", "vf", "grupo", "pares", "pista", "idioma", "idioma_o", "modo", "opciones", "tiempo", "puntos", "tildes", "otras", "compara", "barajar", "audio", "voz", "expl", "texto_et", "et", "en", "ru", "art", "syl", "gap", "imagen"];
 function qRow(q) {
   const w = q.palabra || {}, m = q.media || {}, o = { tipo: q.tipo, texto: q.tipo === "auto" ? (w.es || q.texto || "") : (q.texto || "") };
   if ((q.correcta || []).length) o.correcta = q.correcta.join("|"); if ((q.incorrectas || []).length) o.incorrectas = q.incorrectas.join("|"); if (q.auto_incorrectas) o.auto_incorrectas = "true";
   if (q.tipo === "vf") o.vf = q.vf === false ? "F" : "V";
   if ((q.pares || []).length) o.pares = q.pares.map(p => p.a + " = " + p.b).join(" ; ");
-  ["grupo", "pista", "idioma", "idioma_o", "modo", "opciones", "tildes", "expl", "texto_et"].forEach(k => { if (q[k]) o[k] = q[k]; });
+  ["grupo", "pista", "idioma", "idioma_o", "modo", "opciones", "tildes", "expl", "texto_et", "compara"].forEach(k => { if (q[k]) o[k] = q[k]; });
+  if ((q.otras || []).length) o.otras = q.otras.join("|");                                              // 14D
   if (q.tiempo != null) o.tiempo = String(q.tiempo); if (q.puntos) o.puntos = String(q.puntos); if (q.barajar === false) o.barajar = "false";
   if (m.aud) o.audio = "tts"; if (m.voz) o.voz = m.voz; if (m.img && imgs[m.img]) o.imagen = imgs[m.img].name;
   if (q.tipo === "auto") { ["et", "en", "ru", "art", "gap", "syl"].forEach(k => { if (w[k]) o[k] = w[k]; }); if (w.hint) o.pista = w.hint; }
@@ -3976,9 +3988,18 @@ $("v_room").addEventListener("click", async e => {
   else if (act === "lock") await B.update("rooms/" + roomPin, { locked: !(room && room.locked) });
   else if (act === "close") closeRoom(false);
 });
-function playerMenu(anchor, uid) {
+/* ⋯ de cada alumno (Clase › Sala, y desde la 14D también la sala de espera y la partida: js/mando.js). extra = acciones de la partida (✅ Dejar entrar) */
+function playerMenu(anchor, uid, extra) {
   const p = room && room.players && room.players[uid]; if (!p) return;
-  openMenu(anchor, [{ label: t("rename"), run: () => renamePlayer(uid) }, { label: "🚫 " + t("banNick"), run: () => banNick(uid) }, { label: t("kick"), bad: true, run: () => kickPlayer(uid) }]);
+  openMenu(anchor, [...(extra || []), { label: "✏ " + t("rename"), run: () => renamePlayer(uid) }, { label: "🚫 " + t("banNick"), run: () => banNick(uid) },
+    { label: "🚪 " + t("pmOut"), run: () => removePlayer(uid) }, { label: "⛔ " + t("pmKick"), bad: true, run: () => kickPlayer(uid) }]);
+}
+const playerAct = (uid, a) => a === "rename" ? renamePlayer(uid) : a === "ban" ? banNick(uid) : a === "out" ? removePlayer(uid) : a === "kick" ? kickPlayer(uid) : null;
+/* 14D · Sacar de la sala: se le quita de la sala, pero puede volver a entrar (con su nombre; en una partida, sigue con sus puntos). Expulsar = bloqueado */
+async function removePlayer(uid) {
+  const p = room && room.players && room.players[uid]; if (!p) return;
+  if (!await confirmBox(t("pmOutConfirm", { name: p.name }), t("pmOut"))) return;
+  try { await B.remove(`rooms/${roomPin}/players/${uid}`); toast("🚪 " + t("pmOutDone", { name: p.name })); } catch (e) { console.error(e); toast(t("saveError"), true); }
 }
 async function banNick(uid) {                      // añade el apodo a la lista de prohibidos; el alumno tiene que escribir otro
   const p = room && room.players && room.players[uid]; if (!p) return;
@@ -4138,6 +4159,7 @@ function renderLobby() {
   const editing = !gone && (rej || ST.edit);
   $("lbRename").style.display = editing ? "" : "none";
   $("lbBtns").style.display = gone || editing ? "none" : ""; $("lbHome").style.display = gone ? "" : "none";
+  $("lbRejoin").style.display = ready && ST.open && !ST.kicked && !ST.me ? "" : "none";                   // 14D: «Sacar de la sala» = puede volver
   $("lbCancel").style.display = editing && !rej ? "" : "none";
   if (gone) { ST.inRoom = false; try { sessionStorage.removeItem("vdmRoom"); } catch (e) {}
     if (!ST.goneT) ST.goneT = setTimeout(() => { ST.goneT = 0; stOff(); }, 1500); }      // se sigue escuchando un momento: el aviso de «expulsado» o «sala cerrada» puede llegar justo después
@@ -4161,6 +4183,7 @@ const lbSave = async () => {
 $("lbSave").onclick = lbSave; $("lbNew").onkeydown = e => { if (e.key === "Enter") lbSave(); };
 $("lbLeave").onclick = async () => { const pin = ST.pin, uid = user && user.uid; stOff(); try { if (pin && uid) await B.remove(`rooms/${pin}/players/${uid}`); } catch (e) {} stReset(); history.replaceState(null, "", location.pathname); VDM.homeOrMe(); };
 $("lbHome").onclick = () => { stReset(); history.replaceState(null, "", location.pathname); VDM.homeOrMe(); };
+$("lbRejoin").onclick = () => { const pin = ST.pin, name = ST.name; stOff(); $("jPin").value = pin; $("jName").value = name; show("sJoin"); studentJoin(); };
 async function stResume(pin) {                      // el alumno recarga la página: vuelve a su sitio en el vestíbulo
   try { const p = await B.get(`rooms/${pin}/players/${user.uid}`);
     if (p && p.name) { const g = await B.get(`rooms/${pin}/group/name`); Object.assign(ST, { pin, name: p.name, av: p.av, group: g || "", me: p }); return enterLobby(); } } catch (e) { console.error(e); }
@@ -4239,9 +4262,11 @@ const VDM = {
   deleteImgs: ids => deleteImgs(ids),                                                             // 14.0: 🗑 Borrar imagen desde la ficha
   /* 14C · editor del set (js/seteditor.js) */
   sets: () => SETS || {}, qName, tipoOpts, tiempoOpts, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
-  pickImg: o => imgPickModal(o), pickCover: (cur, name) => coverModal(cur, name), saveAud, getAud,
+  pickImg: o => imgPickModal(o), pickCover: (cur, name) => coverModal(cur, name), saveAud, audUp, audKeep: (id, d) => audMem.set(id, d), getAud,
   setPlay: id => setPlay(id), setAssign: id => setAssign(id), setMenu: (a, id) => setMenu(a, id),
-  statCell: (id, q) => { const c = window.QM && QM.aLegacy(q); return c && window.GM && GM.statCell ? GM.statCell(id, c) : null; },
+  /* 14D · jugar: formato de los datos, ⋯ de cada alumno (sala de espera y partida) */
+  v14: () => !!UI.v14, playerMenu: (a, uid, extra) => playerMenu(a, uid, extra), playerAct: (uid, a) => playerAct(uid, a),
+  statCell: (id, q, qid) => { if (!window.GM || !GM.statCell) return null; const c = window.QM && QM.aLegacy(q); return c ? GM.statCell(id, c) : qid && GM.statKey ? GM.statKey(id, "x:" + qid) : null; },   // 14D: también los tipos nuevos (clave x:{id})
   dropCards: id => { if (window.GM && GM.dropCards) GM.dropCards(id); }, printCards: (qs, g) => printCards(qs, g),
   goEditor: () => { closeMenu(); NS.open = false; if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); },
   leftEditor: o => { applyMain(); renderBanks(); if (!(o && o.silent)) navPush(); window.scrollTo(0, 0); }

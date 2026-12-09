@@ -5,6 +5,8 @@
 # Necesita: python3 (playwright, pillow), node, npm; ffmpeg para las de vídeo (completas). Resumen al final (y en la página de GitHub Actions).
 # 14.0 (AUD-017): todo con versiones fijas → «bash pruebas/preparar.sh» lo instala (Chromium incluido). Si falta Chromium, se dice claro y
 # las pruebas en navegador cuentan como fallo (no se dan por buenas).
+# v0.37.1 (AUD-024): el resumen separa ✔ (pasa) / ❌ (falla) / ⏭ (sin ejecutar: falta Chromium) y termina con «N ✔ · M ❌ · K ⏭».
+#   Las ⏭ siguen haciendo que ci.sh termine con error (no se dan por buenas), pero ya no se cuentan como fallos de la app.
 set -u
 MODE="${1:-rapidas}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,7 +35,7 @@ CHROME_MSG="$("$PY" chromium.py 2>&1)"; HAVE_CHROME=$?; echo "$CHROME_MSG"      
 trap 'kill $S1 $S2 2>/dev/null' EXIT
 sleep 1
 if command -v ffmpeg >/dev/null && [ ! -f /tmp/test40.webm ]; then ffmpeg -loglevel error -f lavfi -i testsrc=duration=40:size=320x180:rate=15 -c:v libvpx -b:v 200k /tmp/test40.webm; fi
-SUM="$CI/resumen.txt"; : > "$SUM"; FAILS=0
+SUM="$CI/resumen.txt"; : > "$SUM"; FAILS=0; PASSES=0; SKIPS=0
 run() {   # run "nombre" comando...
   local name="$1"; shift; local t0=$(date +%s)
   echo; echo "════════ $name ════════"
@@ -46,10 +48,10 @@ run() {   # run "nombre" comando...
   fi
   tail -n 60 "$CI/log.txt"
   local last=$(grep -E "correctas|fallos" "$CI/log.txt" | tail -n 1); local dt=$(( $(date +%s) - t0 ))
-  if [ $rc -eq 0 ]; then echo "✔ | $name | ${last:-ok} | ${dt} s" >> "$SUM"; else echo "❌ | $name | ${last:-código $rc} | ${dt} s" >> "$SUM"; FAILS=$((FAILS+1)); grep -E "^FAIL|FALLO|Error|Traceback" "$CI/log.txt" | head -n 15 | sed 's/^/      /' >> "$SUM"; fi
+  if [ $rc -eq 0 ]; then echo "✔ | $name | ${last:-ok} | ${dt} s" >> "$SUM"; PASSES=$((PASSES+1)); else echo "❌ | $name | ${last:-código $rc} | ${dt} s" >> "$SUM"; FAILS=$((FAILS+1)); grep -E "^FAIL|FALLO|Error|Traceback" "$CI/log.txt" | head -n 15 | sed 's/^/      /' >> "$SUM"; fi
 }
 runb() {  # prueba en navegador: sin Chromium no se ejecuta y cuenta como fallo, con el motivo
-  if [ $HAVE_CHROME -ne 0 ]; then echo "❌ | $1 | sin ejecutar: falta Chromium → bash pruebas/preparar.sh | 0 s" >> "$SUM"; FAILS=$((FAILS+1)); echo "════════ $1: SIN CHROMIUM ════════"; return; fi
+  if [ $HAVE_CHROME -ne 0 ]; then echo "⏭ | $1 | sin ejecutar: falta Chromium → bash pruebas/preparar.sh | 0 s" >> "$SUM"; SKIPS=$((SKIPS+1)); echo "════════ $1: SIN CHROMIUM (⏭ sin ejecutar) ════════"; return; fi
   run "$@"
 }
 APP="../vdmanager"; RULES="$APP/database.rules.json"
@@ -59,6 +61,7 @@ run "Reglas · base (perfiles, deberes, álbum, flota)" node test-rules.js "$RUL
 run "Reglas · Fase 11 (enlaces, comunidad)" node test-rules-11.js "$RULES"
 run "Reglas · Fase 12 (Historia, salas, bloqueo)" node test-rules-12.js "$RULES"
 run "Reglas · 13.0 (borrado completo, respuestas sin veredicto)" node test-rules-13.js "$RULES"
+run "Reglas · 14D (audios para los alumnos: sala, deberes, auddata)" node test-rules-14.js "$RULES"
 run "Filtro de apodos (app y reglas)" node test-apodos.js "$APP"
 run "Motor del Tenis" node test-tenis.js
 run "Motor de la Flota" node test-flota.js
@@ -66,10 +69,14 @@ run "14.0 · modelo único de pregunta" node test-preguntas.js "$APP"
 run "14.0 · migración y adaptador de sets" node test-sets.js "$APP"
 run "14A/14B · importador (JSON con líneas, pegado por tipo)" node test-importar.js "$APP"
 run "14C · pieza común de preguntas (los 14 tipos + 🎲, corrección con la clave)" node test-vq.js "$APP"
+run "v0.37.1/14D · respuestas con género (coherente con varias barras)" node test-genero.js "$APP"
+run "14D · motor común (tipo, tiempo y puntos por pregunta; deberes con la clave)" node test-motor.js "$APP"
 runb "14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil)" "$PY" test-14-0-demo.py all
 runb "14A · editor de Flashcards tipo Quizlet (escritorio + móvil)" "$PY" test-14a-demo.py all
 runb "14B · Sets: lista única y Crear set (escritorio + móvil)" "$PY" test-14b-demo.py all
 runb "14C · editor del set y 14 tipos (escritorio + móvil)" "$PY" test-14c-demo.py all
+runb "v0.37.1 · AUD-023: fallo al guardar en el editor del set" "$PY" test-14c1-demo.py
+runb "14D · bloque 1: Jugar, Classic, Ruleta, deberes, ⚙ 🎭 ⋯ (escritorio + móvil)" "$PY" test-14d1-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all
@@ -85,10 +92,11 @@ if [ "$MODE" = "completas" ]; then
   runb "Flota 9" "$PY" test-9-demo.py d all
   if "$PY" -c "import cv2" 2>/dev/null; then "$PY" qr-camara-falsa.py >/dev/null 2>&1; mkdir -p /tmp/qrt/node_modules && cp -r node_modules/jsqr /tmp/qrt/node_modules/; runb "7C · jefe y escáner QR" "$PY" test-7c-demo.py; fi
 fi
-echo; echo "════════ RESUMEN ($MODE) ════════"; cat "$SUM"
+TOTAL_LINE="$PASSES ✔ · $FAILS ❌ · $SKIPS ⏭"
+echo; echo "════════ RESUMEN ($MODE) ════════"; cat "$SUM"; echo; echo "$TOTAL_LINE"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "## VD Manager · pruebas ($MODE)"; echo; echo "| | Prueba | Resultado | Tiempo |"; echo "|---|---|---|---|";
-    grep -E "^(✔|❌)" "$SUM" | sed 's/^/| /; s/$/ |/'; echo; [ $FAILS -gt 0 ] && { echo '```'; grep -vE "^(✔|❌)" "$SUM"; echo '```'; }; } >> "$GITHUB_STEP_SUMMARY"
+    grep -E "^(✔|❌|⏭)" "$SUM" | sed 's/^/| /; s/$/ |/'; echo; echo "**$TOTAL_LINE**"; echo; [ $FAILS -gt 0 ] && { echo '```'; grep -vE "^(✔|❌|⏭)" "$SUM"; echo '```'; }; } >> "$GITHUB_STEP_SUMMARY"
 fi
-[ $FAILS -eq 0 ] && echo "TODO BIEN" || echo "$FAILS PRUEBAS CON FALLOS"
-exit $FAILS
+if [ $FAILS -eq 0 ] && [ $SKIPS -eq 0 ]; then echo "TODO BIEN"; elif [ $FAILS -eq 0 ]; then echo "SIN FALLOS, PERO $SKIPS SIN EJECUTAR (falta Chromium → bash pruebas/preparar.sh)"; else echo "$FAILS PRUEBAS CON FALLOS"; fi
+exit $((FAILS + SKIPS))

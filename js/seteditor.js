@@ -56,13 +56,22 @@ window.VDSetEd = function (V) {
     return { n, nx: L.length - n, nw: L.filter(q => q.tipo === "auto").length, nq: L.filter(q => q.tipo === "elegir" || q.tipo === "elegir_audio").length };
   }
   function setSave(cls, txt) { const e = $("seSave"); if (e) { e.className = "sesave " + cls; e.textContent = txt; } }
-  async function write(map, extraHead) {                       // map: {qid: pregunta | null, "qid/campo": valor}
-    if (!S) return; const id = S.id, up = {};
+  /* v0.37.1 (AUD-023): write() devuelve true solo si se ha guardado. Quien cambia la lista toma antes una foto (snap()) y la pasa en o.snap:
+     si la escritura falla, la lista vuelve a como estaba (S.qs, S.order y pos) y no sale ningún aviso de éxito.
+     o.abs = rutas absolutas que van en la MISMA escritura (el audio grabado: o se guardan pregunta y audio, o ninguno) · o.quiet = sin aviso flotante */
+  const snap = () => ({ qs: clone(S.qs), order: [...S.order] });
+  function restore(sn) { if (!S || !sn) return; S.qs = sn.qs; S.order = sn.order; [...S.sel].forEach(id => { if (!S.qs[id]) S.sel.delete(id); }); }
+  async function write(map, extraHead, o = {}) {               // map: {qid: pregunta | null, "qid/campo": valor}
+    if (!S) return false; const id = S.id, up = Object.assign({}, o.abs || {});
     Object.entries(map).forEach(([k, v]) => { up[P("setq/" + id + "/" + k)] = v === undefined ? null : v; });
     const c = counts(), now = B.now(); Object.entries(Object.assign(c, extraHead || {}, { updatedAt: now })).forEach(([k, v]) => { up[P("sets/" + id + "/" + k)] = v === undefined ? null : v; });
     setSave("wait", t("saving"));
-    try { await B.update("", up); setSave("ok", "✔ " + t("saved")); if (V.dropCards) V.dropCards(id); }
-    catch (e) { console.error(e); setSave("bad", t("saveError")); toast(t("saveError"), true); }
+    try { await B.update("", up); setSave("ok", "✔ " + t("saved")); if (V.dropCards) V.dropCards(id); return true; }
+    catch (e) {
+      console.error(e); setSave("bad", t("saveError")); if (!o.quiet) toast(t("seNotSaved"), true);
+      if (S && S.id === id && o.snap) { restore(o.snap); if (!drag) renderList(); }
+      return false;
+    }
   }
   const posMap = () => { const m = {}; S.order.forEach((id, i) => { if (S.qs[id]) { S.qs[id].pos = i; m[id + "/pos"] = i; } }); return m; };
   const withPos = ids => { const m = posMap(); ids.forEach(id => { delete m[id + "/pos"]; m[id] = S.qs[id]; }); return m; };     // sin rutas solapadas (Firebase no las admite)
@@ -113,7 +122,7 @@ window.VDSetEd = function (V) {
   }
   function rowHTML(x, i) {
     const q = x.q, sm = summary(q), bad = QM.validar(q), img = imgOfQ(q), m = q.media || {}, h = head();
-    const own = q.tiempo != null, tv = own ? q.tiempo : (h.tiempo != null ? h.tiempo : 20), st = V.statCell ? V.statCell(S.id, q) : null;
+    const own = q.tiempo != null, tv = own ? q.tiempo : (h.tiempo != null ? h.tiempo : 20), st = V.statCell ? V.statCell(S.id, q, x.id) : null;
     return `<div class="serow${S.sel.has(x.id) ? " sel" : ""}${bad.length ? " warn" : ""}" data-qid="${esc(x.id)}">
       ${S.selMode ? `<input type="checkbox" class="sechk" data-qsel="1" ${S.sel.has(x.id) ? "checked" : ""} aria-label="${esc(t("selRow"))}">` : ""}
       <span class="sedrag" data-qdrag="1" title="${esc(t("seDrag"))}" aria-hidden="true">⋮⋮</span>
@@ -170,21 +179,24 @@ window.VDSetEd = function (V) {
     if (k === "bulkdel") return del([...S.sel].filter(id => S.qs[id]));
   }
   async function dup(id) {
-    const q = S.qs[id]; if (!q) return; const nid = newId(), i = S.order.indexOf(id);
+    const q = S.qs[id]; if (!q) return; const nid = newId(), i = S.order.indexOf(id), sn = snap();
     S.qs[nid] = clone(q); S.order.splice(i + 1, 0, nid);
-    await write(withPos([nid])); renderList(); toast(t("rowDuplicated"));
+    const ok = await write(withPos([nid]), null, { snap: sn }); renderList(); if (ok) toast(t("rowDuplicated"));
   }
   async function del(ids) {
     ids = ids.filter(id => S.qs[id]); if (!ids.length) return;
     if (ids.length > 1 && !await confirmBox(t("seDelMany", { n: ids.length }), t("delete"))) return;
-    const gone = ids.map(id => ({ id, q: S.qs[id], i: S.order.indexOf(id) })), m = {};
+    const gone = ids.map(id => ({ id, q: clone(S.qs[id]), i: S.order.indexOf(id) })), m = {}, sn = snap(), sid = S.id;
     ids.forEach(id => { delete S.qs[id]; S.sel.delete(id); m[id] = null; }); S.order = S.order.filter(id => S.qs[id]);
-    await write(Object.assign(m, posMap())); renderList();
-    undoToast(t(ids.length > 1 ? "seDeletedN" : "seDeleted", { n: ids.length }), async () => {
-      if (!S) return;
-      gone.sort((a, b) => a.i - b.i).forEach(g => { S.qs[g.id] = g.q; S.order.splice(Math.min(g.i, S.order.length), 0, g.id); });
-      await write(withPos(gone.map(g => g.id))); renderList();
-    });
+    const ok = await write(Object.assign(m, posMap()), null, { snap: sn }); renderList(); if (!ok) return;
+    const msg = t(ids.length > 1 ? "seDeletedN" : "seDeleted", { n: ids.length });
+    const undo = async () => {
+      if (!S || S.id !== sid) return; const sn2 = snap();
+      gone.slice().sort((a, b) => a.i - b.i).forEach(g => { S.qs[g.id] = clone(g.q); S.order.splice(Math.min(g.i, S.order.length), 0, g.id); });
+      const ok2 = await write(withPos(gone.map(g => g.id)), null, { snap: sn2 }); renderList();
+      if (!ok2) undoToast(msg, undo);                                       // no se ha recuperado: se puede volver a intentar
+    };
+    undoToast(msg, undo);
   }
   function undoToast(msg, fn) {
     const d = document.createElement("div"); d.className = "toast seundo"; d.innerHTML = `<span>${esc(msg)}</span> <button class="btn small">↩ ${esc(t("seUndo"))}</button>`;
@@ -194,7 +206,7 @@ window.VDSetEd = function (V) {
   }
   async function move(id, dlt) {
     const i = S.order.indexOf(id), j = i + dlt; if (i < 0 || j < 0 || j >= S.order.length) return;
-    S.order.splice(i, 1); S.order.splice(j, 0, id); await write(posMap()); renderList();
+    const sn = snap(); S.order.splice(i, 1); S.order.splice(j, 0, id); await write(posMap(), null, { snap: sn }); renderList();
     const r = document.querySelector(`#seList [data-qid="${CSS.escape(id)}"] [data-qopen]`); if (r) r.focus();
   }
   /* ---------- Info del set ---------- */
@@ -219,12 +231,15 @@ window.VDSetEd = function (V) {
     if (!r || !S) return;
     if (r.cover) {                                                   // la portada abre su propia ventana; lo escrito se guarda antes y después vuelve a Info
       const v = r.val, g0 = v.g.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
-      if (v.t.trim()) await B.update(P("sets/" + S.id), { titulo: v.t.trim(), desc: v.d.trim() || null, carpeta: v.f || "", tipo: v.ty, tiempo: +v.tm, grupos: g0.length ? [...new Set(g0)] : null, vis: v.v ? "pub" : null });
-      const c = await V.pickCover(por, v.t || h.titulo || ""); if (c !== null && S) { await B.update(P("sets/" + S.id), { portada: c || null, updatedAt: B.now() }); }
+      try {
+        if (v.t.trim()) await B.update(P("sets/" + S.id), { titulo: v.t.trim(), desc: v.d.trim() || null, carpeta: v.f || "", tipo: v.ty, tiempo: +v.tm, grupos: g0.length ? [...new Set(g0)] : null, vis: v.v ? "pub" : null });
+        const c = await V.pickCover(por, v.t || h.titulo || ""); if (c !== null && S) { await B.update(P("sets/" + S.id), { portada: c || null, updatedAt: B.now() }); }
+      } catch (e) { console.error(e); return toast(t("seNotSaved"), true); }
       return info();
     }
     const g = r.g.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
-    await B.update(P("sets/" + S.id), { titulo: r.t, desc: r.d || null, carpeta: r.f, tipo: r.ty, tiempo: r.tm, grupos: g.length ? [...new Set(g)] : null, vis: r.v ? "pub" : null, updatedAt: B.now() });
+    try { await B.update(P("sets/" + S.id), { titulo: r.t, desc: r.d || null, carpeta: r.f, tipo: r.ty, tiempo: r.tm, grupos: g.length ? [...new Set(g)] : null, vis: r.v ? "pub" : null, updatedAt: B.now() }); }
+    catch (e) { console.error(e); return toast(t("seNotSaved"), true); }
     toast(t("savedOk"));
   }
   async function timeAll() {
@@ -235,20 +250,22 @@ window.VDSetEd = function (V) {
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="taOk">${esc(t("seApplyAll"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#taOk").onclick = () => done({ tm: +m.querySelector("#taT").value }); } });
     if (!r || !S) return;
-    const m = {}; L.forEach(x => { if (x.q.tiempo != null) { delete x.q.tiempo; m[x.id + "/tiempo"] = null; } });
-    await write(m, { tiempo: r.tm }); renderList(); toast(t("seTimeAllDone", { t: r.tm === 0 ? t("s14bNoLimit") : t("s14bSecs", { n: r.tm }) }));
+    const sn = snap(), m = {}; L.forEach(x => { if (x.q.tiempo != null) { delete x.q.tiempo; m[x.id + "/tiempo"] = null; } });
+    const ok = await write(m, { tiempo: r.tm }, { snap: sn }); renderList(); if (ok) toast(t("seTimeAllDone", { t: r.tm === 0 ? t("s14bNoLimit") : t("s14bSecs", { n: r.tm }) }));
   }
 
   /* ---------- importar ---------- */
   async function addQs(qs, grupos) {
-    if (!qs.length) return toast(t("importNothing"), true);
-    const m = {}, start = S.order.length;
+    if (!qs.length) { toast(t("importNothing"), true); return false; }
+    const sn = snap(), m = {}, start = S.order.length;
     qs.forEach((q0, k) => { const id = newId(k), q = QM.normalizar(Object.assign({}, q0, { pos: start + k })); S.qs[id] = q; S.order.push(id); m[id] = q; });
     const extra = {}, g0 = head().grupos || [], g = [...g0]; (grupos || []).forEach(x => { if (x && !g.some(y => norm(y) === norm(x))) g.push(x); });
     qs.forEach(q => { if (q.tipo === "clasifica" && q.grupo && !g.some(y => norm(y) === norm(q.grupo))) g.push(q.grupo); });
     if (g.length !== g0.length) extra.grupos = g;
-    await write(m, extra); renderList(); toast("✔ " + t("seAdded", { n: qs.length }));
+    const ok = await write(m, extra, { snap: sn }); renderList(); if (!ok) return false;
+    toast("✔ " + t("seAdded", { n: qs.length }));
     const el = document.querySelector("#seList .serow:last-child"); if (el) try { el.scrollIntoView({ block: "center" }); } catch (e) {}
+    return true;
   }
   async function impFlash() {
     const rows = window.VL ? VL.setRows() : [], sel = new Set();
@@ -263,7 +280,7 @@ window.VDSetEd = function (V) {
     const have = new Set(qList().filter(x => x.q.tipo === "auto").map(x => norm((x.q.palabra || {}).es || "")));
     const qs = words.filter(w => !have.has(norm(w.es))).map(w => { const q = QM.deLegacy(w); if (r.tipo === "auto") return q; const c = QM.cambiarTipo(q, r.tipo); if (!QM.validar(c).length) return c; conv++; return q; });
     const dupN = words.length - qs.length;
-    await addQs(qs);
+    if (!await addQs(qs)) return;
     if (conv) toast(t("s14bFlashConv", { n: conv, t: V.qName(r.tipo) }));
     if (dupN) toast(t("seImpDup", { n: dupN }));
   }
@@ -345,7 +362,10 @@ window.VDSetEd = function (V) {
       if (id === "seImpFileB") return $("seImpFile").click();
       if (id === "seImpGpt") { await V.copyText(VImport.textoChatGPT(V.lang() === "et" ? "et" : "es")); return toast("🤖 " + t("s14bChatGPTDone")); }
       if (id === "seImpFmt") return V.showFormats();
-      if (id === "seImpGo") { const r = S.imp.res; if (!r || !r.qs || !r.qs.length) return; e.target.disabled = true; S.imp = null; renderImp(); return addQs(r.qs, r.grupos); }
+      if (id === "seImpGo") { const r = S.imp.res; if (!r || !r.qs || !r.qs.length) return; e.target.disabled = true; const I0 = S.imp;
+        if (await addQs(r.qs, r.grupos)) { if (S && S.imp === I0) { S.imp = null; renderImp(); } }
+        else if (S && S.imp === I0) impPreview();                                // no se ha guardado: el panel sigue con lo pegado y el botón activo
+        return; }
     });
     let tmr = 0;
     root.addEventListener("input", e => { if (e.target.id === "seImpText" && S && S.imp) { S.imp.text = e.target.value; clearTimeout(tmr); tmr = setTimeout(impPreview, 150); } });
@@ -371,9 +391,9 @@ window.VDSetEd = function (V) {
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="btOk">${esc(t("seApply"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#btOk").onclick = () => done(m.querySelector("#btT").value); } });
     if (!r || !S) return;
-    let bad = 0; const m = {};
+    let bad = 0; const m = {}, sn = snap();
     ids.forEach(id => { const c = QM.cambiarTipo(S.qs[id], r); if (QM.validar(c).filter(k => k !== "tiempo").length && !QM.validar(S.qs[id]).length) { bad++; return; } c.pos = S.qs[id].pos; S.qs[id] = c; m[id] = c; });
-    await write(m); renderList(); toast(t("seBulkTipoDone", { n: ids.length - bad, t: V.qName(r) }) + (bad ? " · " + t("seBulkTipoBad", { n: bad }) : ""), !!bad);
+    const ok = await write(m, null, { snap: sn }); renderList(); if (ok) toast(t("seBulkTipoDone", { n: ids.length - bad, t: V.qName(r) }) + (bad ? " · " + t("seBulkTipoBad", { n: bad }) : ""), !!bad);
   }
   async function bulkField(ids, f) {
     const opts = f === "tiempo" ? `<option value="">${esc(t("seTimeDefault", { t: tTxt(head().tiempo != null ? head().tiempo : 20) }))}</option>` + TIEMPOS.map(v => `<option value="${v}">${esc(v ? t("s14bSecs", { n: v }) : t("s14bNoLimit"))}</option>`).join("")
@@ -383,11 +403,11 @@ window.VDSetEd = function (V) {
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="bfOk">${esc(t("seApply"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#bfOk").onclick = () => done({ v: m.querySelector("#bfV").value }); } });
     if (!r || !S) return;
-    const m = {};
+    const m = {}, sn = snap();
     ids.forEach(id => { const q = S.qs[id]; let v = r.v;
       if (f === "tiempo") v = v === "" ? undefined : +v; else if (f === "puntos") v = v === "1" ? undefined : v === "2" ? 2 : "jefe"; else v = v === "exigir" ? undefined : v;
       if (v === undefined) delete q[f]; else q[f] = v; m[id + "/" + f] = v === undefined ? null : v; });
-    await write(m); renderList(); toast(t("savedOk"));
+    const ok = await write(m, null, { snap: sn }); renderList(); if (ok) toast(t("savedOk"));
   }
   async function copyTo(ids) {
     const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && id !== S.id).sort((a, b) => (a[1].titulo || "").localeCompare(b[1].titulo || "", "es"));
@@ -396,13 +416,15 @@ window.VDSetEd = function (V) {
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ctOk">${esc(t("seCopy"))}</button></div>`,
       { onOpen: (m, done) => { const s = m.querySelector("#ctS"); s.selectedIndex = 0; m.querySelector("#ctOk").onclick = () => s.value && done(s.value); s.ondblclick = () => s.value && done(s.value); } });
     if (!r || !S) return;
-    const dst = V.sets()[r] || {}, ex = await B.get(P("setq/" + r)) || {}, n0 = Object.keys(ex).length, up = {}, all = Object.assign({}, ex);
+    let ex0; try { ex0 = await B.get(P("setq/" + r)); } catch (e) { console.error(e); return toast(t("seNotSaved"), true); }
+    const dst = V.sets()[r] || {}, ex = ex0 || {}, n0 = Object.keys(ex).length, up = {}, all = Object.assign({}, ex);
     ids.forEach((id, k) => { const q = clone(S.qs[id]); q.pos = n0 + k; const nid = newId(k); all[nid] = q; up[P("setq/" + r + "/" + nid)] = q; });
     const L2 = Object.values(all).map(q => QM.normalizar(q)), n = L2.filter(q => QM.aLegacyTipo(q.tipo)).length;
     Object.assign(up, { [P("sets/" + r + "/n")]: n, [P("sets/" + r + "/nx")]: L2.length - n, [P("sets/" + r + "/nw")]: L2.filter(q => q.tipo === "auto").length, [P("sets/" + r + "/nq")]: L2.filter(q => q.tipo === "elegir" || q.tipo === "elegir_audio").length, [P("sets/" + r + "/updatedAt")]: B.now() });
     const g = [...(dst.grupos || [])]; ids.forEach(id => { const q = S.qs[id]; if (q.tipo === "clasifica" && q.grupo && !g.some(x => norm(x) === norm(q.grupo))) g.push(q.grupo); });
     if (g.length !== (dst.grupos || []).length) up[P("sets/" + r + "/grupos")] = g;
-    await B.update("", up); if (V.dropCards) V.dropCards(r); toast(t("seCopied", { n: ids.length, name: dst.titulo || "" }));
+    try { await B.update("", up); } catch (e) { console.error(e); return toast(t("seNotSaved"), true); }
+    if (V.dropCards) V.dropCards(r); toast(t("seCopied", { n: ids.length, name: dst.titulo || "" }));
   }
   /* ---------- arrastrar para reordenar (ratón y dedo) ---------- */
   function wireDrag(root) {
@@ -420,7 +442,7 @@ window.VDSetEd = function (V) {
     const end = async () => {
       if (!drag) return; const d = drag; drag = null; d.row.classList.remove("dragging");
       const ids = [...$("seList").children].map(x => x.dataset.qid).filter(Boolean);
-      if (ids.join() !== d.before && S) { S.order = ids; await write(posMap()); renderList(); }
+      if (ids.join() !== d.before && S) { const sn = snap(); S.order = ids; await write(posMap(), null, { snap: sn }); renderList(); }
     };
     root.addEventListener("pointerup", end); root.addEventListener("pointercancel", end);
     root.addEventListener("keydown", e => {
@@ -499,7 +521,14 @@ window.VDSetEd = function (V) {
     return `<div class="sewreglas"><label>⭐ ${esc(t("sePoints"))} <select class="field" id="swPts">${[["", t("sePts1")], ["2", t("sePts2")], ["jefe", "👑 " + t("sePtsBoss")]].map(([v, l]) => `<option value="${v}"${String(q.puntos || "") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <label>á ${esc(t("seTildes"))} <select class="field" id="swTil">${[["", t("seTil_exigir")], ["avisar", t("seTil_avisar")], ["no", t("seTil_no")]].map(([v, l]) => `<option value="${v}"${(q.tildes === "exigir" ? "" : q.tildes || "") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <label class="grow">🇪🇪 ${esc(t("seTextoEt"))} <input class="field" id="swTet" value="${esc(q.texto_et || "")}" autocomplete="off"></label>
-      <label class="grow">💬 ${esc(t("seExpl"))} <input class="field" id="swExpl" value="${esc(q.expl || "")}" autocomplete="off" placeholder="${esc(t("seExplPh"))}"></label></div>`;
+      <label class="grow">💬 ${esc(t("seExpl"))} <input class="field" id="swExpl" value="${esc(q.expl || "")}" autocomplete="off" placeholder="${esc(t("seExplPh"))}"></label>${respHTML(q)}</div>`;
+  }
+  /* 14D · respuestas válidas a mano: «Otras respuestas válidas» y «Es exactamente / Contiene» (tipos de escribir o decir y 🎲) */
+  function respHTML(q) {
+    if (!(QM.ESCRIBEN || []).includes(q.tipo)) return "";
+    const def = q.tipo === "voz" ? "contiene" : "exacta", cur = q.compara || def;
+    return `${q.tipo !== "traduce" ? `<label class="grow">✅ ${esc(t("seOtras"))} <input class="field" id="swOtras" value="${esc((q.otras || []).join(" | "))}" autocomplete="off" placeholder="${esc(t(q.tipo === "hueco" ? "seOtrasPhH" : "seOtrasPh"))}"></label>` : ""}
+      <label>🔎 ${esc(t("seCmp"))} <select class="field" id="swCmp">${["exacta", "contiene"].map(v => `<option value="${v}"${cur === v ? " selected" : ""}>${esc(t("seCmp_" + v))}</option>`).join("")}</select></label>`;
   }
   /* ---------- media ---------- */
   function mediaHTML(q) {
@@ -581,6 +610,8 @@ window.VDSetEd = function (V) {
     const tm = g("#swTime"); q.tiempo = tm === "" || tm === undefined ? undefined : +tm;
     const sh = el.querySelector("#swShuf"); q.barajar = sh && !sh.checked ? false : undefined;
     if (el.querySelector("#swPts")) { const p = g("#swPts"); q.puntos = p === "2" ? 2 : p === "jefe" ? "jefe" : undefined; const ti = g("#swTil"); q.tildes = ti || undefined; q.texto_et = g("#swTet") || undefined; q.expl = g("#swExpl") || undefined; }
+    if (el.querySelector("#swOtras")) { const L = (g("#swOtras") || "").split("|").map(x => x.trim()).filter(Boolean); q.otras = L.length ? L : undefined; }       // 14D
+    if (el.querySelector("#swCmp")) { const c = g("#swCmp"), def = tp === "voz" ? "contiene" : "exacta"; q.compara = !c || c === def ? undefined : c; }
     if (el.querySelector("#swVoz")) { q.media = Object.assign({}, q.media); q.media.voz = g("#swVoz") || undefined; }
     if (el.querySelector("#swTexto")) q.texto = g("#swTexto");
     const auto = el.querySelector("#swAuto");
@@ -668,7 +699,7 @@ window.VDSetEd = function (V) {
       const sy = $("swSyl"), es = (W.q.palabra || {}).es || ""; if (sy && window.Silabeo) sy.placeholder = (es && Silabeo.split(es).syl) || "pe-rro";
       if (W.prev) { W.st = {}; renderPrev(); } return;
     }
-    if (W.prev && ["swTime", "swShuf", "swPts", "swTil", "swArt", "swLo", "swLd", "swAuto"].includes(e.target.id)) { W.q = readForm(); W.st = {}; renderPrev(); }
+    if (W.prev && ["swTime", "swShuf", "swPts", "swTil", "swArt", "swLo", "swLd", "swAuto", "swCmp"].includes(e.target.id)) { W.q = readForm(); W.st = {}; renderPrev(); }
   }
   /* ---------- vista previa del alumno (js/vq.js) ---------- */
   function poolOf() {
@@ -749,26 +780,41 @@ window.VDSetEd = function (V) {
   }
   function recStop() { if (W && W.rec && W.rec.mr.state !== "inactive") try { W.rec.mr.stop(); } catch (e) {} }
 
-  /* ---------- guardar la pregunta ---------- */
+  /* ---------- guardar la pregunta ----------
+     v0.37.1 (AUD-023): la ventana NO se cierra hasta que se ha guardado. Si falla, se queda abierta con todo lo escrito, el botón activo y
+     «No se ha guardado: inténtalo otra vez»; la lista vuelve a como estaba. Reintentar no duplica: la pregunta nueva conserva su id (W.nid)
+     y el audio grabado el suyo (W.audId). El audio va en la MISMA escritura que la pregunta: o se guardan los dos o ninguno. */
   async function saveWin(andNew) {
-    if (!W || !S) return;
+    if (!W || !S || W.saving) return;
     if (W.rec) recStop();
     const q = readForm(), f = QM.validar(q);
     if (W.audMode === "rec" && !W.aud && !(q.media && q.media.aud && q.media.aud !== "tts")) f.push("audio");
-    if (f.length) { const er = $("swErr"); if (er) er.textContent = "⚠ " + t("seMissing", { f: qmMsg([...new Set(f)]) }); return; }
-    const btn = $("seWin").querySelector('[data-w="save"]'); if (btn) btn.disabled = true;
+    const er = $("swErr");
+    if (f.length) { if (er) er.textContent = "⚠ " + t("seMissing", { f: qmMsg([...new Set(f)]) }); return; }
+    const box = $("seWin"), btns = [...box.querySelectorAll('[data-w="save"], [data-w="saveadd"]')], Wc = W;
+    const busy = v => { btns.forEach(b => { b.disabled = v; }); if (Wc) Wc.saving = v; };
+    busy(true); if (er) er.textContent = "";
+    let ok = false, qid = null, audId = null, audData = null;
     try {
-      if (W.audMode === "rec" && W.aud) { const id = await V.saveAud(W.aud); q.media = Object.assign({}, q.media, { aud: id }); }
+      const abs = {};
+      if (W.audMode === "rec" && W.aud) { const a = V.audUp(W.aud, W.audId); W.audId = audId = a.id; audData = W.aud.data; Object.assign(abs, a.up); q.media = Object.assign({}, q.media, { aud: a.id }); }
       if (q.tipo === "auto" && !(q.media && q.media.imgM)) { const a = autoImgOf(q), m = Object.assign({}, q.media); if (a) m.img = a; else delete m.img; q.media = m; }      // 🎲: la automática se guarda (como en el editor antiguo)
-      const qid = W.qid || newId(), isNew = !W.qid, extra = {};
+      const isNew = !W.qid, extra = {}, sn = snap();
+      qid = W.qid || W.nid || (W.nid = newId());
       if (isNew) { q.pos = S.order.length; S.order.push(qid); } else q.pos = S.qs[qid] ? S.qs[qid].pos : S.order.indexOf(qid);
       S.qs[qid] = q;
       if (q.tipo === "clasifica") { const g0 = head().grupos || [], g = [...g0]; [...(W.newGs || []), q.grupo].filter(Boolean).forEach(x => { if (!g.some(y => norm(y) === norm(x))) g.push(x); }); if (g.length !== g0.length) extra.grupos = g; }
-      const tipo = q.tipo; closeWinNow();
-      await write({ [qid]: q }, extra); renderList();
-      if (andNew) openWin(null, tipo);
-      else { const r = document.querySelector(`#seList [data-qid="${CSS.escape(qid)}"]`); if (r) { r.classList.add("s14hi"); try { r.scrollIntoView({ block: "nearest" }); } catch (e) {} setTimeout(() => r.classList.remove("s14hi"), 1600); } }
-    } catch (e) { console.error(e); toast(t("saveError"), true); if (btn) btn.disabled = false; }
+      ok = await write({ [qid]: q }, extra, { snap: sn, abs, quiet: true });
+    } catch (e) { console.error(e); ok = false; }
+    if (!ok) {                                                                   // se queda abierta, con lo escrito y el botón activo
+      if (W === Wc) { busy(false); const e2 = $("swErr"); if (e2) e2.textContent = "⚠ " + t("seNotSaved"); }
+      return;
+    }
+    if (audId && audData && V.audKeep) V.audKeep(audId, audData);
+    const tipo = q.tipo; if (W === Wc) closeWinNow();
+    renderList();
+    if (andNew) openWin(null, tipo);
+    else { const r = document.querySelector(`#seList [data-qid="${CSS.escape(qid)}"]`); if (r) { r.classList.add("s14hi"); try { r.scrollIntoView({ block: "nearest" }); } catch (e) {} setTimeout(() => r.classList.remove("s14hi"), 1600); } }
   }
 
   /* ===================== arranque ===================== */

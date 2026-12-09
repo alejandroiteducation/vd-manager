@@ -259,20 +259,29 @@
   /* ===================== Respuestas ===================== */
   const normW = s => nfc(String(s ?? "")).replace(/[‘’]/g, "'").trim().replace(/^[¿¡"'«»(]+|[?!.,;:"'«»)]+$/g, "").replace(/\s+/g, " ").toLowerCase();
   /* given: índice (ch, tf), texto (wr, hu, tl-frase), índice de vocal o null (tl-palabra), tipo (cl), {ok} (vo), {miss} (mt) */
+  /* v0.37.1 · respuestas con género: aburrido/a → aburrido, aburrida · el/la estudiante → … · tengo/tenía → cualquiera (QM.variantes, js/preguntas.js) */
+  const QMv = () => root.QM || (typeof require !== "undefined" ? (() => { try { return require("./preguntas.js"); } catch (e) { return null; } })() : null);
+  const valids = q => { const M = QMv(), L = [q.a, ...(q.al || [])].filter(x => x != null && x !== ""); return M && M.variantes ? [].concat(...L.map(x => M.variantes(x))) : L; };
+  /* 14D: q.cm = "c" → «Contiene» (vale si la respuesta contiene una válida como palabras enteras) */
+  const sameW = (q, g, x) => q.cm === "c" ? !!x && (" " + g + " ").includes(" " + x + " ") : g === x;
+  /* 14D · Relacionar: {miss, p: [[izq, der], …]} = parejas probadas → la clave cuenta los fallos (sin p: lo que dice el móvil) */
+  const mtMiss = (q, given) => { if (!given) return { miss: 0, done: false }; if (!Array.isArray(given.p)) return { miss: +given.miss || 0, done: given.miss != null };
+    const okL = new Set(); let miss = 0; given.p.forEach(x => { if (Array.isArray(x) && +x[0] === +x[1]) okL.add(+x[0]); else miss++; });
+    return { miss, done: (q.pr || []).every((_, i) => okL.has(i)) }; };
   function check(q, given) {
     const k = TYPES[q.t] ? TYPES[q.t].k : "";
     if (k === "ch" || k === "tf") return given === q.a;
-    if (k === "wr" || k === "hu") { const g = normW(given); return !!g && [q.a, ...(q.al || [])].some(x => normW(x) === g); }
+    if (k === "wr" || k === "hu") { const g = normW(given); return !!g && valids(q).some(x => sameW(q, g, normW(x))); }
     if (k === "tl") return nfc(givenText(q, given)) === nfc(rightText(q));
     if (k === "cl") return given === q.a;
     if (k === "vo") return !!(given && given.ok);
-    if (k === "mt") return !!given && given.miss === 0;
+    if (k === "mt") { const m = mtMiss(q, given); return m.done && m.miss === 0; }
     return false;
   }
   /* «solo le falta la tilde»: para avisar al alumno (sigue siendo fallo) */
   function accentSlip(q, given) {
     const k = TYPES[q.t] ? TYPES[q.t].k : ""; if (k !== "wr" && k !== "hu") return false;
-    const g = normW(given); return !!g && !check(q, given) && [q.a, ...(q.al || [])].some(x => plain(normW(x)) === plain(g));
+    const g = normW(given); return !!g && !check(q, given) && valids(q).some(x => sameW(q, plain(g), plain(normW(x))));
   }
   function rightText(q) {
     const k = TYPES[q.t] ? TYPES[q.t].k : "";
@@ -291,7 +300,7 @@
     if (k === "tf") return given === 0 ? "V" : "F";
     if (k === "cl") return TLABEL[given] || "—";
     if (k === "vo") return given.heard || (given.skip ? "(—)" : "—");
-    if (k === "mt") return given.miss === 0 ? "✔" : "✘ ×" + given.miss;
+    if (k === "mt") { const m = mtMiss(q, given); return m.miss === 0 ? "✔" : "✘ ×" + m.miss; }
     return String(given);
   }
   /* puntos de un acierto: los de verdadero/falso valen la mitad (el fallo resta esa mitad: al azar sale a cero de media) */
@@ -311,7 +320,7 @@
     return { sent: false, type, n, ton: it.ton, has, r };
   }
 
-  const QG = { TYPES, ORDER, RULETA_TYPES, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, rightText, givenText,
+  const QG = { TYPES, ORDER, RULETA_TYPES, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, rightText, givenText, build, compat, mtMiss,
     tildeItem, tildeRule, typeOf, tonicIdx, counterpart, stripAcute, display, catOf, sylParts, shuffle, pick, plain, normW, nfc, ACUTE, VOW, ACC, buildIntrusa, buildOdd };
   root.QG = QG;
   if (typeof module !== "undefined" && module.exports) module.exports = QG;

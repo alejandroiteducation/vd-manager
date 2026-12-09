@@ -1,0 +1,153 @@
+/* VD Manager · Mando del profesor en las partidas (Fase 14D, bloque 1): ⚙ en partida, 🎭 trolear a mano y ⋯ en cada alumno.
+   Lo arranca js/game.js con VDMando(VDM, A), donde A le da la partida y lo que necesita del motor de partidas.
+
+   ⚙  pausar / reanudar (game.pz = cuándo empezó la pausa; al reanudar se corren los relojes: endAt, startAt, cur.openAt/closeAt)
+      · tiempo por pregunta desde la siguiente (game.tov: sin él = el de cada pregunta · 0 = sin límite · N s = el mismo para todas)
+      · troleo sí/no · mostrar si acierta (all / ok / none) · unirse tarde (game.late; al apagarlo durante la partida se guarda quién está: game.inP)
+      · sonido, volumen y pantalla completa (de este ordenador) · 👥 alumnos con ⋯ · 🏁 terminar ya
+   🎭 a un alumno, al líder o a todos: 🌀 interferencia (las 6 o al azar) · 💰 quitar el 20 % de los puntos · 🌧 lluvia de puntos (todos ×2 20 s).
+      Usa los efectos de siempre (rooms/{pin}/fx/{uid} y el evento de la partida). Espera de 4 s entre troleos.
+   ⋯  Renombrar · 🚫 Prohibir apodo · 🚪 Sacar de la sala (puede volver) · ⛔ Expulsar (bloqueado) — los de la sala (index.html: playerMenu)
+      + «✅ Dejar entrar» si espera con «unirse tarde» apagado. */
+window.VDMando = function (V, A) {
+  "use strict";
+  const B = new Proxy({}, { get: (_, k) => V.B[k] });
+  const { esc, t, toast, openModal, confirmBox } = V;
+  const GP = () => `rooms/${A.PIN()}/game`;
+  const TROLL_MODS = ["ffa", "teams", "league", "boss"];
+  const canPause = g => !!g && g.st === "play" && g.mod !== "duel" && g.mod !== "ko";
+  const canTroll = g => !!g && g.st === "play" && TROLL_MODS.includes(g.mod) && !A.MG(g.gm);
+
+  /* ---------- pausa ---------- */
+  async function pause() { const g = A.G(); if (!canPause(g) || g.pz) return; await B.update(GP(), { pz: B.now() }); }
+  async function resume() {
+    const g = A.G(); if (!g || !g.pz) return;
+    const now = B.now(), d = Math.max(0, now - g.pz), upd = { pz: null, pzT: (g.pzT || 0) + d };
+    if (g.endAt) upd.endAt = g.endAt + d;
+    if (g.rit === "race" && g.startAt) upd.startAt = g.startAt + d;
+    if (g.cur && g.cur.st === "open") { upd["cur/openAt"] = (g.cur.openAt || now) + d; if (g.cur.closeAt) upd["cur/closeAt"] = g.cur.closeAt + d; }
+    if (g.boss && g.boss.shU && g.boss.shU > g.pz) upd["boss/shU"] = g.boss.shU + d;
+    await B.update(GP(), upd);
+  }
+  const togglePause = () => { const g = A.G(); return g && g.pz ? resume() : pause(); };
+
+  /* ---------- pantalla completa ---------- */
+  function fullscreen() {
+    try { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement); } catch (e) { toast(t("mdFsNo"), true); }
+  }
+
+  /* ---------- ⚙ ---------- */
+  function playersHTML(g) {
+    const pl = A.curPlayers(), wait = A.waitingPlayers();
+    /* dentro de la ventana, las acciones se despliegan en la fila (el menú flotante quedaría debajo de la ventana) */
+    const acts = (p, w) => `<div class="mdacts">${w ? `<button class="btn small acc" data-pa="in" data-u="${esc(p.uid)}">✅ ${esc(t("mdLetIn"))}</button>` : ""}<button class="btn small" data-pa="rename" data-u="${esc(p.uid)}">✏ ${esc(t("rename"))}</button><button class="btn small" data-pa="ban" data-u="${esc(p.uid)}">🚫 ${esc(t("banNick"))}</button><button class="btn small" data-pa="out" data-u="${esc(p.uid)}">🚪 ${esc(t("pmOut"))}</button><button class="btn small bad" data-pa="kick" data-u="${esc(p.uid)}">⛔ ${esc(t("pmKick"))}</button></div>`;
+    const row = (p, w) => `<div class="mdpl"><span>${A.avImg(p.av)} ${esc(p.name)}${w ? ` <small class="muted">⏳ ${esc(t("mdWaiting"))}</small>` : ""}</span><button class="btn icon" data-pmx="${esc(p.uid)}" aria-label="${esc(t("actions"))}">⋯</button>${acts(p, w)}</div>`;
+    return pl.map(p => row(p)).join("") + wait.map(p => row(p, true)).join("") || `<p class="muted">${esc(t("roomWaiting"))}</p>`;
+  }
+  function gearHTML() {
+    const g = A.G(); if (!g) return "";
+    const play = g.st === "play", duel = g.mod === "duel" || g.mod === "ko", motor = !!g.motor;
+    const tov = g.tov, tm = tov == null ? "card" : tov === 0 ? "none" : "fixed";
+    const shows = g.wheel ? ["all", "ok"] : ["all", "ok", "none"], sh = g.show || "all";
+    const trollOK = ["ffa", "teams", "league"].includes(g.mod) && !A.MG(g.gm);
+    return `<h2>⚙ ${esc(t(play ? "mdGearT" : "mdGearLobby"))}</h2>
+      ${canPause(g) ? `<div class="row"><button class="btn ${g.pz ? "acc" : ""}" data-md="pz">${g.pz ? "▶ " + esc(t("mdResume")) : "⏸ " + esc(t("mdPause"))}</button></div>` : ""}
+      ${!duel && !A.MG(g.gm) ? `<h3>⏱ ${esc(t("timerQ"))} <small class="muted" style="font-weight:400">${esc(t(play ? "mdFromNext" : "mdNow"))}</small></h3>
+      <div class="row">${["card", "fixed", "none"].map(m => `<button class="tgl${tm === m ? " on" : ""}" data-mdt="${m}">${esc(t(m === "card" ? (motor ? "jgTmCard" : "tmo_card") : "tmo_" + m))}</button>`).join("")}
+        <input class="field num" type="number" id="mdT" min="5" max="300" value="${tov > 0 ? tov : 20}" ${tm === "fixed" ? "" : "style=\"display:none\""}> ${tm === "fixed" ? "s" : ""}</div>` : ""}
+      ${!duel ? `<div class="row">${trollOK ? `<label><input type="checkbox" data-mdk="troll" ${g.troll ? "checked" : ""}> 🎮 ${esc(t("optTroll"))}</label>` : ""}
+        <label><input type="checkbox" data-mdk="late" ${g.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label></div>
+      ${motor ? `<div class="row">👁 ${esc(t("jgShow"))}: ${shows.map(x => `<button class="tgl${sh === x ? " on" : ""}" data-mds="${x}">${esc(t("jgShow_" + x))}</button>`).join("")}</div>` : ""}` : ""}
+      <h3>🔊 ${esc(t("mdSound"))}</h3>
+      <div class="row"><button class="btn small" data-md="snd">${A.SND.on ? "🔊 " + esc(t("mdSndOn")) : "🔇 " + esc(t("mdSndOff"))}</button>
+        <label>${esc(t("mdVol"))} <input type="range" id="mdVol" min="0" max="100" value="${Math.round((A.SND.vol ?? 1) * 100)}"></label>
+        <button class="btn small" data-md="fs">⛶ ${esc(t("mdFs"))}</button></div>
+      <h3>👥 ${esc(t("mdPlayers", { n: A.curPlayers().length }))}</h3>
+      <div class="mdpls">${playersHTML(g)}</div>
+      ${play ? `<div class="row" style="margin-top:10px"><button class="btn bad" data-md="end">🏁 ${esc(t("endNow"))}</button></div>` : ""}
+      <div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`;
+  }
+  function gear() {
+    if (!A.G()) return;
+    openModal(gearHTML(), { onOpen: (m, done) => {
+      const redo = () => { if (!m.isConnected || !A.G()) return; try { m.innerHTML = `<button class="xbtn" data-close aria-label="${esc(t("close"))}">✕</button>` + gearHTML(); m.querySelectorAll("[data-close]").forEach(b => b.onclick = () => done(null)); wire(); } catch (e) { console.error(e); } };
+      function wire() {
+        const on = (sel, fn) => m.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
+        on("[data-md=pz]", async () => { await togglePause(); setTimeout(redo, 150); });
+        on("[data-md=end]", async () => { if (await confirmBox(t("endNowConfirm"), t("endNow"))) { done(); A.endGame(); } });
+        on("[data-md=snd]", () => { A.toggleSnd(); redo(); });
+        on("[data-md=fs]", () => fullscreen());
+        on("[data-mdt]", async b => { const k = b.dataset.mdt, inp = m.querySelector("#mdT"), v = Math.max(5, Math.min(300, parseInt(inp && inp.value, 10) || 20));
+          await B.update(GP(), { tov: k === "card" ? null : k === "none" ? 0 : v }); toast("⏱ " + t("mdTimeSet")); setTimeout(redo, 150); });
+        const ti = m.querySelector("#mdT"); if (ti) ti.onchange = async () => { const v = Math.max(5, Math.min(300, parseInt(ti.value, 10) || 20)); await B.update(GP(), { tov: v }); toast("⏱ " + t("mdTimeSet")); };
+        on("[data-mds]", async b => { await B.update(GP(), { show: b.dataset.mds }); setTimeout(redo, 150); });
+        m.querySelectorAll("[data-mdk]").forEach(c => c.onchange = async () => {
+          const k = c.dataset.mdk, g = A.G(); if (!g) return; const upd = { [k]: c.checked };
+          if (k === "late" && !c.checked && g.st === "play" && !g.inP) { upd.inP = {}; A.curPlayers().forEach(p => { upd.inP[p.uid] = true; }); }   // apagado durante la partida: se quedan los que ya están
+          await B.update(GP(), upd); setTimeout(redo, 150); });
+        const vol = m.querySelector("#mdVol"); if (vol) vol.oninput = () => A.setVol(+vol.value / 100);
+        m.querySelectorAll("[data-pmx]").forEach(b => b.onclick = () => b.parentElement.classList.toggle("open"));
+        m.querySelectorAll("[data-pa]").forEach(b => b.onclick = async () => { const a = b.dataset.pa, u = b.dataset.u;
+          if (a === "in") { await B.update(GP() + "/inP", { [u]: true }); setTimeout(redo, 150); return; }
+          if (V.playerAct) await V.playerAct(u, a); });
+      }
+      wire();
+    } });
+  }
+
+  /* ---------- 🎭 trolear a mano ---------- */
+  let lastTroll = 0;
+  function troll() {
+    const g = A.G(); if (!canTroll(g)) return;
+    const pl = A.curPlayers().sort((a, b) => (A.scOf(b.uid).score || 0) - (A.scOf(a.uid).score || 0));
+    if (!pl.length) return toast(t("btNobody"), true);
+    const JAMS = A.JAMS, boss = g.mod === "boss";
+    let who = "leader";
+    const html = () => `<h2>🎭 ${esc(t("mdTrollT"))}</h2><p class="muted" style="margin-top:0;font-size:14px">${esc(t("mdTrollH"))}</p>
+      <h3>1. ${esc(t("mdWho"))}</h3>
+      <div class="tgts"><button class="btn${who === "leader" ? " acc" : ""}" data-who="leader">👑 ${esc(t("mdLeader"))} <small>${esc(pl[0].name)}</small></button><button class="btn${who === "all" ? " acc" : ""}" data-who="all">👥 ${esc(t("mdAll"))}</button>
+        ${pl.map(p => `<button class="btn${who === p.uid ? " acc" : ""}" data-who="${esc(p.uid)}">${esc(p.name)} <small>${A.scOf(p.uid).score || 0} ${esc(t("pts"))}</small></button>`).join("")}</div>
+      <h3>2. ${esc(t("mdWhat"))}</h3>
+      <div class="tgts">${Object.keys(JAMS).map(k => `<button class="btn" data-jam="${k}">${esc(A.jamName(k))}</button>`).join("")}<button class="btn" data-jam="rand">🎲 ${esc(t("mdJamRand"))}</button></div>
+      <div class="tgts">${!boss ? `<button class="btn" data-ta="steal" ${who === "all" ? "disabled" : ""}>💰 ${esc(t("mdSteal"))}</button>` : ""}<button class="btn" data-ta="rain" ${who !== "all" ? "disabled" : ""}>🌧 ${esc(t("ev_lluvia"))}</button></div>
+      <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`;
+    openModal(html(), { onOpen: (m, done) => {
+      const wire = () => {
+        m.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { who = b.dataset.who; m.innerHTML = `<button class="xbtn" data-close aria-label="${esc(t("close"))}">✕</button>` + html(); m.querySelectorAll("[data-close]").forEach(x => x.onclick = () => done(null)); wire(); });
+        m.querySelectorAll("[data-jam]").forEach(b => b.onclick = () => { if (fire("jam", b.dataset.jam === "rand" ? A.pick(Object.keys(JAMS)) : b.dataset.jam)) done(); });
+        m.querySelectorAll("[data-ta]").forEach(b => b.onclick = () => { if (fire(b.dataset.ta)) done(); });
+      };
+      wire();
+    } });
+    function target() { const list = A.curPlayers(); if (who === "leader") return list.sort((a, b) => (A.scOf(b.uid).score || 0) - (A.scOf(a.uid).score || 0))[0] || null; return list.find(p => p.uid === who) || null; }
+    function fire(kind, jam) {
+      if (B.now() - lastTroll < 4000) { toast(t("btWait"), true); return false; }
+      const gg = A.G(); if (!canTroll(gg)) return false;
+      const from = t("mdTeacher"), pin = A.PIN();
+      if (kind === "rain") { lastTroll = B.now(); A.fireEvent("lluvia", t("ev_lluvia")); return true; }
+      if (who === "all") { if (kind !== "jam") return false; lastTroll = B.now(); A.fireEvent(jam, null, null, from); return true; }
+      const p = target(); if (!p) { toast(t("btNobody"), true); return false; }
+      lastTroll = B.now();
+      if (kind === "jam") { B.push(`rooms/${pin}/fx/${p.uid}`, { t: "jam", kind: jam, from, at: B.now() }); B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "🎭 " + t("mdFeedJam", { name: p.name, j: t("jam_" + jam) }) }); toast("🎭 " + p.name); }
+      if (kind === "steal") { const amt = Math.round((A.scOf(p.uid).score || 0) * .2); B.push(`rooms/${pin}/fx/${p.uid}`, { t: "steal", amount: amt, from, at: B.now() });
+        B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "💰 " + t("mdFeedSteal", { name: p.name, n: amt }), big: true }); toast("💰 " + p.name + " −" + amt); }
+      return true;
+    }
+  }
+
+  /* ---------- ⋯ en cada alumno ---------- */
+  function playerMenu(anchor, uid, after) {
+    const g = A.G(), extra = [];
+    if (g && g.st === "play" && g.late === false && g.inP && !g.inP[uid]) extra.push({ label: "✅ " + t("mdLetIn"), run: async () => { await B.update(GP() + "/inP", { [uid]: true }); if (after) setTimeout(after, 150); } });
+    if (V.playerMenu) V.playerMenu(anchor, uid, extra, after);
+  }
+
+  /* ---------- barra de la pantalla del profesor (⏸ ⚙ 🎭) ---------- */
+  function toolsHTML(g) {
+    if (!g || g.gm === "video" || g.st === "end") return "";
+    const b = (k, txt, title) => `<button class="btn small" data-mdtool="${k}" title="${esc(title || "")}">${txt}</button>`;
+    return (canPause(g) ? b("pz", g.pz ? "▶" : "⏸", t(g.pz ? "mdResume" : "mdPause")) : "") + b("gear", "⚙", t("mdGearT")) + (canTroll(g) ? b("troll", "🎭", t("mdTrollT")) : "");
+  }
+  function bindTools(el) { el.querySelectorAll("[data-mdtool]").forEach(x => x.onclick = () => { const k = x.dataset.mdtool; if (k === "pz") togglePause(); else if (k === "gear") gear(); else if (k === "troll") troll(); }); }
+  return { pause, resume, togglePause, gear, troll, playerMenu, toolsHTML, bindTools, canPause, canTroll, fullscreen };
+};

@@ -162,7 +162,7 @@ test-vq.js · `node test-vq.js ../vdmanager` (49): pieza común de preguntas (js
   Ahorcado con 6 fallos, opciones en imagen, idioma de Traduce, voz automática) · reglas: tildes exigir/avisar/no, mayúsculas y signos, la ñ no es tilde, varias válidas,
   Voz dentro de la frase o marcada por el profesor · 🎲 automático: 7 formas, cada una se corrige con la palabra · modelo v2 (opciones, modo, idioma_o, voz) en cambiarTipo,
   en el importador y en el texto para ChatGPT (sus 16 ejemplos se importan sin errores).
-test-14c-demo.py · `python3 test-14c-demo.py d|m|all` (51 + 4; Chromium con micrófono de prueba): editor del set (columna izquierda y lista, «Atrás») · ACEPTACIÓN: los
+test-14c-demo.py · `python3 test-14c-demo.py d|m|all` (54 = 49 escritorio + 4 móvil + 1 «sin errores de página»; Chromium con micrófono de prueba): editor del set (columna izquierda y lista, «Atrás») · ACEPTACIÓN: los
   14 tipos se crean en la ventana de pregunta, la vista previa los corrige con la clave (correcta ✔ y otra ✘) y se guardan en setq en el modelo único (validan) + 🎲 ·
   cabecera n/nx/grupos · reabrir · cambiar de tipo conserva · Esc con cambios · incorrectas automáticas y Sugerir · falta algo → no guarda · reglas y tiempo propio · imagen
   (#modal encima de la ventana) · audio grabado (auds + auddata) · 🃏 desde Flashcards · duplicar, borrar y ↩ Deshacer, Alt+↓, ⏱ tiempo para todas, Info, selección en
@@ -172,3 +172,51 @@ Cambios en pruebas anteriores por la v0.37: test-14-0-demo.py (A14, E2a–E2c, M
   pregunta) · test-14b-demo.py (B3, B18: se abre el editor nuevo; B7/B8: el editor nuevo enseña las 40 «Clasifica» y añadir una pregunta no las pierde) · test-sets.js 56
   (F7 ya no exige que se pierdan las preguntas de tipos nuevos; F8 nueva: vuelven a su set tras ↩ Deshacer → 🔁 Volver) · test-10-demo.py (completas: el % de aciertos en
   la lista del editor nuevo).
+
+v0.37.1 (parche: arreglos de la auditoría v0.37 + respuestas con género · sin reglas nuevas):
+test-14c1-demo.py · `python3 test-14c1-demo.py` (12 = 11 escritorio + 1 «sin errores de página»): AUD-023. Fallo de escritura simulado SOLO en el modo demo
+  (localStorage vdmDemoFail = {update: "teachers/"}, como el de lectura de la 13.0; también {set: …}): la ventana de pregunta con audio grabado no se cierra
+  (campos intactos, botón activo, «No se ha guardado: inténtalo otra vez»), la base byte a byte igual (sin pregunta ni audio huérfano), la lista igual y sin
+  aviso de éxito · reintento → una sola pregunta (mismo id) y un solo audio · duplicar, borrar, ↩ Deshacer (se vuelve a ofrecer), Alt+↓ y arrastrar ⋮⋮,
+  importar (el panel sigue con lo pegado), cambios en bloque (puntos, tipo), ⏱ tiempo para todas, copiar a otro set y editar una pregunta con el fallo →
+  la lista vuelve a como estaba, la base no cambia y no sale aviso de éxito. Los console.error del fallo simulado no cuentan como errores de página.
+test-genero.js · `node test-genero.js ../vdmanager` (34): respuestas con género, automático. QM.variantes (js/preguntas.js): aburrido/a, trabajador/a,
+  español/a, inglés/a (→ inglesa, sin tilde), alemán/a, cansados/as, aburrida/o, el/la estudiante (también «estudiante»), tengo/tenía, un/a amigo/a, con
+  signos; sin barra, números (24/7, 1/2) y palabras cortas (en/a, y/o) no se inventan variantes · QG.check de los juegos actuales (también en «otras
+  respuestas válidas» de la ficha; la tilde sigue siendo fallo con aviso) · VQ.corregir: Traduce, Dictado, Hueco ([cansado/a] ya no acepta «a»;
+  [en/a] sigue igual; la solución es la primera forma), Voz, con las reglas de tildes exigir/avisar/no importa.
+ci.sh (AUD-024) · el resumen separa ✔ / ❌ / ⏭ sin ejecutar (falta Chromium) y termina con «N ✔ · M ❌ · K ⏭» (también en la página de GitHub Actions).
+  Las ⏭ siguen haciendo que ci.sh termine con error (no se dan por buenas). Comprobado con PLAYWRIGHT_BROWSERS_PATH inexistente: 13 ✔ · 0 ❌ · 11 ⏭.
+Recuentos corregidos (AUD-024): test-14c-demo.py = 54 (49 escritorio + 4 móvil + 1 sin errores de página).
+Repasadas con la v0.37.1: rápidas 24/24 ✔ (las 22 de la v0.37 + test-genero.js 34 + test-14c1-demo.py 12).
+
+v0.38-b1 (14D · bloque 1: Jugar + Classic + Ruleta + deberes · zip de seguridad, sin desplegar · reglas nuevas para la v0.38):
+test-motor.js · `node test-motor.js ../vdmanager` (38): motor común (js/motor.js) sin navegador. Los 14 tipos y «Elegir» con la pieza común ({t:"vq"}),
+  las 🎲 con el generador de siempre según los tipos elegidos · orden del set / aleatorio (misma semilla = mismo orden), «todas», nº de preguntas, más vueltas
+  sin repetir seguida, incompletas y 🎲 sin tipo que encaje no salen (y se cuentan) · tiempo de cada pregunta (el suyo · vacío = el del set · 0 = sin límite) y
+  puntos (×2, 👑 ×3) · tipos que admite cada juego (Tenis y Flota: solo 🎲 y Elegir hasta el bloque 2) · deberes: la respuesta por valor se vuelve a corregir
+  igual con otro orden de opciones; Relaciona (tipo nuevo y 🎲) con las parejas probadas: la clave cuenta los fallos (un móvil que miente → ✘) · imágenes y
+  audios que se copian · cromos (🎲 y Elegir) y clave de estadística x:{id} de los tipos nuevos.
+test-rules-14.js · `node test-rules-14.js ../vdmanager/database.rules.json` (26): rooms/{pin}/gaud como gimg (dentro sí, expulsado o sin entrar no, solo el profe
+  escribe) · hwaud como hwimg (alumnos del grupo de ese profe; bloqueado, otro grupo u otro profe no; se crea y se borra con los deberes) · teachers/{t}/auddata
+  como imgdata (sus alumnos con cuenta; los anónimos de una sala usan la copia de la sala).
+test-14d1-demo.py · `python3 test-14d1-demo.py` (65 = 64 + 1 «sin errores de página»; profesor 1280 px, alumnos de la Ruleta a 390 px):
+  A. Elegir juego: Classic, Ruleta, Tenis y Flota con lo que usa cada uno del set («Usa las 16 preguntas» / «12 preguntas no se usan: …») y 🖥 Pizarra en «Sin móviles».
+  B. Ajustes: Ruleta sin Partido, Eliminatorias ni Carrera ni «Nada»; prefs/last/{juego} al crear la sala, al volver salen sus ajustes, «Volver a los predeterminados»,
+     cada juego con los suyos.
+  C. ACEPTACIÓN (Classic dirigido, dos móviles, sin rapidez ni combos): las 16 preguntas en el orden del set; cada una abre con SU tiempo (cur.closeAt − openAt);
+     los puntos de Ana cuadran pregunta a pregunta (1000 × ×2 / 👑 ×3, V/F la mitad, con el ×2 de la barra de energía si le toca); Bea todo mal = 0; el audio grabado
+     llega por la copia de la sala (gaud) · respuesta por valor (Ordena = lista en JSON) · estadística x:{id}.
+  D. Ruleta en contrarreloj: la ruleta sale tras un acierto y multiplica los puntos · unirse tarde = no → «espera» → ⚙ «Dejar entrar» · ⚙ tiempo (game.tov) y
+     «solo ✔/✘» (sin solución) · ⏸ pausa (móviles tapados, endAt corrido) · 🎭 interferencia al líder, quitar el 20 %, lluvia · ⋯ Sacar de la sala (vuelve con
+     sus puntos) y Expulsar (no puede volver) · ⚙ Terminar ya.
+  E. Deberes desde 📝 Asignar: motor común, 👑 ×3, copia del audio (hwaud) que el alumno oye; respuestas por valor sin veredicto; Relaciona con parejas; el
+     profesor recalcula con la clave (HW._test.recalc) y cuadra; 📱 = solo la voz marcada a mano.
+  F. Ventana de pregunta: «Otras respuestas válidas» + «Contiene» (vista previa ✔ y guardado en setq); en Voz, «Contiene» por defecto.
+Ampliadas: test-genero.js 41 (D1–D7: género coherente con varias barras: «los/as alumnos/as» → los alumnos · las alumnas, nunca «los alumnas»; tengo/tenía × un/a
+  hermano/a = 4 frases; también en QG.check y en la pieza común) · test-vq.js 61 (G1–G12: otras válidas en Dictado, Anagrama, Voz, Traduce y Hueco de un hueco;
+  «Contiene» con palabras enteras y con las reglas de tildes; Voz contiene por defecto; Relaciona con parejas probadas; modelo, cambiarTipo y deLegacy) ·
+  test-importar.js 53 (T1–T3: otras y compara en JSON, CSV y el texto para ChatGPT).
+Adaptadas: test-14-0-demo.py, test-14b-demo.py y test-6b-demo.py (ficha nueva de Elegir juego: .gcard[data-game]) · test-14c-demo.py E7 (la Pizarra contesta también
+  Clasifica: antes solo V/F e Intrusa y fallaba si no salía ninguna al azar).
+Resultado: rápidas 27 ✔ · 0 ❌ · 0 ⏭.

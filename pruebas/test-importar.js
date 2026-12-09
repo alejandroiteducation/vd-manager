@@ -97,5 +97,14 @@ r = I.parseJSON(ej); s = r.ok ? I.setDeJSON(r.value, r.locs, {}) : null;
 ok("S8 el ejemplo del texto para ChatGPT se importa sin errores y trae los 15 tipos", s && !s.errores.length && new Set(s.qs.map(q => q.tipo)).size === 15, s && s.errores);
 ok("S9 texto para ChatGPT en estonio con el mismo ejemplo", I.textoChatGPT("et").includes('"tipo": "clasifica"') && I.textoChatGPT("et").includes("Teema"));
 
+/* 14D: otras respuestas válidas y «Es exactamente / Contiene» en JSON y CSV */
+{
+  const rj = I.setDeJSON(I.parseJSON('{"titulo":"x","preguntas":[{"tipo":"dictado","texto":"estoy resfriado","otras":["estoy constipado"],"compara":"contiene"},{"tipo":"voz","texto":"hola","compara":"exacta"}]}').value);
+  ok("T1 JSON: otras y compara", rj.qs[0].otras && rj.qs[0].otras[0] === "estoy constipado" && rj.qs[0].compara === "contiene" && rj.qs[1].compara === "exacta");
+  const rc = I.preguntasDeFilas([["tipo", "texto", "otras", "compara"], ["dictado", "estoy resfriado", "estoy constipado|estoy acatarrado", "contiene"]]);
+  ok("T2 CSV con cabecera: otras (con |) y compara", rc.qs.length === 1 && rc.qs[0].otras.length === 2 && rc.qs[0].compara === "contiene");
+  ok("T3 el texto para ChatGPT explica otras y compara", I.textoChatGPT("es").includes('"otras"') && I.textoChatGPT("es").includes('"compara"') && I.textoChatGPT("et").includes('"otras"'));
+}
+
 console.log(`\n${okN}/${n} correctas`); if (fails.length) console.log("FALLOS:", fails.join(" | "));
 process.exit(okN === n ? 0 : 1);

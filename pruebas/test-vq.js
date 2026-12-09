@@ -102,5 +102,27 @@ check("E2", VQ.textoDado(VQ.preparar(CASOS.ordena[0], ctx), ["tengo", "Yo", "dol
 { const j = VI.parseJSON(VI.textoChatGPT("es").match(/\{[\s\S]*\n\}/)[0]); const r = VI.setDeJSON(j.value, j.locs, {});
   check("F4", j.ok && !r.errores.length && new Set(r.qs.map(q => q.tipo)).size === 15 && r.qs.some(q => q.modo === "elegir"), "el ejemplo del texto para ChatGPT se importa sin errores (15 tipos, con modo elegir)"); }
 
+/* G · 14D: otras respuestas válidas, «Es exactamente / Contiene» y Relaciona con las parejas probadas */
+{
+  const cr = (q, r) => VQ.corregir(VQ.preparar(q, { seed: "g" }), r);
+  check("G1", cr({ tipo: "dictado", texto: "estoy resfriado", otras: ["estoy constipado"] }, "estoy constipado").ok && !cr({ tipo: "dictado", texto: "estoy resfriado" }, "estoy constipado").ok, "Dictado: otras respuestas válidas");
+  check("G2", cr({ tipo: "anagrama", texto: "coche", otras: ["carro"] }, "carro").ok && cr({ tipo: "voz", texto: "el coche", otras: ["el carro"] }, { heard: "el carro" }).ok, "Anagrama y Voz: otras válidas");
+  check("G3", cr({ tipo: "traduce", texto: "auto", correcta: ["el coche"], otras: ["el carro"], idioma: "es" }, "el carro").ok, "Traduce: otras válidas se suman a sus traducciones");
+  check("G4", cr({ tipo: "hueco", texto: "Tengo un [coche]", otras: ["carro"] }, ["carro"]).ok && !cr({ tipo: "hueco", texto: "Tengo un [coche] y una [moto]", otras: ["carro"] }, ["carro", "moto"]).ok, "Hueco: otras válidas solo con un hueco (con varios, [a/b])");
+  const ex = { tipo: "dictado", texto: "el perro" }, ct = Object.assign({}, ex, { compara: "contiene" });
+  check("G5", !cr(ex, "es el perro").ok && cr(ct, "es el perro").ok && cr(ct, "el perro").ok && !cr(ct, "el perrito").ok, "«Contiene»: vale si contiene la válida como palabras enteras (no partes de palabra)");
+  check("G6", cr(Object.assign({}, ct, { texto: "el árbol" }), "es el arbol").aviso === "tilde" && !cr(Object.assign({}, ct, { texto: "el árbol" }), "es el arbol").ok, "«Contiene» respeta las reglas de tildes");
+  const vz = { tipo: "voz", texto: "me duele la cabeza" };
+  check("G7", cr(vz, { heard: "hoy me duele la cabeza" }).ok && !cr(Object.assign({}, vz, { compara: "exacta" }), { heard: "hoy me duele la cabeza" }).ok && cr(Object.assign({}, vz, { compara: "exacta" }), { heard: "me duele la cabeza" }).ok, "Voz: contiene por defecto (como siempre); «Es exactamente» = solo eso");
+  const hc = { tipo: "hueco", texto: "Yo [tengo] fiebre", compara: "contiene" };
+  check("G8", cr(hc, ["yo tengo"]).ok && !cr({ tipo: "hueco", texto: "Yo [tengo] fiebre" }, ["yo tengo"]).ok, "Hueco con «Contiene»");
+  const rl = VQ.preparar({ tipo: "relaciona", pares: [{ a: "a", b: "1" }, { a: "b", b: "2" }, { a: "c", b: "3" }] }, { seed: "r" });
+  check("G9", VQ.corregir(rl, { miss: 0, p: [[0, 0], [1, 1], [2, 2]] }).ok && !VQ.corregir(rl, { miss: 0, p: [[1, 0], [0, 0], [1, 1], [2, 2]] }).ok && !VQ.corregir(rl, { miss: 0, p: [[0, 0]] }).ok, "Relaciona: fallos contados con la clave; incompleta = ✘");
+  check("G10", QM.normalizar({ tipo: "dictado", texto: "x", otras: "a | b", compara: "contiene" }).otras.join() === "a,b" && !QM.normalizar({ tipo: "dictado", texto: "x", compara: "raro" }).compara, "modelo: otras (lista) y compara (exacta | contiene)");
+  check("G11", QM.cambiarTipo({ tipo: "dictado", texto: "x", otras: ["y"], compara: "contiene" }, "anagrama").otras.join() === "y", "cambiar de tipo conserva otras y compara");
+  const legacyPrev = { tipo: "auto", palabra: { es: "coche" }, otras: ["carro"], compara: "contiene" };
+  check("G12", QM.deLegacy({ type: "word", es: "coche" }, legacyPrev).otras.join() === "carro" && QM.deLegacy({ type: "word", es: "coche" }, legacyPrev).compara === "contiene", "el editor antiguo no los pierde (deLegacy con la pregunta anterior)");
+}
+
 console.log(`\n${ok}/${ok + bad} correctas`);
 process.exit(bad ? 1 : 0);

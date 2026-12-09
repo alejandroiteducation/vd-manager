@@ -154,7 +154,7 @@ def run(mobile):
         # ---------- B. jugar, deberes, enlaces ----------
         p.locator("#pSetEd [data-se=back]").click(); p.wait_for_timeout(500); tab(p, "sets"); p.locator("[data-bcrumb='']").first.click(); p.wait_for_timeout(300)
         card_by_name(p, "Capitales").locator("[data-splay]").click(); p.wait_for_timeout(800)
-        ok(tag + " B1 ▶ Jugar con un set migrado: elegir juego con el set ya puesto", p.locator(".gcard").count() == 4)
+        ok(tag + " B1 ▶ Jugar con un set migrado: elegir juego con el set ya puesto", p.locator(".gcard[data-game]").count() == 4)       # 14D: + la ficha 🖥 Pizarra («Sin móviles»)
         p.goto(URL); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(800)
         p.evaluate("HW.create({banks:['b1']})"); p.wait_for_selector("#hfGo"); p.wait_for_timeout(300)
         if not p.locator("#pHw .chip.on").count(): p.locator("#pHw .chip").first.click(); p.wait_for_timeout(100)
@@ -183,7 +183,7 @@ def run(mobile):
         nav(p, "fav", "Favoritos"); fv = p.inner_text("#pFav")
         ok(tag + " C2 ⭐ Favoritos: set, plantilla y plantilla clásica, sin carpetas", all(x in fv for x in ["Capitales", "Sopa de animales", "Parejas de animales"]) and p.locator("#pFav .s14card").count() == 3, fv)
         p.locator("#pFav .s14card[data-sid=b2] [data-splay]").click(); p.wait_for_timeout(800)
-        ok(tag + " C3 ▶ Jugar desde Favoritos", p.locator(".gcard").count() == 4)
+        ok(tag + " C3 ▶ Jugar desde Favoritos", p.locator(".gcard[data-game]").count() == 4)
         p.goto(URL); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(700); nav(p, "fav", "Favoritos")
         p.locator("#pFav .s14card[data-sid=p1] [data-star]").click(); p.wait_for_timeout(700)
         ok(tag + " C4 quitar de Favoritos", p.locator("#pFav .s14card").count() == 2 and not db(p, f"teachers/{u}/sets/p1/fav"))

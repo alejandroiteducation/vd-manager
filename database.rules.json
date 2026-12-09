@@ -8,6 +8,11 @@
           "$img": {
             ".read": "auth != null && root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $uid"
           }
+        },
+        "auddata": {
+          "$aud": {
+            ".read": "auth != null && root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === $uid"
+          }
         }
       }
     },
@@ -107,6 +112,9 @@
           ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
         },
         "gimg": {
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+        },
+        "gaud": {
           ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
         },
         "vimg": {
@@ -211,6 +219,12 @@
       }
     },
     "hwimg": {
+      "$id": {
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && root.child('hw').child($id).child('owner').val() === auth.uid) || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === root.child('hw').child($id).child('owner').val() && root.child('hw').child($id).child('groups').child(root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val()).exists()))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('hw').child($id).child('owner').val() === auth.uid || newData.parent().parent().child('hw').child($id).child('owner').val() === auth.uid)"
+      }
+    },
+    "hwaud": {
       "$id": {
         ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && root.child('hw').child($id).child('owner').val() === auth.uid) || (root.child('uidmap').child(auth.uid).exists() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('v').val() === root.child('uidmap').child(auth.uid).child('v').val() && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('blk').val() !== true && root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('t').val() === root.child('hw').child($id).child('owner').val() && root.child('hw').child($id).child('groups').child(root.child('students').child(root.child('uidmap').child(auth.uid).child('sid').val()).child('grp').val()).exists()))",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('hw').child($id).child('owner').val() === auth.uid || newData.parent().parent().child('hw').child($id).child('owner').val() === auth.uid)"

@@ -288,6 +288,7 @@ def run(mobile):
             if tv: seen.add(tv)
             if p.locator("#bdQ [data-vqo]:not([disabled])").count(): p.locator("#bdQ [data-vqo]").first.click(); p.wait_for_timeout(300); answered += vis(p, ".bdres")
             elif p.locator("#bdQ [data-vqvf]:not([disabled])").count(): p.locator("#bdQ [data-vqvf]").first.click(); p.wait_for_timeout(300); answered += vis(p, ".bdres")
+            elif p.locator("#bdQ [data-vqg]:not([disabled])").count(): p.locator("#bdQ [data-vqg]").first.click(); p.wait_for_timeout(300); answered += vis(p, ".bdres")   # 14D: también Clasifica (antes dependía de que salieran V/F o Intrusa: prueba inestable)
             elif vis(p, "#bdRev"): p.click("#bdRev"); p.wait_for_timeout(200); manual += 1; p.click("#bdOk"); p.wait_for_timeout(300); continue
             if vis(p, "#bdNext"): p.click("#bdNext"); p.wait_for_timeout(300)
             elif vis(p, "#bdSkip"): p.click("#bdSkip"); p.wait_for_timeout(300)

@@ -346,3 +346,36 @@ button.flc{cursor:pointer}.flg.aim button.flc:hover{outline:2px solid var(--acce
 .flplace .flship{display:inline-block;padding:2px 6px;margin:2px;border-radius:6px;border:2px solid var(--line);letter-spacing:-2px;color:#64748b}.flplace .flship.cur{border-color:var(--accent);color:var(--accent)}.flplace .flship.ok{opacity:.35}
 .flpw{background:#fef3c7;border:2px solid #f59e0b;border-radius:12px;padding:8px;margin:6px auto;max-width:560px;text-align:center}.flpw.small{padding:4px;font-size:15px}.flpw .btn small{display:block;font-size:11px;font-weight:400}
 .mhead .ms.turn b{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px}
+/* 14D · Elegir juego, Ajustes, Ruleta en el móvil, pausa, ⚙ y ⋯ del profesor */
+.gtipos{font-size:13px;color:var(--ok,#2ec4b6);font-weight:700}
+.gtipos.warn{color:#fca311}
+.gsec{margin:18px 0 0}
+.gcard.board{border-style:dashed}
+.jgfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+#hTools{display:inline-flex;gap:6px}
+#hTools:empty{display:none}
+.pcard .btn.icon,.pchipw .btn.icon{padding:2px 8px;min-width:0}
+.pchipw{display:inline-flex;align-items:center;gap:2px}
+.rk .rkpm{padding:0 8px;min-width:0;font-size:16px;opacity:.75}
+.rk .rkpm:hover{opacity:1}
+.mdpls{max-height:40vh;overflow:auto}
+.mdpl{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--line)}
+.mdpl .av{width:28px;height:28px;vertical-align:middle}
+.mdpl .mdacts{display:none;width:100%;gap:6px;flex-wrap:wrap;padding:4px 0}
+.mdpl.open .mdacts{display:flex}
+#gWheel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,18,36,.93);z-index:52;padding:12px}
+#gWheel.on{display:flex}
+#gWheel .gwbox{display:flex;flex-direction:column;align-items:center;animation:pop .2s}
+#gWheel .wheel.pwheel{width:min(42vh,70vw);height:min(42vh,70vw)}
+#gWheel .wheel.pwheel span{font-size:clamp(22px,4vh,40px)}
+#gWheel .gwres{font-size:clamp(44px,12vw,80px);font-weight:900;color:var(--accent);min-height:1.2em;text-align:center}
+#gWheel .gwres small{display:block;font-size:.35em;color:#fff}
+#gPause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,18,36,.92);z-index:58;padding:16px}
+#gPause.on{display:flex}
+#gPause .gpbox{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:clamp(60px,18vw,120px);color:var(--accent);text-align:center}
+#gPause .gpbox b{font-size:.4em;color:#fff}
+#gPause .gpbox small{font-size:.18em;color:#cfd6e6;max-width:420px}
+/* 14D · arreglo de paso: ex.css pone a cualquier «.bad» un borde rojo (también a los avisos de texto vacíos «msg bad» de los Ajustes) */
+p.msg.bad,p.msg.ok{outline:0;box-shadow:none}
+.mdpl>span{display:flex;align-items:center;gap:6px}
+.mdpl .av{display:inline-block}
