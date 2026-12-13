@@ -4,7 +4,7 @@
 #   $CI/vdmanager = la app · $CI/pruebas = estas pruebas · $CI/site = copia DEMO (FIREBASE_CONFIG = null) en :8765 · $CI/real = copia tal cual en :8766
 # Necesita: python3 (playwright, pillow), node, npm; ffmpeg para las de vídeo (completas). Resumen al final (y en la página de GitHub Actions).
 # 14.0 (AUD-017): todo con versiones fijas → «bash pruebas/preparar.sh» lo instala (Chromium incluido). Si falta Chromium, se dice claro y
-# las pruebas en navegador cuentan como fallo (no se dan por buenas).
+# las pruebas en navegador salen como ⏭ sin ejecutar (no se dan por buenas: ci.sh termina con error; ver abajo).
 # v0.37.1 (AUD-024): el resumen separa ✔ (pasa) / ❌ (falla) / ⏭ (sin ejecutar: falta Chromium) y termina con «N ✔ · M ❌ · K ⏭».
 #   Las ⏭ siguen haciendo que ci.sh termine con error (no se dan por buenas), pero ya no se cuentan como fallos de la app.
 set -u

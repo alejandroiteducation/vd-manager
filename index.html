@@ -666,9 +666,9 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.38-b2";
-const APP_BUILD = "0af4adb";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
-const APP_TEST = /-b\d+$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
+const APP_VERSION = "0.38-b2.1";
+const APP_BUILD = "a9b152e";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
 const $ = id => document.getElementById(id);
@@ -4209,7 +4209,7 @@ $("avGo").onclick = async () => {
     if (!await joinOrWait()) { try { sessionStorage.setItem("vdmRoom", ST.pin); } catch (e) {} return enterWait(); }
     try { sessionStorage.setItem("vdmRoom", ST.pin); } catch (e) {}
     enterLobby();
-  } catch (e) { console.error(e); $("avMsg").className = "msg bad"; $("avMsg").textContent = t("joinDenied"); $("avGo").disabled = false; }
+  } catch (e) { console.error(e); $("avMsg").className = "msg bad"; $("avMsg").textContent = t("joinDenied") + (/permission/i.test(String(e && (e.code || e.message))) ? " " + t("joinReload") : ""); $("avGo").disabled = false; }   // AUD-028
 };
 $("avBack").onclick = () => { if (ST.inRoom) enterLobby(); else show("sJoin"); };
 /* 14D·b2: esperando a que el profe deje entrar (o a que termine la partida o encienda «unirse tarde»). Solo se leen game/st, late, mod y el

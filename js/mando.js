@@ -177,7 +177,11 @@ window.VDMando = function (V, A) {
   }
 
   /* 14D·b2 (AUD-026): dejar entrar = inP/{uid} (lo exigen las reglas para crear su jugador) y fuera de la espera, en una sola escritura */
-  const letIn = uid => B.update(`rooms/${A.PIN()}`, { ["game/inP/" + uid]: true, ["wait/" + uid]: null });
+  let letting = {};   // AUD-033: si falla, sigue esperando, aviso con reintento y nunca dos admisiones a la vez
+  const letIn = async uid => { if (letting[uid]) return false; letting[uid] = true;
+    try { await B.update(`rooms/${A.PIN()}`, { ["game/inP/" + uid]: true, ["wait/" + uid]: null }); return true; }
+    catch (e) { console.error(e); toast(t("mdLetInFail"), true); return false; }
+    finally { delete letting[uid]; } };
   /* ---------- ⋯ en cada alumno ---------- */
   function playerMenu(anchor, uid, after) {
     const g = A.G(), extra = [];

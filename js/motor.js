@@ -177,8 +177,9 @@
      «q» = el de la pregunta (o el del nivel si no tiene); vt = segundos de más o de menos (🌬 Viento = −3). Mínimo 4 s, máximo 60 s */
   function tiempoDuelo(base, q, dtm, vt) {
     let s = dtm === "q" && q && q.tq > 0 ? q.tq : base;
+    s += vt || 0;                                   // 🌬 viento (−3 s): AUD-032 · nunca por debajo del mínimo de la pregunta
     if (q && q.tmin > s) s = q.tmin;
-    return Math.max(4, Math.min(60, s + (vt || 0)));
+    return Math.max(4, Math.min(60, s));
   }
   const api = { ADMITE, JUEGOS, NOVALE, admite, porque, noUsa, usaMotor, mult, tiempoDe, resumen, construir, W_TYPES, NIVEL, nivelTipo, nivelDe, suelo, esDuelo, tiempoDuelo, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.MOTOR = api;

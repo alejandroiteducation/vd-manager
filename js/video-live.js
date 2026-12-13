@@ -67,6 +67,7 @@ window.VDVideoLive = function (V, VID) {
     show("sVid");
     $("vhBody").innerHTML = `<div class="vhmain"><div class="vhvid"><div class="vhpl" id="vhPl"></div>
         <div class="vhctl"><button class="btn" id="vhRep">🔁 ${esc(t("vdRepeat"))}</button><button class="btn" id="vhSlow">🐢</button><button class="btn" id="vhPP">⏯</button>
+          <button class="btn" id="vhCc" hidden aria-pressed="false" title="${esc(t("vdCcH"))}" aria-label="${esc(t("vdCc"))}">💬</button>
           <span class="sp"></span><label class="vdspd">⚡ <input class="field num" type="number" id="vhRate" min="25" max="200" step="1" value="${H.rate}">%</label><span class="vdtime" id="vhTime"></span></div></div>
       <div class="vhside" id="vhSide"></div></div>`;
     topBar();
@@ -75,6 +76,9 @@ window.VDVideoLive = function (V, VID) {
       H.pl = await X.makePlayer($("vhPl"), H.vid, { id: H.id, controls: false });
       if (!H.pl) return;
       H.pl.rate(H.rate / 100); if (H.vid.trim.a) H.pl.seek(H.vid.trim.a);
+      const cb = $("vhCc");   // 14D·b2: 💬 enciende o apaga los subtítulos de YouTube/Vimeo en directo (no cambia el vídeo guardado)
+      if (cb && H.pl.cc) { cb.hidden = false; const paint = () => { const on = H.pl.ccOn(); cb.classList.toggle("on", on); cb.setAttribute("aria-pressed", on ? "true" : "false"); };
+        paint(); cb.onclick = () => { H.pl.cc(H.pl.ccOn() ? "" : (H.vid.cc || "auto")); paint(); }; }
       H.run = X.runner(H.pl, H.vid, { onStop, onEnd, onTick: x => { const tm = $("vhTime"); if (tm) tm.textContent = fmt(x) + " / " + fmt(H.vid.trim.b || H.pl.dur()); } });
       const ph = G() && G().ph; if (ph && ph.p !== "wait" && ph.list === "stop" && H.vid.stops[ph.si]) { H.pl.seek(H.vid.stops[ph.si].t); H.run.sync(H.vid.stops[ph.si].t); }
     } catch (e) { console.error(e); $("vhPl").innerHTML = `<p class="msg bad">${esc(t("vdPlErr"))}</p>`; }

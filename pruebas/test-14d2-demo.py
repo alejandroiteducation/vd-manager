@@ -91,6 +91,19 @@ def run():
         ctxok = nit > 0 and p.locator("#menu.on button[data-i]").count() >= 3 and p.get_attribute("#menu", "role") == "menu"
         p.keyboard.press("Escape"); p.wait_for_timeout(150)
         ok("B6c 🃏 Sets › clic derecho en un set: menú contextual con sus opciones y sin errores", ctxok and len(errs) == pe0 and not p.locator("#menu.on").count(), (nit, errs[pe0:]))
+        # B8 · subtítulos de YouTube (b2.1): apagados por defecto; 💬 en el editor elige y se guarda en el vídeo
+        p.evaluate("""(u) => { const d = JSON.parse(localStorage.getItem('vdmDemoDB')); const T = d.teachers[u]; T.videos = T.videos || {}; T.videos.v = T.videos.v || {};
+          T.videos.v.vyt = { name: "Vídeo YT", folder: "", src: { type: "yt", id: "dQw4w9WgXcQ", url: "https://youtu.be/dQw4w9WgXcQ" }, trim: { a: 0, b: 0 }, cuts: [], stops: [], pre: [], post: [], cfg: {}, createdAt: 1, updatedAt: 1 };
+          localStorage.setItem('vdmDemoDB', JSON.stringify(d)); }""", u)
+        p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(800)
+        pe1 = len(errs); p.locator("[data-nav=vid]:visible").first.click(); p.wait_for_timeout(500)
+        p.evaluate("window.VID.openEd('vyt')"); p.wait_for_timeout(900)
+        cc0 = p.eval_on_selector("#vdCc", "e => e.value") if p.locator("#vdCc").count() else None
+        if cc0 is not None: p.select_option("#vdCc", "es"); p.wait_for_timeout(1500)
+        saved = p.evaluate("(u) => ((JSON.parse(localStorage.getItem('vdmDemoDB')).teachers[u].videos.v.vyt) || {}).cc", u)
+        ok("B8 vídeo de YouTube: 💬 «Sin subtítulos» por defecto; elegir «español» se guarda en el vídeo", cc0 == "" and saved == "es", (cc0, saved, errs[pe1:]))
+        p.evaluate("window.VID.closeEd && window.VID.closeEd()"); p.wait_for_timeout(300)
+        errs[:] = [e for e in errs if "lib yt" not in e]   # aquí no hay internet: la librería de YouTube no carga (no es un fallo de la app)
         # ---------- B2. qué se salta y por qué (editor y fichas) ----------
         to_sets(p); p.locator("#bList .s14card [data-sedit], #bList .s14card .bname").first.click(); p.wait_for_selector("#pSetEd", state="visible"); p.wait_for_timeout(600)
         row = p.locator("#seList [data-qid=z1]")

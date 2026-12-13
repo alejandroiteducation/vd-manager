@@ -38,7 +38,7 @@ ok("V3 el pie de página sale de APP_VERSION (+ sello y «🧪 prueba»)", 'id="
 sys.path.insert(0, HERE); import sello
 S, E = sello.calcular(APP), sello.escrito(APP)
 ok(f"V4 sello de los archivos ({S}) = el de index.html y sw.js", E["index.html"] == S and E["sw.js"] == S, E)
-ok("V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN)", "const APP_TEST = /-b\\d+$/.test(APP_VERSION)" in ix and re.search(r'const CACHE = "vdm-" \+ VERSION \+ \(BUILD', rd("sw.js")))
+ok("V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN y sus parches -bN.N)", "const APP_TEST = /-b\\d+(\\.\\d+)?$/.test(APP_VERSION)" in ix and re.search(r'const CACHE = "vdm-" \+ VERSION \+ \(BUILD', rd("sw.js")))
 # 4. enlaces
 refs = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"#?]+)"', ix); refs = [r for r in refs if not r.startswith("http")]
 miss = [r for r in refs if not os.path.exists(os.path.join(APP, r))]

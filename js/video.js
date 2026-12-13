@@ -2,7 +2,7 @@
 
    Datos (teachers/{uid}/videos):
      f/{id}  carpeta (un solo nivel) {name, order}
-     v/{id}  vídeo {name, folder, src:{type:"yt"|"vimeo"|"file", id, url, file:{name,size}}, trim:{a, b, skip:[[x,y]]}, cuts:[t],
+     v/{id}  vídeo {name, folder, src:{type:"yt"|"vimeo"|"file", id, url, file:{name,size}}, trim:{a, b, skip:[[x,y]]}, cuts:[t], cc ("" | "auto" | "es"… subtítulos de YouTube/Vimeo; vacío = apagados),
                     stops:[{id, t, note, qs:[pregunta]}], pre:[pregunta], post:[pregunta], cfg, dur, createdAt, updatedAt}
      i/{id}  imágenes propias del vídeo {clave: dataURL}  (aparte: no se reenvían en cada guardado)
    - Los archivos de vídeo locales no se suben: se guardan en este navegador (IndexedDB «vid/{uid}/{id}»).
@@ -21,6 +21,8 @@ window.VDVideo = function (V) {
   const KINDS = ["pick", "write", "tf", "match", "memory", "order", "free"];
   const KICO = { pick: "🔘", write: "⌨️", tf: "✔✘", match: "🔗", memory: "🃏", order: "🔀", free: "✍️" };
   const QUICK = ["pick", "write", "tf"];                       // las demás no llevan reloj salvo que la pregunta tenga el suyo
+  const CCOPT = ["", "auto", "es", "et", "en", "ru"];   // 14D·b2: subtítulos del vídeo (YouTube/Vimeo): no · los del vídeo · idioma
+  const ccName = k => !k ? t("vdCcOff") : k === "auto" ? t("vdCcAuto") : t("vdCcLang", { l: ({ es: "español", et: "eesti", en: "English", ru: "русский" })[k] || k });
   const CFG0 = { speed: 100, slow: 75, qtime: 20, reps: 0, repPen: 10, repFreeze: true, speedBonus: true, troll: false, pace: "profe" };
   const ACC = ["á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"];
   const fmt = (s, dec) => { s = Math.max(0, +s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ":" + (dec ? r.toFixed(1).padStart(4, "0") : String(Math.floor(r)).padStart(2, "0")); };
@@ -83,10 +85,16 @@ window.VDVideo = function (V) {
       if (!window.YT || !window.YT.Player) { window.onYouTubeIframeAPIReady = window.onYouTubeIframeAPIReady || (() => {}); await V.loadScript("yt"); await waitFor(() => window.YT && window.YT.Player); }
       const d = document.createElement("div"); box.append(d);
       return new Promise(res => {
-        let api; const p = new YT.Player(d, { videoId: s.id, width: "100%", height: "100%", playerVars: { rel: 0, modestbranding: 1, playsinline: 1, controls: o.controls ? 1 : 0, disablekb: o.controls ? 0 : 1, iv_load_policy: 3 },
-          events: { onReady: () => res(api), onError: () => toast(t("vdYtErr"), true) } });
+        /* 14D·b2: subtítulos de YouTube apagados salvo que el vídeo diga otra cosa (vid.cc = "" | "auto" | "es" | "et" | "en" | "ru").
+           Sin controles de YouTube no hay botón CC: si la cuenta o el vídeo los traen encendidos, se quitan al arrancar y al cargar el módulo. */
+        let api, cc = o.cc != null ? o.cc : (vid.cc || ""), ccN = 0;
+        const ccApply = () => { try { if (!cc) { p.unloadModule("captions"); p.unloadModule("cc"); } else { p.loadModule("captions"); if (cc !== "auto") p.setOption("captions", "track", { languageCode: cc }); } } catch (e) {} };
+        const p = new YT.Player(d, { videoId: s.id, width: "100%", height: "100%", playerVars: { rel: 0, modestbranding: 1, playsinline: 1, controls: o.controls ? 1 : 0, disablekb: o.controls ? 0 : 1, iv_load_policy: 3, cc_load_policy: cc ? 1 : 0, ...(cc && cc !== "auto" ? { cc_lang_pref: cc } : {}) },
+          events: { onReady: () => { ccApply(); res(api); }, onError: () => toast(t("vdYtErr"), true), onApiChange: ccApply,
+            onStateChange: e => { if (e.data === 1 && ccN < 3) { ccN++; ccApply(); setTimeout(ccApply, 600); } } } });
         api = { kind: "yt", play: () => p.playVideo(), pause: () => p.pauseVideo(), seek: x => p.seekTo(x, true), time: () => (p.getCurrentTime && p.getCurrentTime()) || 0, dur: () => (p.getDuration && p.getDuration()) || 0,
-          rate: r => { try { p.setPlaybackRate(r); } catch (e) {} }, realRate: () => (p.getPlaybackRate && p.getPlaybackRate()) || 1, paused: () => !p.getPlayerState || p.getPlayerState() !== 1, ended: () => !!p.getPlayerState && p.getPlayerState() === 0, destroy: () => { try { p.destroy(); } catch (e) {} } };
+          rate: r => { try { p.setPlaybackRate(r); } catch (e) {} }, realRate: () => (p.getPlaybackRate && p.getPlaybackRate()) || 1, paused: () => !p.getPlayerState || p.getPlayerState() !== 1, ended: () => !!p.getPlayerState && p.getPlayerState() === 0,
+          hasCc: true, ccOn: () => !!cc, cc: w => { cc = w || ""; ccApply(); }, destroy: () => { try { p.destroy(); } catch (e) {} } };
       });
     }
     if (s.type === "vimeo") {
@@ -95,9 +103,11 @@ window.VDVideo = function (V) {
       const p = new Vimeo.Player(d, { id: +s.id, responsive: true, controls: !!o.controls, playsinline: true, dnt: true });
       let tm = 0, du = 0, pa = true, rr = 1, en = false;
       p.on("timeupdate", e => { tm = e.seconds; du = e.duration; }); p.on("play", () => { pa = false; en = false; }); p.on("pause", () => pa = true); p.on("ended", () => { pa = true; en = true; });
-      try { await p.ready(); du = await p.getDuration(); } catch (e) { toast(t("vdVimErr"), true); }
+      let cc = o.cc != null ? o.cc : (vid.cc || "");
+      const ccApply = () => cc ? p.getTextTracks().then(ts => { const x = ts.find(k => cc === "auto" || (k.language || "").startsWith(cc)) || ts[0]; return x ? p.enableTextTrack(x.language, x.kind) : null; }).catch(() => {}) : p.disableTextTrack().catch(() => {});
+      try { await p.ready(); du = await p.getDuration(); ccApply(); } catch (e) { toast(t("vdVimErr"), true); }
       return { kind: "vimeo", play: () => p.play().catch(() => {}), pause: () => p.pause().catch(() => {}), seek: x => { tm = x; p.setCurrentTime(x).catch(() => {}); }, time: () => tm, dur: () => du,
-        rate: r => p.setPlaybackRate(r).then(() => rr = r).catch(() => toast(t("vdVimRate"), true)), realRate: () => rr, paused: () => pa, ended: () => en, destroy: () => { try { p.destroy(); } catch (e) {} } };
+        rate: r => p.setPlaybackRate(r).then(() => rr = r).catch(() => toast(t("vdVimRate"), true)), realRate: () => rr, paused: () => pa, ended: () => en, hasCc: true, ccOn: () => !!cc, cc: w => { cc = w || ""; ccApply(); }, destroy: () => { try { p.destroy(); } catch (e) {} } };
     }
     /* archivo local: se guarda en este navegador */
     const blob = o.blob || (o.id ? await V.IDB.get(fileKey(o.id)) : null);
@@ -323,7 +333,8 @@ window.VDVideo = function (V) {
           <div class="vdpl" id="vdPl"></div>
           <div class="vdctl"><button class="btn" id="vdM5">⏪ 5</button><button class="btn acc vdpp" id="vdPP">▶</button><button class="btn" id="vdP5">5 ⏩</button>
             <span class="vdtime" id="vdTime">0:00.0</span><span class="sp"></span>
-            <label class="vdspd">⚡ <input type="range" id="vdRateR" min="25" max="200" step="1" value="${D.rate}"><input class="field num" type="number" id="vdRate" min="25" max="200" step="1" value="${D.rate}">%</label></div>
+            <label class="vdspd">⚡ <input type="range" id="vdRateR" min="25" max="200" step="1" value="${D.rate}"><input class="field num" type="number" id="vdRate" min="25" max="200" step="1" value="${D.rate}">%</label>
+            ${["yt", "vimeo"].includes((v.src || {}).type) ? `<label class="vdspd" title="${esc(t("vdCcH"))}">💬 <select class="field" id="vdCc" aria-label="${esc(t("vdCc"))}">${CCOPT.map(k => `<option value="${k}"${(v.cc || "") === k ? " selected" : ""}>${esc(ccName(k))}</option>`).join("")}</select></label>` : ""}</div>
           <div class="vdmk"><button class="btn acc big" id="vdStop">📍 ${esc(t("vdStopHere"))}</button><button class="btn big" id="vdCut">✂ ${esc(t("vdCutHere"))}</button>
             <button class="btn small" id="vdA">⇤ ${esc(t("vdStartHere"))}</button><button class="btn small" id="vdB">⇥ ${esc(t("vdEndHere"))}</button><button class="btn small" id="vdSkip">⤼ ${esc(t("vdSkip"))}</button></div>
           <div class="vdbar" id="vdBar"></div><div class="vdmarks" id="vdMarks"></div>
@@ -362,6 +373,7 @@ window.VDVideo = function (V) {
     $("vdP5").onclick = () => pl() && pl().seek(pl().time() + 5);
     const setRate = (x, from) => { x = Math.max(25, Math.min(200, Math.round(+x || 100))); D.rate = x; if (from !== "r") $("vdRateR").value = x; if (from !== "n") $("vdRate").value = x; if (pl()) pl().rate(x / 100); };
     $("vdRateR").oninput = e => setRate(e.target.value, "r"); $("vdRate").onchange = e => setRate(e.target.value, "n");
+    if ($("vdCc")) $("vdCc").onchange = e => { D.ed.cc = e.target.value; if (!D.ed.cc) delete D.ed.cc; save(); if (pl() && pl().cc) pl().cc(e.target.value); };
     const now = () => pl() ? Math.round(pl().time() * 10) / 10 : 0;
     $("vdStop").onclick = () => { if (!pl()) return; pl().pause(); const x = now(); let i = D.ed.stops.findIndex(s => Math.abs(s.t - x) < 0.3);
       if (i < 0) { D.ed.stops.push({ id: rid(), t: x, note: "", qs: [] }); D.ed.stops.sort((a, b) => a.t - b.t); i = D.ed.stops.findIndex(s => s.t === x); }

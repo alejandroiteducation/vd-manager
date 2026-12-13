@@ -1,6 +1,6 @@
-# VD Manager · Despliegue (v0.38-b2 · GitHub Pages + app instalable + pruebas en GitHub)
+# VD Manager · Despliegue (v0.38-b2.1 · GitHub Pages + app instalable + pruebas en GitHub)
 
-> **v0.38-b2 = zip de seguridad del bloque 2 de la 14D** (sello **0af4adb**: el pie de la web debe decir «v0.38-b2 · 0af4adb · 🧪 prueba» si se publica). La web publicada es la **v0.38-b1** (subida el 10/12; se queda, con sus reglas ya publicadas: ver el registro al final). Publicar la b2 se decide al cerrar el bloque (si se publica: **reglas primero y web en la misma sesión**, porque las reglas de la b2 cambian «unirse tarde» y no funcionan con la web b1). La v0.38 definitiva no se publica sin las pruebas completas en verde.
+> **v0.38-b2.1 = parche de la b2** (sello **a9b152e**: el pie debe decir «v0.38-b2.1 · a9b152e · 🧪 prueba»): subtítulos de YouTube/Vimeo apagados con 💬 para elegir, y la auditoría de la b2 (AUD-027 registro, AUD-028 aviso de recargar, AUD-030 licencia del QR, **AUD-031 reglas: el jugador solo lleva sus campos**, AUD-032 el viento respeta el mínimo, AUD-033 «Dejar entrar» avisa si falla). **Cambia las reglas → reglas primero y web en la misma sesión.** La web publicada es la **v0.38-b2** (con sus reglas; ver el registro al final). La v0.38 definitiva no se publica sin las pruebas completas en verde.
 
 La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de sitio. Desde la v0.32 el sitio principal es **GitHub Pages**; Netlify se queda mientras haya enlaces y QR repartidos con su dirección.
 **Regla de siempre:** con cada zip nuevo, primero las reglas y después la web. La versión que debe salir abajo a la izquierda está en el título de este archivo.
@@ -23,7 +23,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 | 0.36 (14B) | — (sin cambios: los sets nuevos y la papelera siguen dentro de `teachers/{t}`) | — |
 | 0.37 (14C) | — (sin cambios: las preguntas siguen en `teachers/{t}/setq`; los audios grabados, en `teachers/{t}/auds` y `auddata`) | — |
 | 0.37.1 (parche) | — (sin cambios: arreglos del editor del set y respuestas con género) | — |
-| 0.38 (14D) | los alumnos oyen los audios grabados: `rooms/{pin}/gaud` (copia en la sala, como `gimg`) · `hwaud/{id}` (copia en los deberes, como `hwimg`) · `teachers/{t}/auddata` (lectura para sus alumnos con cuenta, como `imgdata`). *(Bloque 1, publicadas el 10/12 con la web b1)* · **bloque 2:** «unirse tarde» apagado también en el servidor (AUD-026): con la partida empezada, `rooms/{pin}/players/{uid}` solo se crea si el profe ha dejado entrar (`game/inP/{uid}`); quien llega tarde escribe en `rooms/{pin}/wait/{uid}` y puede leer `game/st`, `game/late`, `game/mod` y su `game/inP/{uid}` | sin las del bloque 1: los alumnos no oyen los audios grabados (sale la voz automática) · **las del bloque 2 y la web b1 no casan:** con «unirse tarde» apagado, quien llega tarde vería un error → reglas y web de la b2 en la misma sesión (reglas primero) |
+| 0.38 (14D) | los alumnos oyen los audios grabados: `rooms/{pin}/gaud` (copia en la sala, como `gimg`) · `hwaud/{id}` (copia en los deberes, como `hwimg`) · `teachers/{t}/auddata` (lectura para sus alumnos con cuenta, como `imgdata`). *(Bloque 1, publicadas el 10/12 con la web b1)* · **bloque 2:** «unirse tarde» apagado también en el servidor (AUD-026): con la partida empezada, `rooms/{pin}/players/{uid}` solo se crea si el profe ha dejado entrar (`game/inP/{uid}`); quien llega tarde escribe en `rooms/{pin}/wait/{uid}` y puede leer `game/st`, `game/late`, `game/mod` y su `game/inP/{uid}` | sin las del bloque 1: los alumnos no oyen los audios grabados (sale la voz automática) · **las del bloque 2 y la web b1 no casan:** con «unirse tarde» apagado, quien llega tarde vería un error → reglas y web de la b2 en la misma sesión (reglas primero) · **b2.1 (AUD-031):** `players/{uid}` solo admite `name`, `av`, `joinedAt`, `lc` (código de liga) y `rej` (lo pone el profe); cualquier otra clave se rechaza |
 
 ## 1. GitHub Pages: la primera vez (≈ 20 min)
 **a. Cuenta y programa**
@@ -43,7 +43,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 7. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → `USUARIO.github.io` → Add.
 
 **e. Comprobar**
-8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.38-b2»** con su sello y «🧪 prueba» (zip de seguridad del bloque 2; si se publica, reglas antes) → «Soy profesor» → entrar con Google.
+8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.38-b2.1»** con su sello y «🧪 prueba» (parche del bloque 2; si se publica, reglas antes) → «Soy profesor» → entrar con Google.
 
 ## 2. Actualizar con cada zip nuevo (≈ 2 min)
 1. (Si el zip trae reglas nuevas: paso 0.)
@@ -107,8 +107,9 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 Si algo falla, anotar qué paso, en qué dispositivo y el mensaje (si lo hay).
 
 ## Registro de publicaciones (desde el 10/12/2026, AUD-025)
-Una línea por cada vez que se sube algo a GitHub Pages. **Sello:** el del pie de la web (desde la v0.38-b2; antes, calculado después con `python3 pruebas/sello.py` sobre el zip). **Commit y ✔:** en github.com → Actions → la ejecución de ese push (el resumen dice versión, sello y commit). Tras cada línea nueva, el mismo estado en `fase14.md` y `auditoria-estado.md`.
+Una línea por cada vez que se sube algo a GitHub Pages (AUD-027: fecha, versión, sello, **commit completo**, **SHA-256 del zip** —`sha256sum` o `certutil -hashfile zip SHA256`—, enlace a la ejecución de Actions y reglas). **Sello:** el del pie de la web (desde la v0.38-b2; antes, calculado después con `python3 pruebas/sello.py` sobre el zip). **Commit y ✔:** en github.com → Actions → la ejecución de ese push (el resumen dice versión, sello y commit). Tras cada línea nueva, el mismo estado en `fase14.md` y `auditoria-estado.md`.
 
-| Fecha | Versión | Sello | Commit | ✔ GitHub Actions | Reglas publicadas | Notas |
-|---|---|---|---|---|---|---|
-| 10/12/2026 | 0.38-b1 | 605d2aa *(calculado después sobre el zip b1)* | — | pendiente de comprobar | **sí** (las de la v0.38-b1: `auddata`, `gaud`, `hwaud`) | Se subió antes de lo previsto (se había documentado «sin desplegar»); se queda (D7, 10/12). Sin sello en el pie (llega con la b2) |
+| Fecha | Versión | Sello | Commit (completo) | SHA-256 del zip | ✔ GitHub Actions (enlace) | Reglas publicadas | Notas |
+|---|---|---|---|---|---|---|---|
+| 10/12/2026 | 0.38-b1 | 605d2aa *(calculado después sobre el zip b1)* | — | — | pendiente de comprobar | **sí** (las de la v0.38-b1: `auddata`, `gaud`, `hwaud`) | Se subió antes de lo previsto (se había documentado «sin desplegar»); se queda (D7, 10/12). Sin sello en el pie (llega con la b2) |
+| ≤ 13/12/2026 | 0.38-b2 | 0af4adb | *pendiente de anotar (GitHub Desktop → History)* | 32a28196bba4e77a36d28affff7d10dbf593853a6f141ceeaf0ae8592fbbc717 | pendiente de anotar | **sí** (las de la b2: `wait/`, condición de `players`) | Comprobado por la auditoría del 13/12 en la portada («v0.38-b2 · 0af4adb · 🧪 prueba»). Las pruebas del zip dicen «commit sin git» porque se pasan en desarrollo antes de subir: el enlace zip ↔ commit es el sello |

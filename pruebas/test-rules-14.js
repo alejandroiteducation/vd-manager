@@ -84,4 +84,12 @@ chk("D19 el alumno puede salir de la espera (borrarla)", db.as(AN("P5")).write(S
 chk("D20 duelos y eliminatorias no usan «unirse tarde»: entra", db.as(AN("P3")).write(S("200005") + "/players/P3", PL("Lía")), true);
 chk("D21 partida terminada (end): entra para la siguiente", db.as(AN("P3")).write(S("200006") + "/players/P3", PL("Lía")), true);
 chk("D22 otro profe no deja entrar a nadie", db.as(G("T2")).write(S("200003") + "/game/inP/P5", true), false);
+// --- E. AUD-031: el jugador (players/{uid}) solo lleva sus campos
+chk("E1 jugador con name, av y joinedAt: sí", db.as(AN("P3")).write(S("200001") + "/players/P3", PL("Lía")), true);
+chk("E2 una clave desconocida en el jugador se rechaza", db.as(AN("P3")).write(S("200001") + "/players/P3", { ...PL("Lía"), sc: 999 }), false);
+chk("E3 … también añadida después (update de una sola clave)", db.as(AN("P4")).update(S("200003") + "/players/P4", { pts: 5 }), false);
+chk("E4 joinedAt tiene que ser un número", db.as(AN("P3")).write(S("200001") + "/players/P3", { name: "Lía", av: "a03", joinedAt: "ayer" }), false);
+chk("E5 código de liga (lc) bien formado: sí · con campos de más: no", db.as(AN("P4")).update(S("200003") + "/players/P4", { lc: { k: "new", n: "Eva", h: "1x2y", at: now } }).allowed && !db.as(AN("P4")).update(S("200003") + "/players/P4", { lc: { k: "new", h: "1x2y", at: now, x: 1 } }).allowed ? { allowed: true } : { allowed: false }, true);
+chk("E6 rechazar apodo (rej) lo marca el profe; el alumno no", db.as(G("T1")).update(S("200003") + "/players/P4", { rej: true }).allowed && !db.as(AN("P4")).update(S("200003") + "/players/P4", { rej: true }).allowed ? { allowed: true } : { allowed: false }, true);
+chk("E7 renombrar y volver a entrar siguen funcionando", db.as(AN("P4")).write(S("200003") + "/players/P4", PL("Eva2", "a04")).allowed && db.as(G("T1")).update(S("200003") + "/players/P4", { name: "Eva B" }).allowed ? { allowed: true } : { allowed: false }, true);
 console.log(`${ok}/${ok + bad} correctas`); process.exit(bad ? 1 : 0);

@@ -1,0 +1,336 @@
+VD Manager · pruebas (completas) · versión 0.38-b2.1 · sello a9b152e · commit sin git · 2026-12-13 10:59 UTC
+✔ Sello de los archivos: a9b152e · index.html: a9b152e · sw.js: a9b152e
+✔ Chromium 158.0.8127.107
+
+════════ Demo 11d (escritorio + móvil) ════════
+PASS M C6 barra de fragmentos: 2–10, 10–18, 18–25, 25–35 (4)
+PASS M C7 🔁 repite solo el fragmento 10–18 y se para al final
+PASS M C8 velocidad libre 73 %
+PASS M C9 🐢 repite a la velocidad lenta (75 %) y luego vuelve a la elegida
+PASS M C10 parada 1: nota + elegir (3 opciones, correcta «perro») + escribir con alternativas
+PASS M C11 V/F (falso, 8 s) en la parada 2; ordenar + producción libre al muro en «Después»
+PASS M C12 ajustes: 12 s, velocidad 81 %, troleos, sin límite de repeticiones y −10 % por defecto
+PASS M C13 pegar JSON: se suma a la parada de 25 s y crea una nueva en 15 s
+PASS M C14 instrucciones para ChatGPT con el formato JSON
+PASS M D1 prueba: empieza el vídeo
+PASS M D2 se para sola en la parada 1 y enseña la nota
+PASS M D3 pregunta con reloj de 12 s y opciones para contestar
+PASS M D4 🔁 durante la pregunta: reloj congelado (🧊), pregunta abierta y el vídeo repite el tramo 2–10
+PASS M D5 contestar durante la repetición: corrige ✔ y enseña la solución
+PASS M D6 la repetición termina en la parada (10 s) sin volver a saltar
+PASS M D7 escribir: «Can» vale (alternativa, sin mayúsculas)
+PASS M D8 terminar la prueba vuelve al panel sin guardar historial
+PASS M D9 tras la prueba sigue abierto el editor
+PASS M E1 pantalla previa: ajustes del vídeo + barra de recetas ⭐
+PASS M E2 receta «Competición»: 20 s, bonus, troleos, −10 %
+PASS M E3 ⭐ guarda mis ajustes de vídeo (15 s)
+PASS M E4b sala del vídeo con el QR integrado junto al PIN (sin botón «QR»)
+PASS M E4 sala abierta y partida de vídeo en espera
+PASS M E5 el alumno entra y ve «Esperando…»
+PASS M E6 el profesor ve a Ana en la sala
+PASS M E7 vídeo en marcha: el alumno «¡Mira la pantalla!»
+PASS M E8 parada 1: el alumno ve la nota
+PASS M E9 la pregunta llega al móvil con reloj
+PASS M E10 🔁 del profe: el móvil enseña el reloj congelado y la pregunta sigue abierta
+PASS M E11 respuesta guardada (✔) con puntos y el profesor corrige al contestar todos
+PASS M E12 el alumno ve ✔ y sus puntos
+PASS M E13 el profesor ve 100 % y la barra por opción
+PASS M E14 escribir mal: ✘ y la solución en el móvil
+PASS M E15 troleo del profe: el móvil recibe «Espejo»
+PASS M E16 🏆 clasificación en la pizarra y en el móvil «Mira la pantalla»
+PASS M E17 tras la parada el vídeo sigue
+PASS M E18 parada pegada (15 s) con V/F
+PASS M E19 «Después»: ordenar llega al móvil
+PASS M E20 ordenar bien ✔
+PASS M E21 producción libre al muro: «Mi perro es pequeño y come mucho.»
+PASS M E22 el muro en la pizarra
+PASS M E23 podio final
+PASS M E24 historial: vídeo con Ana, sus puntos y repeticiones
+PASS M E25 el alumno ve su posición final
+PASS M F1 Ajustes › Mis predeterminados: vídeo con mis ajustes (15 s) y recetas de serie
+PASS M F2 Preferencias › partidas: explica que cada juego recuerda sus últimos ajustes (sin ⭐ para partidas)
+PASS M F3 Ajustes de la partida: ↺ Volver a los predeterminados y 🍳 recetas (de serie y propias)
+PASS M F4 receta «Repaso tranquilo» aplicada a la partida (sin límite de tiempo)
+PASS M F5 ⚡ Jugar ya: partida creada sin configurar, con mis ajustes
+PASS M F6 deberes: barra ⭐ de recetas
+PASS M F7 receta «Examen» en deberes: objetivo 80 %
+PASS M G0 la carpeta nueva se abre (vacía)
+PASS M G1 carpeta «Unidad 3» con el vídeo
+PASS M G2 exportar JSON con paradas y preguntas
+PASS M G3a había otra partida en la sala: pregunta antes de sustituirla
+PASS M G3 ▶ Jugar ya del vídeo: directo sin pantalla previa y con mis ajustes (15 s)
+PASS M G4 en estonio: «Videod»
+
+
+139/139 OK · 0 errores de página
+
+════════ Demo 11e (escritorio + móvil) ════════
+PASS D E3 compartido en la Comunidad (com/…) con nivel y tema
+PASS D E4 la Comunidad lista el ejercicio
+PASS D E5 «Copiar» lo añade a mis ejercicios
+PASS D E6 generador de matemáticas: 12 multiplicaciones correctas en «Fruta voladora»
+PASS D F1 vídeo de archivo local: avisa de que necesita YouTube/Vimeo
+PASS D F2 tarea de vídeo publicada (kind vtask)
+PASS D F3 reproductor del alumno con 🔁 y botón Empezar (o elegir archivo)
+PASS D F4 el vídeo se para solo en la parada (5 s) y sale la pregunta
+PASS D F5 🔁 en la pregunta: repite el fragmento 0–5 y la pregunta sigue abierta; quedan 1
+PASS D F6 acierto con 1 repetición: 1000 − 10 % = 900
+PASS D F7 límite de 2 repeticiones por fragmento
+PASS D F8 al acabar: resultado con puntos, aciertos y repeticiones
+PASS D G1 🗺 Historia: lista de historias con «Nueva historia»
+PASS D G2 nueva historia con los 6 mundos del currículo
+PASS D G3 vista previa: 6 islas → mundo con 5 submundos
+PASS M A0 34 plantillas en el catálogo
+PASS M A1 todas arrancan con contenido de ejemplo, terminan y enseñan el resumen
+PASS M B1 cuestionario: acierto suma 1000 y marca en verde
+PASS M B2 anagrama: formar «SOL» → correcto y fin
+PASS M B3 ahorcado: P-A-N → acertado
+PASS M B4 escribe: alternativa «Can» vale
+PASS M B5 ordenar por grupo: 2/2
+PASS M B6 completar la frase: 3 huecos bien (con distractor «luna»)
+PASS M B7 une las parejas: 3/3
+PASS M B8 verdadero o falso: «Falso» correcto
+PASS M B9 sopa de letras: cuadrícula y lista de palabras
+PASS M B10 concurso: barra de tiempo y 3 comodines
+PASS M B11 50:50 esconde 2 respuestas
+PASS M C1 en 🧩 Ejercicios aparece el bloque nuevo y el antiguo
+PASS M C2 catálogo con 34 plantillas por categorías
+PASS M C3 editor: «Listo para jugar» con 3 parejas
+PASS M C4 guardado con plantilla «une» y 3 elementos
+PASS M C5 «Convertir en…»: ofrece las compatibles y crea la copia en «Parejas»
+PASS M C6 importar de una actividad: palabras y pregunta (con incorrectas)
+PASS M C7 pegar lista: añade «sol» y «luna»
+PASS M D1 publicado en pub/fc (kind ex2, con nombre) y apuntado en tareas
+PASS M D2 el alumno abre el enlace y le pide el nombre
+PASS M D3 al terminar se guarda su resultado (nombre, puntos, aciertos)
+PASS M D4 📊 Tareas: «7A Ana» en la tabla del ejercicio
+PASS M D5 práctica libre: entra directamente, sin pedir nombre
+PASS M E1 HTML suelto: lleva el motor y el contenido
+PASS M E2 el HTML funciona sin la app (abre el cuestionario)
+PASS M E3 compartido en la Comunidad (com/…) con nivel y tema
+PASS M E4 la Comunidad lista el ejercicio
+PASS M E5 «Copiar» lo añade a mis ejercicios
+PASS M E6 generador de matemáticas: 12 multiplicaciones correctas en «Fruta voladora»
+PASS M F1 vídeo de archivo local: avisa de que necesita YouTube/Vimeo
+PASS M F2 tarea de vídeo publicada (kind vtask)
+PASS M F3 reproductor del alumno con 🔁 y botón Empezar (o elegir archivo)
+PASS M F4 el vídeo se para solo en la parada (5 s) y sale la pregunta
+PASS M F5 🔁 en la pregunta: repite el fragmento 0–5 y la pregunta sigue abierta; quedan 1
+PASS M F6 acierto con 1 repetición: 1000 − 10 % = 900
+PASS M F7 límite de 2 repeticiones por fragmento
+PASS M F8 al acabar: resultado con puntos, aciertos y repeticiones
+PASS M G1 🗺 Historia: lista de historias con «Nueva historia»
+PASS M G2 nueva historia con los 6 mundos del currículo
+PASS M G3 vista previa: 6 islas → mundo con 5 submundos
+
+
+84/84 OK · 0 errores de página
+
+════════ Tenis 8A · setup ════════
+PASS D-bot paso Juego: sale el Tenis
+PASS D-bot Ajustes: 5 formatos
+PASS D-bot Ajustes: rival (2) y nivel de la máquina (3)
+PASS D-bot Ajustes: modalidades Partido/Eliminatorias/Liga, sin nº de preguntas ni rapidez/combos
+PASS D-bot por defecto 1 juego y rival alumno
+PASS D-bot tipo de respuesta = Mezcla por defecto
+PASS D-bot Avanzadas: sets para golpes largos (auto/elegir/ninguno)
+PASS D-bot «Elegir sets» muestra la lista
+PASS D-bot cambiar formato
+PASS D-bot partida guardada: gm=tenis, mod=duel, formato g1, máquina difícil, modo bot
+PASS D-bot preguntas con tipos pedidos y sin tiempo por ficha
+PASS D-bot vestíbulo: Empezar desactivado sin alumnos
+PASS D-bot modo máquina: con 1 alumno ya se puede empezar
+PASS D-bot 1 partido contra la máquina con reserva de preguntas y números de la máquina
+PASS D-bot reserva d1..d5 + dx
+PASS D-bot alumno: marcador visible
+PASS D-bot el partido termina con ganador
+PASS D-bot alumno: pantalla final con resultado y estadísticas
+PASS D-bot alumno vio cuenta atrás y etiqueta de golpe en sus turnos
+PASS D-bot historial: primer golpe es saque en D1 del que saca
+PASS D-bot la máquina contestó (golpes bot) y el alumno también
+PASS D-bot niveles crecen en el peloteo (D1→D5 como mucho)
+PASS D-bot árbitro: partido cerrado (w, why=score)
+PASS D-bot resultados: tabla con PG, PP, % aciertos, % errores, Aces, Dobles faltas
+PASS D-bot resultados: el alumno puntúa 3 (gana) o 1 (pierde)
+PASS D-bot tarjeta final del profesor con marcador y ganador
+PASS D-bot historial de partidas guardado con el resultado
+
+Errores de página: ninguno
+
+27/27 correctas
+
+════════ Tenis 8A · bot ════════
+PASS D-bot paso Juego: sale el Tenis
+PASS D-bot Ajustes: 5 formatos
+PASS D-bot Ajustes: rival (2) y nivel de la máquina (3)
+PASS D-bot Ajustes: modalidades Partido/Eliminatorias/Liga, sin nº de preguntas ni rapidez/combos
+PASS D-bot por defecto 1 juego y rival alumno
+PASS D-bot tipo de respuesta = Mezcla por defecto
+PASS D-bot Avanzadas: sets para golpes largos (auto/elegir/ninguno)
+PASS D-bot «Elegir sets» muestra la lista
+PASS D-bot cambiar formato
+PASS D-bot partida guardada: gm=tenis, mod=duel, formato g1, máquina difícil, modo bot
+PASS D-bot preguntas con tipos pedidos y sin tiempo por ficha
+PASS D-bot vestíbulo: Empezar desactivado sin alumnos
+PASS D-bot modo máquina: con 1 alumno ya se puede empezar
+PASS D-bot 1 partido contra la máquina con reserva de preguntas y números de la máquina
+PASS D-bot reserva d1..d5 + dx
+PASS D-bot alumno: marcador visible
+PASS D-bot el partido termina con ganador
+PASS D-bot alumno: pantalla final con resultado y estadísticas
+PASS D-bot alumno vio cuenta atrás y etiqueta de golpe en sus turnos
+PASS D-bot historial: primer golpe es saque en D1 del que saca
+PASS D-bot la máquina contestó (golpes bot) y el alumno también
+PASS D-bot niveles crecen en el peloteo (D1→D5 como mucho)
+PASS D-bot árbitro: partido cerrado (w, why=score)
+PASS D-bot resultados: tabla con PG, PP, % aciertos, % errores, Aces, Dobles faltas
+PASS D-bot resultados: el alumno puntúa 3 (gana) o 1 (pierde)
+PASS D-bot tarjeta final del profesor con marcador y ganador
+PASS D-bot historial de partidas guardado con el resultado
+
+Errores de página: ninguno
+
+27/27 correctas
+
+════════ Tenis 8A · pairs ════════
+PASS D-pairs 2 alumnos: Empezar activo
+PASS D-pairs un partido entre los dos alumnos (sin máquina)
+PASS D-pairs a Beto le sale la cuenta atrás en su turno
+PASS D-pairs el partido termina
+PASS D-pairs se registró un fallo por tiempo de Beto (⏰) sin que contestara
+PASS D-pairs gana Ana (siempre acierta) y resultado 1–0 a su favor
+PASS D-pairs Beto solo falla y pierde por aces/dobles
+PASS D-pairs Ana ve «Has ganado» y Beto «Has perdido»
+PASS D-pairs clasificación: Ana 3 pts / Beto 1 pt, ordenados
+PASS D-pairs clasificación: PG/PP y % de Beto = 0
+
+Errores de página: ninguno
+
+10/10 correctas
+
+════════ Tenis 8A · ref ════════
+PASS D-ref el partido termina aunque Beto no conteste
+PASS D-ref el árbitro escribió fallos por tiempo (⏰) de Beto
+PASS D-ref gana Ana
+
+Errores de página: ninguno
+
+3/3 correctas
+
+════════ Tenis 8B ════════
+PASS D-8B-setup el Tenis ofrece 3 modalidades (Partido, Eliminatorias, Liga)
+PASS D-8B-setup Eliminatorias: formato, límite por partido y variante (A/C)
+PASS D-8B-setup Eliminatorias: sin rival ni nivel de máquina, sin nº de preguntas
+PASS D-8B-setup límite por defecto 4 min
+PASS D-8B-setup el límite se conserva al cambiar de variante
+PASS D-8B-setup Liga: formato y selector de liga, sin límite ni troleo
+PASS D-8B-setup Partido: rival y máquina como en la 8A
+PASS D-pizarra pizarra: modo Tenis disponible
+PASS D-pizarra Tenis: formatos g1/g3/s1 y sin nº de preguntas
+PASS D-pizarra marcador de tenis con 2 equipos y etiqueta del golpe
+PASS D-pizarra corregir ✔↔✘ cambia el resultado del golpe
+PASS D-pizarra el partido de pizarra termina con ganador y tabla
+PASS D-ko3 partida: ko de tenis, límite 2 min, 1 cuadro
+PASS D-ko3 ronda 1: 1 partido + 1 descanso (3 alumnos)
+PASS D-ko3 el partido lleva su límite de tiempo (dl = inicio + 2 min)
+PASS D-ko3 cuadro G1 con 3 jugadores y ronda 1
+PASS D-ko3 cabecera del profesor: cuadros en juego y sin botón «siguiente»
+PASS D-ko3 el que descansa ve el aviso y una pregunta de práctica
+PASS D-ko3 el cuadro avanza solo a la ronda 2 con 2 jugadores (ganador + descanso)
+PASS D-ko3 variante A: el perdedor queda eliminado
+PASS D-ko3 el eliminado elige Espectador / Afición / Entrenamiento
+PASS D-ko3 Entrenamiento: practica sin puntuar
+PASS D-ko3 el torneo termina
+PASS D-ko3 Ana (siempre acierta) es 1.ª y hay 3 posiciones
+PASS D-ko3 resultados: podio, partidos del Tenis y tabla de estadísticas
+PASS D-ko3 clic en un partido: ventana con estadísticas y golpe a golpe
+PASS D-dc el torneo acaba: pierde por no contestar (dc) y gana Ana
+PASS D-dc gana Ana
+PASS D-dc resultados: «por no contestar»
+PASS D-relevo amistoso: la máquina relevó a Beto (tk) y el partido sigue sin darle la derrota
+PASS D-relevo el partido acaba por marcador (nadie pierde por incomparecencia)
+PASS D-liga partida: Tenis, Partido enlazado a una liga (lg), formato g1
+PASS D-liga los dos alumnos se identifican en la liga
+PASS D-liga vestíbulo del profesor muestra la liga
+PASS D-liga liga: Ana 3 puntos (victoria) y Beto 1 (derrota)
+PASS D-liga liga: jornadas, victorias y golpes guardados
+PASS D-liga historial guardado
+
+Errores de página: ninguno
+
+37/37 correctas
+
+════════ Flota 9 ════════
+PASS D-bot la tarjeta del profesor NO enseña barcos (se puede proyectar)
+PASS D-bot salen preguntas en su turno con reloj
+PASS D-bot tras acertar: elegir casilla y disparar
+PASS D-bot fallar la pregunta = pierde el turno (registro ok:0)
+PASS D-bot el partido termina y gana el alumno (hunde todo)
+PASS D-bot la máquina también jugó (entradas del bot)
+PASS D-bot turnos numerados por jugador (k = 0,1,2… para los dos: niveles emparejados lv[k])
+PASS D-bot al terminar se publican las dos flotas (fr/end)
+PASS D-bot el alumno ve «Has ganado», estadísticas y la flota rival
+PASS D-bot resultados del profesor: partido y clasificación (3 pts)
+PASS D-bot detalle: estadísticas y mapa con flotas al terminar
+PASS D-pairs un partido entre los dos alumnos
+PASS D-pairs una flota lista y la otra no: sigue la colocación
+PASS D-pairs al acabar los 60 s la flota de Beto se completa sola y empieza
+PASS D-pairs el partido termina y gana Ana
+PASS D-pairs potenciador: sale la elección tras 3 impactos seguidos
+PASS D-pairs misil: un disparo con 3 casillas en línea
+PASS D-pairs turno clásico: tras tocar, pasa el turno (no repite)
+PASS D-pairs estadísticas: Ana solo falla casillas del misil y Beto 0 aciertos
+PASS D-pairs clasificación: Ana 3 pts, Beto 1 pt
+PASS D-hw form: 5 juegos (Classic, Ruleta, Tenis, Flota, Libre)
+PASS D-hw form: sin opciones de Flota con Classic
+PASS D-hw form: Flota muestra tablero (3) y nivel (3), sin las del Tenis
+PASS D-hw form: Libre muestra las del Tenis y las de la Flota
+PASS D-hw hw Flota: game flota, fl {6, easy}, 120 preguntas sin tm
+PASS D-hw hw Libre: tn y fl por defecto
+PASS D-hw detalle del deber de Flota se abre
+PASS D-hw Flota deberes: primero se coloca la flota
+PASS D-hw tras colocar empieza el juego (pregunta o turno de la máquina)
+PASS D-hw reloj por pregunta
+PASS D-hw acertar = elegir casilla y disparar
+PASS D-hw potenciador (doble disparo) elegido y usado
+PASS D-hw la máquina también juega (entradas by=1)
+PASS D-hw termina el partido (gana el alumno) y ofrece otro
+PASS D-hw cada respuesta del alumno cuenta (hwans = turnos del alumno)
+PASS D-hw otro partido: vuelve a colocar
+PASS D-hw libre elección: 4 juegos (con la Flota)
+PASS D-hw libre elección → Flota: colocación 8×8
+PASS D-ko3 partida: eliminatoria de Flota, límite 3 min, todos al azar
+PASS D-ko3 ronda 1: 1 partido + 1 descanso
+PASS D-ko3 cabecera: cuadros en juego, sin «siguiente ronda»
+PASS D-ko3 todos al azar: flotas puestas por el árbitro y empieza sin colocar
+PASS D-ko3 límite: dl = st + 3 min
+PASS D-ko3 el que descansa practica
+PASS D-ko3 el cuadro avanza solo a la ronda 2
+PASS D-ko3 el eliminado elige Espectador / Afición / Entrenamiento
+PASS D-ko3 espectador: ve el partido de la ronda 2 (sin barcos)
+PASS D-ko3 termina: Ana 1.ª y 3 posiciones
+PASS D-ko3 resultados: partidos de la Flota y clasificación
+PASS D-dc torneo: Beto pierde por no contestar (dc) y gana Ana
+PASS D-dc antes, 3 fallos por tiempo de Beto en el registro (to)
+PASS D-relevo amistoso: la máquina releva a Beto (tk) sin darle la derrota
+PASS D-relevo el relevo dispara por Beto (entradas sin «to» tras el relevo) y el partido acaba por marcador
+PASS D-liga partida: Flota, Partido enlazado a una liga
+PASS D-liga los dos se identifican en la liga
+PASS D-liga liga: Ana 3 puntos y Beto 1
+PASS D-liga liga: jornada, victoria y preguntas guardadas
+PASS D-liga historial guardado con el marcador
+
+80/80 correctas
+
+════════ RESUMEN (completas) · versión 0.38-b2.1 · sello a9b152e ════════
+✔ | Demo 11d (escritorio + móvil) | ok | 198 s
+✔ | Demo 11e (escritorio + móvil) | PASS M E6 generador de matemáticas: 12 multiplicaciones correctas en «Fruta voladora» | 181 s
+✔ | Tenis 8A · setup | 27/27 correctas | 88 s
+✔ | Tenis 8A · bot | 27/27 correctas | 122 s
+✔ | Tenis 8A · pairs | 10/10 correctas | 40 s
+✔ | Tenis 8A · ref | 3/3 correctas | 100 s
+✔ | Tenis 8B | 37/37 correctas | 292 s
+✔ | Flota 9 | 80/80 correctas | 677 s
+
+8 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN
