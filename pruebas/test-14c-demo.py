@@ -279,7 +279,7 @@ def run(mobile):
            len(pc) == len(full) and all(c.get("type") == "q" and c.get("q") and c.get("a") for c in newc) and any("______" in c["q"] for c in newc) and any("TENER" in c["q"] for c in newc), newc[:3])
         # Pizarra con los tipos nuevos
         to_sets(p); card(p, "Prueba 14C bis").locator("[data-smore]").click(); p.wait_for_timeout(200); p.locator("#menu button", has_text="Pizarra").click(); p.wait_for_selector("#bdGo"); p.wait_for_timeout(400)
-        stxt = p.inner_text("#sBoard"); has_chip = p.locator("[data-bnx]").count() == 1
+        stxt = p.inner_text("#sBoard"); has_chip = "Usa las" in stxt or "no se usa" in stxt          # 14D·b2: la Pizarra usa el motor común para todo (ya no hay chip 🆕: dice qué usa del set)
         p.locator("[data-bm=boss]").click(); p.wait_for_timeout(250); p.fill("#bdQ", "20"); p.click("#bdGo"); p.wait_for_timeout(700)
         seen, answered, manual = set(), 0, 0
         for _ in range(20):
@@ -293,8 +293,8 @@ def run(mobile):
             if vis(p, "#bdNext"): p.click("#bdNext"); p.wait_for_timeout(300)
             elif vis(p, "#bdSkip"): p.click("#bdSkip"); p.wait_for_timeout(300)
             if vis(p, "#bdAgain") or not vis(p, "#bdQ"): break
-        ok(tag + " E7 Pizarra (sin conexión) con los tipos nuevos: chip 🆕 en la configuración, se dibujan con la pieza común, las de tocar se puntúan solas y las de escribir/hablar las marca el profesor",
-           has_chip and "Tipos nuevos" in stxt and len(seen) >= 3 and answered >= 1 and manual >= 1, (has_chip, seen, answered, manual))
+        ok(tag + " E7 Pizarra (sin conexión) con los tipos nuevos: la configuración dice qué usa del set (motor común, bloque 2), se dibujan con la pieza común, las de tocar se puntúan solas y las de escribir/hablar las marca el profesor",
+           has_chip and len(seen) >= 3 and answered >= 1 and manual >= 1, (has_chip, seen, answered, manual))
         p.locator("#bdBack").click(); p.wait_for_timeout(500)
         b.close()
 

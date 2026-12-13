@@ -21,6 +21,13 @@ def login(page):
     page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
     seed(page); page.evaluate("localStorage.setItem('vdmMain', JSON.stringify('banks'))")   # v0.21: la sección inicial es la Biblioteca; estas pruebas son de «Sets (antiguo)»
     page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(600)
+# 14D·b2 (AUD-020): las pruebas antiguas (7a, 7b, 7d, 8c, 11b, 11c, 11e) comprueban el formato v0.33 — menú Biblioteca · Actividades · Ejercicios y el editor
+# de fichas —, que sigue en la app tras «↩ Deshacer» (mig14.off). Lo nuevo (Flashcards · Sets · Favoritos, editor del set, juegos) lo cubren 14.0–14D.
+OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"
+def login_old(page):
+    page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
+    seed(page); page.evaluate(OLD_FMT); page.evaluate("localStorage.setItem('vdmMain', JSON.stringify('banks'))")
+    page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(600)
 def vis(page,sel): 
     try: return page.locator(sel).first.is_visible()
     except: return False
@@ -145,6 +152,9 @@ def matchtest(mobile):
         page.evaluate("GM.openBoard()"); page.wait_for_selector("#bdGo"); page.wait_for_timeout(500); page.locator(".bp").first.click(); page.wait_for_timeout(500)
         for t in page.evaluate("[...document.querySelectorAll('[data-ty].on')].map(b=>b.dataset.ty)"): page.click(f"[data-ty={t}]")
         page.click("[data-ty=match]"); page.evaluate("document.querySelector('#bdWheel').checked=false"); page.click("#bdGo"); page.wait_for_timeout(600)
+        for _ in range(40):                     # 14D·b2: la Pizarra juega todas las preguntas del set (motor común); las formas elegidas son las de las 🎲: se busca un Relaciona
+            if page.locator(".mtl").count() or not page.locator("#bdSkip").count(): break
+            page.click("#bdSkip"); page.wait_for_timeout(150)
         ok(tag+" relacionar en la pizarra se dibuja y es tocable", page.locator(".mtl:not([disabled])").count()>=3)
         page.locator(".mtl").first.click(); page.wait_for_timeout(200)
         ok(tag+" relacionar: la primera queda seleccionada", page.locator(".mtl.sel").count()==1)

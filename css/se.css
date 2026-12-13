@@ -174,3 +174,7 @@ body.sewin-open{overflow:hidden}
   .secover{max-width:150px;font-size:40px}
   .sedesc{display:none}
 }
+
+/* 14D · bloque 2: en qué juegos no se usa la pregunta (🎾🚢 ✕) */
+.seno{background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px;padding:1px 7px;cursor:help;white-space:nowrap;flex:0 0 auto}
+.seno:hover,.seno:focus-visible{border-color:var(--warn);color:var(--warn)}

@@ -30,6 +30,7 @@
 <script src="i18n/s14a.js"></script>
 <script src="i18n/s14c.js"></script>
 <script src="i18n/s14d.js"></script>
+<script src="i18n/s14d2.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -86,7 +87,7 @@
   .btn{border:none;border-radius:12px;padding:12px 18px;font-size:17px;font-weight:700;cursor:pointer;background:var(--line);color:var(--ink)}
   .btn:active{transform:scale(.97)}
   .btn.acc{background:var(--accent);color:var(--dark)}
-  .btn.bad{background:var(--bad);color:#fff}
+  .btn.bad{background:#d62f3c;color:#fff}                                  /* 14D·b2: contraste 4,8:1 con el texto blanco (antes 4,2:1) */
   .btn.small{padding:7px 11px;font-size:15px;border-radius:10px}
   .btn.icon{padding:7px 10px;font-size:17px;border-radius:10px;min-width:40px}
   .btn:disabled{opacity:.4;cursor:default;transform:none}
@@ -561,7 +562,8 @@
       <button class="tab" data-vsub="data" data-i18n="setData"></button>
     </div>
     <div id="s_lang"><h2 data-i18n="setLang"></h2><select class="field" id="sLangSel" style="font-size:17px"></select>
-      <h2 data-i18n="setRd" style="margin-top:22px"></h2><label style="font-size:17px"><input type="checkbox" id="sRd"> <span data-i18n="setRdLbl"></span></label><p class="muted" style="font-size:14px;margin:4px 0" data-i18n="setRdHelp"></p></div>
+      <h2 data-i18n="setRd" style="margin-top:22px"></h2><label style="font-size:17px"><input type="checkbox" id="sRd"> <span data-i18n="setRdLbl"></span></label><p class="muted" style="font-size:14px;margin:4px 0" data-i18n="setRdHelp"></p>
+      <h2 data-i18n="verT" style="margin-top:22px"></h2><p style="font-size:17px;margin:4px 0"><b id="sVer"></b></p><p class="muted" style="font-size:14px;margin:4px 0" data-i18n="verHelp"></p></div>
     <div id="s_prefs" style="display:none"></div>
     <div id="subImgs" style="display:none">
       <div class="row">
@@ -664,7 +666,9 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.38-b1";
+const APP_VERSION = "0.38-b2";
+const APP_BUILD = "0af4adb";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_TEST = /-b\d+$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
 const $ = id => document.getElementById(id);
@@ -685,6 +689,7 @@ const locale = () => LANG === "et" ? "et-EE" : "es-ES";
 function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = t(e.dataset.i18n));
+  if (typeof showVer === "function" && $("sVer")) try { showVer(); } catch (e) {}
   document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = t(e.dataset.i18nPh));
   $("lang").innerHTML = LANGS.map(l => `<option value="${l}"${l === LANG ? " selected" : ""}>${l.toUpperCase()} · ${(I18N[l] && I18N[l]._name) || l}${isReady(l) ? "" : " (" + t("langPending") + ")"}</option>`).join("");
   $("fabUp").title = t("toTop"); $("fabDown").title = t("toBottom");
@@ -813,12 +818,26 @@ const sortedCats = () => Object.entries(cats || {}).map(([id, c]) => ({ id, ...c
 const fmtDate = ms => ms ? new Date(ms).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
 
 /* ===================== Menú y modal ===================== */
+/* 14D·b2 (PLAN14-006): menú con rol, foco en el primer elemento, ↑ ↓ Inicio Fin para moverse, Esc cierra y el foco vuelve a quien lo abrió */
+let menuFrom = null;
+/* 14D·b2 (PLAN14-006): los botones de elegir (.tgl y los de «a quién») dicen si están marcados (aria-pressed) */
+function ariaTgl(root) { (root || document).querySelectorAll(".tgl, [data-who]").forEach(b => b.setAttribute("aria-pressed", String(b.classList.contains("on") || b.classList.contains("acc")))); }
 function openMenu(anchor, items) {
-  const m = $("menu");
-  m.innerHTML = `<div class="mhead"><button class="mx" data-mx title="${esc(t("close"))}" aria-label="${esc(t("close"))}">✕</button></div>` +
-    items.map((it, i) => `<button data-i="${i}" ${it.disabled ? "disabled" : ""} class="${it.bad ? "bad" : ""}">${esc(it.label)}</button>`).join("");
+  const m = $("menu"), el = anchor && anchor.nodeType === 1 ? anchor : null;                          // el menú contextual (clic derecho) llega con un punto, no con un botón
+  menuFrom = el || (document.activeElement !== document.body ? document.activeElement : null);
+  m.setAttribute("role", "menu"); m.setAttribute("aria-label", (el && (el.getAttribute("aria-label") || el.title || el.textContent || "").trim().slice(0, 60)) || t("actions"));
+  m.innerHTML = `<div class="mhead" role="none"><button class="mx" role="menuitem" data-mx title="${esc(t("close"))}" aria-label="${esc(t("close"))}">✕</button></div>` +
+    items.map((it, i) => `<button role="menuitem" data-i="${i}" ${it.disabled ? "disabled" : ""} class="${it.bad ? "bad" : ""}">${esc(it.label)}</button>`).join("");
   m.querySelector("[data-mx]").onclick = e => { e.stopPropagation(); closeMenu(); };
-  m.querySelectorAll("button[data-i]").forEach(b => b.onclick = e => { e.stopPropagation(); closeMenu(); items[+b.dataset.i].run(); });
+  m.querySelectorAll("button[data-i]").forEach(b => b.onclick = e => { e.stopPropagation(); closeMenu(true); items[+b.dataset.i].run(); });
+  m.onkeydown = e => {
+    const L = [...m.querySelectorAll("button[data-i]:not([disabled])")], i = L.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = L.length; if (n) L[((i < 0 ? (e.key === "ArrowDown" ? -1 : 0) : i) + (e.key === "ArrowDown" ? 1 : -1) + n) % n].focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); const x = e.key === "Home" ? L[0] : L[L.length - 1]; if (x) x.focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(); }
+    else if (e.key === "Tab") closeMenu();
+  };
+  setTimeout(() => { const f = m.querySelector("button[data-i]:not([disabled])"); if (f && m.classList.contains("on")) f.focus({ preventScroll: true }); }, 0);
   m.classList.add("on"); m.style.maxHeight = (window.innerHeight - 16) + "px"; m.style.overflowY = "auto";      // 11C: un menú largo nunca se sale de la pantalla
   const r = anchor.getBoundingClientRect();
   const w = m.offsetWidth, h = m.offsetHeight;
@@ -827,7 +846,8 @@ function openMenu(anchor, items) {
   if (top < window.scrollY + 8) top = window.scrollY + 8;
   m.style.left = left + "px"; m.style.top = top + "px";
 }
-const closeMenu = () => $("menu").classList.remove("on");
+const closeMenu = keep => { const m = $("menu"), was = m.classList.contains("on"); m.classList.remove("on"); const f = menuFrom; menuFrom = null;
+  if (was && !keep && f && f.isConnected && m.contains(document.activeElement)) try { f.focus({ preventScroll: true }); } catch (e) {} };
 document.addEventListener("click", e => { if (!e.target.closest("#menu")) closeMenu(); });
 
 /* Todas las ventanas emergentes se cierran con el botón ✕, con la tecla Esc o tocando fuera
@@ -840,13 +860,27 @@ function openModal(html, { wide = false, onOpen, sticky = false } = {}) {
     $("mbox").className = "mbox" + (wide ? " wide" : "");
     $("mbox").innerHTML = `<button class="xbtn" data-close title="${esc(t("close"))}" aria-label="${esc(t("close"))}">✕</button>` + html; $("modal").classList.add("on");
     modalSticky = sticky; $("modal").scrollTop = 0;
+    const from = document.activeElement, mb = $("mbox"), h = mb.querySelector("h2, h3");                // 14D·b2 (PLAN14-006): ventana accesible
+    mb.setAttribute("role", "dialog"); mb.setAttribute("aria-modal", "true"); mb.tabIndex = -1;
+    if (h) { h.id = h.id || "mboxT"; mb.setAttribute("aria-labelledby", h.id); } else mb.setAttribute("aria-label", t("dialogLbl"));
     let closed = false;
-    const done = v => { if (closed) return; closed = true; if (modalDone === done) { $("modal").classList.remove("on"); $("mbox").innerHTML = ""; modalDone = null; } res(v); };
+    const done = v => { if (closed) return; closed = true; if (modalDone === done) { $("modal").classList.remove("on"); $("mbox").innerHTML = ""; modalDone = null;
+      if (from && from.isConnected && from !== document.body && (!document.activeElement || document.activeElement === document.body || $("mbox").contains(document.activeElement))) try { from.focus({ preventScroll: true }); } catch (e) {} } res(v); };
     modalDone = done;
     $("mbox").querySelectorAll("[data-close]").forEach(b => b.onclick = () => done(null));
+    { const f = [...mb.querySelectorAll(FOCUSABLE)].find(x => !x.matches("[data-close]")); try { (f || mb).focus({ preventScroll: true }); } catch (e) {} }
     onOpen && onOpen($("mbox"), done);
   });
 }
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/* el foco no sale de la ventana con Tab (vuelve al principio o al final) */
+$("modal").addEventListener("keydown", e => {
+  if (e.key !== "Tab" || !$("modal").classList.contains("on")) return;
+  const L = [...$("mbox").querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null); if (!L.length) return;
+  const a = L[0], z = L[L.length - 1];
+  if (e.shiftKey && (document.activeElement === a || !$("mbox").contains(document.activeElement))) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && (document.activeElement === z || !$("mbox").contains(document.activeElement))) { e.preventDefault(); a.focus(); }
+});
 let modalDown = null;
 $("modal").addEventListener("pointerdown", e => { modalDown = e.target; });
 $("modal").addEventListener("click", e => { if (e.target === $("modal") && modalDown === $("modal") && modalDone && !modalSticky) modalDone(null); });
@@ -2885,7 +2919,7 @@ const LIBS = {
   font: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf",
   fontB: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans-Bold.ttf",
   ruleta: "js/ruleta-bank.js",
-  qr: "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js",
+  qr: "js/qrcode.js",                                    // 14D·b2: qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) dentro de la app: el QR de la sala sale sin conexión
   yt: "https://www.youtube.com/iframe_api",
   vimeo: "https://player.vimeo.com/api/player.js"
 };
@@ -3791,6 +3825,41 @@ async function showQR(url, title) {
     <h2>${esc(title || "")}</h2><div class="qr">${svg}</div><p class="qhelp">${esc(t("qrHelp"))}</p><p class="qurl">${esc(url)}</p></div>`, "qrov");
 }
 
+/* ===================== 14D·b2 · QR INTEGRADO EN LA SALA (juegos, Clase › Sala y vídeo en directo) =====================
+   El QR del enlace de la sala sale ya hecho, pequeño junto al PIN (sin pulsar nada; la librería va dentro de la app: también sin conexión).
+   ⤢ Ampliar = QR grande + PIN + enlace a un lado y, al otro, la lista en vivo de quién entra (el último arriba, con un destello) y ▶ Empezar
+   siempre a la vista; ⤡ Reducir vuelve. La vista se recuerda en este navegador (vdmQrBig). En el móvil del profe (estrecho), el QR pequeño
+   pasa a un botón y, ampliado, ocupa la parte de arriba con la lista debajo. Sustituye al botón «QR» con su capa a pantalla completa. */
+const QRC = new Map();                                                   // enlace → svg (no se rehace en cada cambio de la sala)
+function qrCached(url) { if (!QRC.has(url) && window.qrcode) { try { QRC.set(url, qrSvg(url)); } catch (e) { console.error(e); } } return QRC.get(url) || ""; }
+function qrFill() { document.querySelectorAll("[data-rqrsvg]").forEach(el => { if (!el.firstElementChild) { const v = qrCached(el.dataset.rqrsvg); if (v) el.innerHTML = v; } }); }
+const qrLoad = () => window.qrcode ? Promise.resolve(qrFill()) : loadScript("qr").then(qrFill).catch(e => console.warn(e));
+const qrIsBig = () => LSget("vdmQrBig", false) === true;
+const rqrLbl = (big, pin) => t(big ? "rqrSmallA" : "rqrBigA", { pin: fmtPin(pin) });
+/* lista de quién entra: el último arriba; el que acaba de entrar, con un destello (sigue donde iba aunque la sala se vuelva a dibujar) */
+function lobbyOrder(pl) { return [...pl].sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0)); }
+function lobbyNew(p) { const d = B.now() - (p.joinedAt || 0); return d >= 0 && d < 2400 ? ` rnew" style="animation-delay:-${Math.round(d)}ms` : ""; }
+function roomLobby(pin, right, o) {
+  o = o || {}; const url = joinLink(pin), big = qrIsBig(), svg = qrCached(url); if (!svg) setTimeout(qrLoad, 0);
+  return `<div class="rlob${big ? " big" : ""}" data-rlob>
+    <div class="rlobL"><div class="pinbox rqr">
+      <button class="rqrimg" data-rqr="toggle" data-pin="${esc(pin)}" aria-label="${esc(rqrLbl(big, pin))}" title="${esc(rqrLbl(big, pin))}"><span class="rqrsvg" data-rqrsvg="${esc(url)}" role="img" aria-label="${esc(t("rqrAlt", { pin: fmtPin(pin) }))}">${svg}</span></button>
+      <div class="rqrinfo"><div class="muted rqrjoin">${esc(t("roomEnter", { host: siteName() }))}</div><div class="pin">${esc(fmtPin(pin))}</div>
+        <div class="rqrurl">${esc(url)}</div><p class="qhelp rqrhelp">${esc(t("qrHelp"))}</p>
+        <div class="row c rqrbtns"><button class="btn small rqrtg" data-rqr="toggle" data-pin="${esc(pin)}" aria-pressed="${big}">${esc(t(big ? "rqrSmall" : "rqrBig"))}</button><button class="btn small" data-rqr="copy" data-url="${esc(url)}">📋 ${esc(t("copyLink"))}</button>${o.extra || ""}</div>
+        ${o.note || ""}</div>
+    </div></div>
+    <div class="rlobR">${right}</div></div>`;
+}
+function rqrToggle() {
+  const big = !qrIsBig(); LSset("vdmQrBig", big);
+  document.querySelectorAll("[data-rlob]").forEach(r => r.classList.toggle("big", big));
+  document.querySelectorAll(".rqrtg").forEach(x => { x.textContent = t(big ? "rqrSmall" : "rqrBig"); x.setAttribute("aria-pressed", String(big)); });
+  document.querySelectorAll(".rqrimg").forEach(x => { const l = rqrLbl(big, x.dataset.pin); x.setAttribute("aria-label", l); x.title = l; });
+  document.dispatchEvent(new CustomEvent("vdm:qrbig", { detail: big }));                       // el vídeo en directo amplía su columna
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-rqr]"); if (!b) return; e.preventDefault(); if (b.dataset.rqr === "copy") return copyText(b.dataset.url); rqrToggle(); });
+
 /* ===================== COPIAR FICHAS A OTRO BANCO (Fase 2A) ===================== */
 function cardOf(r) {                                   // misma forma que la que guarda saveNow (sin pos)
   const q = tyOf(r) === "q", c = q ? { type: "q", q: r.q.trim() } : { type: "word", es: r.es.trim() };
@@ -3965,16 +4034,13 @@ function renderRoom() {
     return;
   }
   const ps = roomPlayers(), ok = ps.filter(p => !p.rej && !banHit(p.name)), rej = ps.length - ok.length;
+  const right = `<div class="row rstart top">${room.game ? `<button class="btn acc" id="vGoGame" style="font-size:19px">▶ ${esc(t("goToGame"))} · ${room.game.gm === "video" ? "🎬 " + esc(room.game.title || "") : esc(GM.modName(room.game.mod))} (${esc(t("gst_" + room.game.st))})</button>` : `<button class="btn acc" id="vGame" style="font-size:19px">🎮 ${esc(t("newGame"))}</button>`}<button class="btn" id="vBoard">🖥 ${esc(t("boardBtn"))}</button></div>
+    <div class="row"><b style="font-size:19px" id="vCount">${esc(t("roomCount", { n: ok.length }))}</b>${rej ? `<span class="muted" style="font-size:14px">(${esc(t("roomRejected", { n: rej }))})</span>` : ""}</div>
+    <div class="pgrid" id="vPlayers">${lobbyOrder(ok).map(p => `<div class="pcard${lobbyNew(p)}">${avImg(p.av)}<span class="pn">${esc(p.name)}</span><button class="btn icon" data-pmore="${esc(p.uid)}" aria-label="${esc(t("actionsFor", { name: p.name }))}">⋯</button></div>`).join("") || `<p class="muted" style="grid-column:1/-1">${esc(t("roomWaiting"))}</p>`}</div>`;
   el.innerHTML = `<div class="row"><h2 style="margin:0">📡 ${esc(t("roomOpenT"))}${room.group && room.group.name ? " · " + esc(room.group.name) : ""}</h2><span class="sp"></span>
       <button class="btn small bad" data-act="close">${esc(t("roomClose"))}</button></div>
-    <div class="pinbox"><div class="muted" style="font-size:17px">${esc(t("roomEnter", { host: siteName() }))}</div>
-      <div class="pin" id="vPin">${esc(fmtPin(roomPin))}</div>
-      <div class="row c"><button class="btn acc" data-act="qr">${esc(t("roomQR"))}</button><button class="btn" data-act="copy">📋 ${esc(t("copyLink"))}</button>
-        <button class="btn" data-act="lock">${esc(t(room.locked ? "roomUnlock" : "roomLock"))}</button></div>
-      ${room.locked ? `<p class="lbbad" style="margin:8px 0 0">${esc(t("roomLocked"))}</p>` : ""}</div>
-    <div class="row">${room.game ? `<button class="btn acc" id="vGoGame" style="font-size:19px">▶ ${esc(t("goToGame"))} · ${room.game.gm === "video" ? "🎬 " + esc(room.game.title || "") : esc(GM.modName(room.game.mod))} (${esc(t("gst_" + room.game.st))})</button>` : `<button class="btn acc" id="vGame" style="font-size:19px">🎮 ${esc(t("newGame"))}</button>`}<button class="btn" id="vBoard">🖥 ${esc(t("boardBtn"))}</button></div>
-    <div class="row"><b style="font-size:19px" id="vCount">${esc(t("roomCount", { n: ok.length }))}</b>${rej ? `<span class="muted" style="font-size:14px">(${esc(t("roomRejected", { n: rej }))})</span>` : ""}</div>
-    <div class="pgrid" id="vPlayers">${ok.map(p => `<div class="pcard">${avImg(p.av)}<span class="pn">${esc(p.name)}</span><button class="btn icon" data-pmore="${esc(p.uid)}" aria-label="${esc(t("actions"))}">⋯</button></div>`).join("") || `<p class="muted" style="grid-column:1/-1">${esc(t("roomWaiting"))}</p>`}</div>`;
+    ${roomLobby(roomPin, right, { extra: `<button class="btn small" data-act="lock">${esc(t(room.locked ? "roomUnlock" : "roomLock"))}</button>`,
+      note: room.locked ? `<p class="lbbad" style="margin:8px 0 0">${esc(t("roomLocked"))}</p>` : "" })}`;
 }
 $("v_room").addEventListener("click", async e => {
   if (e.target.closest("#vGoGame")) return room && room.game && room.game.gm === "video" && window.VID ? VID.showHost() : GM.showHost();
@@ -3983,14 +4049,14 @@ $("v_room").addEventListener("click", async e => {
   const m = e.target.closest("[data-pmore]"); if (m) { e.stopPropagation(); return playerMenu(m, m.dataset.pmore); }
   const a = e.target.closest("[data-act]"); if (!a || !roomPin) return;
   const act = a.dataset.act;
-  if (act === "qr") showQR(joinLink(roomPin), t("roomCode") + ": " + fmtPin(roomPin));
-  else if (act === "copy") copyText(joinLink(roomPin));
-  else if (act === "lock") await B.update("rooms/" + roomPin, { locked: !(room && room.locked) });
+  if (act === "lock") await B.update("rooms/" + roomPin, { locked: !(room && room.locked) });
   else if (act === "close") closeRoom(false);
 });
 /* ⋯ de cada alumno (Clase › Sala, y desde la 14D también la sala de espera y la partida: js/mando.js). extra = acciones de la partida (✅ Dejar entrar) */
+const roomP = uid => (room && room.players && room.players[uid]) || (room && room.wait && room.wait[uid]) || null;   // 14D·b2: también quien espera a entrar
 function playerMenu(anchor, uid, extra) {
-  const p = room && room.players && room.players[uid]; if (!p) return;
+  const p = roomP(uid); if (!p) return;
+  if (!(room.players || {})[uid]) return openMenu(anchor, [...(extra || []), { label: "⛔ " + t("pmKick"), bad: true, run: () => kickPlayer(uid) }]);   // esperando: dejar entrar o expulsar
   openMenu(anchor, [...(extra || []), { label: "✏ " + t("rename"), run: () => renamePlayer(uid) }, { label: "🚫 " + t("banNick"), run: () => banNick(uid) },
     { label: "🚪 " + t("pmOut"), run: () => removePlayer(uid) }, { label: "⛔ " + t("pmKick"), bad: true, run: () => kickPlayer(uid) }]);
 }
@@ -4020,9 +4086,9 @@ async function renamePlayer(uid) {
   if (r && roomPin && room && room.players && room.players[uid]) await B.update(`rooms/${roomPin}/players/${uid}`, { name: r });
 }
 async function kickPlayer(uid) {
-  const p = room && room.players && room.players[uid]; if (!p) return;
+  const p = roomP(uid); if (!p) return;
   if (!await confirmBox(t("confirmKick", { name: p.name }), t("kick"))) return;
-  const upd = {}; upd["kicked/" + uid] = true; upd["players/" + uid] = null;
+  const upd = {}; upd["kicked/" + uid] = true; upd["players/" + uid] = null; upd["wait/" + uid] = null;
   await B.update("rooms/" + roomPin, upd);
 }
 /* ---------- PROFESOR: grupos y apodos prohibidos (listas sencillas: añadir, modificar, eliminar) ---------- */
@@ -4056,7 +4122,7 @@ function renderAvPreview() {
 /* ---------- ALUMNO: entrar, elegir avatar y esperar en el vestíbulo ---------- */
 const ST = { pin: "", name: "", av: "", group: "", tab: "normal", me: null, open: true, kicked: false, got: 0, offs: [], edit: false, inRoom: false };
 const stOff = () => { clearTimeout(ST.goneT); ST.goneT = 0; ST.offs.forEach(u => { try { u(); } catch (e) {} }); ST.offs = []; };
-function stReset() { stOff(); if (window.GM) GM.stopAll(); try { sessionStorage.removeItem("vdmRoom"); } catch (e) {} Object.assign(ST, { pin: "", name: "", av: "", group: "", me: null, open: true, kicked: false, got: 0, edit: false, inRoom: false, game: null }); }
+function stReset() { stOff(); if (window.GM) GM.stopAll(); try { sessionStorage.removeItem("vdmRoom"); } catch (e) {} Object.assign(ST, { pin: "", name: "", av: "", group: "", me: null, open: true, kicked: false, got: 0, edit: false, inRoom: false, game: null, waiting: false }); }
 const nameTaken = (rv, name, uid) => Object.entries((rv && rv.players) || {}).some(([k, p]) => k !== uid && p && !p.rej && norm(p.name) === norm(name));
 /* 12.1: el alumno ya no puede leer toda la sala; solo lo necesario para entrar (reglas de rooms/$pin) */
 async function roomPeek(pin, uid) {
@@ -4122,17 +4188,60 @@ function renderAvatars() {
 }
 document.querySelectorAll("[data-avtab]").forEach(b => b.onclick = () => { ST.tab = b.dataset.avtab; renderAvatars(); });
 $("avGrid").onclick = e => { const b = e.target.closest("[data-av]"); if (!b) return; ST.av = b.dataset.av; $("avGrid").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); $("avGo").disabled = false; };
+/* 14D·b2 (AUD-026): ¿la partida ya ha empezado con «unirse tarde» apagado y no me han dejado entrar? Entonces no se puede crear el jugador
+   (las reglas lo impiden): se espera en rooms/{pin}/wait/{uid} hasta que el profe deja entrar (game/inP/{uid}) o termina la partida. */
+async function lateGate(pin, uid) {
+  const g = k => Promise.resolve(B.get(`rooms/${pin}/game/${k}`)).catch(() => null);
+  const [st, late, mod, inP] = await Promise.all([g("st"), g("late"), g("mod"), g("inP/" + uid)]);
+  return st === "play" && late === false && mod !== "duel" && mod !== "ko" && inP !== true;
+}
+async function joinOrWait() {                       // true = dentro (jugador) · false = esperando
+  const uid = user.uid, pin = ST.pin, node = { name: ST.name, av: ST.av, joinedAt: (ST.me && ST.me.joinedAt) || B.now() };
+  const have = await Promise.resolve(B.get(`rooms/${pin}/players/${uid}`)).catch(() => null);
+  if (!have && await lateGate(pin, uid)) { await B.set(`rooms/${pin}/wait/${uid}`, { name: ST.name, av: ST.av, at: B.now() }); return false; }
+  await B.set(`rooms/${pin}/players/${uid}`, node);
+  B.remove(`rooms/${pin}/wait/${uid}`).catch(() => {});
+  return true;
+}
 $("avGo").onclick = async () => {
   if (!ST.av || !ST.pin || !user) return; $("avGo").disabled = true;
   try {
-    await B.set(`rooms/${ST.pin}/players/${user.uid}`, { name: ST.name, av: ST.av, joinedAt: (ST.me && ST.me.joinedAt) || B.now() });
+    if (!await joinOrWait()) { try { sessionStorage.setItem("vdmRoom", ST.pin); } catch (e) {} return enterWait(); }
     try { sessionStorage.setItem("vdmRoom", ST.pin); } catch (e) {}
     enterLobby();
   } catch (e) { console.error(e); $("avMsg").className = "msg bad"; $("avMsg").textContent = t("joinDenied"); $("avGo").disabled = false; }
 };
 $("avBack").onclick = () => { if (ST.inRoom) enterLobby(); else show("sJoin"); };
+/* 14D·b2: esperando a que el profe deje entrar (o a que termine la partida o encienda «unirse tarde»). Solo se leen game/st, late, mod y el
+   propio game/inP/{uid} (las reglas no dejan ver la partida a quien no está dentro) */
+function enterWait() {
+  stOff(); ST.waiting = true; ST.inRoom = true; ST.got = 0; show("sLobby");
+  const uid = user.uid, base = "rooms/" + ST.pin, W = { st: null, late: null, mod: null, inP: null, own: true, kick: false, w: true }; let busy = false;
+  const draw = () => {
+    $("lbAv").src = avSrc(ST.av); $("lbAv").classList.toggle("f", String(ST.av).startsWith("f-"));
+    $("lbName").textContent = ST.name; $("lbGroup").textContent = ST.group || "";
+    const gone = !W.own || W.kick;
+    $("lbMsg").textContent = t(!W.own ? "lbClosed" : W.kick ? "lbKicked" : "lbWaitIn"); $("lbMsg").className = gone ? "lbbad" : "";
+    const box = $("lbGame"), html = gone ? "" : `<div class="lgame">⏳ ${esc(t("jgLateWait"))}</div>`; if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
+    $("lbRename").style.display = "none"; $("lbBtns").style.display = gone ? "none" : ""; $("lbEditN").style.display = $("lbEditA").style.display = "none";
+    $("lbHome").style.display = gone ? "" : "none"; $("lbRejoin").style.display = "none"; $("lbCancel").style.display = "none";
+    if (gone) { ST.inRoom = false; try { sessionStorage.removeItem("vdmRoom"); } catch (e) {} }
+  };
+  const got = new Set(), on = (k, f) => ST.offs.push(B.on(base + k, v => { got.add(k); f(v); check(); }));
+  const check = async () => {
+    draw(); if (busy || got.size < 7 || !W.own || W.kick) return;                                  // hasta tener todo lo leído no se decide nada
+    const open = !(W.st === "play" && W.late === false && W.mod !== "duel" && W.mod !== "ko" && W.inP !== true);
+    if (!open) { if (!W.w) Promise.resolve(B.set(`${base}/wait/${uid}`, { name: ST.name, av: ST.av, at: B.now() })).catch(() => {}); return; }   // el profe borró la espera, pero sigue cerrado: se vuelve a apuntar
+    busy = true;
+    try { await B.set(`${base}/players/${uid}`, { name: ST.name, av: ST.av, joinedAt: B.now() }); B.remove(`${base}/wait/${uid}`).catch(() => {}); ST.waiting = false; $("lbEditN").style.display = $("lbEditA").style.display = ""; return enterLobby(); }
+    catch (e) { console.error(e); } finally { busy = false; }
+  };
+  on("/game/st", v => { W.st = v; }); on("/game/late", v => { W.late = v; }); on("/game/mod", v => { W.mod = v; }); on("/game/inP/" + uid, v => { W.inP = v; });
+  on("/owner", v => { W.own = !!v; }); on("/kicked/" + uid, v => { W.kick = !!v; }); on("/wait/" + uid, v => { W.w = !!v; });
+  draw();
+}
 function enterLobby() {
-  stOff(); ST.got = 0; ST.edit = false; ST.inRoom = true; show("sLobby");
+  stOff(); ST.got = 0; ST.edit = false; ST.inRoom = true; ST.waiting = false; show("sLobby"); $("lbEditN").style.display = $("lbEditA").style.display = "";
   const uid = user.uid, base = "rooms/" + ST.pin, mark = b => { ST.got |= b; renderLobby(); };
   ST.offs.push(B.on(base + "/players/" + uid, v => { ST.me = v; if (v) { ST.name = v.name; ST.av = v.av; } mark(1); }));
   ST.offs.push(B.on(base + "/owner", v => { ST.open = !!v; mark(2); }));
@@ -4143,6 +4252,7 @@ function enterLobby() {
 function renderLobby() {
   const inPlay = ($("sPlay") && $("sPlay").classList.contains("on")) || ($("sVidS") && $("sVidS").classList.contains("on"));     // 11D: también el vídeo en directo
   if (!$("sLobby").classList.contains("on") && !inPlay) return;
+  if (ST.waiting) return;                                                                          // 14D·b2: esperando a entrar (enterWait)
   const ready = ST.got === 7, gone = ready && (!ST.open || ST.kicked || !ST.me), rej = ready && !gone && !!ST.me.rej;
   /* partida (Fase 3): solo para quien está dentro con un apodo admitido */
   if (window.GM && ST.pin) {
@@ -4181,12 +4291,14 @@ const lbSave = async () => {
   finally { $("lbSave").disabled = false; }
 };
 $("lbSave").onclick = lbSave; $("lbNew").onkeydown = e => { if (e.key === "Enter") lbSave(); };
-$("lbLeave").onclick = async () => { const pin = ST.pin, uid = user && user.uid; stOff(); try { if (pin && uid) await B.remove(`rooms/${pin}/players/${uid}`); } catch (e) {} stReset(); history.replaceState(null, "", location.pathname); VDM.homeOrMe(); };
+$("lbLeave").onclick = async () => { const pin = ST.pin, uid = user && user.uid, w = ST.waiting; stOff(); try { if (pin && uid) await B.remove(`rooms/${pin}/${w ? "wait" : "players"}/${uid}`); } catch (e) {} stReset(); history.replaceState(null, "", location.pathname); VDM.homeOrMe(); };
 $("lbHome").onclick = () => { stReset(); history.replaceState(null, "", location.pathname); VDM.homeOrMe(); };
 $("lbRejoin").onclick = () => { const pin = ST.pin, name = ST.name; stOff(); $("jPin").value = pin; $("jName").value = name; show("sJoin"); studentJoin(); };
 async function stResume(pin) {                      // el alumno recarga la página: vuelve a su sitio en el vestíbulo
   try { const p = await B.get(`rooms/${pin}/players/${user.uid}`);
-    if (p && p.name) { const g = await B.get(`rooms/${pin}/group/name`); Object.assign(ST, { pin, name: p.name, av: p.av, group: g || "", me: p }); return enterLobby(); } } catch (e) { console.error(e); }
+    if (p && p.name) { const g = await B.get(`rooms/${pin}/group/name`); Object.assign(ST, { pin, name: p.name, av: p.av, group: g || "", me: p }); return enterLobby(); }
+    const w = await Promise.resolve(B.get(`rooms/${pin}/wait/${user.uid}`)).catch(() => null);                          // 14D·b2: estaba esperando a entrar
+    if (w && w.name) { const g = await B.get(`rooms/${pin}/group/name`); Object.assign(ST, { pin, name: w.name, av: w.av, group: g || "", me: null }); return enterWait(); } } catch (e) { console.error(e); }
   stReset(); if (params.get("pin")) show("sJoin"); else VDM.homeOrMe();
 }
 
@@ -4253,7 +4365,7 @@ const VDM = {
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
   lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */
-  AVS, avLabel, letters, banList, qrSvg, loadScript, MAIN: () => MAIN, inStu: () => MAIN === "class" && LV.sub === "stu", cardList, speak, nextOrder, pathText, duplicateLib, moveLibModal, deleteLib,
+  AVS, avLabel, letters, banList, qrSvg, loadScript, roomLobby, lobbyOrder, lobbyNew, qrIsBig, ariaTgl, MAIN: () => MAIN, inStu: () => MAIN === "class" && LV.sub === "stu", cardList, speak, nextOrder, pathText, duplicateLib, moveLibModal, deleteLib,
   homeOrMe: () => user && !user.anon ? openDash() : window.STUD ? STUD.homeOrMe() : show("sHome"),
   /* Fase 11B · Biblioteca */
   imgs: () => imgs || {}, hydrate, uploadFlow, reframeImg, replaceImg, imgV: id => ((imgs || {})[id] || {}).v || 0, imgsByKey: w => imgsByKey(wordKey(w)), download, parseCSV, goTrash: () => goSub("settings", "trash"),
@@ -4285,7 +4397,12 @@ $("goTeacher").onclick = async () => { $("homeErr").textContent = "";
 $("logout").onclick = async () => { commitPendingSafe(); await flushSave(); B.logout(); };
 const commitPendingSafe = () => { if (ED) commitPending(); };
 applyLang();
-$("appVer").textContent = "v" + APP_VERSION;                                                     // 13.0: el pie sale de APP_VERSION
+function verTxt() { return "v" + APP_VERSION + (APP_BUILD ? " · " + APP_BUILD : "") + (APP_TEST ? " · 🧪 " + t("verTest") : ""); }   // 13.0: el pie sale de APP_VERSION
+function showVer() {                                                                             // 14D·b2: pie y Ajustes con versión, sello y «🧪 prueba»
+  $("appVer").textContent = verTxt(); $("appVer").title = t("verHelp");
+  const s = $("sVer"); if (s) s.textContent = verTxt();
+}
+showVer();
 $("offRetry").onclick = () => location.reload();
 /* 13.0: aviso si se cae la conexión mientras se usa la app (Firebase guarda los cambios en memoria y los manda al volver) */
 const NET = { was: false, down: false, tm: 0 };

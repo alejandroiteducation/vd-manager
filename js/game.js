@@ -329,6 +329,7 @@ window.VDGame = function (V) {
   const DEF = { game: "classic", mod: "ffa", banks: [], types: ["ipick", "etes", "qpick", "tf"], cats: { aguda: true, llana: true, esdrujula: true, especial: false },
     rit: "dir", n: 15, timer: 20, tmode: "card", min: 3, speed: true, combo: true, troll: false, sfx: true, voice: false, nTeams: 2,
     ord: "rand", nAll: false, show: "all", late: true, pistas: true,                 // 14D: orden, «todas», mostrar si acierta, unirse tarde, pistas
+    dtm: "nivel",                                                                    // 14D·b2: tiempo en Tenis y Flota (nivel = el del nivel, con mínimo por tamaño · q = el de cada pregunta)
     boss: { emo: "👹", name: "", diff: "med", ctrl: "cpu" }, duel: { n: 7, timer: 20 }, ko: { type: "A", fanTroll: true, fanInt: "med" }, tn: { f: "g1", bot: "med", mode: "pairs", xm: "auto", xb: [], lim: 4 }, fl: { size: 8, bot: "med", mode: "pairs", rep: false, pw: true, nt: false, auto: false, lim: 4, limD: 0 }, league: "", title: "" };
   const clone = o => JSON.parse(JSON.stringify(o));
   let SU = null, SUact = null;                     // configuración en pantalla · actividad de la biblioteca que se está editando
@@ -339,14 +340,7 @@ window.VDGame = function (V) {
     CARDS[id] = vals(raw).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)).map(c => { const x = { ...c }; if (x.type !== "q" && !x.img && !x.imgM) { const im = V.autoImg(x.es); if (im) x.img = im; } if (x.img && !V.hasImg(x.img)) delete x.img; return x; });
     return CARDS[id];
   }
-  /* 14C: preguntas de tipos nuevos de cada set (teachers/{t}/setq; los juegos las usarán con la 14D; la Pizarra ya) */
-  const NEWQ = {};
-  async function loadNewQ(id) {
-    if (NEWQ[id]) return NEWQ[id];
-    if (!window.QM || !window.VQ) return (NEWQ[id] = []);
-    let raw = null; try { raw = await B.get(TP("setq/" + id)); } catch (e) { console.error(e); }
-    return (NEWQ[id] = vals(raw || {}).filter(q => q && !QM.aLegacyTipo(q.tipo)).map(q => QM.normalizar(q)).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)));
-  }
+
   /* 14D · todas las preguntas de un set en el modelo único (con su id), para el motor común (js/motor.js) y las fichas de los juegos.
      Con el formato v0.33 (↩ Deshacer) se leen las fichas antiguas. */
   const SETQ = {};
@@ -360,6 +354,12 @@ window.VDGame = function (V) {
     return (SETQ[id] = L.sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)));
   }
   const setsFor = ids => ids.filter(id => V.banks()[id]).map(id => { const b = V.banks()[id]; return { id, name: b.name, tiempo: b.tiempo, grupos: b.grupos || [], qs: SETQ[id] || [] }; });
+  /* 14D·b2 (riesgo 17): si no se pueden guardar los últimos ajustes, la partida sigue y sale un aviso discreto; se vuelve a intentar en la
+     siguiente partida (se guardan los de esa). En memoria se quedan igual (LAST), para que esta sesión los recuerde */
+  function saveLast(k, cfg) {
+    LAST[k] = cfg;
+    Promise.resolve(B.set(TP("prefs/last/" + k), cfg)).catch(e => { console.warn(e); gtoast("⚠ " + esc(t("jgLastFail"))); });
+  }
   /* 14D · últimos ajustes de cada juego (teachers/{t}/prefs/last/{juego}); sustituyen a «Mis predeterminados» de las partidas */
   let LAST = {};
   const LAST_DROP = ["banks", "title", "league", "xb"];
@@ -382,16 +382,7 @@ window.VDGame = function (V) {
     if (!(SU.timer > 0)) SU.timer = 20;
   }
   function resetDefaults() { const keep = { banks: SU.banks, title: SU.title, _steps: SU._steps, _step: SU._step, _adv: SU._adv }; SU = fixNested(Object.assign(gameDefaults(SU.game), keep)); renderSetup(); toast("↺ " + t("jgResetDone")); }
-  function vqList(ids, n) {                                    // instancias para la Pizarra: el pool (incorrectas automáticas, 🎲) sale de todos los sets elegidos
-    const pool = [], grupos = [];
-    ids.forEach(id => { (CARDS[id] || []).forEach(c => { if (c.type === "q") { if (c.a) pool.push(c.a); } else if (c.es) pool.push(((c.art ? c.art + " " : "") + c.es).trim()); });
-      (NEWQ[id] || []).forEach(q => { (q.correcta || []).slice(0, 1).forEach(x => pool.push(x)); if (q.texto && ["letras", "anagrama", "ahorcado", "dictado", "voz", "clasifica"].includes(q.tipo)) pool.push(q.texto); });
-      ((V.banks()[id] || {}).grupos || []).forEach(g => grupos.push(g)); });
-    const L = [];
-    ids.forEach(id => { const h = V.banks()[id] || {}; (NEWQ[id] || []).forEach(q => { const I = VQ.preparar(q, { pool: [...new Set(pool)], grupos: [...new Set(grupos)], tiempo: h.tiempo, imgOf: V.autoImg });
-      L.push({ t: "vq", I, tm: I.tiempo > 0 ? I.tiempo : 0, lbl: (window.QM ? QM.ICO[I.tipo] + " " : "") + (I.texto || I.sol || ""), sp: "" }); }); });
-    return QG.shuffle(L).slice(0, n);
-  }
+
   const selBanks = () => (SU.banks || []).filter(id => V.banks()[id]);
   function suCtx() { return QG.context(selBanks().map(id => ({ id, name: V.banks()[id].name, cards: CARDS[id] || [] })), SU.cats); }
   const needsRit = m => ["ffa", "teams", "boss", "league"].includes(m);
@@ -505,7 +496,7 @@ window.VDGame = function (V) {
     const bq = (SU._bq || "").trim(), n = selBanks().length, next = SU._steps[stepIdx() + 1];
     $("hBody").innerHTML = `<div class="card">${stepHead("wzBanksTitle")}
       <p class="muted" style="margin:6px 0">${esc(t("setupBanksHelp"))}</p>
-      <input class="field" id="suBq" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
+      <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
       ${bankPicker(bq)}
       <p class="msg bad" id="suErr"></p>
       <div class="row"><span class="muted">${esc(t("wzBanksSel", { n }))}</span><span class="sp"></span><button class="btn acc" id="wzNext" style="font-size:20px" ${n ? "" : "disabled"}>${esc(t("wzNext"))} →</button></div></div>`;
@@ -518,15 +509,17 @@ window.VDGame = function (V) {
   const dots = n => "●".repeat(n) + "○".repeat(3 - n);
   const tipoName = tipo => V.qName ? V.qName(tipo) : (window.QM && QM.ICO[tipo] ? QM.ICO[tipo] + " " : "") + tipo;
   /* lo que no se usa: con 1–2 tipos, «3 de 🗣 Di en voz alta no se usan»; con más, «8 preguntas no se usan: ✅ 🧩 🔀…» (los nombres, al pasar el ratón) */
-  function skipText(salta) {
+  /* 14D·b2: con el motivo («: en un duelo no vale», «: incompletas»); con más de 2 tipos, los motivos van al pasar el ratón */
+  const whyTxt = w => w ? t("jgWhy_" + w) : "";
+  function skipText(salta, por) {
     const sk = ents(salta); if (!sk.length) return "";
-    if (sk.length <= 2) return sk.map(([tipo, n]) => t(n === 1 ? "jgSkip1" : "jgSkip", { n, tipo: tipoName(tipo) })).join(" · ");
+    if (sk.length <= 2) return sk.map(([tipo, n]) => t(n === 1 ? "jgSkip1" : "jgSkip", { n, tipo: tipoName(tipo) }) + (por && por[tipo] ? ": " + whyTxt(por[tipo]) : "")).join(" · ");
     return t("jgSkipN", { n: sk.reduce((a, x) => a + x[1], 0), ico: sk.map(([tipo]) => (window.QM && QM.ICO[tipo]) || tipo).join(" ") });
   }
   function tiposLine(k) {
     const qs = selBanks().flatMap(id => SETQ[id] || []); if (!qs.length || !window.MOTOR) return "";
     const r = MOTOR.resumen(qs, k), sk = ents(r.salta);
-    return sk.length ? `<div class="gtipos warn" title="${esc(sk.map(([tipo, n]) => n + " × " + tipoName(tipo)).join(" · "))}">⚠ ${esc(skipText(r.salta))}</div>`
+    return sk.length ? `<div class="gtipos warn" title="${esc(sk.map(([tipo, n]) => n + " × " + tipoName(tipo) + (r.por[tipo] ? ": " + whyTxt(r.por[tipo]) : "")).join(" · "))}">⚠ ${esc(skipText(r.salta, r.por))}</div>`
       : `<div class="gtipos">✔ ${esc(t(r.usa === 1 ? "jgUsesAll1" : "jgUsesAll", { n: r.usa }))}</div>`;
   }
   function gameCard(k) {
@@ -567,9 +560,10 @@ window.VDGame = function (V) {
     const AS = ansState(), am = AS.am, G = GAMES[SU.game], wheel = !!G.wheel;
     const chips = selBanks().map(id => `<span class="chip2">${esc(V.banks()[id].name)}</span>`).join("");
     const rits = SU.mod === "boss" || wheel ? ["dir", "time"] : RITS; if (!rits.includes(SU.rit)) SU.rit = "dir";
-    const showRit = !["duel", "ko"].includes(SU.mod);
-    const shows = wheel ? ["all", "ok"] : ["all", "ok", "none"]; if (!shows.includes(SU.show)) SU.show = "all";
-    const sk = ents(MOTOR.resumen(qs, SU.game).salta);
+    const mg = MG(SU.game);                                                   // 14D·b2: Tenis y Flota con la pantalla común (partido, eliminatorias, liga)
+    const showRit = !["duel", "ko"].includes(SU.mod) && !(mg && SU.mod === "league");
+    const shows = wheel || mg ? ["all", "ok"] : ["all", "ok", "none"]; if (!shows.includes(SU.show)) SU.show = "all";
+    const rsm = MOTOR.resumen(qs, SU.game), sk = ents(rsm.salta);
     $("hBody").innerHTML = `<div class="card">${stepHead(SUact ? "setupEditAct" : "wzSetTitle")}
       <div class="row" style="margin:4px 0"><span class="gtag">${esc(gameName(SU.game))}</span>${chips}<span class="muted" style="font-size:14px">${esc(t("jgNQs", { n: qs.length }))}</span></div>
       <h3>${esc(t("setupMod"))}</h3>
@@ -577,29 +571,31 @@ window.VDGame = function (V) {
       ${modOptions()}
       ${showRit ? `<h3>${esc(t("jgEnds"))}</h3><div class="seg2">${rits.map(r => `<button class="tgl big${SU.rit === r ? " on" : ""}" data-rit="${r}">${esc(ritName(r))}<small>${esc(t(r === "race" ? "jgRaceH" : "rith_" + r))}</small></button>`).join("")}</div>` : ""}
       ${mainRules()}
-      <h3>${esc(t("jgOrder"))}</h3>
-      <div class="seg2">${["rand", "set"].map(x => `<button class="tgl big${SU.ord === x ? " on" : ""}" data-ord="${x}">${x === "rand" ? "🔀" : "🔢"} ${esc(t("jgOrd_" + x))}<small>${esc(t("jgOrdH_" + x))}</small></button>`).join("")}</div>
+      ${mg ? `<h3>⏱ ${esc(t("jgDuelTm"))}</h3><div class="seg2">${["nivel", "q"].map(x => `<button class="tgl big${(SU.dtm || "nivel") === x ? " on" : ""}" data-dtm="${x}">${esc(t("jgDuelTm_" + x))}<small>${esc(t("jgDuelTmH_" + x))}</small></button>`).join("")}</div>`
+        : `<h3>${esc(t("jgOrder"))}</h3>
+      <div class="seg2">${["rand", "set"].map(x => `<button class="tgl big${SU.ord === x ? " on" : ""}" data-ord="${x}">${x === "rand" ? "🔀" : "🔢"} ${esc(t("jgOrd_" + x))}<small>${esc(t("jgOrdH_" + x))}</small></button>`).join("")}</div>`}
       <h3>${esc(t("setupExtras"))}</h3>
       ${extraToggles()}
       <div class="row">👁 ${esc(t("jgShow"))}: ${shows.map(x => `<button class="tgl${SU.show === x ? " on" : ""}" data-show="${x}" title="${esc(t("jgShowH_" + x))}">${esc(t("jgShow_" + x))}</button>`).join("")}</div>
-      <div class="row"><label><input type="checkbox" id="suLate" ${SU.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label><label><input type="checkbox" id="suPistas" ${SU.pistas !== false ? "checked" : ""}> 💡 ${esc(t("jgPistas"))}</label></div>
+      <div class="row">${mg ? "" : `<label><input type="checkbox" id="suLate" ${SU.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label>`}<label><input type="checkbox" id="suPistas" ${SU.pistas !== false ? "checked" : ""}> 💡 ${esc(t("jgPistas"))}</label></div>
       ${wheel ? `<p class="muted" style="font-size:14px">🎡 ${esc(t("jgWheelH"))}</p>` : ""}
       ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3><p class="muted" style="font-size:14px;margin:2px 0">${esc(t("jgAutoH"))}</p>
       <div class="seg2">${["touch", "mix", "write"].map(m => `<button class="tgl big${am === m ? " on" : ""}" data-am="${m}">${{ touch: "👆", mix: "🔀", write: "⌨" }[m]} ${esc(t("am_" + m))}<small>${esc(t("amh_" + m))}</small></button>`).join("")}</div>
       <div class="seg2" style="margin-top:6px"><button class="tgl big${AS.oral ? " on" : ""}" data-aox="oral">🔊 ${esc(t("am_oral"))}<small>${esc(t("amh_oral"))}</small></button><button class="tgl big${AS.tildes ? " on" : ""}" data-aox="tildes">á ${esc(t("am_tildes"))}<small>${esc(t("amh_tildes"))}</small></button></div>` : ""}
-      ${sk.length ? `<p class="msg bad" style="font-size:14px">⚠ ${esc(skipText(MOTOR.resumen(qs, SU.game).salta))}</p>` : ""}
+      ${sk.length ? `<p class="msg bad" style="font-size:14px">⚠ ${esc(skipText(rsm.salta, rsm.por))}</p>` : ""}
       ${room ? `<p class="muted">📡 ${esc(t("setupRoom", { pin: fmtPin(V.roomPin()) }))}${room.group && room.group.name ? " · " + esc(room.group.name) : ""}</p>`
-        : `<div class="row"><span>📡 ${esc(t("setupOpenRoom"))}</span><select class="field" id="suGroup"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${g.id === LSget("vdmGroup", "") ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>`}
+        : `<div class="row"><span>📡 ${esc(t("setupOpenRoom"))}</span><select class="field" id="suGroup" aria-label="${esc(t("setupOpenRoom"))}"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${g.id === LSget("vdmGroup", "") ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>`}
       <button class="advbtn" id="suAdv">${SU._adv ? "▾" : "▸"} ⚙ ${esc(t("advBtn"))}</button>
       ${SU._adv ? `<div class="advbox">
-        <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
+        <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" aria-label="${esc(t("setupNamePh"))}" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
         ${commonToggles()}
         ${nAuto ? `<h3>🎲 ${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:14px">${esc(t("setupTypesHelp"))}</span></h3>
         ${grp("w", "tgWords")}${grp("t", "tgTildes")}
         ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}` : ""}
         <h3>${esc(t("setupBanks"))}</h3>
-        <input class="field" id="suBq" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
+        <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
         ${bankPicker(bq)}
+        ${SU.game === "tenis" ? xbPicker() : ""}
         <div class="row"><button class="btn" id="suSave">💾 ${esc(t(SUact ? "setupSaveAct" : "setupSaveNew"))}</button></div></div>` : ""}
       ${footBar()}
       <p class="msg bad" id="suErr"></p>
@@ -607,7 +603,7 @@ window.VDGame = function (V) {
     </div>`;
     bindSetup();
   }
-  /* Tenis y Flota (hasta el bloque 2): los Ajustes de siempre */
+  /* Ajustes de siempre: solo para quien no usa el motor común (formato v0.33 tras ↩ Deshacer). Desde el bloque 2, Tenis y Flota usan la pantalla común */
   function renderStepSetOld() {
     const ctx = suCtx(), room = V.room(), groups = V.groups(), bq = (SU._bq || "").trim();
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = SU.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-ty="${ty}" ${n || on ? "" : "disabled"} title="${esc(t("qth_" + ty))}">${esc(qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
@@ -632,10 +628,10 @@ window.VDGame = function (V) {
       ${mainRules()}
       ${showRit ? `<p class="muted" style="font-size:13px;margin:4px 0">${esc(t("rhythmNow", { r: ritName(SU.rit) }))}</p>` : ""}
       ${room ? `<p class="muted">📡 ${esc(t("setupRoom", { pin: fmtPin(V.roomPin()) }))}${room.group && room.group.name ? " · " + esc(room.group.name) : ""}</p>`
-        : `<div class="row"><span>📡 ${esc(t("setupOpenRoom"))}</span><select class="field" id="suGroup"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${g.id === LSget("vdmGroup", "") ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>`}
+        : `<div class="row"><span>📡 ${esc(t("setupOpenRoom"))}</span><select class="field" id="suGroup" aria-label="${esc(t("setupOpenRoom"))}"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${g.id === LSget("vdmGroup", "") ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>`}
       <button class="advbtn" id="suAdv">${SU._adv ? "▾" : "▸"} ⚙ ${esc(t("advBtn"))}</button>
       ${SU._adv ? `<div class="advbox">
-        <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
+        <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" aria-label="${esc(t("setupNamePh"))}" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
         ${showRit ? `<h3>${esc(t("setupRules"))}</h3><div class="seg2">${rits.map(r => `<button class="tgl big${SU.rit === r ? " on" : ""}" data-rit="${r}">${esc(ritName(r))}<small>${esc(t("rith_" + r))}</small></button>`).join("")}</div>` : ""}
         ${commonToggles()}
         <h3>${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:14px">${esc(t("setupTypesHelp"))}</span></h3>
@@ -643,7 +639,7 @@ window.VDGame = function (V) {
         ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}
         <p class="muted" style="font-size:13px">${esc(t("setupTypesNote"))}</p>
         <h3>${esc(t("setupBanks"))}</h3>
-        <input class="field" id="suBq" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
+        <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
         ${bankPicker(bq)}
         ${SU.game === "tenis" ? xbPicker() : ""}
         <div class="row"><button class="btn" id="suSave">💾 ${esc(t(SUact ? "setupSaveAct" : "setupSaveNew"))}</button></div></div>` : ""}
@@ -655,11 +651,12 @@ window.VDGame = function (V) {
   }
   /* ---------- Tenis (8A): opciones ---------- */
   function tnOptions() {
-    const T = SU.tn, m = SU.mod, lv = [...new Set(SU.types.map(x => TN.DT[x]).filter(Boolean))].sort();
+    const T = SU.tn, m = SU.mod, qsL = selBanks().flatMap(id => SETQ[id] || []), mo = window.MOTOR && MOTOR.usaMotor("tenis");
+    const lv = [...new Set([...(mo && !qsL.some(q => q.tipo === "auto") ? [] : SU.types.map(x => TN.DT[x])), ...(mo ? qsL.filter(q => q.tipo !== "auto" && MOTOR.admite("tenis", q.tipo)).map(q => MOTOR.nivelTipo(q.tipo, q.modo)) : [])].filter(Boolean))].sort();
     return `<div class="row">${esc(t("tnFmt"))}: ${TN.FMT_ORDER.map(x => `<button class="tgl big${T.f === x ? " on" : ""}" data-tnf="${x}">${esc(t("tnf_" + x))}<small>${esc(t("tnfh_" + x))}</small></button>`).join("")}</div>
       ${m === "duel" ? `<div class="row">${esc(t("tnOpp"))}: ${["pairs", "bot"].map(x => `<button class="tgl big${T.mode === x ? " on" : ""}" data-tnm="${x}">${esc(t("tnm_" + x))}<small>${esc(t("tnmh_" + x))}</small></button>`).join("")}</div>
       <div class="row">🤖 ${esc(t("tnBot"))}: ${["easy", "med", "hard"].map(x => `<button class="tgl${T.bot === x ? " on" : ""}" data-tnb="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>` : ""}
-      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suTl" min="2" max="10" value="${T.lim || 4}"> min <span class="muted" style="font-size:14px">${esc(t("tnLimHelp"))}</span></div>` : ""}
+      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suTl" min="2" max="10" value="${T.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:14px">${esc(t("tnLimHelp"))}</span></div>` : ""}
       ${lv.length < 3 ? `<p class="msg bad" style="font-size:14px">${esc(t("tnLevels", { l: lv.map(x => "D" + x).join(", ") || "—" }))}</p>` : ""}`;
   }
   /* ---------- Flota (Fase 9): opciones ---------- */
@@ -670,8 +667,8 @@ window.VDGame = function (V) {
       <div class="row">🤖 ${esc(t("tnBot"))}: ${["easy", "med", "hard"].map(x => `<button class="tgl${F.bot === x ? " on" : ""}" data-flb="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>` : ""}
       <div class="row"><label><input type="checkbox" id="suFlRep" ${F.rep ? "checked" : ""}> 🔁 ${esc(t("flRep"))}</label><label><input type="checkbox" id="suFlPw" ${F.pw ? "checked" : ""}> ⚡ ${esc(t("flPwOpt"))}</label></div>
       <div class="row"><label><input type="checkbox" id="suFlAuto" ${F.auto ? "checked" : ""}> 🎲 ${esc(t("flAutoOpt"))}</label><label><input type="checkbox" id="suFlNt" ${F.nt ? "checked" : ""}> ↔ ${esc(t("flNtOpt"))}</label></div>
-      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suFlTl" min="2" max="10" value="${F.lim || 4}"> min <span class="muted" style="font-size:14px">${esc(t("flLimHelp"))}</span></div>` : ""}
-      ${m === "duel" ? `<div class="row">⏳ ${esc(t("flLimD"))}: <input class="field num" type="number" id="suFlTd" min="0" max="10" value="${F.limD || 0}"> min <span class="muted" style="font-size:14px">${esc(t("flLimDHelp"))}</span></div>` : ""}`;
+      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suFlTl" min="2" max="10" value="${F.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:14px">${esc(t("flLimHelp"))}</span></div>` : ""}
+      ${m === "duel" ? `<div class="row">⏳ ${esc(t("flLimD"))}: <input class="field num" type="number" id="suFlTd" min="0" max="10" value="${F.limD || 0}" aria-label="${esc(t("flLimD"))}"> min <span class="muted" style="font-size:14px">${esc(t("flLimDHelp"))}</span></div>` : ""}`;
   }
   /* sets para los golpes largos (7 en adelante): automático = los de Países y Capitales de Europa si existen */
   function xbAuto() { return Object.entries(V.banks()).filter(([id, b]) => { const n = norm(b.name); return n.includes("europa") && (n.includes("capital") || n.includes("pais")); }).map(([id]) => id); }
@@ -684,9 +681,9 @@ window.VDGame = function (V) {
   }
   function modOptions() {
     const m = SU.mod;
-    if (m === "teams") return `<div class="row">${esc(t("nTeams"))}: <select class="field" id="suTeams">${[2, 3, 4, 5, 6].map(n => `<option${n === SU.nTeams ? " selected" : ""}>${n}</option>`).join("")}</select><span class="muted" style="font-size:14px">${esc(t("teamsHelp"))}</span></div>`;
+    if (m === "teams") return `<div class="row">${esc(t("nTeams"))}: <select class="field" id="suTeams" aria-label="${esc(t("nTeams"))}">${[2, 3, 4, 5, 6].map(n => `<option${n === SU.nTeams ? " selected" : ""}>${n}</option>`).join("")}</select><span class="muted" style="font-size:14px">${esc(t("teamsHelp"))}</span></div>`;
     if (m === "boss") return `<div class="row">${esc(t("bossLook"))}: ${BOSS_EMO.map(e => `<button class="tgl emo${SU.boss.emo === e ? " on" : ""}" data-bemo="${e}">${e}</button>`).join("")}
-        <input class="field" id="suBname" maxlength="24" placeholder="${esc(t("bossNamePh"))}" value="${esc(SU.boss.name || "")}" style="width:180px"></div>
+        <input class="field" id="suBname" maxlength="24" aria-label="${esc(t("bossNamePh"))}" placeholder="${esc(t("bossNamePh"))}" value="${esc(SU.boss.name || "")}" style="width:180px"></div>
       <div class="row">${esc(t("bossDiff"))}: ${["easy", "med", "hard"].map(d => `<button class="tgl${SU.boss.diff === d ? " on" : ""}" data-bdiff="${d}">${esc(t("diff_" + d))}</button>`).join("")}
         · ${esc(t("bossCtrl"))}: ${["cpu", "teacher"].map(c => `<button class="tgl${SU.boss.ctrl === c ? " on" : ""}" data-bctrl="${c}">${esc(t("bctrl_" + c))}</button>`).join("")}</div>
       <p class="muted" style="font-size:14px">${esc(t("bossHelp"))}</p>`;
@@ -694,10 +691,10 @@ window.VDGame = function (V) {
     if (m === "duel" && SU.game === "flota") return flOptions();
     if (m === "ko") return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : "") + `<div class="row">${esc(t("koType"))}: ${["A", "C"].map(x => `<button class="tgl big${SU.ko.type === x ? " on" : ""}" data-kot="${x}">${esc(t("ko_" + x))}<small>${esc(t("koh_" + x))}</small></button>`).join("")}</div>
       ${SU.ko.type === "A" ? `<div class="row"><label><input type="checkbox" id="suFan" ${SU.ko.fanTroll ? "checked" : ""}> 📣 ${esc(t("fanTroll"))}</label>
-        <select class="field" id="suFanInt">${["soft", "med", "hard"].map(x => `<option value="${x}"${SU.ko.fanInt === x ? " selected" : ""}>${esc(t("int_" + x))}</option>`).join("")}</select></div>` : ""}`;
+        <select class="field" id="suFanInt" aria-label="${esc(t("fanTroll"))}">${["soft", "med", "hard"].map(x => `<option value="${x}"${SU.ko.fanInt === x ? " selected" : ""}>${esc(t("int_" + x))}</option>`).join("")}</select></div>` : ""}`;
     if (m === "league") {
       const ls = ents(V.leagues()).filter(([, l]) => l.st !== "closed").sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-      return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : "") + `<div class="row">${esc(t("leaguePick"))}: <select class="field" id="suLeague"><option value="">— ${esc(t("leagueNew"))} —</option>${ls.map(([id, l]) => `<option value="${id}"${SU.league === id ? " selected" : ""}>${esc(l.name)}${l.group && l.group.name ? " · " + esc(l.group.name) : ""}</option>`).join("")}</select>
+      return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : "") + `<div class="row">${esc(t("leaguePick"))}: <select class="field" id="suLeague" aria-label="${esc(t("leaguePick"))}"><option value="">— ${esc(t("leagueNew"))} —</option>${ls.map(([id, l]) => `<option value="${id}"${SU.league === id ? " selected" : ""}>${esc(l.name)}${l.group && l.group.name ? " · " + esc(l.group.name) : ""}</option>`).join("")}</select>
         <span class="muted" style="font-size:14px">${esc(t("leagueSetupHelp"))}</span></div>`;
     }
     return "";
@@ -707,17 +704,17 @@ window.VDGame = function (V) {
     const m = SU.mod;
     if (SU.game === "tenis" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:14px">${esc(t(m === "ko" ? "tnHelpKo" : m === "league" ? "tnHelpLg" : "tnHelp"))}</p>`;
     if (SU.game === "flota" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:14px">${esc(t(m === "ko" ? "flHelpKo" : m === "league" ? "flHelpLg" : "flHelp"))}</p>`;
-    if (m === "duel" || m === "ko") return `<div class="row">${esc(t("duelN"))}: <input class="field num" type="number" id="suDn" min="3" max="20" value="${SU.duel.n}">
-      · ${esc(t("timerQ"))}: <input class="field num" type="number" id="suDt" min="5" max="120" value="${SU.duel.timer}"> s</div>
+    if (m === "duel" || m === "ko") return `<div class="row">${esc(t("duelN"))}: <input class="field num" type="number" id="suDn" min="3" max="20" value="${SU.duel.n}" aria-label="${esc(t("duelN"))}">
+      · ${esc(t("timerQ"))}: <input class="field num" type="number" id="suDt" min="5" max="120" value="${SU.duel.timer}" aria-label="${esc(t("timerQ"))}"> s</div>
       <div class="row"><label><input type="checkbox" id="suTq" ${SU.duel.tq ? "checked" : ""}> ⏱ ${esc(t("duelTq"))}</label></div>
       <p class="muted" style="font-size:13px;margin:0">${esc(t("duelTqH"))}</p>
       <p class="muted" style="font-size:14px">${esc(t("duelHelp"))}</p>`;
     const mo = window.MOTOR && MOTOR.usaMotor(SU.game), nq = mo ? selBanks().reduce((a, id) => a + (SETQ[id] || []).length, 0) : 0;
-    return `<div class="row">${SU.rit === "time" ? `${esc(t("minutes"))}: <input class="field num" type="number" id="suMin" min="1" max="30" value="${SU.min}">`
-        : `${esc(t("nQuestions"))}: <input class="field num" type="number" id="suN" min="3" max="100" value="${SU.n}" ${mo && SU.nAll ? "disabled" : ""}>${mo ? ` <label><input type="checkbox" id="suAll" ${SU.nAll ? "checked" : ""}> ${esc(t("jgAll", { n: nq }))}</label>` : ""}`}
+    return `<div class="row">${SU.rit === "time" ? `${esc(t("minutes"))}: <input class="field num" type="number" id="suMin" min="1" max="30" value="${SU.min}" aria-label="${esc(t("minutes"))}">`
+        : `${esc(t("nQuestions"))}: <input class="field num" type="number" id="suN" min="3" max="100" value="${SU.n}" aria-label="${esc(t("nQuestions"))}" ${mo && SU.nAll ? "disabled" : ""}>${mo ? ` <label><input type="checkbox" id="suAll" ${SU.nAll ? "checked" : ""}> ${esc(t("jgAll", { n: nq }))}</label>` : ""}`}
       </div>
       <div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${SU.tmode === m ? " on" : ""}" data-tmo="${m}" title="${esc(t((mo && m === "card" ? "jgTmH_" : "tmoh_") + m))}">${esc(t(mo && m === "card" ? "jgTmCard" : "tmo_" + m))}</button>`).join("")}
-        ${SU.tmode === "fixed" ? `<input class="field num" type="number" id="suT" min="5" max="300" value="${SU.timer > 0 ? SU.timer : 20}"> s` : ""}</div>
+        ${SU.tmode === "fixed" ? `<input class="field num" type="number" id="suT" min="5" max="300" value="${SU.timer > 0 ? SU.timer : 20}" aria-label="${esc(t("timerQ"))}"> s` : ""}</div>
       <p class="muted" style="font-size:13px;margin:2px 0">${esc(t((mo && SU.tmode === "card" ? "jgTmH_" : "tmoh_") + SU.tmode))}</p>`;
   }
   /* 7B: Rapidez, Combos y Troleo salen en el menú normal (el troleo solo donde vale: no en jefe, partido ni eliminatorias) */
@@ -746,13 +743,14 @@ window.VDGame = function (V) {
     if ($("suAll")) SU.nAll = c("suAll");
   }
   function bindSetup() {
-    const el = $("hBody"), rer = () => { readSetupInputs(); renderSetup(); };
+    const el = $("hBody"), rer = () => { readSetupInputs(); renderSetup(); }; if (V.ariaTgl) V.ariaTgl(el);
     el.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { readSetupInputs(); SU.mod = b.dataset.mod; renderSetup(); });
     el.querySelectorAll("[data-am]").forEach(b => b.onclick = () => { readSetupInputs(); setAnsMode(b.dataset.am); });
     el.querySelectorAll("[data-aox]").forEach(b => b.onclick = () => { readSetupInputs(); const k = b.dataset.aox; setAns({ [k]: !ansState()[k] }); });
     el.querySelectorAll("[data-tmo]").forEach(b => b.onclick = () => { readSetupInputs(); SU.tmode = b.dataset.tmo; renderSetup(); });
     el.querySelectorAll("[data-ord]").forEach(b => b.onclick = () => { readSetupInputs(); SU.ord = b.dataset.ord; renderSetup(); });
     el.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { readSetupInputs(); SU.show = b.dataset.show; renderSetup(); });
+    el.querySelectorAll("[data-dtm]").forEach(b => b.onclick = () => { readSetupInputs(); SU.dtm = b.dataset.dtm; renderSetup(); });        // 14D·b2: tiempo en Tenis y Flota
     const sa = $("suAll"); if (sa) sa.onchange = () => { readSetupInputs(); renderSetup(); };
     el.querySelectorAll("[data-rit]").forEach(b => b.onclick = () => { readSetupInputs(); SU.rit = b.dataset.rit; renderSetup(); });
     el.querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { readSetupInputs(); const ty = b.dataset.ty; SU.types = SU.types.includes(ty) ? SU.types.filter(x => x !== ty) : [...SU.types, ty]; renderSetup(); });
@@ -809,15 +807,17 @@ window.VDGame = function (V) {
     if (!types.length && !motor) return err(t("errNoTypes"));
     let MC = null;
     if (motor) {
-      const nQ0 = SU.rit === "time" ? 150 : (SU.mod === "duel" || SU.mod === "ko") ? Math.max(60, (SU.duel.n + 6) * 4) : SU.nAll ? 0 : SU.n;
-      MC = MOTOR.construir({ sets: setsFor(selBanks()), game: SU.game, types, cats: SU.cats, n: nQ0, ord: SU.ord, imgOf: V.autoImg, hasImg: V.hasImg, seed: rid() });
+      const nQ0 = MG(SU.game) ? 120 : SU.rit === "time" ? 150 : (SU.mod === "duel" || SU.mod === "ko") ? Math.max(60, (SU.duel.n + 6) * 4) : SU.nAll ? 0 : SU.n;
+      let audM = {}; if (MG(SU.game)) { try { audM = (await B.get(TP("auds"))) || {}; } catch (e) {} }        // 14D·b2: duración de los audios grabados (tiempo mínimo del dictado)
+      MC = MOTOR.construir({ sets: setsFor(selBanks()), game: SU.game, types, cats: SU.cats, n: nQ0, ord: MG(SU.game) ? "rand" : SU.ord, imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(),
+        statOf: (sid, ck) => statKey(sid, ck), audDur: id => (audM[id] || {}).dur || 0 });
       if (!MC.qs.length) return err(t(MC.sinTipo ? "jgNoQsAuto" : "jgNoQs"));
     }
     if ((SU.mod === "ko" || SU.mod === "duel") && !MG(SU.game)) { if (SU.duel.n < 3) SU.duel.n = 3; }
     let pin = V.roomPin();
     if (!pin) { const sel = $("suGroup"); pin = await V.openRoom(sel ? sel.value : ""); if (!pin) return err(t("roomFail")); }
     LSset("vdmGameCfg", cfgOut());
-    Promise.resolve(B.set(TP("prefs/last/" + SU.game), lastOut(SU))).catch(e => console.warn(e));     // 14D: se recuerdan los ajustes de este juego
+    saveLast(SU.game, lastOut(SU));                                                                    // 14D: se recuerdan los ajustes de este juego
     LAST[SU.game] = lastOut(SU);
     const S = SU, now = B.now();
     let nQ = S.rit === "time" ? 150 : S.n;
@@ -845,7 +845,8 @@ window.VDGame = function (V) {
     const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed, combo: !!S.combo,
       troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids], ...(Object.keys(iv).length ? { iv } : {}),
       banks: selBanks().map(id => V.banks()[id].name),
-      ...(motor ? { motor: 1, ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}) } : {}) };
+      ...(motor ? { motor: 1, ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}),
+        ...((tenis || flota) ? { dtm: S.dtm === "q" ? "q" : "nivel", show: S.show === "ok" ? "ok" : "all" } : {}) } : {}) };
     if (cr && Object.keys(cr).length) { game.cr = cr; game.bk = selBanks().map(id => ({ id, name: V.banks()[id].name, n: (CARDS[id] || []).length })); }
     if (S.mod === "teams") { game.teams = {}; for (let i = 0; i < S.nTeams; i++) game.teams["t" + i] = { i }; game.tm = {}; }
     if (S.mod === "boss") game.boss = { emo: S.boss.emo, name: S.boss.name || t("bossDefault"), diff: S.boss.diff, ctrl: S.boss.ctrl };
@@ -875,12 +876,19 @@ window.VDGame = function (V) {
   };
   H.reset();
   const G = () => { const r = V.room(); return r && r.game ? r.game : null; };
+  /* 14D·b2 (C3): reloj efectivo = ahora − pausas. Partido, Eliminatorias, Tenis y Flota cuentan con él (árbitro y móviles): en pausa se para
+     para todos y al reanudar todo sigue donde estaba, sin mover plazos partido a partido. Lo que se escribe en los registros (at) va en este reloj */
+  const EN = g => { const n = B.now(); return !g ? n : n - (g.pzT || 0) - (g.pz ? n - g.pz : 0); };
   const R = () => V.room() || {};
   const PIN = () => V.roomPin();
   /* 14D · «unirse tarde» = no: al empezar se guarda quién está (game.inP); los demás esperan a que el profesor los deje entrar */
   const lateOut = (g, uid) => !!(g && g.st && g.st !== "lobby" && g.late === false && g.inP && !g.inP[uid] && g.mod !== "duel" && g.mod !== "ko");
   const curPlayers = () => ents(R().players).filter(([uid, p]) => p && p.name && !p.rej && !lateOut(G(), uid)).map(([uid, p]) => ({ uid, ...p }));
-  const waitingPlayers = () => ents(R().players).filter(([uid, p]) => p && p.name && !p.rej && lateOut(G(), uid)).map(([uid, p]) => ({ uid, ...p }));
+  const waitingPlayers = () => {                    // 14D·b2 (AUD-026): los que esperan en wait/ (las reglas no les dejan crear el jugador) + los de antes (lateOut)
+    const r = R(), pl = r.players || {}, out = ents(pl).filter(([uid, p]) => p && p.name && !p.rej && lateOut(G(), uid)).map(([uid, p]) => ({ uid, ...p }));
+    ents(r.wait).forEach(([uid, w]) => { if (w && w.name && !pl[uid] && !(r.kicked || {})[uid]) out.push({ uid, name: w.name, av: w.av, wait: true }); });
+    return out;
+  };
   const scOf = uid => (R().sc || {})[uid] || {};
   const pName = uid => uid === "bot" ? t("bot") : ((R().players || {})[uid] || {}).name || "?";
   const pAv = uid => uid === "bot" ? `<span class="av" style="font-size:30px;line-height:40px;text-align:center">🤖</span>` : avImg(((R().players || {})[uid] || {}).av);
@@ -932,19 +940,16 @@ window.VDGame = function (V) {
       extra = `<h3>📅 ${esc(g.lg.name)} · ${esc(t("leagueIdT", { n: ok, total: pl.length }))}</h3><p class="muted" style="font-size:14px">${esc(t("leagueIdHelp"))}</p>`;
     } else if (g.mod === "boss") extra = `<div class="bossprev">${esc(g.boss.emo)}<div><b>${esc(g.boss.name)}</b><small>${esc(t("diff_" + g.boss.diff))} · ${esc(t("bctrl_" + g.boss.ctrl))}</small></div></div>`;
     else if (g.mod === "ko") extra = `<p class="muted">${esc(t("ko_" + g.ko.type))}: ${esc(t("koh_" + g.ko.type))}</p>`;
+    const right = `${extra}
+      ${g.mod === "teams" ? "" : `<div class="row"><b style="font-size:19px">${esc(t("roomCount", { n: pl.length }))}</b></div>
+      <div class="pgrid">${V.lobbyOrder(pl).map(p => `<div class="pcard${V.lobbyNew(p)}">${avImg(p.av)}<span class="pn">${esc(p.name)}</span><button class="btn icon" data-pm="${esc(p.uid)}" aria-label="${esc(t("actionsFor", { name: p.name }))}">⋯</button>${g.lg ? ((g.lk || {})[p.uid] ? `<span title="${esc(t("leagueIdOk"))}">✔ ${esc((g.lg.mem[g.lk[p.uid]] || {}).n || "")}</span>` : "⏳") : ""}</div>`).join("") || `<p class="muted">${esc(t("roomWaiting"))}</p>`}</div>`}
+      <div class="rstart"><div class="row c" style="margin-top:18px"><button class="btn acc" id="hStart" style="font-size:24px;padding:16px 40px" ${pl.length >= minPlayers(g) ? "" : "disabled"}>▶ ${esc(t("start"))}</button></div>
+      ${pl.length < minPlayers(g) ? `<p class="muted" style="text-align:center">${esc(t("need2"))}</p>` : ""}</div>`;
     el.innerHTML = `<div class="card">
       <div class="row"><h2 style="margin:0">${esc(gTitle(g))}</h2><span class="muted">${esc(g.rit !== "duel" ? ritName(g.rit) : duelInfoTxt(g))} · ${esc((g.banks || []).join(", "))}</span><span class="sp"></span>
         <button class="btn small bad" id="hCancel">✖ ${esc(t("cancelGame"))}</button></div>
-      <div class="pinbox"><div class="muted" style="font-size:17px">${esc(t("roomEnter", { host: V.siteName() }))}</div><div class="pin">${esc(fmtPin(PIN()))}</div>
-        <div class="row c"><button class="btn acc" id="hQR">${esc(t("roomQR"))}</button><button class="btn" id="hCopy">📋 ${esc(t("copyLink"))}</button></div></div>
-      ${extra}
-      ${g.mod === "teams" ? "" : `<div class="row"><b style="font-size:19px">${esc(t("roomCount", { n: pl.length }))}</b></div>
-      <div class="pgrid">${pl.map(p => `<div class="pcard">${avImg(p.av)}<span class="pn">${esc(p.name)}</span><button class="btn icon" data-pm="${esc(p.uid)}" aria-label="${esc(t("actions"))}">⋯</button>${g.lg ? ((g.lk || {})[p.uid] ? `<span title="${esc(t("leagueIdOk"))}">✔ ${esc((g.lg.mem[g.lk[p.uid]] || {}).n || "")}</span>` : "⏳") : ""}</div>`).join("") || `<p class="muted">${esc(t("roomWaiting"))}</p>`}</div>`}
-      <div class="row c" style="margin-top:18px"><button class="btn acc" id="hStart" style="font-size:24px;padding:16px 40px" ${pl.length >= minPlayers(g) ? "" : "disabled"}>▶ ${esc(t("start"))}</button></div>
-      ${pl.length < minPlayers(g) ? `<p class="muted" style="text-align:center">${esc(t("need2"))}</p>` : ""}
+      ${V.roomLobby(PIN(), right)}
     </div>`;
-    $("hQR").onclick = () => showQR(V.joinLink(PIN()), t("roomCode") + ": " + fmtPin(PIN()));
-    $("hCopy").onclick = () => copyText(V.joinLink(PIN()));
     $("hCancel").onclick = () => toVestibule(true);
     $("hStart").onclick = () => startGame();
     const sh = $("hShuffle"); if (sh) sh.onclick = () => shuffleTeams(true);
@@ -961,7 +966,7 @@ window.VDGame = function (V) {
   /* volver al vestíbulo: se borra la partida (los alumnos siguen en la sala) */
   async function toVestibule(ask) {
     if (ask && !await confirmBox(t("cancelGameConfirm"), t("cancelGame"))) return;
-    await B.update("rooms/" + PIN(), { game: null, gimg: null, gaud: null, sc: null, ans: null, live: null, md: null, fr: null, fx: null, feed: null, pev: null, role: null }); B.remove("fleets/" + PIN()).catch(() => {});
+    await B.update("rooms/" + PIN(), { game: null, gimg: null, gaud: null, sc: null, ans: null, live: null, md: null, fr: null, fx: null, feed: null, pev: null, role: null, wait: null }); B.remove("fleets/" + PIN()).catch(() => {});
     closeChest(); V.backToDash("live");
   }
 
@@ -1083,7 +1088,7 @@ window.VDGame = function (V) {
     const g = G(); if (!g || g.st !== "play" || g.gm === "video" || !me() || me().anon) return;
     const now = B.now(), pl = curPlayers();
     try {
-      if (g.mod === "duel" || g.mod === "ko") return duelTick(g, now);
+      if (g.mod === "duel" || g.mod === "ko") return duelTick(g, EN(g));
       if (g.pz) { const ck = $("dClock") || $("bigClock"); if (ck) ck.textContent = "⏸ " + t("jgPausedT"); return; }      // 14D: pausa (los relojes se corren al reanudar)
       if (g.troll) trollTick(g, now, pl);
       if (g.mod === "boss") bossTick(g, now, pl);
@@ -1697,16 +1702,19 @@ window.VDGame = function (V) {
     if (ok) return Math.round(base * multOf(o.str, o.combo) * (o.x2 ? 2 : 1) * (q.pt > 1 ? q.pt : 1) * (tf ? .5 : 1));      // 14D: ×2 / 👑 ×3 de la pregunta
     return tf ? -Math.round((o.speed ? 125 : 100) * .5) : 0;
   }
-  /* contenido de unos deberes (Fase 5C): misma lógica que una partida · 14D: Classic y Ruleta con el motor común (todos los tipos, tiempo y puntos de cada pregunta) */
+  /* contenido de unos deberes (Fase 5C): misma lógica que una partida · 14D: Classic y Ruleta con el motor común (todos los tipos, tiempo y puntos de cada pregunta)
+     · bloque 2: también Tenis, Flota y 🎲 Libre elección (game "free": todo salvo la Voz, con nivel y tiempo mínimo para Tenis y Flota) */
   async function buildContent(o) {
     const banks = (o.banks || []).filter(id => V.banks()[id]); await Promise.all(banks.map(loadCards));
     if (window.MOTOR && MOTOR.usaMotor(o.game) && !o.legacy) {
       await Promise.all(banks.map(loadSetQ));
       const ctx0 = QG.context(banks.map(id => ({ id, name: V.banks()[id].name, cards: CARDS[id] || [] })), o.cats);
       const types0 = (o.types || []).filter(ty => QG.usable(ty, ctx0));
-      const MC = MOTOR.construir({ sets: setsFor(banks), game: o.game, types: types0, cats: o.cats, n: o.n || 120, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid() });
+      let audM = {}; if (MOTOR.esDuelo(o.game) || o.game === "free") { try { audM = (await B.get(TP("auds"))) || {}; } catch (e) {} }
+      const MC = MOTOR.construir({ sets: setsFor(banks), game: o.game, types: types0, cats: o.cats, n: o.n || 120, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(),
+        statOf: (sid, ck) => statKey(sid, ck), audDur: id => (audM[id] || {}).dur || 0 });
       applyDw(MC.qs, banks);
-      const cr = dopaFor(o.game) ? crKeyed(MC.cr) : null, ids = new Set(MC.ids); if (cr) vals(cr).forEach(x => x.im && ids.add(x.im));
+      const cr = dopaFor(o.game === "free" ? "classic" : o.game) ? crKeyed(MC.cr) : null, ids = new Set(MC.ids); if (cr) vals(cr).forEach(x => x.im && ids.add(x.im));
       return { qs: MC.qs, types: types0, tipos: MC.tipos, ids: [...ids], auds: MC.auds, cr, bk: banks.map(id => ({ id, name: V.banks()[id].name, n: (SETQ[id] || []).length })), ctx: MC.ctx, salta: MC.salta, sinTipo: MC.sinTipo };
     }
     const ctx = QG.context(banks.map(id => ({ id, name: V.banks()[id].name, cards: CARDS[id] || [] })), o.cats);
@@ -1851,7 +1859,7 @@ window.VDGame = function (V) {
     H.koAdvS = H.koAdvS || new Set(); const key = g.id + ":" + gr.id + ":" + gr.r; if (H.koAdvS.has(key)) return; H.koAdvS.add(key);
     const ko = g.ko, r = gr.r, ms = ents(g.mt).filter(([, m]) => m.gid === gr.id && m.r === r).map(([, m]) => m);
     const rank = { ...(ko.rank || {}) }, elim = { ...(ko.elim || {}) }, byes = { ...(ko.byes || {}) }; let gn = ko.gn || 1;
-    const win = ms.map(m => m.w), lose = gr.ids.filter(u => !win.includes(u)), groups = (ko.groups || []).filter(x => x.id !== gr.id), at = B.now() + 4000, upd = {};
+    const win = ms.map(m => m.w), lose = gr.ids.filter(u => !win.includes(u)), groups = (ko.groups || []).filter(x => x.id !== gr.id), at = EN(g) + 4000, upd = {};
     const add = (lo, ids) => {
       if (ids.length === 1) { rank[ids[0]] = lo; return; } if (!ids.length) return;
       const ng = { id: "G" + (++gn), lo, ids, r: r + 1 }; groups.push(ng); ents(tnKoBuild(g, ng, at, byes)).forEach(([id, m]) => upd["mt/" + id] = m);
@@ -1890,7 +1898,7 @@ window.VDGame = function (V) {
     if (Object.keys(upd).length) B.update("rooms/" + PIN(), upd);
     const live = next.filter(x => x.ids.length >= 2);
     if (!live.length) { B.update(`rooms/${PIN()}/game`, { ko: { ...ko, rank, elim, groups: next, done: true } }).then(endGame); return; }
-    const at = B.now() + 4000, built = buildRound(g, next, r + 1, at, byes); Object.assign(rank, built.rank);
+    const at = EN(g) + 4000, built = buildRound(g, next, r + 1, at, byes); Object.assign(rank, built.rank);
     const upd2 = { ko: { ...ko, round: r + 1, groups: next, rank, elim, byes } }; ents(built.mt).forEach(([id, m]) => upd2["mt/" + id] = m);
     B.update(`rooms/${PIN()}/game`, upd2);
   }
@@ -1925,8 +1933,8 @@ window.VDGame = function (V) {
     if (m.tn) return tnCard(id, m);
     if (m.fl) return flCard(id, m);
     if (m.why === "bye") return `<div class="mcard bye">${pAv(m.a)}<b>${esc(pName(m.a))}</b><span class="muted">${esc(t("byeT"))}</span></div>`;
-    const s = matchState(m, (R().md || {})[id], B.now()), dots = (u, X) => { let h = ""; for (let i = 0; i < m.q.length; i++) { const x = X[i]; h += `<i class="${x ? (x.ok ? "y" : "n") : ""}"></i>`; } return h; };
-    const md = (R().md || {})[id] || {}, A = md[m.a] || {}, Bv = m.b === "bot" ? botAns(m, B.now()) : (md[m.b] || {});
+    const s = matchState(m, (R().md || {})[id], EN(G())), dots = (u, X) => { let h = ""; for (let i = 0; i < m.q.length; i++) { const x = X[i]; h += `<i class="${x ? (x.ok ? "y" : "n") : ""}"></i>`; } return h; };
+    const md = (R().md || {})[id] || {}, A = md[m.a] || {}, Bv = m.b === "bot" ? botAns(m, EN(G())) : (md[m.b] || {});
     const side = (u, c, X) => `<div class="ms${m.w === u ? " win" : m.w ? " lose" : ""}">${pAv(u)}<b>${esc(pName(u))}</b><span class="mscore">${c}</span><div class="mdots">${dots(u, X)}</div></div>`;
     return `<div class="mcard${m.w ? " done" : ""}">${side(m.a, s.ca, A)}<span class="vs">${s.sd >= 0 && !m.w ? "⚡" : "–"}</span>${side(m.b, s.cb, Bv)}
       ${m.w ? `<div class="mwhy">${esc(t("why_" + m.why))}</div>` : s.sd >= 0 ? `<div class="mwhy">⚡ ${esc(t("suddenDeath"))}</div>` : ""}</div>`;
@@ -1964,13 +1972,22 @@ window.VDGame = function (V) {
     MS.offs.push(B.on(`rooms/${pin}/players`, v => { if (!MS) return; MS.players = v || {}; }));
     MS.offs.push(B.on(`rooms/${pin}/role/${uid}`, v => { if (!MS) return; MS.role = v; duelView(); }));
     MS.offs.push(B.on(`rooms/${pin}/sc`, v => { if (!MS) return; MS.S = v || {}; MS.ammo = ((v || {})[uid] || {}).ammo || 0; }));
-    if (g.ko && g.ko.fanTroll) MS.offs.push(B.on(`rooms/${pin}/fx/${uid}`, v => duelFx(v || {})));
+    MS.offs.push(B.on(`rooms/${pin}/fx/${uid}`, v => duelFx(v || {})));            // 14D·b2: interferencias de la afición (eliminatorias) y del profe (🎭, en todos los partidos)
     MS.tick = setInterval(duelPlayerTick, 250);
     onDuelUpdate(g);
   }
-  function stopDuel() { if (!MS) return; vqRestoreEnv(); clearInterval(MS.tick); MS.offs.forEach(u => { try { u(); } catch (e) {} }); if (MS.mdOff) try { MS.mdOff(); } catch (e) {} if (MS.allOff) try { MS.allOff(); } catch (e) {} if (MS.frOff) try { MS.frOff(); } catch (e) {} (MS.flOffs || []).forEach(u => { try { u(); } catch (e) {} }); MS = null; }
+  function stopDuel() { if (!MS) return; vqRestoreEnv(); duelPauseUI(null); clearInterval(MS.tick); MS.offs.forEach(u => { try { u(); } catch (e) {} }); if (MS.mdOff) try { MS.mdOff(); } catch (e) {} if (MS.allOff) try { MS.allOff(); } catch (e) {} if (MS.frOff) try { MS.frOff(); } catch (e) {} (MS.flOffs || []).forEach(u => { try { u(); } catch (e) {} }); MS = null; }
+  function duelPauseUI(g) {                       // 14D·b2: ⏸ también en Partido, Eliminatorias, Tenis y Flota (el reloj efectivo se para: EN)
+    let ov = $("gPause"); if (!ov) { ov = document.createElement("div"); ov.id = "gPause"; document.body.append(ov); }
+    if (g && g.pz && g.st === "play") { if (!ov.classList.contains("on")) { ov.innerHTML = `<div class="gpbox">⏸<b>${esc(t("jgPausedT"))}</b><small>${esc(t("jgPausedH"))}</small></div>`; ov.classList.add("on"); } }
+    else ov.classList.remove("on");
+  }
   function onDuelUpdate(g) {
-    if (!MS) return; MS.g = g;
+    if (!MS) return; MS.g = g; duelPauseUI(g);
+    { const mm0 = myMatch(g, MS.uid), m0 = mm0 && mm0[1];                         // 14D·b2: aviso de las troleadas del profe a este jugador (las nuevas, no las que ya había al entrar)
+      if (m0) { const meI = m0.a === MS.uid ? 0 : 1;
+        if (MS.trMid !== mm0[0]) { MS.trMid = mm0[0]; MS.trSeen = new Set(Object.keys(m0.tr || {})); }
+        ents(m0.tr || {}).forEach(([id, e]) => { if (MS.trSeen.has(id)) return; MS.trSeen.add(id); if (e && e.to === meI) gtoast(`${TR_ICO[e.k] || "🎭"} ${esc(t("trYou", { j: t("tr_" + e.k), h: t("tr_" + e.k + "H") }))}`, "bad"); }); } }
     if (g.st === "end") return duelFinal();
     const mm = myMatch(g, MS.uid);
     if (mm && mm[0] !== MS.mid) {                   // partido nuevo (ronda nueva)
@@ -1990,7 +2007,7 @@ window.VDGame = function (V) {
     const g = MS.g, m = myM();
     if (!m) return elimView();
     $("pSide").innerHTML = "";
-    const opp = m.a === MS.uid ? m.b : m.a, now = B.now();
+    const opp = m.a === MS.uid ? m.b : m.a, now = EN(g);
     if (m.why === "bye" && MG(g.gm)) {
       setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--line)">🎟 ${esc(t("tnByeBadge"))}</span></div>`);
       $("hScore").textContent = GAMES[g.gm].ico; $("hClock").textContent = "";
@@ -2023,7 +2040,7 @@ window.VDGame = function (V) {
   function showDuelQ(m, i) {
     const key = MS.mid + ":" + i; if (MS.shown === key) return; MS.shown = key;
     const n = m.q.length, k = i < n ? m.q[i] : m.sd[i - n], q = MS.g.qs[k];
-    MS.i = i; MS.q = q; MS.st = { ans: null }; MS.qStart = B.now();
+    MS.i = i; MS.q = q; MS.st = { ans: null }; MS.qStart = EN(MS.g);
     $("qFeedback").innerHTML = i >= n ? `<div class="verdict wait">⚡ ${esc(t("suddenDeath"))}</div>` : "";
     renderQ($("qBox"), q, MS.st, { interactive: true, voice: MS.g.voice, noHint: MS.g.pistas === false, onPick: ans => duelSubmit(ans) });
     if (q.sp && (MS.g.voice || q.t === "dict" || q.t === "repetir")) say(q.sp);
@@ -2031,7 +2048,8 @@ window.VDGame = function (V) {
   }
   function duelSubmit(ans, timeout) {
     if (!MS || MS.busy || !MS.q) return;
-    const q = MS.q, ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, B.now() - MS.qStart), i = MS.i, mid = MS.mid;
+    if (MS.g.pz && !timeout) return;                                                       // 14D·b2: en pausa no se contesta
+    const q = MS.q, ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, EN(MS.g) - MS.qStart), i = MS.i, mid = MS.mid;
     MS.busy = true;
     B.set(`rooms/${MS.pin}/md/${mid}/${MS.uid}/${i}`, { ok, ms, g: timeout ? "⏰" : givenOf(q, ans, MS.st) });
     if (MS.g.sfx) sfx(ok ? "ok" : "bad");
@@ -2040,8 +2058,8 @@ window.VDGame = function (V) {
     setTimeout(() => { if (!MS) return; MS.busy = false; MS.shown = null; duelView(); }, ok ? 900 : 2200);
   }
   function duelPlayerTick() {
-    if (!MS || MS.g.st !== "play" || MS.busy) return;
-    const m = myM(), now = B.now();
+    if (!MS || MS.g.st !== "play" || MS.busy || MS.g.pz) return;                          // 14D·b2: en pausa no avanza nada
+    const m = myM(), now = EN(MS.g);
     if (m && m.tn) return tnTick(m, now);
     if (m && m.fl && m.why !== "bye") return flTick(m, now);
     if (m && !m.w && MS.q && MS.shown === MS.mid + ":" + MS.i) {
@@ -2116,9 +2134,9 @@ window.VDGame = function (V) {
   }
   function fanMatchHTML(id, m) {
     if (m.fl) return flFan(id, m);
-    if (m.tn) { const r = TN.replay(m, MS.mdAll[id] || {}, B.now()); return `<div class="mcard tn${m.w ? " done" : ""}">${tnBoard(m, r.s, pNameP, pAvP, -1)}</div>`; }
+    if (m.tn) { const r = TN.replay(m, MS.mdAll[id] || {}, EN(MS.g)); return `<div class="mcard tn${m.w ? " done" : ""}">${tnBoard(m, r.s, pNameP, pAvP, -1)}</div>`; }
     if (m.why === "bye") return `<div class="mcard bye"><b>${esc(pNameP(m.a))}</b> <span class="muted">${esc(t("byeT"))}</span></div>`;
-    const s = matchState(m, MS.mdAll[id] || {}, B.now());
+    const s = matchState(m, MS.mdAll[id] || {}, EN(MS.g));
     return `<div class="mcard${m.w ? " done" : ""}"><div class="ms${m.w === m.a ? " win" : ""}">${pAvP(m.a)}<b>${esc(pNameP(m.a))}</b><span class="mscore">${s.ca}</span></div><span class="vs">${s.sd >= 0 && !m.w ? "⚡" : "–"}</span><div class="ms${m.w === m.b ? " win" : ""}">${pAvP(m.b)}<b>${esc(pNameP(m.b))}</b><span class="mscore">${s.cb}</span></div></div>`;
   }
   function practiceDuelNext() {
@@ -2222,7 +2240,7 @@ window.VDGame = function (V) {
     if (f.dl && r.sdn && now > f.dl + FL.LATE) { upd[`mt/${id}/w`] = uids[FL.lateWinner(r, m)]; upd[`mt/${id}/why`] = "limit"; upd[`mt/${id}/end`] = now; flReveal(id, m); return; }   // muerte súbita sin impactos: decide el % de preguntas
     const nx = r.nx, n = fr.length, wk = id + ":" + n; if (!nx || H.flW[wk] || now < r.avail) return;
     const who = nx.who, u = uids[who], opp = uids[1 - who], oppF = flFleetOf(id, opp); if (!oppF) return;
-    const put = e => { H.flW[wk] = 1; e.by = who; e.k = nx.k; e.at = e.at || now; B.set(`rooms/${PIN()}/fr/${id}/${n}`, e); scheduleHost(); };
+    const put = e => { H.flW[wk] = 1; e.by = who; e.k = nx.k; e.at = e.at || now; if (nx.qi >= 0) e.q = nx.qi; B.set(`rooms/${PIN()}/fr/${id}/${n}`, e); scheduleHost(); };
     const shoot = (cells, pw) => {
       if (pw === "r") return put({ ok: 1, pw: "r", c: [cells[0]], rad: FL.radarCount(size, oppF, r.rec[1 - who], cells[0]) });
       let res = FL.resolve(size, oppF, r.rec[1 - who], cells);
@@ -2239,7 +2257,7 @@ window.VDGame = function (V) {
     }
     const a = ((mdM || {})[u] || {})[nx.k];
     if (!a) {                                                   // nadie contesta: fallo por tiempo; ≈ 1 min de silencios → derrota (torneo) o relevo de la máquina (amistoso)
-      if (now <= r.avail + nx.time * 1000 + 9000) return;
+      if (now <= r.avail + shotSec(G(), nx, (G().qs || [])[nx.qi]) * 1000 + 9000) return;
       let c = 0; for (let h = fr.length - 1; h >= 0; h--) { const x = fr[h]; if ((x.by === 1 ? 1 : 0) !== who) continue; if (x.to) c++; else break; }
       const gg = G(), tourney = gg && (gg.mod === "ko" || gg.lg);
       if (c >= 2 && tourney) { H.flW[wk] = 1; upd[`mt/${id}/w`] = opp; upd[`mt/${id}/why`] = "dc"; upd[`mt/${id}/end`] = now; flReveal(id, m); return; }
@@ -2257,11 +2275,11 @@ window.VDGame = function (V) {
   function flReveal(id, m) { const k = id + ":end"; if (H.flW[k]) return; H.flW[k] = 1; const o = {}; [m.a, m.b].forEach(u => { if (u) o[u] = flFleetOf(id, u) || []; }); B.set(`rooms/${PIN()}/fr/${id}/end`, o); }
   /* ---------- tarjeta del profesor (en vivo y en resultados): solo lo público (se puede proyectar) ---------- */
   function flCard(id, m) {
-    const fr = frList((R().fr || {})[id]), r = FL.replay(m, fr, B.now()), uids = [m.a, m.b], size = m.fl.size, win = m.w || (r.win !== null ? uids[r.win] : null), tot = FL.lensOf(size).length;
+    const fr = frList((R().fr || {})[id]), r = FL.replay(m, fr, EN(G())), uids = [m.a, m.b], size = m.fl.size, win = m.w || (r.win !== null ? uids[r.win] : null), tot = FL.lensOf(size).length;
     let info;
     if (win) info = `🏆 ${esc(pName(win))}${m.why && m.why !== "score" ? " · " + esc(t("why_" + m.why)) : ""}`;
     else if (r.phase === "place") info = "🚢 " + esc(t("flPlacing"));
-    else info = `🎯 ${esc(pName(uids[r.nx.who]))} · D${r.nx.level}${r.sdn ? " · ⚡ " + esc(t("tnSudden")) : m.fl.dl ? " · ⏳ " + fmt(m.fl.dl - B.now()) : ""}`;
+    else info = `🎯 ${esc(pName(uids[r.nx.who]))} · D${r.nx.level}${r.sdn ? " · ⚡ " + esc(t("tnSudden")) : m.fl.dl ? " · ⏳ " + fmt(m.fl.dl - EN(G())) : ""}`;
     const side = i => `<div class="flside${win === uids[i] ? " win" : ""}">${pAv(uids[i])}<b>${esc(pName(uids[i]))}</b><span class="muted">💥 ${r.st[i].hit} · ⚓ ${r.st[i].sunk}/${tot}</span>
       ${flGrid(size, flBoardCells(size, r.rec[i], r.sunk[i], null), "mini")}</div>`;
     return `<div class="mcard fl${win ? " done" : ""}" data-fld="${id}" style="cursor:pointer" title="${esc(t("tnDetailT"))}"><div class="flpair">${side(0)}${side(1)}</div><div class="mwhy">${info}</div></div>`;
@@ -2311,7 +2329,7 @@ window.VDGame = function (V) {
   }
   function flHead(m, r, me) {
     const uids = [m.a, m.b], tot = FL.lensOf(m.fl.size).length, side = i => `<div class="ms${r.nx && r.nx.who === i ? " turn" : ""}">${i === me ? avImg(V.myAv()) : pAvP(uids[i])}<b>${esc(i === me ? t("you") : pNameP(uids[i]))}</b><span class="mscore">⚓ ${tot - r.sunk[i].length}</span><small class="muted">💥 ${r.st[i].hit}</small></div>`;
-    let st = ""; if (m.fl.dl && r.phase === "play") { const rem = m.fl.dl - B.now(); st = `<div class="tnst">${r.sdn || rem <= 0 ? "⚡ " + esc(t("tnSudden")) : "⏳ " + fmt(rem)}</div>`; }
+    let st = ""; if (m.fl.dl && r.phase === "play") { const rem = m.fl.dl - EN(MS.g); st = `<div class="tnst">${r.sdn || rem <= 0 ? "⚡ " + esc(t("tnSudden")) : "⏳ " + fmt(rem)}</div>`; }
     return `<div class="mhead">${side(me)}<span class="vs">🚢</span>${side(1 - me)}</div>${st}`;
   }
   function flPwKey() { return `vdmFlPw:${MS.mid}`; }
@@ -2342,6 +2360,7 @@ window.VDGame = function (V) {
     /* juego */
     setH($("mHead"), flHead(m, r, me));
     if (MS.shown !== "fl:" + MS.mid) { MS.shown = "fl:" + MS.mid; $("qFeedback").innerHTML = ""; $("qBox").innerHTML = `<div id="flStat"></div><div id="flPw"></div><div id="flQ"></div><div class="flboards"><div id="flRiv"></div><div id="flMine"></div></div>`; MS.flQk = null; }
+    { const fogOn = (r.fog || []).some(f => f.to === me && now >= f.at && now - f.at < 5000), fm = $("flMine"); if (fm) fm.classList.toggle("flfog", fogOn); }   // 14D·b2: 🌫 niebla (5 s sin ver su tablero)
     const nx = r.nx, mineT = nx && nx.who === me && !flTk(m, uids[me], nx.n), last = r.last, a = mineT ? (MS.flAns[nx.k] || ((MS.md || {})[MS.uid] || {})[nx.k]) : null;
     const reveal = last && now < r.avail;
     /* aviso del último turno */
@@ -2411,19 +2430,20 @@ window.VDGame = function (V) {
   }
   function flSubmitQ(ans, timeout) {
     const r = MS && MS.r; if (!MS || !MS.q || !r || !r.nx || MS.flAns[r.nx.k]) return;
-    const q = MS.q, nx = r.nx, now = B.now(), ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, Math.min(now - MS.qStart, nx.time * 1000)), gv = timeout ? "⏰" : givenOf(q, ans, MS.st);
+    if (MS.g.pz && !timeout) return;                                                       // 14D·b2: en pausa no se contesta
+    const q = MS.q, nx = r.nx, now = EN(MS.g), ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, Math.min(now - MS.qStart, shotSec(MS.g, nx, q) * 1000)), gv = timeout ? "⏰" : givenOf(q, ans, MS.st);
     const rec = { ok, ms, g: gv, at: now }; MS.flAns[nx.k] = rec; MS.q = null;
     B.set(`rooms/${MS.pin}/md/${MS.mid}/${MS.uid}/${nx.k}`, rec);
     if (MS.g.sfx) sfx(ok ? "ok" : "bad");
     renderQ($("flQq") || $("flQ"), q, MS.st, { interactive: false, reveal: true });
-    $("qFeedback").innerHTML = ok ? "" : `<div class="verdict bad">${timeout ? "⏰ " + esc(t("timeUp")) : "✘ " + esc(t("wrong"))}<small>${!timeout ? esc(t("youPut")) + ": <b>" + esc(gText(q, ans)) + "</b>" : ""} · ${esc(t("flLoseTurn"))}</small></div>${solutionHTML(q)}`;
+    $("qFeedback").innerHTML = ok ? "" : `<div class="verdict bad">${timeout ? "⏰ " + esc(t("timeUp")) : "✘ " + esc(t("wrong"))}<small>${!timeout ? esc(t("youPut")) + ": <b>" + esc(gText(q, ans)) + "</b>" : ""} · ${esc(t("flLoseTurn"))}</small></div>${showOf(MS.g) === "ok" ? "" : solutionHTML(q)}`;
     if (ok) setTimeout(() => { if (MS) { MS.flQk = null; duelView(); } }, 700); else setTimeout(() => { if (MS) $("qFeedback").innerHTML = ""; }, 3500);
   }
   function flTick(m, now) {
     duelView();
     const r = MS.r, clk = $("hClock"); if (!clk) return;
     if (r && r.nx && r.phase === "play" && !m.w && r.nx.who === MS.me && MS.q && MS.flQk === MS.mid + ":" + r.nx.k && !MS.flAns[r.nx.k] && now >= r.avail) {
-      const left = r.avail + r.nx.time * 1000 - now; clk.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
+      const left = r.avail + shotSec(MS.g, r.nx, MS.q) * 1000 - now; clk.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
       if (left <= 0) flSubmitQ(null, true);
     } else clk.textContent = "";
   }
@@ -2439,7 +2459,7 @@ window.VDGame = function (V) {
   }
   /* vista pequeña (afición, espectadores): solo lo público */
   function flFan(id, m) {
-    const r = FL.replay(m, frList((MS.frAll || {})[id]), B.now()), tot = FL.lensOf(m.fl.size).length;
+    const r = FL.replay(m, frList((MS.frAll || {})[id]), EN(MS.g)), tot = FL.lensOf(m.fl.size).length;
     return `<div class="mcard${m.w ? " done" : ""}"><div class="ms${m.w === m.a ? " win" : ""}">${pAvP(m.a)}<b>${esc(pNameP(m.a))}</b><span class="mscore">⚓ ${tot - r.sunk[0].length}</span></div><span class="vs">🚢</span><div class="ms${m.w === m.b ? " win" : ""}">${pAvP(m.b)}<b>${esc(pNameP(m.b))}</b><span class="mscore">⚓ ${tot - r.sunk[1].length}</span></div></div>`;
   }
 
@@ -2449,11 +2469,23 @@ window.VDGame = function (V) {
      El árbitro (navegador del profesor) cierra el partido, y si alguien no contesta a tiempo (+9 s) apunta el fallo por tiempo. */
   const tnUids = m => [m.a, m.b];
   const tnQ = (g, qi) => ((g && g.qs) || [])[qi] || null;
-  const tnLvl = nx => nx.x ? "🌍" : "D" + nx.level;
+  /* 14D·b2 (D2): segundos de un golpe (Tenis) o de una pregunta (Flota): el de su nivel, nunca menos que el mínimo de la pregunta (tmin), o
+     «el de cada pregunta» (g.dtm = "q"); 🌬 Viento resta 3 s (nx.vt). En js/motor.js (tiempoDuelo) */
+  const shotSec = (g, nx, q) => window.MOTOR ? MOTOR.tiempoDuelo(nx.time, q, g && g.dtm, nx.vt) : nx.time;
+  const tnLvl = nx => (nx.x ? "🌍" : "D" + nx.level) + ((nx.fx || []).map(k => " " + (TR_ICO[k] || "🎭")).join(""));
+  /* 14D·b2: lo que «contesta» la máquina en una pregunta de tipo nuevo: la solución si acierta; si falla, una opción incorrecta o «—» */
+  function vqBotGiven(I, ok, i, bd) {
+    if (ok) return VQ.solucion(I) || "";
+    const r = bd && bd.u ? bd.u[(i + 7) % bd.u.length] / 1000 : Math.random(), bad = (I.opts || []).filter(o => !o.ok).map(o => o.v);
+    if (bad.length) return bad[Math.floor(r * bad.length)];
+    if (I.tipo === "vf") return I.clave ? t("vqFalse") : t("vqTrue");
+    return "—";
+  }
+  const TR_ICO = { viento: "🌬", efecto: "🌀", niebla: "🌫", averia: "🔧", marejada: "🌊" };
   const tnShotLbl = nx => nx.j === 1 ? t(nx.serve === 2 ? "tnServe2" : "tnServe") : nx.j === 2 ? t("tnReturn") : t("tnShotN", { n: nx.j });
   const tnStatus = (s, m, now) => {
     if (s.win !== null) return "";
-    const p = []; if (m && m.tn && m.tn.dl) { const rem = m.tn.dl - (now || B.now()); p.push(s.sdn || rem <= 0 ? "⚡ " + t("tnSudden") : "⏳ " + fmt(rem)); }
+    const p = []; if (m && m.tn && m.tn.dl) { const rem = m.tn.dl - (now || EN(MS ? MS.g : G())); p.push(s.sdn || rem <= 0 ? "⚡ " + t("tnSudden") : "⏳ " + fmt(rem)); }
     if (s.tb) p.push("🔥 " + t("tnTB")); else if (s.golden) p.push("🥇 " + t("tnGold"));
     return p.join(" · ");
   };
@@ -2466,11 +2498,11 @@ window.VDGame = function (V) {
   }
   /* tarjeta del profesor (en vivo y en resultados) */
   function tnCard(id, m) {
-    const r = TN.replay(m, (R().md || {})[id], B.now()), s = r.s, uids = tnUids(m), win = m.w || (s.win !== null ? uids[s.win] : null);
+    const r = TN.replay(m, (R().md || {})[id], EN(G())), s = r.s, uids = tnUids(m), win = m.w || (s.win !== null ? uids[s.win] : null);
     let info = "";
     if (win) info = `🏆 ${esc(pName(win))} · ${esc(TN.finalStr(s))}`;
     else if (r.nx) { const u = uids[r.nx.who]; info = `${esc(tnShotLbl(r.nx))} · ${tnLvl(r.nx)} · ${esc(pName(u))}${r.wait ? " 🤔" : ""}`; }
-    const st = tnStatus(s, m, B.now());
+    const st = tnStatus(s, m, EN(G()));
     return `<div class="mcard tn${win ? " done" : ""}" data-tnd="${id}" style="cursor:pointer" title="${esc(t("tnDetailT"))}">${tnBoard(m, s, pName, pAv, -1)}<div class="mwhy">${info}${st ? " · " + esc(st) : ""}</div></div>`;
   }
   /* árbitro: ¿ha terminado? ¿alguien se ha dormido? */
@@ -2479,16 +2511,30 @@ window.VDGame = function (V) {
     if (r.s.win !== null) { upd[`mt/${id}/w`] = uids[r.s.win]; upd[`mt/${id}/why`] = r.s.lim ? "limit" : "score"; upd[`mt/${id}/end`] = now; return; }
     if (now > m.lim) { const l = TN.leader(r.s); upd[`mt/${id}/w`] = uids[l === null ? 0 : l]; upd[`mt/${id}/why`] = "time"; upd[`mt/${id}/end`] = now; return; }
     const nx = r.nx, u = uids[nx.who]; H.tnTo = H.tnTo || {};
-    if (u !== "bot" && !r.wait && now > r.avail + nx.time * 1000 + 9000) {
+    const sec = shotSec(G(), nx, tnQ(G(), r.qi));
+    if (u !== "bot" && !r.wait && now > r.avail + sec * 1000 + 9000) {
       const k = id + ":" + r.i;
       if (!H.tnTo[k]) { H.tnTo[k] = 1;
         let c = 0; for (let h = r.hist.length - 1; h >= 0; h--) { const x = r.hist[h]; if (x.nx.who !== nx.who) continue; if (x.r.rf) c++; else break; }     // silencios seguidos del árbitro
         const gg = G(), tourney = gg && (gg.mod === "ko" || gg.lg);
         if (c >= 2 && tourney) { upd[`mt/${id}/w`] = uids[1 - nx.who]; upd[`mt/${id}/why`] = "dc"; upd[`mt/${id}/end`] = now; }                 // ≈ 1 min sin contestar en un torneo o liga: pierde
         else if (c >= 2) upd[`mt/${id}/tk/${u}`] = Object.assign({ from: r.i }, TN.mkBot("med"));                                              // amistoso: la máquina sigue por él
-        else B.set(`rooms/${PIN()}/md/${id}/${u}/${r.i}`, { ok: false, ms: nx.time * 1000, g: "⏰", at: now, rf: 1 });
+        else B.set(`rooms/${PIN()}/md/${id}/${u}/${r.i}`, { ok: false, ms: sec * 1000, g: "⏰", at: now, rf: 1 });
       }
     }
+  }
+  /* 14D·b2 (D4): 🎭 del profe en los partidos. Los jugadores de los partidos en juego y la troleada escrita en el propio partido (m.tr): se aplica
+     desde su siguiente golpe o pregunta (no la que ya tiene en pantalla), y todos los navegadores la reproducen igual (TN.replay / FL.replay) */
+  function duelTargets() {
+    const g = G(); if (!g || !g.mt) return [];
+    const out = []; roundMatches(g).forEach(([mid, m]) => { if (!m || m.w || m.why === "bye") return; [m.a, m.b].forEach((u, idx) => { if (u && u !== "bot") out.push({ uid: u, name: pName(u), mid, idx, m }); }); });
+    return out;
+  }
+  function duelTroll(T, k) {
+    const g = G(), now = EN(g), id = rid(), base = `rooms/${PIN()}/game/mt/${T.mid}/tr/${id}`;
+    if (T.m.tn && TN.TROLLS.includes(k)) return B.set(base, { to: T.idx, k, i: TN.replay(T.m, (R().md || {})[T.mid] || {}, now).i + 1, at: now });
+    if (T.m.fl && FL.TROLLS.includes(k)) return B.set(base, { to: T.idx, k, n: frList((R().fr || {})[T.mid]).length + (k === "niebla" ? 0 : 1), at: k === "niebla" ? now + 600 : now });
+    return null;
   }
   /* ---------- alumno ---------- */
   function tnEvent(h, m) {
@@ -2538,6 +2584,7 @@ window.VDGame = function (V) {
     const g = MS.g, q = tnQ(g, h.qi); if (!q) return;
     const mine = h.nx.who === MS.me && !h.r.bot, uid = tnUids(m)[h.nx.who], ok = !!h.r.ok; let given = h.r.g || "", st = { ans: null };
     if (mine && MS.mine[hi]) { st = MS.mine[hi].st; given = MS.mine[hi].g; }
+    else if (h.r.bot && q.t === "vq") given = vqBotGiven(q.I, ok, hi, uid === "bot" ? m.bot : (m.tk || {})[uid]);       // 14D·b2: la máquina con preguntas de tipos nuevos
     else if (h.r.bot) {
       const gv = TN.botGiven(q, ok, hi, uid === "bot" ? m.bot : (m.tk || {})[uid], botSlip), k = KIND(q);
       if (k === "ch" && typeof gv === "number") { st = { ans: gv }; given = gText(q, gv); } else if (k === "wr" && typeof gv === "string") given = gv; else given = "";
@@ -2545,7 +2592,7 @@ window.VDGame = function (V) {
     renderQ($("qBox"), q, st, { interactive: false, reveal: true });
     if (g.sfx) sfx(ok ? "ok" : "bad");
     const who = h.nx.who === MS.me ? t("you") : pNameP(uid);
-    $("qFeedback").innerHTML = `<div class="verdict ${ok ? "ok" : "bad"}">${ok ? "✔ " : given === "⏰" ? "⏰ " : "✘ "}${esc(who)}<small>${given && given !== "⏰" ? esc(t("tnAnswered")) + ": <b>" + esc(given) + "</b>" : given === "⏰" ? esc(t("timeUp")) : ""}</small></div>${solutionHTML(q)}${tnEvent(h, m)}`;
+    $("qFeedback").innerHTML = `<div class="verdict ${ok ? "ok" : "bad"}">${ok ? "✔ " : given === "⏰" ? "⏰ " : "✘ "}${esc(who)}<small>${given && given !== "⏰" ? esc(t("tnAnswered")) + ": <b>" + esc(given) + "</b>" : given === "⏰" ? esc(t("timeUp")) : ""}</small></div>${showOf(g) === "ok" ? "" : solutionHTML(q)}${tnEvent(h, m)}`;
   }
   function tnFinal(m, r, win) {
     const key = "fin:" + MS.mid; if (MS.shown === key) return; MS.shown = key; MS.q = null;
@@ -2559,20 +2606,21 @@ window.VDGame = function (V) {
     duelView();
     const r = MS.r, clk = $("hClock"); if (!clk) return;
     if (r && r.nx && !m.w && r.s.win === null && now >= m.at && r.nx.who === MS.me && MS.shown === "q:" + MS.mid + ":" + r.i && MS.sub !== r.i && MS.q) {
-      const left = r.avail + r.nx.time * 1000 - now; clk.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
+      const left = r.avail + shotSec(MS.g, r.nx, MS.q) * 1000 - now; clk.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
       if (left <= 0) tnSubmit(null, true);
     } else clk.textContent = "";
   }
   function tnSubmit(ans, timeout) {
     const r = MS && MS.r; if (!MS || !MS.q || !r || !r.nx || MS.sub === r.i) return;
-    const q = MS.q, nx = r.nx, i = r.i, now = B.now();
-    const ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, Math.min(now - MS.qStart, nx.time * 1000)), gv = timeout ? "⏰" : givenOf(q, ans, MS.st);
+    if (MS.g.pz && !timeout) return;                                                       // 14D·b2: en pausa no se contesta
+    const q = MS.q, nx = r.nx, i = r.i, now = EN(MS.g);
+    const ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, Math.min(now - MS.qStart, shotSec(MS.g, nx, q) * 1000)), gv = timeout ? "⏰" : givenOf(q, ans, MS.st);
     MS.sub = i; MS.mine[i] = { st: MS.st, g: gv };
     B.set(`rooms/${MS.pin}/md/${MS.mid}/${MS.uid}/${i}`, { ok, ms, g: gv, at: now });
     if (MS.g.sfx) sfx(ok ? "ok" : "bad");
     MS.shown = "pre:" + MS.mid + ":" + i; MS.q = null;
     renderQ($("qBox"), q, MS.st, { interactive: false, reveal: true });
-    $("qFeedback").innerHTML = `<div class="verdict ${ok ? "ok" : "bad"}">${timeout ? "⏰ " + esc(t("timeUp")) : ok ? "✔ " + esc(t("right")) : "✘ " + esc(t("wrong"))}<small>${!ok && !timeout ? esc(t("youPut")) + ": <b>" + esc(gText(q, ans)) + "</b>" : ""}</small></div>${solutionHTML(q)}`;
+    $("qFeedback").innerHTML = `<div class="verdict ${ok ? "ok" : "bad"}">${timeout ? "⏰ " + esc(t("timeUp")) : ok ? "✔ " + esc(t("right")) : "✘ " + esc(t("wrong"))}<small>${!ok && !timeout ? esc(t("youPut")) + ": <b>" + esc(gText(q, ans)) + "</b>" : ""}</small></div>${showOf(MS.g) === "ok" ? "" : solutionHTML(q)}`;
   }
   /* detalle de un partido: marcador, estadísticas y golpe a golpe */
   function tnDetail(id) {
@@ -2727,6 +2775,17 @@ window.VDGame = function (V) {
       STATS[bid] = Object.assign({}, STATS[bid], upd); await B.update(TP("stats/" + bid), upd);
     }
   }
+  /* 14D·b2: respuestas de los partidos → filas {k, ok} (k = índice en g.qs). Sin la máquina ni las preguntas de otros sets del Tenis (xo) */
+  function duelRows(g) {
+    const rows = [], md = R().md || {}, fr = R().fr || {}, okQ = k => g.qs[k] && !g.qs[k].xo;
+    ents(g.mt).forEach(([id, m]) => {
+      if (!m || m.why === "bye") return;
+      if (m.tn) TN.replay(m, md[id] || {}, Infinity).hist.forEach(h => { if (!h.r.bot && h.qi >= 0 && okQ(h.qi)) rows.push({ k: h.qi, ok: !!h.r.ok }); });
+      else if (m.fl) frList(fr[id]).forEach(e => { if (e && !e.bot && e.q != null && okQ(e.q)) rows.push({ k: e.q, ok: !!e.ok }); });
+      else if (m.q) [m.a, m.b].forEach(u => { if (!u || u === "bot") return; ents((md[id] || {})[u] || {}).forEach(([i, x]) => { const n = m.q.length, k = +i < n ? m.q[+i] : (m.sd || [])[+i - n]; if (x && k != null && okQ(k)) rows.push({ k, ok: !!x.ok }); }); });
+    });
+    return rows;
+  }
   function statsFromAnswers(qs, bkIds, rows) {                       // rows: [{k, ok}] → delta
     const d = {}; rows.forEach(x => { const q = qs[x.k]; if (!q || !q.ck || x.k == null) return; const bid = bkIds[q.bk]; if (!bid) return;
       const c = ((d[bid] = d[bid] || {})[albKey(q.ck)] = d[bid][albKey(q.ck)] || { n: 0, ok: 0 }); c.n++; if (x.ok) c.ok++; });
@@ -2755,8 +2814,8 @@ window.VDGame = function (V) {
       if (g.mod === "teams") rec.teams = teamRank(g).map(x => ({ n: teamName(x.i), avg: x.avg }));
       rec.hard = D.hard.slice(0, 10).map(x => ({ w: x.w, f: x.fails, t: x.tries }));
       await B.set(TP("games/" + g.id), rec);
-      if (g.bkIds && g.mod !== "duel" && g.mod !== "ko" && !(await B.get(TP("statsrc/" + g.id)))) {      // 10C: estadística por ficha (las partidas de Tenis/Flota/eliminatorias no la alimentan todavía)
-        const rows = []; ents(D.answers || {}).forEach(([u, A]) => vals(A).forEach(x => { if (x.k != null) rows.push({ k: x.k, ok: !!x.ok }); }));
+      if (g.bkIds && !(await B.get(TP("statsrc/" + g.id)))) {      // 10C: estadística por ficha · 14D·b2: también Partido, Eliminatorias, Tenis y Flota (las respuestas de la máquina no cuentan)
+        const rows = (g.mod === "duel" || g.mod === "ko") ? duelRows(g) : []; if (g.mod !== "duel" && g.mod !== "ko") ents(D.answers || {}).forEach(([u, A]) => vals(A).forEach(x => { if (x.k != null) rows.push({ k: x.k, ok: !!x.ok }); }));
         const dl = statsFromAnswers(g.qs, g.bkIds, rows); if (Object.keys(dl).length) { await addStats(dl); await B.set(TP("statsrc/" + g.id), 1); }
       }
       if (g.lg) await leagueRound(g, D);
@@ -2958,7 +3017,16 @@ window.VDGame = function (V) {
     BD = { cfg: Object.assign(clone(BDEF), last), qs: [], i: 0 };
     if (preset === "boss") BD.cfg.mode = "boss"; if (preset === "ruleta") { BD.cfg.mode = "teams"; BD.cfg.wheel = true; SU.types = ["tilde"]; }
     show("sBoard"); $("sBoard").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
-    await Promise.all(SU.banks.map(loadCards)); await Promise.all(SU.banks.map(loadNewQ)); renderBoardSetup();
+    await Promise.all(SU.banks.map(loadCards)); await Promise.all(SU.banks.map(loadSetQ)); renderBoardSetup();
+  }
+  /* 14D·b2 (C4): la Pizarra usa el motor común para todo (Equipos, Jefe y Tenis): todas las preguntas del set con su tipo, tiempo y puntos;
+     lo que se elige aquí son solo las formas de las 🎲 (si el set las tiene). Lo que no se usa, con su motivo (Tenis: la Voz) */
+  function bdTypesHTML(c, typeChip) {
+    const qs = SU.banks.flatMap(id => SETQ[id] || []), nAuto = qs.filter(q => q.tipo === "auto").length, game = c.mode === "tenis" ? "boardtenis" : "board";
+    const r = window.MOTOR ? MOTOR.resumen(qs, game) : { usa: qs.length, salta: {}, por: {} }, sk = ents(r.salta);
+    return `<h3>3. ${esc(t("bdQsT"))}</h3><p class="${sk.length ? "msg bad" : "muted"}" style="font-size:14px;margin:2px 0">${sk.length ? "⚠ " + esc(skipText(r.salta, r.por)) : "✔ " + esc(t(r.usa === 1 ? "jgUsesAll1" : "jgUsesAll", { n: r.usa }))}</p>
+      ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3>${["w", "t"].map(g => `<div class="tgroup"><div class="tgh">${esc(t({ w: "tgWords", t: "tgTildes" }[g]))}</div>${QG.ORDER.filter(x => QG.TYPES[x].g === g && boardTouchOK(x)).map(typeChip).join("")}</div>`).join("")}
+        <p class="muted" style="font-size:13px">${esc(t("bdOnlyTouch"))}</p>` : ""}`;
   }
   function renderBoardSetup() {
     const c = BD.cfg, ctx = suCtx(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es"));
@@ -2976,10 +3044,9 @@ window.VDGame = function (V) {
       <div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${(c.tmode || "card") === m ? " on" : ""}" data-btm="${m}" title="${esc(t("tmoh_" + m))}">${esc(t("tmo_" + m))}</button>`).join("")}
         ${c.tmode === "fixed" ? `<input class="field num" type="number" id="bdT" min="5" max="300" value="${c.timer > 0 ? c.timer : 20}"> s` : ""}</div><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("bdTmNote"))}</p>`}
       <h3>2. ${esc(t("setupBanks"))}</h3><div class="bpick">${banks.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b><small>${b.nw || 0} ${esc(t("wordsShort"))} · ${b.nq || 0} ${esc(t("qsShort"))}</small></span></label>`).join("")}</div>
-      <h3>3. ${esc(t("setupTypes"))}</h3>${["w", "q", "t"].map(g => `<div class="tgroup"><div class="tgh">${esc(t({ w: "tgWords", q: "tgQs", t: "tgTildes" }[g]))}</div>${QG.ORDER.filter(x => QG.TYPES[x].g === g && boardTouchOK(x)).map(typeChip).join("")}</div>`).join("")}
-      ${(() => { const nn = SU.banks.reduce((a, id) => a + (NEWQ[id] || []).length, 0); return nn && c.mode !== "tenis" ? `<div class="tgroup"><div class="tgh">🆕 ${esc(t("boardNewQ"))}</div><button class="tgl${c.nx !== false ? " on" : ""}" data-bnx="1">🆕 ${esc(t("boardNewQ"))}<small>${nn}</small></button><p class="muted" style="font-size:13px;margin:4px 0">${esc(t("boardNewQH"))}</p></div>` : ""; })()}
-      <p class="muted" style="font-size:13px">${esc(t("bdOnlyTouch"))}</p>
+      ${bdTypesHTML(c, typeChip)}
       <p class="msg bad" id="bdErr"></p><div class="row c"><button class="btn acc" id="bdGo" style="font-size:22px">▶ ${esc(t("start"))}</button></div></div>`;
+    if (V.ariaTgl) V.ariaTgl($("sBoard"));
     const read = () => { if ($("bdN")) c.nTeams = num($("bdN").value, 2); if ($("bdWheel")) c.wheel = $("bdWheel").checked; if ($("bdQ")) c.n = clamp(num($("bdQ").value, 12), 3, 100); if ($("bdT")) c.timer = clamp(num($("bdT").value, 20), 5, 300); };
     const re = () => { read(); renderBoardSetup(); };
     $("bdBack").onclick = () => V.backToDash();
@@ -2989,17 +3056,17 @@ window.VDGame = function (V) {
     $("sBoard").querySelectorAll("[data-be]").forEach(b => b.onclick = () => { read(); c.emo = b.dataset.be; renderBoardSetup(); });
     $("sBoard").querySelectorAll("[data-bd]").forEach(b => b.onclick = () => { read(); c.diff = b.dataset.bd; renderBoardSetup(); });
     $("sBoard").querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { read(); const ty = b.dataset.ty; SU.types = SU.types.includes(ty) ? SU.types.filter(x => x !== ty) : [...SU.types, ty]; renderBoardSetup(); });
-    $("sBoard").querySelectorAll("[data-bank]").forEach(b => b.onchange = async () => { read(); const id = b.dataset.bank; SU.banks = b.checked ? [...new Set([...SU.banks, id])] : SU.banks.filter(x => x !== id); if (b.checked) { await loadCards(id); await loadNewQ(id); } renderBoardSetup(); });
-    $("sBoard").querySelectorAll("[data-bnx]").forEach(b => b.onclick = () => { read(); c.nx = c.nx === false; renderBoardSetup(); });
-    $("bdGo").onclick = () => { read(); const ctx2 = suCtx(); let types = SU.types.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty));
-      if (!types.length && SU.banks.length) types = QG.ORDER.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty) && (QG.TYPES[ty].k !== "vo"));
-      const nNew = c.mode === "tenis" || c.nx === false ? 0 : SU.banks.reduce((a, id) => a + (NEWQ[id] || []).length, 0);      // 14C: preguntas de tipos nuevos
-      if (!SU.banks.length) { $("bdErr").textContent = t("errNoBank"); return; } if (!types.length && !nNew) { $("bdErr").textContent = t("errNoTypes"); return; }
-      const N = c.mode === "tenis" ? 120 : c.n, nLeg = SU.banks.reduce((a, id) => a + (CARDS[id] || []).length, 0);
-      const take = !nNew ? 0 : types.length ? Math.min(nNew, Math.max(1, Math.round(N * nNew / (nNew + nLeg)))) : Math.min(nNew, N);
-      LSset("vdmBoardCfg", c); let qs = types.length ? QG.makeList(ctx2, types, N - take) : []; if (take) qs = QG.shuffle([...qs, ...vqList(SU.banks, take)]);
-      if (!qs.length) { $("bdErr").textContent = t("errNoTypes"); return; }
-      if (c.mode !== "tenis") applyTm(qs, { tmode: c.tmode || "card", timer: c.timer });
+    $("sBoard").querySelectorAll("[data-bank]").forEach(b => b.onchange = async () => { read(); const id = b.dataset.bank; SU.banks = b.checked ? [...new Set([...SU.banks, id])] : SU.banks.filter(x => x !== id); if (b.checked) { await loadCards(id); await loadSetQ(id); } renderBoardSetup(); });
+    $("bdGo").onclick = () => { read(); const ctx2 = suCtx(); let types = SU.types.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty) && QG.TYPES[ty].g !== "q");
+      if (!types.length && SU.banks.length) types = QG.ORDER.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty) && QG.TYPES[ty].g !== "q" && (QG.TYPES[ty].k !== "vo"));
+      if (!SU.banks.length) { $("bdErr").textContent = t("errNoBank"); return; }
+      const N = c.mode === "tenis" ? 120 : c.n;
+      const MC = MOTOR.construir({ sets: setsFor(SU.banks), game: c.mode === "tenis" ? "boardtenis" : "board", types, cats: SU.cats, n: N, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(),
+        statOf: (sid, ck) => statKey(sid, ck) });                                       // 14D·b2: el motor común también en la Pizarra (tipo, tiempo y puntos de cada pregunta)
+      LSset("vdmBoardCfg", c); const qs = MC.qs;
+      if (!qs.length) { $("bdErr").textContent = t(MC.sinTipo ? "jgNoQsAuto" : "errNoTypes"); return; }
+      if (c.mode !== "tenis" && (c.tmode || "card") !== "card") applyTm(qs, { tmode: c.tmode, timer: c.timer });
+      BD.auds = MC.auds;
       const f = { easy: .5, med: .6, hard: .7 }[c.diff] || .6;
       const wheel = c.wheel && c.mode === "teams";
       Object.assign(BD, { qs, i: 0, tKey: -1, turn: 0, rev: false, st: {}, res: null, applied: null, val: wheel ? 0 : 1, spun: !wheel, rot: 0, over: false,
@@ -3018,9 +3085,9 @@ window.VDGame = function (V) {
     else if (!BD.spun) mid = `<div class="wheelbox"><div class="wptr">▼</div><div class="wheel" id="bdWheelEl" style="transform:rotate(${BD.rot}deg);background:conic-gradient(${WHEEL.map((v, i) => `${WCOL[i]} ${i * 45}deg ${(i + 1) * 45}deg`).join(",")})">${WHEEL.map((v, i) => `<span style="transform:rotate(${i * 45 + 22.5}deg) translateY(calc(min(60vh,80vw) * -0.36))">${v}</span>`).join("")}</div>
         <button class="btn acc" id="bdSpin" style="font-size:26px;margin-top:14px">🎡 ${esc(t("spin"))}</button><p class="muted" style="font-size:20px">${esc(t("turnOf", { team: teamName(BD.turn) }))}</p></div>`;
     else { const man = bdManual(q), res = BD.res; BD.st = BD.st || {};
-      mid = `<div class="row"><b style="font-size:22px">${esc(t("qNofN", { k: BD.i + 1, n: BD.qs.length }))}</b>${c.mode === "teams" ? `<span class="tbadge big" style="background:${TEAM_COL[BD.turn][0]}">${TEAM_COL[BD.turn][1]} ${esc(teamName(BD.turn))}${c.wheel ? " · " + esc(t("worthN", { n: BD.val })) : ""}</span>` : ""}</div>
+      mid = `<div class="row"><b style="font-size:22px">${esc(t("qNofN", { k: BD.i + 1, n: BD.qs.length }))}</b>${c.mode === "teams" ? `<span class="tbadge big" style="background:${TEAM_COL[BD.turn][0]}">${TEAM_COL[BD.turn][1]} ${esc(teamName(BD.turn))}${c.wheel || (q.pt || 1) > 1 ? " · " + esc(t("worthN", { n: BD.val * (q.pt || 1) })) : ""}</span>` : ""}${(q.pt || 1) > 1 ? `<span class="tbadge big" style="background:#7a5a00">${q.pt === 3 ? "👑 ×3" : "×2"}</span>` : ""}</div>
       <div id="bdQ" class="board${res ? (res.ok ? " rok" : " rbad") : ""}"></div>
-      ${res ? `<div class="verdict ${res.ok ? "ok" : "bad"} bdres">${res.ok ? "✔ " + esc(t("bdRight")) + (c.mode === "teams" ? " +" + BD.val : "") : "✘ " + esc(t("bdWrong"))}<small>${esc(t("bdAuto"))}</small></div>` : ""}
+      ${res ? `<div class="verdict ${res.ok ? "ok" : "bad"} bdres">${res.ok ? "✔ " + esc(t("bdRight")) + (c.mode === "teams" ? " +" + BD.val * (q.pt || 1) : "") : "✘ " + esc(t("bdWrong"))}<small>${esc(t("bdAuto"))}</small></div>` : ""}
       <div id="dBtns">${man ? (BD.rev ? `<button class="btn ok" id="bdOk" style="font-size:22px">✔ ${esc(t("right"))}</button><button class="btn bad" id="bdBad" style="font-size:22px">✘ ${esc(t("wrong"))}</button>` : `<button class="btn acc" id="bdRev" style="font-size:22px">👁 ${esc(t("showAnswer"))}</button>`)
         : res ? `<button class="btn acc" id="bdNext" style="font-size:22px">▶ ${esc(t("bdNext"))}</button><button class="btn ${res.ok ? "bad" : "ok"}" id="bdFix">${res.ok ? "✘ " + esc(t("bdFixBad")) : "✔ " + esc(t("bdFixOk"))}</button>` : ""}
         ${res ? "" : `<button class="btn" id="bdSkip">⏭ ${esc(t("skipQ"))}</button>`}</div>`; }
@@ -3075,14 +3142,16 @@ window.VDGame = function (V) {
   /* puntuar: el efecto se guarda en BD.applied para poder corregirlo (✔ ↔ ✘) sin duplicar puntos ni corazones */
   function boardApply(ok) {
     if (BD.cfg.mode === "tenis") { BD.tn.prev = JSON.parse(JSON.stringify(BD.tn.s)); TN.apply(BD.tn.s, BD.tn.nx, ok, 0); sfx(ok ? "ok" : "bad"); BD.applied = ok; return; }
-    if (BD.cfg.mode === "boss") { if (ok) { BD.bhp = Math.max(0, BD.bhp - 1); sfx("hit"); } else { BD.chp = Math.max(0, BD.chp - 1); sfx("bad"); } }
-    else if (ok) { BD.teams[BD.turn].s += BD.val; sfx("ok"); } else sfx("bad");
+    const pt = (BD.qs[BD.i] || {}).pt || 1; BD.apt = pt;                          // 14D·b2: ×2 y 👑 ×3 de la pregunta (en el jefe, golpes)
+    if (BD.cfg.mode === "boss") { if (ok) { BD.bhp = Math.max(0, BD.bhp - pt); sfx("hit"); } else { BD.chp = Math.max(0, BD.chp - 1); sfx("bad"); } }
+    else if (ok) { BD.teams[BD.turn].s += BD.val * pt; sfx("ok"); } else sfx("bad");
     BD.applied = ok;
   }
   function boardUndo() {
     if (BD.applied == null) return;
     if (BD.cfg.mode === "tenis") { BD.tn.s = BD.tn.prev; BD.applied = null; return; }
-    if (BD.cfg.mode === "boss") { if (BD.applied) BD.bhp++; else BD.chp++; } else if (BD.applied) BD.teams[BD.turn].s = Math.max(0, BD.teams[BD.turn].s - BD.val);
+    const pt = BD.apt || 1;
+    if (BD.cfg.mode === "boss") { if (BD.applied) BD.bhp = Math.min(BD.bmax, BD.bhp + pt); else BD.chp++; } else if (BD.applied) BD.teams[BD.turn].s = Math.max(0, BD.teams[BD.turn].s - BD.val * pt);
     BD.applied = null;
   }
   function boardPick(v) {                          // la clase toca la respuesta en la pizarra: se puntúa sola y se enseña la solución
@@ -3115,7 +3184,7 @@ window.VDGame = function (V) {
   }
 
   /* 14D · mando del profesor: ⚙ en partida, 🎭 trolear a mano y ⋯ en cada alumno (js/mando.js) */
-  const MANDO = window.VDMando ? window.VDMando(V, { G, PIN, curPlayers, waitingPlayers, scOf, avImg, fireEvent, endGame, JAMS, jamName, pick, MG, SND, toggleSnd,
+  const MANDO = window.VDMando ? window.VDMando(V, { G, PIN, curPlayers, waitingPlayers, scOf, avImg, fireEvent, endGame, JAMS, jamName, pick, MG, SND, toggleSnd, duelTargets, duelTroll, EN,
     setVol: v => { SND.vol = Math.max(0, Math.min(1, v)); LSset("vdmVol", SND.vol); } }) : null;
 
   /* ===================== Conexión con index.html ===================== */
@@ -3128,7 +3197,7 @@ window.VDGame = function (V) {
     tOffs.push(B.on(TP("stats"), v => { STATS = v || {}; }));
     tOffs.push(B.on(TP("prefs/last"), v => { LAST = v || {}; }));                 // 14D: últimos ajustes de cada juego
   }
-  function teacherOff() { tOffs.forEach(u => { try { u(); } catch (e) {} }); tOffs = []; LEAGUES = {}; HIST = {}; STATS = {}; Object.keys(CARDS).forEach(k => delete CARDS[k]); Object.keys(NEWQ).forEach(k => delete NEWQ[k]); Object.keys(SETQ).forEach(k => delete SETQ[k]); LAST = {}; }
+  function teacherOff() { tOffs.forEach(u => { try { u(); } catch (e) {} }); tOffs = []; LEAGUES = {}; HIST = {}; STATS = {}; Object.keys(CARDS).forEach(k => delete CARDS[k]); Object.keys(SETQ).forEach(k => delete SETQ[k]); LAST = {}; }
   function onRoom(v) {
     const g = v && v.game;
     if (window.VID) VID.onRoom(v);                                 // 11D: los vídeos en directo los lleva js/video-live.js
@@ -3188,10 +3257,11 @@ window.VDGame = function (V) {
   return {
     quickPlay,
     openSetup: (p, c, a, o) => { H.mode = "setup"; return openSetup(p, c, a, o); }, setupPop, openBoard, showHost: () => { H.mode = "game"; showHost(); },
-    statCell, statKey, statsFromHw, realDiff, mode: () => H.mode, dropCards: id => { delete CARDS[id]; delete NEWQ[id]; delete SETQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar
+    statCell, statKey, statsFromHw, realDiff, mode: () => H.mode, dropCards: id => { delete CARDS[id]; delete SETQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar
     plays: name => Object.values(HIST || {}).filter(g => (g.banks || []).includes(name)).length,
     onRoom, studentGame, stopAll, lobbyExtra, bindLobby, renderLeagues, renderHistory, teacherOn, teacherOff,
-    ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS,
+    ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS, _ms: () => MS, _bd: () => BD, EN: g => EN(g || G()),
+    _bdAt: k => { if (!BD) return; BD.i = k; BD.res = null; BD.rev = false; BD.st = {}; BD.applied = null; BD.spun = true; renderBoard(); },          // pruebas: ir a una pregunta de la Pizarra
     /* Fase 5C/5D: piezas que usan los deberes y el álbum (js/hw.js) */
     kit: { renderQ, isRight, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
       setImgSrc: f => { IMGS.src = f; IMGS.pin = ""; }, setAudSrc: f => { IMGS.aud = f; }, vqStudentEnv, vqRestoreEnv, wheelPick, spinWheelP, multOf, ptsFree, newDopa, dopaFor, dopaPrep, dopaAfter, powOf, dopaPick, enHTML, cromoGain, showCromo, albKey,

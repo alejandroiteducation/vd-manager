@@ -175,17 +175,22 @@ window.VDVideoLive = function (V, VID) {
     }, slow ? (H.cfg.slow || 75) / 100 : back, back);
   }
   /* ---------- panel lateral según la fase ---------- */
+  /* 14D·b2: con el QR ampliado y esperando a los alumnos, la columna de la derecha ocupa todo el ancho (el vídeo sigue cargado, fuera de la vista) */
+  function qrWide() { const m = document.querySelector("#vhBody .vhmain"); if (!m) return; const g = G(), w = !!(g && (g.ph || {}).p === "wait" && !H.solo && V.qrIsBig()); m.classList.toggle("qrbig", w); }
+  document.addEventListener("vdm:qrbig", () => qrWide());
   function side() {
     const el = $("vhSide"); if (!el) return; const g = G(); if (!g) return;
     const ph = g.ph || {}, pl = players();
     if (H.mount && ph.p !== "q") { H.mount.stop(); H.mount = null; }
-    topBar();
+    topBar(); qrWide();
     const btn = (id, txt, acc) => `<button class="btn${acc ? " acc" : ""} big" id="${id}">${txt}</button>`;
     if (ph.p === "wait") {
-      el.innerHTML = `${H.solo ? `<p>${esc(t("vdTestH"))}</p>` : `<div class="vhjoin"><div class="muted">${esc(t("vdJoinAt"))}</div><div class="vhbigpin">${V.fmtPin(H.pin)}</div><button class="btn small" id="vhQR">▦ QR</button></div>
-        <div class="vhpls">${pl.map(p => `<span class="vhp">${V.avImg(p.av)} ${esc(p.name)}</span>`).join("") || `<span class="muted">${esc(t("vdNoPlayers"))}</span>`}</div>`}
-        ${btn("vhStart", "▶ " + esc(t("vdStart")), true)}`;
-      $("vhStart").onclick = start; if ($("vhQR")) $("vhQR").onclick = () => V.showQR(V.joinLink(H.pin), t("roomCode") + ": " + V.fmtPin(H.pin));
+      /* 14D·b2: QR integrado (pequeño junto al PIN; ⤢ la columna ocupa todo el ancho mientras se espera, con la lista y ▶ Empezar) */
+      const list = `<div class="row"><b>${esc(t("roomCount", { n: pl.length }))}</b></div><div class="vhpls">${V.lobbyOrder(pl).map(p => `<span class="vhp${V.lobbyNew(p)}">${V.avImg(p.av)} ${esc(p.name)}</span>`).join("") || `<span class="muted">${esc(t("vdNoPlayers"))}</span>`}</div>
+        <div class="rstart">${btn("vhStart", "▶ " + esc(t("vdStart")), true)}</div>`;
+      el.innerHTML = H.solo ? `<p>${esc(t("vdTestH"))}</p>${btn("vhStart", "▶ " + esc(t("vdStart")), true)}` : V.roomLobby(H.pin, list);
+      qrWide();
+      $("vhStart").onclick = start;
     } else if (ph.p === "video") {
       el.innerHTML = `<div class="vhphase">▶ ${esc(t("vdWatching"))}</div><p class="muted">${esc(t("vdWatchingH"))}</p>${btn("vhSkipEnd", "⏭ " + esc(t("vdToPost")))}`;
       $("vhSkipEnd").onclick = () => { if (H.pl) H.pl.pause(); goList("post", 0); };

@@ -23,7 +23,7 @@ types=lambda page: page.evaluate("[...document.querySelectorAll('[data-ty].on')]
 def ui(mobile):
     tag="M" if mobile else "D"
     with sync_playwright() as p:
-        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login(page)
+        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login_old(page)
         to_settings(page)
         ok(tag+" menú normal: Rapidez y Combos visibles sin Avanzadas", page.locator("#suSpeed").is_visible() and page.locator("#suCombo").is_visible() and page.locator("#suAdv").inner_text().startswith("▸"))
         ok(tag+" menú normal: Troleo visible en Todos contra todos", page.locator("#suTroll").is_visible())
@@ -56,13 +56,15 @@ def ui(mobile):
         page.locator(".gcard").nth(1).click(); page.wait_for_timeout(300)
         if not page.locator("[data-ty]").count(): page.click("#suAdv"); page.wait_for_timeout(150)
         n=page.locator("[data-ty]").count()
-        ok(tag+" Ruleta: salen los 21 tipos (como en Classic)", n==21, n)
-        ok(tag+" Ruleta: leer y poner la tilde disponibles junto a imagen→palabra", all(page.locator(f"[data-ty={x}]").count()==1 for x in ("leer","repetir","tilde","ipick","etes","tf","qpick")))
+        # 14D·b2: los 3 tipos de preguntas (qpick, qtf, qwrite) solo salen si el set tiene preguntas; el set de prueba de 6b no las tiene (igual en la b1)
+        hasq=page.locator("[data-ty=qpick]").count()==1
+        ok(tag+" Ruleta: salen todos los tipos (como en Classic: 18 + 3 si hay preguntas)", n==(21 if hasq else 18), n)
+        ok(tag+" Ruleta: leer y poner la tilde disponibles junto a imagen→palabra", all(page.locator(f"[data-ty={x}]").count()==1 for x in ("leer","repetir","tilde","ipick","etes","tf")))
         b.close()
 def editor(mobile):
     tag="M" if mobile else "D"
     with sync_playwright() as p:
-        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login(page)
+        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login_old(page)
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
         page.locator(".bcard,.bitem").filter(has_text="Banco prueba").locator("[data-open], [data-sopen]").first.click(); page.wait_for_selector("#pEdit",state="visible"); page.wait_for_timeout(500)
         ok(tag+" editor: columna ⏱ en palabras", page.locator("#eTable th.c-tm").count()==1 and page.locator("#eTable td.c-tm input").count()>=8)
@@ -91,7 +93,7 @@ def seed_tm(page,sec):
 def gameflow(mobile, rit, tmode):
     tag=("M" if mobile else "D")+f" {rit}/{tmode}"
     with sync_playwright() as p:
-        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login(page); seed_tm(page,3); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500)
+        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login_old(page); seed_tm(page,3); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500)
         to_settings(page); page.click("[data-mod=ffa]"); page.click("#suAdv"); page.wait_for_timeout(150); page.click(f"[data-rit={rit}]")
         for t in types(page): page.click(f"[data-ty={t}]")
         page.click("[data-ty=ipick]")
@@ -127,21 +129,23 @@ def gameflow(mobile, rit, tmode):
 def compat():
     tag="compat"
     with sync_playwright() as p:
-        b,ctx=mk(False,p); page=newpage(ctx,tag); T.login(page)
-        page.evaluate("localStorage.setItem('vdmGameCfg',JSON.stringify({game:'classic',mod:'ffa',banks:['b1'],types:['ipick'],rit:'dir',n:10,timer:15,speed:true,combo:true,troll:false,sfx:true,voice:false,nTeams:2}))")
+        b,ctx=mk(False,p); page=newpage(ctx,tag); T.login_old(page)
+        # 14D (§2.35): los ajustes que se recuerdan son los últimos de cada juego (teachers/{t}/prefs/last/{juego}), ya no vdmGameCfg del navegador
+        LAST="(o)=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.prefs=me.prefs||{};me.prefs.last=Object.assign(me.prefs.last||{},o);localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"
+        page.evaluate(LAST, {"classic": {"game": "classic", "mod": "ffa", "types": ["ipick"], "rit": "dir", "n": 10, "tmode": "fixed", "timer": 15, "speed": True, "combo": True, "troll": False, "sfx": True, "voice": False, "nTeams": 2}})
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500)
         to_settings(page)
-        ok(tag+" configuración antigua con 15 s → Fijo 15", "on" in page.locator("[data-tmo=fixed]").get_attribute("class") and page.input_value("#suT")=="15", page.evaluate("document.querySelector('#hBody').innerText.slice(0,300)"))
+        ok(tag+" últimos ajustes de Classic con 15 s → Fijo 15", "on" in page.locator("[data-tmo=fixed]").get_attribute("class") and page.input_value("#suT")=="15", page.evaluate("document.querySelector('#hBody').innerText.slice(0,300)"))
         # actividad antigua: ruleta con solo tildes sigue abriendo
-        page.evaluate("localStorage.setItem('vdmGameCfg',JSON.stringify({game:'ruleta',mod:'ffa',banks:['b1'],types:['tilde','leer'],rit:'dir',n:10,timer:0,speed:true,combo:true,troll:false}))")
+        page.evaluate(LAST, {"ruleta": {"game": "ruleta", "mod": "ffa", "types": ["tilde", "leer"], "rit": "dir", "n": 10, "tmode": "none", "timer": 0, "speed": True, "combo": True, "troll": False}})
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500); to_settings(page,1)
-        ok(tag+" configuración antigua sin límite (timer 0) → Sin límite", "on" in page.locator("[data-tmo=none]").get_attribute("class"))
-        ok(tag+" configuración antigua de ruleta conserva sus tipos", page.locator("[data-aox=oral].on").count()==1 and page.locator("[data-aox=tildes].on").count()==1)
+        ok(tag+" últimos ajustes sin límite → Sin límite", "on" in page.locator("[data-tmo=none]").get_attribute("class"))
+        ok(tag+" últimos ajustes de la Ruleta conservan sus tipos", page.locator("[data-aox=oral].on").count()==1 and page.locator("[data-aox=tildes].on").count()==1)
         b.close()
 def wheel():
     tag="rueda"
     with sync_playwright() as p:
-        b,ctx=mk(False,p); page=newpage(ctx,tag); T.login(page)
+        b,ctx=mk(False,p); page=newpage(ctx,tag); T.login_old(page)
         page.evaluate("GM.openBoard()"); page.wait_for_selector("#bdGo"); page.wait_for_timeout(500); page.locator(".bp").first.click(); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#bdWheel').checked=true"); page.fill("#bdQ","6"); page.click("#bdGo"); page.wait_for_selector("#bdSpin"); page.click("#bdSpin"); page.wait_for_timeout(300)
         tr=page.evaluate("document.querySelector('#bdWheelEl').style.transition")

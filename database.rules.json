@@ -29,13 +29,32 @@
         ".validate": "$pin.matches(/^[0-9]{6}$/)",
         "players": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('owner').exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists() && (data.exists() || root.child('rooms').child($pin).child('locked').val() !== true)",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('owner').exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists() && (data.exists() || root.child('rooms').child($pin).child('locked').val() !== true) && (data.exists() || root.child('rooms').child($pin).child('game').child('st').val() !== 'play' || root.child('rooms').child($pin).child('game').child('late').val() !== false || root.child('rooms').child($pin).child('game').child('mod').val() === 'duel' || root.child('rooms').child($pin).child('game').child('mod').val() === 'ko' || root.child('rooms').child($pin).child('game').child('inP').child($uid).val() === true)",
             ".validate": "newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 20 && newData.child('av').isString() && newData.child('av').val().length <= 12",
             "rej": {
               ".validate": "root.child('rooms').child($pin).child('owner').val() === auth.uid"
             }
           },
           ".read": "auth != null"
+        },
+        "wait": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('rooms').child($pin).child('owner').exists() && !root.child('rooms').child($pin).child('kicked').child($uid).exists() && root.child('rooms').child($pin).child('locked').val() !== true && !root.child('rooms').child($pin).child('players').child($uid).exists()))",
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 20 && newData.child('av').isString() && newData.child('av').val().length <= 12 && newData.child('at').isNumber()",
+            "name": {
+              ".validate": true
+            },
+            "av": {
+              ".validate": true
+            },
+            "at": {
+              ".validate": true
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         },
         "sc": {
           "$uid": {
@@ -109,7 +128,21 @@
           }
         },
         "game": {
-          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"
+          ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()",
+          "st": {
+            ".read": "auth != null"
+          },
+          "late": {
+            ".read": "auth != null"
+          },
+          "mod": {
+            ".read": "auth != null"
+          },
+          "inP": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid"
+            }
+          }
         },
         "gimg": {
           ".read": "auth != null && root.child('rooms').child($pin).child('players').child(auth.uid).exists() && !root.child('rooms').child($pin).child('kicked').child(auth.uid).exists()"

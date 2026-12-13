@@ -86,18 +86,18 @@ window.VDVideo = function (V) {
         let api; const p = new YT.Player(d, { videoId: s.id, width: "100%", height: "100%", playerVars: { rel: 0, modestbranding: 1, playsinline: 1, controls: o.controls ? 1 : 0, disablekb: o.controls ? 0 : 1, iv_load_policy: 3 },
           events: { onReady: () => res(api), onError: () => toast(t("vdYtErr"), true) } });
         api = { kind: "yt", play: () => p.playVideo(), pause: () => p.pauseVideo(), seek: x => p.seekTo(x, true), time: () => (p.getCurrentTime && p.getCurrentTime()) || 0, dur: () => (p.getDuration && p.getDuration()) || 0,
-          rate: r => { try { p.setPlaybackRate(r); } catch (e) {} }, realRate: () => (p.getPlaybackRate && p.getPlaybackRate()) || 1, paused: () => !p.getPlayerState || p.getPlayerState() !== 1, destroy: () => { try { p.destroy(); } catch (e) {} } };
+          rate: r => { try { p.setPlaybackRate(r); } catch (e) {} }, realRate: () => (p.getPlaybackRate && p.getPlaybackRate()) || 1, paused: () => !p.getPlayerState || p.getPlayerState() !== 1, ended: () => !!p.getPlayerState && p.getPlayerState() === 0, destroy: () => { try { p.destroy(); } catch (e) {} } };
       });
     }
     if (s.type === "vimeo") {
       if (!window.Vimeo) await V.loadScript("vimeo");
       const d = document.createElement("div"); d.className = "vdvim"; box.append(d);
       const p = new Vimeo.Player(d, { id: +s.id, responsive: true, controls: !!o.controls, playsinline: true, dnt: true });
-      let tm = 0, du = 0, pa = true, rr = 1;
-      p.on("timeupdate", e => { tm = e.seconds; du = e.duration; }); p.on("play", () => pa = false); p.on("pause", () => pa = true); p.on("ended", () => pa = true);
+      let tm = 0, du = 0, pa = true, rr = 1, en = false;
+      p.on("timeupdate", e => { tm = e.seconds; du = e.duration; }); p.on("play", () => { pa = false; en = false; }); p.on("pause", () => pa = true); p.on("ended", () => { pa = true; en = true; });
       try { await p.ready(); du = await p.getDuration(); } catch (e) { toast(t("vdVimErr"), true); }
       return { kind: "vimeo", play: () => p.play().catch(() => {}), pause: () => p.pause().catch(() => {}), seek: x => { tm = x; p.setCurrentTime(x).catch(() => {}); }, time: () => tm, dur: () => du,
-        rate: r => p.setPlaybackRate(r).then(() => rr = r).catch(() => toast(t("vdVimRate"), true)), realRate: () => rr, paused: () => pa, destroy: () => { try { p.destroy(); } catch (e) {} } };
+        rate: r => p.setPlaybackRate(r).then(() => rr = r).catch(() => toast(t("vdVimRate"), true)), realRate: () => rr, paused: () => pa, ended: () => en, destroy: () => { try { p.destroy(); } catch (e) {} } };
     }
     /* archivo local: se guarda en este navegador */
     const blob = o.blob || (o.id ? await V.IDB.get(fileKey(o.id)) : null);
@@ -108,7 +108,7 @@ window.VDVideo = function (V) {
     const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; v.controls = !!o.controls; v.src = URL.createObjectURL(blob); box.append(v);
     await new Promise(r => { if (v.readyState >= 1) r(); else { v.onloadedmetadata = r; v.onerror = r; } });
     return { kind: "file", el: v, play: () => v.play().catch(() => {}), pause: () => v.pause(), seek: x => { v.currentTime = x; }, time: () => v.currentTime || 0, dur: () => v.duration || 0,
-      rate: r => { v.playbackRate = r; }, realRate: () => v.playbackRate, paused: () => v.paused, destroy: () => { v.pause(); URL.revokeObjectURL(v.src); v.remove(); } };
+      rate: r => { v.playbackRate = r; }, realRate: () => v.playbackRate, paused: () => v.paused, ended: () => v.ended, destroy: () => { v.pause(); URL.revokeObjectURL(v.src); v.remove(); } };
   }
   /* fragmentos: tramos entre inicio, paradas, cortes y fin */
   function frags(vid, dur) {
@@ -127,12 +127,16 @@ window.VDVideo = function (V) {
     R.tick = () => {
       if (!R.alive) return; const x = pl.time();
       if (h.onTick) h.onTick(x);
-      if (pl.paused()) return;
+      if (pl.paused()) {      // 14D·b2: si el vídeo llega solo al final entre dos vueltas, ya está en pausa: antes no se avisaba del final (la tarea no terminaba)
+        if (R.wasOn && !R.rep && !R.endDone && pl.ended && pl.ended() && x >= Bn() - 0.3) { R.endDone = true; h.onEnd && h.onEnd(); }
+        R.wasOn = false; return;
+      }
+      R.wasOn = true; if (x < Bn() - 0.5) R.endDone = false;
       if (x < A() - 0.3) { pl.seek(A()); return; }
       for (const [s0, s1] of vid.trim.skip) if (x >= s0 && x < s1 - 0.2) { pl.seek(s1); return; }
-      if (R.rep) { if (x >= R.rep.b - 0.06) { pl.pause(); const d = R.rep; R.rep = null; pl.seek(d.b); if (d.rate) pl.rate(d.rate); d.done && d.done(); } return; }
-      if (R.stopsOn && R.next < vid.stops.length && x >= vid.stops[R.next].t - 0.06) { pl.pause(); const i = R.next; R.next++; pl.seek(vid.stops[i].t); h.onStop && h.onStop(vid.stops[i], i); return; }
-      if (x >= Bn() - 0.06) { pl.pause(); h.onEnd && h.onEnd(); }
+      if (R.rep) { if (x >= R.rep.b - 0.06) { pl.pause(); R.wasOn = false; const d = R.rep; R.rep = null; pl.seek(d.b); if (d.rate) pl.rate(d.rate); d.done && d.done(); } return; }
+      if (R.stopsOn && R.next < vid.stops.length && x >= vid.stops[R.next].t - 0.06) { pl.pause(); R.wasOn = false; const i = R.next; R.next++; pl.seek(vid.stops[i].t); h.onStop && h.onStop(vid.stops[i], i); return; }
+      if (x >= Bn() - 0.06) { pl.pause(); R.wasOn = false; if (!R.endDone) { R.endDone = true; h.onEnd && h.onEnd(); } }
     };
     R.iv = setInterval(R.tick, 100);
     /* repetir el tramo [a,b]; al acabar vuelve a b y llama a done. rate = velocidad durante la repetición (🐢) */

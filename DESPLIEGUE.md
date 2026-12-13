@@ -1,6 +1,6 @@
-# VD Manager · Despliegue (v0.38-b1 · GitHub Pages + app instalable + pruebas en GitHub)
+# VD Manager · Despliegue (v0.38-b2 · GitHub Pages + app instalable + pruebas en GitHub)
 
-> **v0.38-b1 = zip de seguridad del bloque 1 de la 14D: NO se despliega.** La 14D se despliega una sola vez, al final (v0.38), con sus reglas nuevas (tabla del paso 0). Para la prueba real que está pendiente, usar la v0.37.1.
+> **v0.38-b2 = zip de seguridad del bloque 2 de la 14D** (sello **0af4adb**: el pie de la web debe decir «v0.38-b2 · 0af4adb · 🧪 prueba» si se publica). La web publicada es la **v0.38-b1** (subida el 10/12; se queda, con sus reglas ya publicadas: ver el registro al final). Publicar la b2 se decide al cerrar el bloque (si se publica: **reglas primero y web en la misma sesión**, porque las reglas de la b2 cambian «unirse tarde» y no funcionan con la web b1). La v0.38 definitiva no se publica sin las pruebas completas en verde.
 
 La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de sitio. Desde la v0.32 el sitio principal es **GitHub Pages**; Netlify se queda mientras haya enlaces y QR repartidos con su dirección.
 **Regla de siempre:** con cada zip nuevo, primero las reglas y después la web. La versión que debe salir abajo a la izquierda está en el título de este archivo.
@@ -23,7 +23,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 | 0.36 (14B) | — (sin cambios: los sets nuevos y la papelera siguen dentro de `teachers/{t}`) | — |
 | 0.37 (14C) | — (sin cambios: las preguntas siguen en `teachers/{t}/setq`; los audios grabados, en `teachers/{t}/auds` y `auddata`) | — |
 | 0.37.1 (parche) | — (sin cambios: arreglos del editor del set y respuestas con género) | — |
-| 0.38 (14D) | los alumnos oyen los audios grabados: `rooms/{pin}/gaud` (copia en la sala, como `gimg`) · `hwaud/{id}` (copia en los deberes, como `hwimg`) · `teachers/{t}/auddata` (lectura para sus alumnos con cuenta, como `imgdata`). *(Bloque 1; los bloques 2 y 3 pueden añadir más: se publican todas juntas con la v0.38)* | la partida y los deberes se crean, pero los alumnos no oyen los audios grabados (sale la voz automática) |
+| 0.38 (14D) | los alumnos oyen los audios grabados: `rooms/{pin}/gaud` (copia en la sala, como `gimg`) · `hwaud/{id}` (copia en los deberes, como `hwimg`) · `teachers/{t}/auddata` (lectura para sus alumnos con cuenta, como `imgdata`). *(Bloque 1, publicadas el 10/12 con la web b1)* · **bloque 2:** «unirse tarde» apagado también en el servidor (AUD-026): con la partida empezada, `rooms/{pin}/players/{uid}` solo se crea si el profe ha dejado entrar (`game/inP/{uid}`); quien llega tarde escribe en `rooms/{pin}/wait/{uid}` y puede leer `game/st`, `game/late`, `game/mod` y su `game/inP/{uid}` | sin las del bloque 1: los alumnos no oyen los audios grabados (sale la voz automática) · **las del bloque 2 y la web b1 no casan:** con «unirse tarde» apagado, quien llega tarde vería un error → reglas y web de la b2 en la misma sesión (reglas primero) |
 
 ## 1. GitHub Pages: la primera vez (≈ 20 min)
 **a. Cuenta y programa**
@@ -43,13 +43,14 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 7. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → `USUARIO.github.io` → Add.
 
 **e. Comprobar**
-8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.38-b1»** (zip de seguridad: solo en local; lo que se despliega es la v0.38) → «Soy profesor» → entrar con Google.
+8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.38-b2»** con su sello y «🧪 prueba» (zip de seguridad del bloque 2; si se publica, reglas antes) → «Soy profesor» → entrar con Google.
 
 ## 2. Actualizar con cada zip nuevo (≈ 2 min)
 1. (Si el zip trae reglas nuevas: paso 0.)
 2. Descomprimir el zip → copiar **el contenido** de `vdmanager` encima de la carpeta del repositorio (reemplazar todo).
 3. GitHub Desktop: verás la lista de archivos cambiados → Summary: `v0.xx` → **Commit to main** → **Push origin**.
-4. Esperar 1–2 minutos → abrir la web → F5 → comprobar la versión. Si un móvil con la app instalada aún enseña la anterior, sale el aviso «🔄 Hay una versión nueva → Actualizar» (o cerrar y abrir la app).
+4. Esperar 1–2 minutos → abrir la web → F5 → comprobar la versión **y el sello** del pie («v0.38-b2 · a1b2c3d»): debe ser el que pone el zip (`pruebas/resultados/ci-rapidas-….txt`, primera línea) y el del resumen de GitHub Actions.
+5. **Anotar la publicación** en el registro (final de este archivo): fecha, versión, sello, ✔ de GitHub Actions y si se publicaron reglas. Después, el mismo estado en `fase14.md` y `auditoria-estado.md`. Si un móvil con la app instalada aún enseña la anterior, sale el aviso «🔄 Hay una versión nueva → Actualizar» (o cerrar y abrir la app).
 - Ventaja frente a Netlify: **sin créditos ni límites de despliegues**, y GitHub guarda cada versión (si algo falla, se puede volver atrás: GitHub Desktop → History → botón derecho → *Revert changes in commit*).
 
 ## 2b. Pruebas automáticas en GitHub (desde la v0.33)
@@ -58,6 +59,8 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 - **Dónde se ve:** github.com → tu repositorio → junto al último commit sale 🟡 (en marcha), ✔ verde o ❌ rojo. Pestaña **Actions** → «Pruebas» → la ejecución → resumen con cada prueba. Si falla, GitHub te manda un correo.
 - **Completas** (todas las fases, con partidas de verdad; tardan bastante): pestaña **Actions** → «Pruebas» → **Run workflow** → «completas». También se lanzan solas cada domingo.
 - La web publicada no cambia: `pruebas/` también queda en el sitio, pero no la usa nadie (el repositorio ya es público).
+- **Sello (desde la v0.38-b2, AUD-025):** cada zip lleva un sello de 7 caracteres calculado con los archivos que sirve la app (la lista de `sw.js` + las reglas; sin `pruebas/`, `.github/` ni este archivo). Sale en el pie de la web, en Ajustes → Idioma → Versión, en la primera línea de `pruebas/resultados/ci-*.txt` y en el resumen de cada ejecución de GitHub Actions (junto con el commit). Si los tres coinciden, la web publicada es exactamente la del zip y la que pasó las pruebas. Si alguien cambia un archivo sin volver a preparar el zip, la prueba «Estático» falla (V4). Las versiones de bloque (`-b1`, `-b2`…) llevan además «🧪 prueba» en el pie.
+- **Resultados dentro del zip:** `pruebas/resultados/ci-rapidas-{versión}.txt` = la salida completa de `RESULTADOS=1 bash pruebas/ci.sh rapidas` antes de entregar (con la versión de Chromium y el sello), para que se pueda revisar sin ejecutar nada.
 - En Windows, si no ves `.github` al copiar: Explorador → Vista → Mostrar → Elementos ocultos.
 - **Desde la v0.34 (AUD-017)** todo va con versiones fijas: `pruebas/requirements.txt`, `pruebas/package-lock.json` y `pruebas/preparar.sh` (instala Python, Chromium y npm; GitHub Actions lo usa). En tu ordenador: `bash pruebas/preparar.sh` una vez y luego `bash pruebas/ci.sh rapidas`. Si falta Chromium, `ci.sh` lo dice claro y las pruebas en navegador cuentan como ❌ (no se dan por buenas).
 
@@ -99,4 +102,13 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 
 15. **14D · jugar (bloque 1):** ▶ Jugar en un set con varios tipos → «Elige el juego»: cada ficha dice qué tipos usa (Tenis y Flota avisan) y abajo «Sin móviles» con 🖥 Pizarra → 🎯 Classic → Ajustes (modalidad, cómo termina, orden, tiempo, mostrar si acierta, unirse tarde) → ▶ → en dos móviles: preguntas de tipos nuevos, el audio grabado se oye, ×2 y 👑 dan más puntos. En la pantalla del profesor: ⏸ (los móviles se tapan), ⚙ (tiempo, troleo, mostrar si acierta, alumnos con ⋯), 🎭 (interferencia al líder). ⋯ → «Sacar de la sala» (el alumno vuelve con «↩ Volver a entrar») y «Expulsar» (no puede volver). Repetir con 🎡 Ruleta: tras un acierto gira la ruleta. 📝 Asignar el set como deberes → el alumno con perfil los hace (oye el audio) → el profesor ve el % corregido con la clave (📱 solo en la voz marcada a mano).
 
+16. **14D · jugar (bloque 2):** pie con versión, sello y «🧪 prueba» (el mismo sello en Ajustes → Idioma → Versión) · sala de un juego: el QR ya está junto al PIN → ⤢ Ampliar (QR grande y la lista de quién entra con ▶ Empezar a la vista) → ⤡ · Classic con «unirse tarde» apagado: un móvil que entra con la partida empezada se queda en la sala de espera → ⚙ › Alumnos → ✅ Dejar entrar · ✏ de un set con una pregunta 🗣 Voz: la fila dice «🎾🚢 ✕» · 🎾 Tenis Partido contra la máquina en un móvil: golpes de tipos nuevos (Relaciona, Ordena, Hueco…), ⏸ (se tapa y la máquina espera) y 🎭 🌬 Viento · 🚢 Flota contra la máquina: 🎭 🌫 Niebla · 🖥 Pizarra en Equipos con una pregunta ×2 o 👑 · 📝 deberes de Tenis en un móvil de alumno con cuenta.
+
 Si algo falla, anotar qué paso, en qué dispositivo y el mensaje (si lo hay).
+
+## Registro de publicaciones (desde el 10/12/2026, AUD-025)
+Una línea por cada vez que se sube algo a GitHub Pages. **Sello:** el del pie de la web (desde la v0.38-b2; antes, calculado después con `python3 pruebas/sello.py` sobre el zip). **Commit y ✔:** en github.com → Actions → la ejecución de ese push (el resumen dice versión, sello y commit). Tras cada línea nueva, el mismo estado en `fase14.md` y `auditoria-estado.md`.
+
+| Fecha | Versión | Sello | Commit | ✔ GitHub Actions | Reglas publicadas | Notas |
+|---|---|---|---|---|---|---|
+| 10/12/2026 | 0.38-b1 | 605d2aa *(calculado después sobre el zip b1)* | — | pendiente de comprobar | **sí** (las de la v0.38-b1: `auddata`, `gaud`, `hwaud`) | Se subió antes de lo previsto (se había documentado «sin desplegar»); se queda (D7, 10/12). Sin sello en el pie (llega con la b2) |

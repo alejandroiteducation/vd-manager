@@ -191,5 +191,34 @@ for (const f of TN.FMT_ORDER) {
   T(rt.hist.filter(h => h.nx.who === 1 && !h.r.bot).every(h => rt.hist.indexOf(h) < 4), "relevo: antes del golpe 4 contesta B de verdad");
 }
 
+/* ---- 14D · bloque 2: preguntas del motor común en la reserva por nivel, troleadas del profe en el registro, reloj efectivo ---- */
+{
+  const qs = [{ t: "vq", dl: 1 }, { t: "vq", dl: 3 }, { t: "vq", dl: 5 }, { t: "etes" }, { t: "tf" }];       // vq con su nivel (motor) y 🎲 con el de su forma
+  const P = TN.buildPool(qs);
+  T(P.d1.every(i => [0, 4].includes(i)) && P.d3.every(i => i === 1) && P.d5.every(i => i === 2) && P.d4.every(i => i === 3), "b2: las preguntas del motor entran en la reserva de su nivel (dl) junto a las 🎲");
+  const base = { a: "A", b: "B", at: 0, tn: { f: "g3", first: 0, pool: P } };
+  const md = { A: {}, B: {} };
+  const r0 = TN.replay(base, md, 1e12);
+  T(r0.i === 0 && r0.nx.who === 0 && !r0.nx.vt && !r0.nx.fx, "b2: sin troleadas, el golpe es el de siempre");
+  const m1 = Object.assign({}, base, { tr: { x1: { to: 0, k: "viento", i: 0, at: 1 } } });
+  const r1 = TN.replay(m1, md, 1e12);
+  T(r1.nx.vt === -3 && r1.nx.fx.includes("viento"), "b2: 🌬 viento = −3 s en el siguiente golpe del jugador");
+  const m2 = Object.assign({}, base, { tr: { x1: { to: 0, k: "efecto", i: 0, at: 1 } } });
+  const r2 = TN.replay(m2, md, 1e12);
+  T(r2.nx.level === r0.nx.level + 1 && r2.nx.key === "d" + (r0.nx.level + 1) && r2.nx.time === TN.TIME[r0.nx.level], "b2: 🌀 efecto = un nivel más (y su tiempo)");
+  const m3 = Object.assign({}, base, { tr: { x1: { to: 1, k: "viento", i: 0, at: 1 } } });
+  T(!TN.replay(m3, md, 1e12).nx.vt, "b2: la troleada a B no toca el golpe de A");
+  /* se gasta en un golpe y todos los navegadores calculan lo mismo */
+  const md2 = { A: { 0: { ok: true, ms: 900, at: 1000 } }, B: {} };
+  const ra = TN.replay(m1, md2, 1e12), rb = TN.replay(JSON.parse(JSON.stringify(m1)), JSON.parse(JSON.stringify(md2)), 1e12);
+  T(ra.hist[0].nx.vt === -3 && !ra.nx.vt && JSON.stringify(ra.s) === JSON.stringify(rb.s), "b2: la troleada se gasta en un golpe; mismo resultado en todos los navegadores");
+  const m4 = Object.assign({}, base, { tr: { x1: { to: 0, k: "viento", i: 2, at: 1 } } });
+  T(!TN.replay(m4, md2, 1e12).hist[0].nx.vt, "b2: desde el golpe i (no el que ya está en pantalla)");
+  /* reloj efectivo: con la hora parada (en pausa) la máquina no contesta */
+  const mb = { a: "A", b: "bot", at: 0, tn: { f: "g1", first: 1, pool: P }, bot: TN.mkBot("med") };
+  const frozen = TN.replay(mb, { A: {} }, 500), later = TN.replay(mb, { A: {} }, 50000);
+  T(frozen.i === 0 && frozen.wait && later.i >= 1, "b2: con el reloj efectivo parado (pausa) la máquina espera; al seguir, contesta");
+}
+
 console.log(`\n${ok} correctas, ${bad} fallos`);
 process.exit(bad ? 1 : 0);

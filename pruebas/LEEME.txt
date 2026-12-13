@@ -220,3 +220,40 @@ Ampliadas: test-genero.js 41 (D1–D7: género coherente con varias barras: «lo
 Adaptadas: test-14-0-demo.py, test-14b-demo.py y test-6b-demo.py (ficha nueva de Elegir juego: .gcard[data-game]) · test-14c-demo.py E7 (la Pizarra contesta también
   Clasifica: antes solo V/F e Intrusa y fallaba si no salía ninguna al azar).
 Resultado: rápidas 27 ✔ · 0 ❌ · 0 ⏭.
+
+v0.38-b2 (14D · bloque 2: auditoría 5 + QR integrado + Tenis, Flota, Pizarra y deberes con el motor común · zip de seguridad · reglas nuevas):
+sello.py · `python3 sello.py [carpeta] [--escribir]` (AUD-025): sello de 7 caracteres de los archivos que sirve la app (SHELL de sw.js + sw.js + reglas;
+  sin pruebas/, .github/ ni DESPLIEGUE.md; saltos de línea normalizados; el propio sello en blanco). --escribir lo pone en index.html (APP_BUILD) y sw.js
+  (BUILD). comprobar.py V4 falla si no coincide; ci.sh lo escribe en la cabecera y en el resumen de GitHub Actions.
+ci.sh · RESULTADOS=1 guarda la salida completa en resultados/ci-{modo}-{versión}.txt (va en el zip) · SOLO="patrón" pasa solo las pruebas cuyo nombre
+  lo contiene (para ir más rápido mientras se programa) · se para si los puertos 8765/8766 ya están ocupados (si no, miraría otra copia de la app).
+test-rules-14.js (48 = 26 + 22, AUD-026): matriz de «unirse tarde» en las reglas (antes de empezar · tarde con late sí/no · admitido por el profe o sacado que
+  vuelve · expulsado · sala cerrada con llave o inexistente · espera ajena · campos de más · jugador + espera en una escritura = rechazada entera · lecturas
+  de game/st|late|mod y del propio inP, pero no de la partida ni del inP ajeno · «Dejar entrar» del profe · duelos y partida terminada).
+test-motor.js (46): D1–D5 tipos y motivos por juego (todo salvo la Voz en Tenis y Flota; incompletas con su motivo; noUsa/porque) · G1–G7 duelos: nivel
+  del tipo ±1 por el % de aciertos, 🎲 con el de su forma, tiempo mínimo por tamaño (parejas, fichas, dictado + audio), tq, tiempoDuelo (nivel / el de cada
+  pregunta / 🌬 −3 s, mínimo 4), deberes de libre elección, Pizarra con y sin la Voz.
+test-tenis.js (62 = 54 + 8): preguntas del motor en la reserva de su nivel · 🌬 viento y 🌀 efecto desde el golpe i, gastados en un golpe, iguales en todos
+  los navegadores · con el reloj efectivo parado la máquina no contesta.
+test-flota.js (112 = 103 + 9): 🌊 marejada (siguiente pregunta, desde la entrada n, se gasta) · 🔧 avería (pierde el potenciador; sin él no hace nada) ·
+  🌫 niebla solo visual · mismo resultado en todos los navegadores.
+test-14d2-demo.py (58, ACEPTACIÓN; profe 1280 px, alumnos 390 px, micrófono de prueba):
+  A. pie y Ajustes con versión · sello (= sello.py) · «🧪 prueba» · 🃏 Sets › clic derecho: menú contextual (B6c; fallo encontrado con 11c).
+  B. editor: la Voz marca «🎾🚢 ✕» con el motivo (toque, title y aria-label) · audio de 15 s grabado de verdad: peso medido (≈ 59 KB de archivo, ≈ 78 KB en
+     la base) e «🎙 N audios · X KB» en Info · fichas con motivos · aviso si falla prefs/last · QR integrado (pequeño, ⤢ con la lista y ▶ a la vista,
+     el último arriba con destello, se recuerda, ⤡) · ⋯ con teclado · «unirse tarde» apagado: espera en wait/, ⚙ «esperando», ✅ Dejar entrar, expulsar a
+     quien espera · pausa justo al cerrar una pregunta en dirigido · VQ.ENV tras deberes y partida → deberes → partida · axe sin fallos graves ni críticos
+     (Elegir juego, Ajustes Classic y Tenis, sala con QR pequeño y grande, ⋯, ⚙, 🎭) · Partidas › Sala en el móvil del profe (QR = botón; ampliado arriba).
+  C. Ajustes nuevos de Tenis y Flota · Tenis contra la máquina con tipos nuevos (respuesta por valor), ⏸ con el reloj parado (la máquina espera) y
+     ▶ (pzT), 🎭 🌬 viento en el partido (aviso, −3 s y 🌬) · Tenis entre dos alumnos · Flota contra la máquina (entradas con la pregunta), 🌫 niebla 5 s, ⏸ ·
+     estadística de los partidos · Classic y Flota en Eliminatorias: ⏸ y 🎭 (propias de la Flota, «a todos» = una por jugador) · Pizarra: qué usa,
+     Equipos con la Voz, ×2 y 👑 ×3 (vale 3), modo Tenis sin la Voz y con niveles · deberes de Tenis, Flota y Libre elección (eligiendo Classic) con el motor
+     común, respuesta por valor y corrección con la clave (aciertos y fallos, sin 📱).
+Adaptadas: test-14d1-demo.py A5 y E (deberes hasta ver Voz, Relaciona y 6 de la pieza común; máx. 90) · test-14b-demo.py B6 (Tenis ya usa las 40) · test-14c-demo.py E7 (Pizarra sin chip 🆕) · test-14a-demo.py (el QR se abre
+  sin conexión: se cierra antes de seguir) · test-6b-demo.py (la Pizarra juega todo el set: se busca un Relaciona; OLD_FMT + login_old = formato v0.33).
+Completas adaptadas (AUD-020): 7a, 7b, 7d, 8c, 11b, 11c, 11e se pasan con el formato v0.33 (tras ↩ Deshacer, que sigue en la app: menú Biblioteca ·
+  Actividades · Ejercicios y editor antiguo) · 7b: la Ruleta enseña 18 tipos + 3 de preguntas solo si el set las tiene (igual en la b1) · 8a, 8b, 9:
+  contestan las preguntas de la pieza común (answer_vq) · 11d: la sala de vídeo con el QR integrado; F2–F4 con los últimos ajustes por juego (§2.35:
+  sin ⭐ para partidas; ↺ y 🍳 recetas en Ajustes de la partida) · 7a Relaciona sin las 3 preguntas propias (el motor juega todo el set) · 11e F8
+  espera al final del vídeo (y comprueba el arreglo de js/video.js: el final de la tarea ya no se pierde).
+Resultado: rápidas 28 ✔ · 0 ❌ · 0 ⏭ (resultados/ci-rapidas-0.38-b2.txt) · completas 22 ✔ · 2 ❌ · 0 ⏭ (❌ = 11b y 11c → bloque 3) (resultados/ci-completas-0.38-b2.txt).

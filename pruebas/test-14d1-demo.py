@@ -123,7 +123,7 @@ def run():
         ok("A2 fila «Sin móviles» con 🖥 Pizarra", vis(p, ".gcard[data-board]") and "Sin móviles" in p.inner_text("#hBody"))
         ok("A3 cada ficha: dificultad, tiempo ideal, jugadores y modalidades", all("⏱" in t and "👥" in t for t in cards.values()) and "Liga" in cards["classic"])
         ok("A4 Classic y Ruleta usan las 16 preguntas", "Usa las 16 preguntas" in cards["classic"] and "Usa las 16 preguntas" in cards["ruleta"], cards["classic"][-80:])
-        ok("A5 Tenis y Flota dicen cuántas no usan (hasta el bloque 2)", "12 preguntas no se usan" in cards["tenis"] and "12 preguntas no se usan" in cards["flota"], cards["tenis"][-120:])
+        ok("A5 Tenis y Flota dicen qué no usan y por qué (bloque 2: solo la Voz, «en un duelo no vale»)", "no se usa" in cards["tenis"] and "duelo" in cards["tenis"] and "duelo" in cards["flota"], cards["tenis"][-120:])
         ok("A6 la Ruleta explica su ruleta y no tiene Partido ni Eliminatorias", "ruleta" in cards["ruleta"].lower() and "Partido" not in cards["ruleta"] and "Eliminatorias" not in cards["ruleta"])
         p.locator(".gcard[data-board]").click(); p.wait_for_timeout(900)
         ok("A7 la ficha 🖥 Pizarra abre su configuración (sin sala)", vis(p, "#sBoard.on") and not room(p))
@@ -299,7 +299,7 @@ def run():
         ok("E4 el alumno oye el audio de los deberes", got == AUD)
         SUP = ("pick", "mean", "ipick", "art", "tf", "qtf", "etes", "iwrite", "dict", "gap", "qwrite")
         done = {"voz": 0, "rel": 0, "vq": 0}; n_ans = 0
-        for i in range(40):
+        for i in range(90):      # 14D·b2: hasta 90 (sale en cuanto ha visto Voz, Relaciona y 6 de la pieza común): con 40, a veces el orden al azar no traía Relaciona
             if p.locator("#gChest.on #hdGo").count(): p.click("#hdGo"); p.wait_for_timeout(400)
             q = p.evaluate("HW._test.play() && HW._test.play().q")
             if not q: break

@@ -77,4 +77,30 @@ const se = shots("easy", 8), sm = shots("med", 8), sh = shots("hard", 8); consol
 chk("difícil < media < fácil", sh < sm && sm < se);
 chk("la IA nunca repite casilla ni se sale", (() => { const rc = new Map(); for (let i = 0; i < 36; i++) { const c = FL.botShot(6, "hard", rc, []); if (c < 0 || c > 35 || rc.has(c)) return false; rc.set(c, 0); } return FL.botShot(6, "hard", rc, []) === -1; })());
 chk("máquina: acierto según nivel", (() => { const b = FL.mkBot("hard"); let a = 0; for (let k = 0; k < 600; k++) if (FL.botOk(b, k, 5)) a++; return a / 600 > .6 && a / 600 < .8; })());
+// 14D · bloque 2: troleadas del profe en el partido (m.tr): marejada (+1 nivel en su siguiente pregunta), avería (pierde el potenciador), niebla (visual)
+{
+  const pool = { d1: [10], d2: [20], d3: [30], d4: [40], d5: [50] };
+  const mk = tr => ({ a: "A", b: "B", at: 1, st: 1, fl: { size: 6, rep: false, pw: true, nt: false, first: 0, lv: [2, 2, 2, 2, 2, 2], pool }, ...(tr ? { tr } : {}) });
+  const r0 = FL.replay(mk(), [], 1e12);
+  chk("b2: sin troleadas, nivel del turno = el sorteado", r0.nx.level === 2 && r0.nx.qi === 20);
+  const r1 = FL.replay(mk({ t1: { to: 0, k: "marejada", n: 0, at: 1 } }), [], 1e12);
+  chk("b2: 🌊 marejada = un nivel más en su siguiente pregunta", r1.nx.level === 3 && r1.nx.qi === 30 && r1.nx.fx[0] === "marejada");
+  const fr = [{ by: 0, k: 0, ok: 0, at: 2 }];
+  const r2 = FL.replay(mk({ t1: { to: 0, k: "marejada", n: 0, at: 1 } }), fr, 1e12);
+  chk("b2: la marejada se gasta en una pregunta (la siguiente del mismo jugador vuelve a su nivel)", r2.st[0].byL[2].n === 1 && r2.nx.who === 1 && r2.nx.level === 2);
+  const r3 = FL.replay(mk({ t1: { to: 1, k: "marejada", n: 2, at: 1 } }), fr, 1e12);
+  chk("b2: desde la entrada n (no la pregunta que ya tiene en pantalla)", r3.nx.who === 1 && r3.nx.level === 2);
+  // avería: gana un potenciador con 3 impactos seguidos y lo pierde
+  const hits = [0, 1, 2].flatMap(i => [{ by: 0, k: i, ok: 1, c: [i], r: [1], at: 10 + i * 2 }, { by: 1, k: i, ok: 0, at: 11 + i * 2 }]);
+  const ok3 = FL.replay(mk(), hits, 1e12);
+  chk("b2: 3 impactos seguidos = potenciador ganado", ok3.pu[0].earned === 1 && ok3.pu[0].used === 0);
+  const av = FL.replay(mk({ t1: { to: 0, k: "averia", n: 6, at: 1 } }), hits, 1e12);
+  chk("b2: 🔧 avería = pierde el potenciador ganado y sin usar", av.pu[0].earned === 1 && av.pu[0].used === 1);
+  const av0 = FL.replay(mk({ t1: { to: 1, k: "averia", n: 0, at: 1 } }), hits, 1e12);
+  chk("b2: avería sin potenciador no hace nada", av0.pu[1].used === 0 && av0.pu[0].used === 0);
+  const fog = FL.replay(mk({ t1: { to: 1, k: "niebla", n: 0, at: 5 } }), [], 1e12);
+  chk("b2: 🌫 niebla no cambia el partido (solo se ve en su móvil)", fog.nx.level === 2 && fog.fog.length === 1 && fog.fog[0].to === 1 && fog.fog[0].at === 5);
+  const a = FL.replay(mk({ t1: { to: 0, k: "marejada", n: 0, at: 1 } }), fr, 1e12), b = FL.replay(JSON.parse(JSON.stringify(mk({ t1: { to: 0, k: "marejada", n: 0, at: 1 } }))), JSON.parse(JSON.stringify(fr)), 1e12);
+  chk("b2: mismo resultado en todos los navegadores", JSON.stringify(a.st) === JSON.stringify(b.st) && JSON.stringify(a.nx) === JSON.stringify(b.nx));
+}
 console.log(`Motor de la flota: ${ok} correctas, ${bad} fallos`); process.exit(bad ? 1 : 0);

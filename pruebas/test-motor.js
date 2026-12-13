@@ -71,13 +71,26 @@ const a3 = byQ.a3;
 check("C5", a3.cm === "c" && (!a3.al || a3.al.includes("la vaca lechera") || !["wr", "hu"].includes(QG.TYPES[a3.t].k)), "🎲 con «Contiene» y otras válidas: pasan a la pregunta del juego");
 const w3 = M.construir({ sets: [{ id: "s", name: "s", qs: [QS[2]] }], game: "classic", types: ["etes"], n: 1, ord: "set" }).qs[0];
 check("C6", w3.t === "etes" && QG.check(w3, "vaca") && QG.check(w3, "es la vaca lechera") && QG.check(w3, "la vaca lechera") && !QG.check(w3, "toro"), "🎲 Traduce (etes) con otras válidas y «Contiene»", w3);
-/* D */
-const sum = M.resumen(QS, "tenis");
-check("D1", M.resumen(QS, "classic").usa === 13 && !Object.keys(M.resumen(QS, "classic").salta).length && M.resumen(QS, "ruleta").usa === 13, "Classic y Ruleta: todos los tipos");
-check("D2", sum.usa === 4 && sum.salta.voz === 1 && sum.salta.relaciona === 1 && !sum.salta.auto && !sum.salta.elegir, "Tenis y Flota (hasta el bloque 2): solo 🎲 y Elegir; la ficha dice cuántos no se usan", sum);
-check("D3", M.usaMotor("classic") && M.usaMotor("ruleta") && !M.usaMotor("tenis") && !M.usaMotor("flota"), "usan el motor común: Classic y Ruleta");
+/* D · bloque 2: todos los tipos en todos los juegos salvo 🗣 Voz en los duelos (Tenis, Flota, Pizarra-Tenis), con el motivo; las incompletas se cuentan */
+const sum = M.resumen(QS, "tenis"), cl = M.resumen(QS, "classic");
+check("D1", cl.usa === 12 && cl.salta.hueco === 1 && cl.por.hueco === "incompleta" && !cl.salta.voz && M.resumen(QS, "ruleta").usa === 12 && M.resumen(QS, "board").usa === 12, "Classic, Ruleta y Pizarra: todos los tipos (la incompleta se cuenta y dice por qué)", cl);
+check("D2", sum.usa === 11 && sum.salta.voz === 1 && sum.por.voz === "duelo" && !sum.salta.relaciona && !sum.salta.ordena && !sum.salta.auto && M.resumen(QS, "flota").usa === 11, "Tenis y Flota: todo salvo 🗣 Voz («en un duelo no vale»)", sum);
+check("D3", ["classic", "ruleta", "tenis", "flota", "board"].every(M.usaMotor), "usan el motor común: Classic, Ruleta, Tenis, Flota y Pizarra");
 const rt = M.construir({ sets: [SET], game: "tenis", types: TYPES, n: 0, ord: "set" });
-check("D4", rt.qs.every(q => q.t !== "vq" || ["elegir", "elegir_audio"].includes(q.I.tipo)) && rt.salta.voz === 1, "un juego que no admite un tipo se lo salta");
+check("D4", rt.qs.every(q => q.t !== "vq" || q.I.tipo !== "voz") && rt.qs.some(q => q.t === "vq" && q.I.tipo === "relaciona") && rt.salta.voz === 1, "un juego que no admite un tipo se lo salta (Tenis: la Voz)");
+check("D5", JSON.stringify(M.noUsa({ tipo: "voz" })) === JSON.stringify([{ g: "tenis", why: "duelo" }, { g: "flota", why: "duelo" }]) && M.noUsa({ tipo: "relaciona" }).length === 0 && M.porque("boardtenis", "voz") === "duelo" && M.porque("board", "voz") === null, "el editor sabe dónde no se usa cada pregunta y por qué (noUsa, porque)");
+/* G · bloque 2: duelos (Tenis, Flota, Pizarra-Tenis, deberes de libre elección): nivel (D3), tiempo mínimo (D2), tiempo del golpe */
+global.TN = req("tenis.js");
+const tq = M.construir({ sets: [SET], game: "tenis", types: TYPES, n: 0, ord: "set", seed: "t", imgOf, hasImg: () => true, statOf: (sid, ck) => ck === "x:v1" ? { n: 20, ok: 2 } : ck === "x:t1" ? { n: 20, ok: 19 } : null, audDur: id => id === "au1" ? 9 : 0 });
+const bq = Object.fromEntries(tq.qs.map(q => [q.qid, q]));
+check("G1", bq.v1.dl === 2 && bq.e1.dl === 2 && bq.r1.dl === 3 && bq.o1.dl === 3 && bq.h1.dl === 4 && bq.d1.dl === 5 && bq.t1.dl === 3, "nivel = el del tipo ±1 por el % de aciertos (V/F con 10 % sube a D2; Traduce con 95 % baja a D3)", Object.fromEntries(tq.qs.map(q => [q.qid, q.dl])));
+check("G2", bq.a1.dl === TN.DT[bq.a1.t], "las 🎲 con el nivel de su forma", [bq.a1.t, bq.a1.dl]);
+check("G3", bq.r1.tmin === 9 && bq.o1.tmin === 2 * 3 + 2 && bq.d1.tmin === 8 + 2 + 9 && !bq.v1.tmin, "tiempo mínimo por tamaño: 3 s por pareja, 2 s por ficha, dictado = 8 + palabras + su audio", { r: bq.r1.tmin, o: bq.o1.tmin, d: bq.d1.tmin });
+check("G4", !bq.h1.tm && bq.h1.tq === 30 && bq.e1.tq === 20, "en los duelos el tiempo de la pregunta pasa a tq («el de cada pregunta»)");
+check("G5", M.tiempoDuelo(13, { tmin: 18 }, "nivel") === 18 && M.tiempoDuelo(13, {}, "nivel") === 13 && M.tiempoDuelo(13, { tq: 30 }, "q") === 30 && M.tiempoDuelo(13, { tq: 5, tmin: 9 }, "q") === 9 && M.tiempoDuelo(7, {}, "nivel", -3) === 4, "tiempo del golpe: nivel con mínimo · «el de cada pregunta» · 🌬 −3 s (nunca menos de 4)");
+const fq = M.construir({ sets: [SET], game: "free", types: TYPES, n: 0, ord: "set", seed: "t" });
+check("G6", fq.salta.voz === 1 && fq.qs.find(q => q.qid === "h1").tm === 30 && fq.qs.find(q => q.qid === "h1").dl === 4, "deberes de libre elección: sin la Voz, con nivel y conservando el tiempo (por si eligen Classic)");
+check("G7", M.construir({ sets: [SET], game: "boardtenis", types: TYPES, n: 0 }).salta.voz === 1 && !M.construir({ sets: [SET], game: "board", types: TYPES, n: 0 }).salta.voz, "Pizarra: la Voz vale (la marca el profe), salvo en modo Tenis");
 /* E · deberes: corrección con la clave por valor */
 const e1a = byQ.e1, e1b = M.construir({ sets: [SET], game: "classic", types: TYPES, n: 0, ord: "set", seed: "otra-semilla" }).qs.find(q => q.qid === "e1");
 const gv = JSON.parse(JSON.stringify("el perro"));

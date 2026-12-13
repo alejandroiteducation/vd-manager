@@ -183,6 +183,7 @@ def run(mobile):
         p.click("#vlEdPub"); p.wait_for_timeout(1200)
         ok(tag + " G5 🔗 enlace/QR publicado como siempre", bool((sets(p, u).get(sid2) or {}).get("pub")))
         if vis(p, "#mbox"): p.keyboard.press("Escape"); p.wait_for_timeout(300)
+        if p.locator(".qrov [data-x]").count(): p.locator(".qrov [data-x]").first.click(); p.wait_for_timeout(300)      # 14D·b2: el QR ya sale sin conexión (librería dentro de la app)
         p.click("#vlEdFc"); p.wait_for_timeout(1000)
         ok(tag + " G6 🃏 flashcards a pantalla completa", vis(p, "#sVfc.on"))
         p.keyboard.press("Escape"); p.wait_for_timeout(300)

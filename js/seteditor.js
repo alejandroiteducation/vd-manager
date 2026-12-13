@@ -120,6 +120,19 @@ window.VDSetEd = function (V) {
       : "";
     return { txt, ans };
   }
+  /* 14D·b2 (PLAN14-001): en qué juegos no se usa esta pregunta y por qué («🎾🚢 ✕»; al pasar el ratón o al pulsarlo, el motivo) */
+  const GICO = { classic: "🎯", ruleta: "🎡", tenis: "🎾", flota: "🚢", board: "🖥" };
+  const GNAME = g => g === "board" ? t("boardBtn") : t("eng_" + g);
+  function noUsaTxt(q) {
+    const L = window.MOTOR ? MOTOR.noUsa(q) : []; if (!L.length) return "";
+    const by = {}; L.forEach(x => { (by[x.why] = by[x.why] || []).push(x.g); });
+    return Object.entries(by).map(([w, gs]) => t("seNoUsa", { g: gs.map(g => GICO[g] + " " + GNAME(g)).join(", "), why: t("jgWhy_" + w) })).join(" · ");
+  }
+  function noUsaChip(q) {
+    const L = window.MOTOR ? MOTOR.noUsa(q) : []; if (!L.length) return "";
+    const tx = noUsaTxt(q);
+    return `<button class="seno" data-qno="1" title="${esc(tx)}" aria-label="${esc(tx)}">${L.map(x => GICO[x.g]).join("")} ✕</button>`;
+  }
   function rowHTML(x, i) {
     const q = x.q, sm = summary(q), bad = QM.validar(q), img = imgOfQ(q), m = q.media || {}, h = head();
     const own = q.tiempo != null, tv = own ? q.tiempo : (h.tiempo != null ? h.tiempo : 20), st = V.statCell ? V.statCell(S.id, q, x.id) : null;
@@ -132,7 +145,7 @@ window.VDSetEd = function (V) {
       <span class="semedia">${img ? `<img data-img="${esc(img)}" alt="">` : ""}${m.aud ? `<span title="${esc(t(m.aud === "tts" ? "seAudTts" : "seAudRec"))}">${m.aud === "tts" ? "🗣" : "🎙"}</span>` : ""}${m.fc ? "<span>🃏</span>" : ""}${q.puntos === 2 ? "<b>×2</b>" : q.puntos === "jefe" ? "<span>👑</span>" : ""}</span>
       <span class="setime${own ? " own" : ""}" title="${esc(own ? t("seTimeOwn") : t("seTimeSet"))}">⏱ ${esc(tTxt(tv))}</span>
       ${st ? `<span class="sestat" title="${esc(t("statTip", { n: st.n }))}">${st.pct} %</span>` : ""}
-      ${bad.length ? `<span class="sewarn" title="${esc(t("seIncomplete", { f: qmMsg(bad) }))}">⚠</span>` : ""}
+      ${bad.length ? `<span class="sewarn" title="${esc(t("seIncomplete", { f: qmMsg(bad) }))}">⚠</span>` : noUsaChip(q)}
       <span class="seacts"><button class="btn icon" data-qdup="1" title="${esc(t("dupRow"))}" aria-label="${esc(t("dupRow"))}">⧉</button><button class="btn icon" data-qdel="1" title="${esc(t("deleteRow"))}" aria-label="${esc(t("deleteRow"))}">🗑</button></span>
     </div>`;
   }
@@ -157,6 +170,7 @@ window.VDSetEd = function (V) {
     const b = e.target.closest("[data-se]"), row = e.target.closest("[data-qid]");
     if (row && !b) {
       const id = row.dataset.qid;
+      if (e.target.closest("[data-qno]")) { const q = S.qs[id]; return q && toast("ℹ " + noUsaTxt(q)); }
       if (e.target.closest("[data-qdup]")) return dup(id);
       if (e.target.closest("[data-qdel]")) return del([id]);
       if (e.target.closest("[data-qsel]")) { e.target.checked ? S.sel.add(id) : S.sel.delete(id); row.classList.toggle("sel", e.target.checked); return renderSelBar(); }
@@ -210,8 +224,15 @@ window.VDSetEd = function (V) {
     const r = document.querySelector(`#seList [data-qid="${CSS.escape(id)}"] [data-qopen]`); if (r) r.focus();
   }
   /* ---------- Info del set ---------- */
+  /* 14D·b2 (riesgo del audio): cuántos audios grabados usa el set y cuánto pesan en la base (data URL ≈ 4/3 del archivo) */
+  async function audInfo() {
+    const ids = [...new Set(qList().map(x => (x.q.media || {}).aud).filter(a => a && a !== "tts"))]; if (!ids.length) return "";
+    let meta = {}; try { meta = (await B.get(P("auds"))) || {}; } catch (e) {}
+    const bytes = ids.reduce((a, id) => a + Math.ceil(((meta[id] || {}).size || 0) * 4 / 3) + 30, 0);
+    return t("seAudInfo", { n: ids.length, kb: Math.round(bytes / 1024) });
+  }
   async function info() {
-    const h = head(); let por = h.portada || "";
+    const h = head(); let por = h.portada || ""; const ai = await audInfo();
     const covHTML = () => por && V.imgs()[por] ? `<img data-img="${esc(por)}" alt="">` : `<span>🖼</span><small>${esc(t("s14bCoverPick"))}</small>`;
     const r = await openModal(`<h2>✏ ${esc(t("seInfo"))}</h2>
       <div class="nsgrid"><button class="nscover" id="siCov" type="button">${covHTML()}</button><div class="nsfields">
@@ -222,6 +243,7 @@ window.VDSetEd = function (V) {
         <label>${esc(t("s14bTiempo"))}<select class="field" id="siTm">${V.tiempoOpts(h.tiempo != null ? h.tiempo : 20)}</select></label></div>
       <label>🗂 ${esc(t("seGroups"))} <small class="muted">${esc(t("seGroupsH"))}</small></label><input class="field w" id="siG" value="${esc((h.grupos || []).join(", "))}">
       <label style="margin-top:10px"><input type="checkbox" id="siV" ${h.vis === "pub" ? "checked" : ""}> 🌐 ${esc(t("vlPubl"))}</label><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("vlVisHelp"))}</p>
+      ${ai ? `<p class="muted" id="siAud" style="font-size:14px;margin:8px 0 0">🎙 ${esc(ai)}</p>` : ""}
       <p class="msg bad" id="siE"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="siOk">${esc(t("save"))}</button></div>`,
       { wide: true, sticky: true, onOpen: (m, done) => { V.hydrate(m); const i = m.querySelector("#siT"); i.focus();
         m.querySelector("#siCov").onclick = async () => { const val = { t: i.value, d: m.querySelector("#siD").value, f: m.querySelector("#siF").value, ty: m.querySelector("#siTipo").value, tm: m.querySelector("#siTm").value, g: m.querySelector("#siG").value, v: m.querySelector("#siV").checked };

@@ -1,0 +1,1225 @@
+VD Manager · pruebas COMPLETAS (solo las propias de «completas»; las rápidas están en ci-rapidas-0.38-b2.txt) · versión 0.38-b2 · sello 0af4adb
+Pasadas en 3 partes (límite de tiempo del entorno), con el mismo código y sello: parte 1 (10/12) · partes 2 y 3 (13/12).
+Total: 22 ✔ · 2 ❌ · 0 ⏭ (❌ = 11b y 11c, pantallas antiguas de la Biblioteca → bloque 3)
+
+################ p1.txt ################
+VD Manager · pruebas (completas) · versión 0.38-b2 · sello 0af4adb · commit sin git · 2026-12-10 08:42 UTC
+✔ Sello de los archivos: 0af4adb · index.html: 0af4adb · sw.js: 0af4adb
+✔ Chromium 158.0.8127.107
+
+════════ Demo 7a ════════
+PASS D seleccionar todas marca las 8
+PASS D quitar todas desmarca y oculta la barra
+PASS D copiar: la ventana llega con las 2 marcadas
+PASS D copiar: llegan a «Set sin fotos» y siguen en el origen
+PASS D mover: aviso y botón «Mover 2 fichas»
+PASS D mover: quitadas del origen y añadidas al destino
+PASS D mover: selección vacía tras mover
+PASS D borrar: 2 fichas fuera
+PASS D borrar: ↶ las recupera
+PASS D imágenes: botón visible
+PASS D imágenes: Ctrl+V abre la revisión con 4
+PASS D imágenes: ofrece 2 fichas nuevas (tortuga, rana)
+PASS D imágenes: silla y libro asignadas por nombre
+PASS D imágenes: tortuga y rana creadas con imagen
+PASS D imágenes: puerta sigue sin imagen (sin pareja)
+PASS D imágenes: arrastrar asigna puerta y no ofrece fichas nuevas
+PASS M fin de la beta (v0.19): «Crear mi cuenta» visible en inicio
+PASS M beta: entrar con mi cuenta sigue
+PASS M fin de la beta (v0.19): ?alta= ya no avisa de la beta
+PASS M fin de la beta (v0.19): «crear cuenta» en la pantalla de acceso
+PASS M sets: navegación dice Actividades (v0.22)
+PASS M sets: ya no sale «banco» en Mis sets
+PASS M editor: casilla por ficha y «seleccionar todas»
+PASS M editor: ▶ Jugar y 📝 Deberes siguen como botones grandes
+PASS M editor: barra oculta sin selección
+PASS M selección: Mayús+clic marca el rango (3)
+PASS M barra con contador y acciones
+PASS M seleccionar todas marca las 8
+PASS M quitar todas desmarca y oculta la barra
+PASS M copiar: la ventana llega con las 2 marcadas
+PASS M copiar: llegan a «Set sin fotos» y siguen en el origen
+PASS M mover: aviso y botón «Mover 2 fichas»
+PASS M mover: quitadas del origen y añadidas al destino
+PASS M mover: selección vacía tras mover
+PASS M borrar: 2 fichas fuera
+PASS M borrar: ↶ las recupera
+PASS M imágenes: botón visible
+PASS M imágenes: Ctrl+V abre la revisión con 4
+PASS M imágenes: ofrece 2 fichas nuevas (tortuga, rana)
+PASS M imágenes: silla y libro asignadas por nombre
+PASS M imágenes: tortuga y rana creadas con imagen
+PASS M imágenes: puerta sigue sin imagen (sin pareja)
+PASS M imágenes: arrastrar asigna puerta y no ofrece fichas nuevas
+PASS D dir: casilla 1 elegida en verde con ✓
+PASS D dir: la de arriba, ✓ dentro de la tarjeta
+PASS D dir: fallo en rojo y se mueve
+PASS D dir: tras el fallo sigue marcada en verde
+PASS D time: casilla 1 elegida en verde con ✓
+PASS D time: la de arriba, ✓ dentro de la tarjeta
+PASS M dir: casilla 1 elegida en verde con ✓
+PASS M dir: la de arriba, ✓ dentro de la tarjeta
+PASS M dir: fallo en rojo y se mueve
+PASS M dir: tras el fallo sigue marcada en verde
+PASS M time: casilla 1 elegida en verde con ✓
+PASS M time: la de arriba, ✓ dentro de la tarjeta
+PASS M time: fallo en rojo y se mueve
+PASS M time: tras el fallo sigue marcada en verde
+
+68/68
+errores de página: ninguno
+
+════════ Demo 7b ════════
+PASS M sin nada marcado avisa y no deja vacío
+PASS M tiempo: 3 opciones, por defecto «Cada ficha el suyo»
+PASS M tiempo fijo muestra los segundos (20)
+PASS M sin límite oculta los segundos
+PASS M Ruleta: salen todos los tipos (como en Classic: 18 + 3 si hay preguntas)
+PASS M Ruleta: leer y poner la tilde disponibles junto a imagen→palabra
+PASS M editor: columna ⏱ en palabras
+PASS M editor: solo admite dígitos
+PASS M editor: el tiempo se guarda en la ficha (25)
+PASS M barra: botón ⏱ Tiempo
+PASS M ⏱ Tiempo: valida el número
+PASS M ⏱ Tiempo: 30 s en las 2 marcadas
+PASS M ⏱ Tiempo vacío quita el límite
+PASS M editor: columna ⏱ también en preguntas
+PASS D dir/card preguntas con el tiempo esperado
+PASS D dir/card dirigido: cierre automático = tiempo de la pregunta
+PASS D dir/fixed preguntas con el tiempo esperado
+PASS D dir/fixed dirigido: cierre automático = tiempo de la pregunta
+PASS D dir/none preguntas con el tiempo esperado
+PASS D dir/none dirigido: sin cierre automático
+PASS D time/card preguntas con el tiempo esperado
+PASS D time/card barra de cuenta atrás de la pregunta
+PASS D time/card al agotarse: fallo con solución
+PASS D time/card y pasa a la siguiente pregunta sola
+PASS D time/card responder para el reloj (sin barra)
+PASS D time/none preguntas con el tiempo esperado
+PASS D time/none barra de cuenta atrás de la pregunta ausente
+PASS D race/card preguntas con el tiempo esperado
+PASS D race/card barra de cuenta atrás de la pregunta
+PASS D race/card al agotarse: fallo con solución
+PASS D race/card y pasa a la siguiente pregunta sola
+PASS D race/card responder para el reloj (sin barra)
+PASS M dir/card preguntas con el tiempo esperado
+PASS M dir/card dirigido: cierre automático = tiempo de la pregunta
+PASS M dir/fixed preguntas con el tiempo esperado
+PASS M dir/fixed dirigido: cierre automático = tiempo de la pregunta
+PASS M dir/none preguntas con el tiempo esperado
+PASS M dir/none dirigido: sin cierre automático
+PASS M time/card preguntas con el tiempo esperado
+PASS M time/card barra de cuenta atrás de la pregunta
+PASS M time/card al agotarse: fallo con solución
+PASS M time/card y pasa a la siguiente pregunta sola
+PASS M time/card responder para el reloj (sin barra)
+PASS M time/none preguntas con el tiempo esperado
+PASS M time/none barra de cuenta atrás de la pregunta ausente
+PASS M race/card preguntas con el tiempo esperado
+PASS M race/card barra de cuenta atrás de la pregunta
+PASS M race/card al agotarse: fallo con solución
+PASS M race/card y pasa a la siguiente pregunta sola
+PASS M race/card responder para el reloj (sin barra)
+PASS compat últimos ajustes de Classic con 15 s → Fijo 15
+PASS compat últimos ajustes sin límite → Sin límite
+PASS compat últimos ajustes de la Ruleta conservan sus tipos
+PASS rueda ruleta final más lenta (6,2 s con cola larga)
+PASS rueda a los 3 s sigue girando (no ha parado)
+PASS rueda al terminar enseña la pregunta
+
+100/100
+FALLOS: []
+errores de página: ninguno
+
+════════ Demo 7d ════════
+PASS D alumno abre el enlace de pairs sin perfil
+PASS D parejas (alumno): las imágenes publicadas llegan a las tarjetas
+PASS D alumno abre el enlace de ws sin perfil
+PASS D alumno abre el enlace de cw sin perfil
+PASS D anular borra pub/fc/código
+PASS D enlace anulado: «no existe o ya no está publicado»
+PASS D duplicar: copia sin publicar
+PASS D borrar una publicada anula su enlace
+PASS D editar: el tipo no se puede cambiar
+PASS D editar guarda la nueva configuración
+PASS M biblioteca: botón «Actividad»
+PASS M palabras: se ignoran las de varias palabras y se dedupe
+PASS M sin tildes: CAMION, ARBOL; Ñ se mantiene (NIÑO, AÑO)
+PASS M con tildes: CAMIÓN, ÁRBOL
+PASS M sopa: 40 generaciones, todas las palabras están donde dicen
+PASS M crucigrama: 40 generaciones, tiradas = palabras colocadas, conectado, numerado
+PASS M parejas: 6 parejas = 12 tarjetas
+PASS M se crean 3 elementos de biblioteca type=pz
+PASS M la lista los muestra con tipo
+PASS M crear con los valores por defecto funciona (sopa 12×12, 10 palabras)
+PASS M parejas: 12 tarjetas, contador
+PASS M parejas: sin desbordamiento horizontal
+PASS M parejas: dos distintas se muestran y se vuelven a tapar
+PASS M parejas: tras fallar se tapan
+PASS M parejas: acabar muestra el mensaje
+PASS M Word: se descarga un .doc
+PASS M impresión de parejas: tarjetas + hoja de soluciones
+PASS M parejas: «Barajar de nuevo» reinicia
+PASS M sopa: cuadrícula 12×12 y lista de palabras
+PASS M sopa: pista = estonio (no la palabra)
+PASS M sopa: sin desbordamiento
+PASS M sopa: tocar inicio y fin marca la palabra
+PASS M sopa: selección sin palabra no marca nada
+PASS M sopa: contador final completo
+PASS M impresión de sopa: cuadrícula, lista, soluciones
+PASS M sopa: «Nueva» regenera
+PASS M crucigrama: casillas y pistas horizontales/verticales
+PASS M crucigrama: sin desbordamiento
+PASS M crucigrama: al tocar se resalta la palabra
+PASS M crucigrama: escribir avanza de casilla y rellena la palabra
+PASS M crucigrama: comprobar marca en verde las correctas
+PASS M crucigrama: letra mala en rojo + aviso
+PASS M crucigrama: solución completa → mensaje final
+PASS M impresión de crucigrama: cuadrícula en blanco + pistas + soluciones
+PASS M impresión: la hoja en blanco no revela letras
+PASS M las tres quedan publicadas con código
+PASS M se guardan en pub/fc con kind
+PASS M alumno abre el enlace de pairs sin perfil
+PASS M parejas (alumno): las imágenes publicadas llegan a las tarjetas
+PASS M alumno abre el enlace de ws sin perfil
+PASS M alumno abre el enlace de cw sin perfil
+PASS M anular borra pub/fc/código
+PASS M enlace anulado: «no existe o ya no está publicado»
+PASS M duplicar: copia sin publicar
+PASS M borrar una publicada anula su enlace
+PASS M editar: el tipo no se puede cambiar
+PASS M editar guarda la nueva configuración
+
+RESULTADO: 94/94 OK
+ERRORES JS: ninguno
+
+════════ Demo 8c ════════
+PASS D form: Ruleta sin opciones de Tenis
+PASS D hw Tenis: game, tn {g3,hard}, 120 preguntas
+PASS D hw Tenis: preguntas sin tiempo (tm)
+PASS D hw Libre: game free, tn por defecto {g1,med}
+PASS D hw Classic: sin tn
+PASS D detalle del deber de Tenis se abre
+PASS D detalle del deber libre muestra «Libre elección»
+PASS D Tenis deberes: marcador y reloj
+PASS D Tenis deberes: termina el partido y ofrece otro
+PASS D resultado: ganado/perdido + marcador + récord
+PASS D respuestas guardadas = golpes del alumno
+PASS D hwres cuenta aciertos (= corrección con la clave, 13.0)
+PASS D otro partido: marcador a cero
+PASS D tiempo agotado cuenta como fallo
+PASS D fallo por tiempo guardado con ⏰
+PASS D libre: pantalla con Classic, Ruleta, Tenis y Flota [v0.19]
+PASS D libre → Classic: juega sin marcador de tenis
+PASS D libre → Classic: potenciadores (dopa) activos
+PASS D libre → Tenis: marcador, formato g1
+PASS D libre → Ruleta: juega sin dopa ni marcador
+PASS D libre: ← Atrás sale sin jugar
+PASS D Classic normal intacto (sin marcador, con dopa)
+PASS D Partido Classic: casilla «tiempo de cada ficha» presente (tq=False)
+PASS D game.duel.tq == False
+PASS D Partido Classic: casilla «tiempo de cada ficha» presente (tq=True)
+PASS D game.duel.tq == True
+PASS D fichas con tiempo propio (q.tm=9) en la partida
+PASS M form: 5 juegos (Classic, Ruleta, Tenis, Flota, Libre) [v0.19]
+PASS M form: sin opciones de Tenis con Classic
+PASS M form: Tenis muestra formato (3) y nivel (3)
+PASS M form: Libre muestra también formato y nivel
+PASS M form: Ruleta sin opciones de Tenis
+PASS M hw Tenis: game, tn {g3,hard}, 120 preguntas
+PASS M hw Tenis: preguntas sin tiempo (tm)
+PASS M hw Libre: game free, tn por defecto {g1,med}
+PASS M hw Classic: sin tn
+PASS M detalle del deber de Tenis se abre
+PASS M detalle del deber libre muestra «Libre elección»
+PASS M Tenis deberes: marcador y reloj
+PASS M Tenis deberes: termina el partido y ofrece otro
+PASS M resultado: ganado/perdido + marcador + récord
+PASS M respuestas guardadas = golpes del alumno
+PASS M hwres cuenta aciertos (= corrección con la clave, 13.0)
+PASS M otro partido: marcador a cero
+PASS M tiempo agotado cuenta como fallo
+PASS M fallo por tiempo guardado con ⏰
+PASS M libre: pantalla con Classic, Ruleta, Tenis y Flota [v0.19]
+PASS M libre → Classic: juega sin marcador de tenis
+PASS M libre → Classic: potenciadores (dopa) activos
+PASS M libre → Tenis: marcador, formato g1
+PASS M libre → Ruleta: juega sin dopa ni marcador
+PASS M libre: ← Atrás sale sin jugar
+PASS M Classic normal intacto (sin marcador, con dopa)
+PASS M Partido Classic: casilla «tiempo de cada ficha» presente (tq=False)
+PASS M game.duel.tq == False
+PASS M Partido Classic: casilla «tiempo de cada ficha» presente (tq=True)
+PASS M game.duel.tq == True
+PASS M fichas con tiempo propio (q.tm=9) en la partida
+
+62/62 OK
+
+════════ Demo 10 ════════
+PASS D guía abre con 7 bloques
+PASS D editor: % de aciertos de la ficha con ≥ 10 intentos (25 %)
+PASS D editor: sin % con < 10 intentos (árbol)
+PASS D Ajustes: casilla dificultad real
+PASS D Ajustes: se recuerda
+PASS D picker: peso base (1,5 > 1 > 0,8)
+PASS D pizarra: ajuste de tiempo por pregunta
+PASS D pizarra: cuenta atrás visible
+PASS D pizarra: al agotarse puntúa fallo y enseña solución
+PASS M guía abre con 7 bloques
+PASS M editor: % de aciertos de la ficha con ≥ 10 intentos (25 %)
+PASS M editor: sin % con < 10 intentos (árbol)
+PASS M Ajustes: casilla dificultad real
+PASS M Ajustes: se recuerda
+PASS M picker: peso base (1,5 > 1 > 0,8)
+PASS M pizarra: ajuste de tiempo por pregunta
+PASS M pizarra: cuenta atrás visible
+PASS M pizarra: al agotarse puntúa fallo y enseña solución
+18 correctas, 0 fallos
+ERRORES: []
+
+════════ Demo 10b ════════
+PASS D Flota Partido: campo límite con 0 por defecto
+PASS D Flota Eliminatorias: sin campo de Partido, con el suyo
+PASS D Flota Partido: game.fl.lim = 3
+PASS D deberes Classic: 3 opciones de tiempo
+PASS D deberes Tenis: sin tiempo por pregunta
+PASS D deberes Libre: con tiempo por pregunta
+PASS D fijo: aparece el campo de segundos
+PASS D deberes sin límite: ninguna pregunta con tm, tmode none
+PASS D deberes fijo 5 s: todas con tm=5
+PASS D deberes Tenis: sin tm
+PASS D alumno: barra de cuenta atrás visible
+PASS D alumno: al agotarse, fallo guardado con ⏰
+PASS D alumno: verdicto con Siguiente y sin barra
+PASS D alumno: la siguiente pregunta vuelve a tener barra
+PASS D alumno: sin límite = sin barra
+PASS M Flota Partido: campo límite con 0 por defecto
+PASS M Flota Eliminatorias: sin campo de Partido, con el suyo
+PASS M Flota Partido: game.fl.lim = 3
+PASS M deberes Classic: 3 opciones de tiempo
+PASS M deberes Tenis: sin tiempo por pregunta
+PASS M deberes Libre: con tiempo por pregunta
+PASS M fijo: aparece el campo de segundos
+PASS M deberes sin límite: ninguna pregunta con tm, tmode none
+PASS M deberes fijo 5 s: todas con tm=5
+PASS M deberes Tenis: sin tm
+PASS M alumno: barra de cuenta atrás visible
+PASS M alumno: al agotarse, fallo guardado con ⏰
+PASS M alumno: verdicto con Siguiente y sin barra
+PASS M alumno: la siguiente pregunta vuelve a tener barra
+PASS M alumno: sin límite = sin barra
+30 correctas, 0 fallos
+ERRORES: []
+
+════════ Demo 10c ════════
+PASS deberes: botón «por pregunta»
+PASS estadística: 12 intentos, 3 aciertos guardados
+PASS estadística: reabrir «por pregunta» NO cuenta dos veces
+PASS estadística: respuestas nuevas suman solo la diferencia (15/6)
+4 correctas, 0 fallos
+ERRORES: []
+
+════════ Demo 11b (escritorio + móvil) ════════
+PASS D A1 la Biblioteca es la sección inicial
+PASS D A2 menú lateral: Biblioteca, Actividades, Ejercicios (11C)
+PASS D B1 aviso de migración (1 actividad con palabras; 11C)
+PASS D B2 «Migrar» bloqueado hasta descargar la copia
+PASS D B3 copia completa descargada (JSON con banks, cards e imgdata)
+PASS D B4 tras la copia, «Migrar» se activa
+PASS D B5 informe: 2 sets y 6 fichas, preguntas para la 11C, flashcard con código
+PASS D B6 carpetas copiadas con su jerarquía
+PASS D B7 set en su carpeta, columnas Imagen·Español·Estonio·Inglés (sin Ruso)
+PASS D B8 6 fichas de palabra, claves conservadas, artículo, sílabas manuales, imagen y extra
+PASS D B9 la flashcard antigua pasa al set con su código ABCDEF
+PASS D B10 los datos antiguos siguen intactos (sets, fichas, biblioteca)
+PASS D B11 actividad sin palabras: no crea set (11C)
+Traceback (most recent call last):
+  File "/tmp/vdm-p1/pruebas/test-11b-demo.py", line 379, in <module>
+    if which in ("d", "all"): run(False)
+                              ~~~^^^^^^^
+  File "/tmp/vdm-p1/pruebas/test-11b-demo.py", line 96, in run
+    page.click("#vlNewS"); page.wait_for_selector("#vlSN"); page.fill("#vlSN", "Capitales"); page.click("#vlSOk"); page.wait_for_timeout(800); page.click("#vlEdBack"); page.wait_for_timeout(400)
+                           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 9061, in wait_for_selector
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.wait_for_selector(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        )
+        ^
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_page.py", line 433, in wait_for_selector
+    return await self._main_frame.wait_for_selector(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 395, in wait_for_selector
+    await self._channel.send(
+        "waitForSelector", self._timeout, locals_to_params(locals())
+    )
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("#vlSN") to be visible
+
+
+════════ Demo 11c (escritorio + móvil) ════════
+PASS D B3 no hay set «Capitales»
+PASS D B4 set «Flash mezcla»: palabras de las dos actividades sin repetir (perro una vez), código MULTI2, caras
+PASS D B5 la flashcard antigua queda marcada (vl)
+PASS D B6 sin aviso pendiente
+PASS D C1 menú contextual del set: «Crear actividad»
+PASS D C2 ventana con el set marcado y el nombre puesto
+PASS D C3 actividad creada y abierta en el editor
+PASS D C4 palabras copiadas: artículo, estonio, inglés, imagen, pista y tiempo; sílabas manuales
+PASS D C5 la actividad nueva tiene 6 palabras y 0 preguntas
+PASS D C6 el editor ya no tiene «🃏 Flashcards»
+PASS D C7 «Palabras de la Biblioteca» añade las nuevas (rojo, azul) y omite la repetida (perro)
+PASS D C8 deberes rápidos: la ventana dice «Actividad: …»
+PASS D D1 Actividades con tres pestañas
+PASS D D2 títulos: «Actividades», «+ Nueva actividad»
+PASS D D3 «+ Nueva actividad» con dos sets y carpeta
+PASS D D4 Guardadas: las dos actividades guardadas (también la de la carpeta «Juegos»), sin enlaces ni ejercicios
+PASS D D5 Guardadas: botones ▶ y 📝
+PASS D D6 menú de una guardada sin «Mover»
+PASS D D7 📝 abre el formulario de deberes con su actividad
+PASS D D8 Enlaces: carpeta Escape Rooms y el enlace suelto; sin «Juegos», guardadas, ejercicios ni flashcards
+PASS D D9 dentro de la carpeta: solo el enlace (la guardada no sale)
+PASS D D10 borrar la carpeta: el enlace va a la papelera y la guardada pasa a la raíz
+PASS D E1 Ejercicios: la sopa de letras y el botón para crear
+Traceback (most recent call last):
+  File "/tmp/vdm-p1/pruebas/test-11c-demo.py", line 229, in <module>
+    if which in ("d", "all"): run(False)
+                              ~~~^^^^^^^
+  File "/tmp/vdm-p1/pruebas/test-11c-demo.py", line 158, in run
+    page.click("#vlEdFcCfg"); page.wait_for_selector("#vlFOk")
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 11102, in click
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.click(
+        ^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+        )
+        ^
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_page.py", line 899, in click
+    return await self._main_frame._click(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 594, in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("#vlEdFcCfg")
+
+
+════════ Demo 11d (escritorio + móvil) ════════
+PASS M C6 barra de fragmentos: 2–10, 10–18, 18–25, 25–35 (4)
+PASS M C7 🔁 repite solo el fragmento 10–18 y se para al final
+PASS M C8 velocidad libre 73 %
+PASS M C9 🐢 repite a la velocidad lenta (75 %) y luego vuelve a la elegida
+PASS M C10 parada 1: nota + elegir (3 opciones, correcta «perro») + escribir con alternativas
+PASS M C11 V/F (falso, 8 s) en la parada 2; ordenar + producción libre al muro en «Después»
+PASS M C12 ajustes: 12 s, velocidad 81 %, troleos, sin límite de repeticiones y −10 % por defecto
+PASS M C13 pegar JSON: se suma a la parada de 25 s y crea una nueva en 15 s
+PASS M C14 instrucciones para ChatGPT con el formato JSON
+PASS M D1 prueba: empieza el vídeo
+PASS M D2 se para sola en la parada 1 y enseña la nota
+PASS M D3 pregunta con reloj de 12 s y opciones para contestar
+PASS M D4 🔁 durante la pregunta: reloj congelado (🧊), pregunta abierta y el vídeo repite el tramo 2–10
+PASS M D5 contestar durante la repetición: corrige ✔ y enseña la solución
+PASS M D6 la repetición termina en la parada (10 s) sin volver a saltar
+PASS M D7 escribir: «Can» vale (alternativa, sin mayúsculas)
+PASS M D8 terminar la prueba vuelve al panel sin guardar historial
+PASS M D9 tras la prueba sigue abierto el editor
+PASS M E1 pantalla previa: ajustes del vídeo + barra de recetas ⭐
+PASS M E2 receta «Competición»: 20 s, bonus, troleos, −10 %
+PASS M E3 ⭐ guarda mis ajustes de vídeo (15 s)
+PASS M E4b sala del vídeo con el QR integrado junto al PIN (sin botón «QR»)
+PASS M E4 sala abierta y partida de vídeo en espera
+PASS M E5 el alumno entra y ve «Esperando…»
+PASS M E6 el profesor ve a Ana en la sala
+PASS M E7 vídeo en marcha: el alumno «¡Mira la pantalla!»
+PASS M E8 parada 1: el alumno ve la nota
+PASS M E9 la pregunta llega al móvil con reloj
+PASS M E10 🔁 del profe: el móvil enseña el reloj congelado y la pregunta sigue abierta
+PASS M E11 respuesta guardada (✔) con puntos y el profesor corrige al contestar todos
+PASS M E12 el alumno ve ✔ y sus puntos
+PASS M E13 el profesor ve 100 % y la barra por opción
+PASS M E14 escribir mal: ✘ y la solución en el móvil
+PASS M E15 troleo del profe: el móvil recibe «Espejo»
+PASS M E16 🏆 clasificación en la pizarra y en el móvil «Mira la pantalla»
+PASS M E17 tras la parada el vídeo sigue
+PASS M E18 parada pegada (15 s) con V/F
+PASS M E19 «Después»: ordenar llega al móvil
+PASS M E20 ordenar bien ✔
+PASS M E21 producción libre al muro: «Mi perro es pequeño y come mucho.»
+PASS M E22 el muro en la pizarra
+PASS M E23 podio final
+PASS M E24 historial: vídeo con Ana, sus puntos y repeticiones
+PASS M E25 el alumno ve su posición final
+PASS M F1 Ajustes › Mis predeterminados: vídeo con mis ajustes (15 s) y recetas de serie
+PASS M F2 Preferencias › partidas: explica que cada juego recuerda sus últimos ajustes (sin ⭐ para partidas)
+PASS M F3 Ajustes de la partida: ↺ Volver a los predeterminados y 🍳 recetas (de serie y propias)
+PASS M F4 receta «Repaso tranquilo» aplicada a la partida (sin límite de tiempo)
+PASS M F5 ⚡ Jugar ya: partida creada sin configurar, con mis ajustes
+PASS M F6 deberes: barra ⭐ de recetas
+PASS M F7 receta «Examen» en deberes: objetivo 80 %
+PASS M G0 la carpeta nueva se abre (vacía)
+PASS M G1 carpeta «Unidad 3» con el vídeo
+PASS M G2 exportar JSON con paradas y preguntas
+PASS M G3a había otra partida en la sala: pregunta antes de sustituirla
+PASS M G3 ▶ Jugar ya del vídeo: directo sin pantalla previa y con mis ajustes (15 s)
+PASS M G4 en estonio: «Videod»
+
+
+139/139 OK · 0 errores de página
+
+════════ Demo 11e (escritorio + móvil) ════════
+PASS D E3 compartido en la Comunidad (com/…) con nivel y tema
+PASS D E4 la Comunidad lista el ejercicio
+PASS D E5 «Copiar» lo añade a mis ejercicios
+PASS D E6 generador de matemáticas: 12 multiplicaciones correctas en «Fruta voladora»
+PASS D F1 vídeo de archivo local: avisa de que necesita YouTube/Vimeo
+PASS D F2 tarea de vídeo publicada (kind vtask)
+PASS D F3 reproductor del alumno con 🔁 y botón Empezar (o elegir archivo)
+PASS D F4 el vídeo se para solo en la parada (5 s) y sale la pregunta
+PASS D F5 🔁 en la pregunta: repite el fragmento 0–5 y la pregunta sigue abierta; quedan 1
+PASS D F6 acierto con 1 repetición: 1000 − 10 % = 900
+PASS D F7 límite de 2 repeticiones por fragmento
+PASS D F8 al acabar: resultado con puntos, aciertos y repeticiones
+PASS D G1 🗺 Historia: lista de historias con «Nueva historia»
+PASS D G2 nueva historia con los 6 mundos del currículo
+PASS D G3 vista previa: 6 islas → mundo con 5 submundos
+PASS M A0 34 plantillas en el catálogo
+PASS M A1 todas arrancan con contenido de ejemplo, terminan y enseñan el resumen
+PASS M B1 cuestionario: acierto suma 1000 y marca en verde
+PASS M B2 anagrama: formar «SOL» → correcto y fin
+PASS M B3 ahorcado: P-A-N → acertado
+PASS M B4 escribe: alternativa «Can» vale
+PASS M B5 ordenar por grupo: 2/2
+PASS M B6 completar la frase: 3 huecos bien (con distractor «luna»)
+PASS M B7 une las parejas: 3/3
+PASS M B8 verdadero o falso: «Falso» correcto
+PASS M B9 sopa de letras: cuadrícula y lista de palabras
+PASS M B10 concurso: barra de tiempo y 3 comodines
+PASS M B11 50:50 esconde 2 respuestas
+PASS M C1 en 🧩 Ejercicios aparece el bloque nuevo y el antiguo
+PASS M C2 catálogo con 34 plantillas por categorías
+PASS M C3 editor: «Listo para jugar» con 3 parejas
+PASS M C4 guardado con plantilla «une» y 3 elementos
+PASS M C5 «Convertir en…»: ofrece las compatibles y crea la copia en «Parejas»
+PASS M C6 importar de una actividad: palabras y pregunta (con incorrectas)
+PASS M C7 pegar lista: añade «sol» y «luna»
+PASS M D1 publicado en pub/fc (kind ex2, con nombre) y apuntado en tareas
+PASS M D2 el alumno abre el enlace y le pide el nombre
+PASS M D3 al terminar se guarda su resultado (nombre, puntos, aciertos)
+PASS M D4 📊 Tareas: «7A Ana» en la tabla del ejercicio
+PASS M D5 práctica libre: entra directamente, sin pedir nombre
+PASS M E1 HTML suelto: lleva el motor y el contenido
+PASS M E2 el HTML funciona sin la app (abre el cuestionario)
+PASS M E3 compartido en la Comunidad (com/…) con nivel y tema
+PASS M E4 la Comunidad lista el ejercicio
+PASS M E5 «Copiar» lo añade a mis ejercicios
+PASS M E6 generador de matemáticas: 12 multiplicaciones correctas en «Fruta voladora»
+PASS M F1 vídeo de archivo local: avisa de que necesita YouTube/Vimeo
+PASS M F2 tarea de vídeo publicada (kind vtask)
+PASS M F3 reproductor del alumno con 🔁 y botón Empezar (o elegir archivo)
+PASS M F4 el vídeo se para solo en la parada (5 s) y sale la pregunta
+PASS M F5 🔁 en la pregunta: repite el fragmento 0–5 y la pregunta sigue abierta; quedan 1
+PASS M F6 acierto con 1 repetición: 1000 − 10 % = 900
+PASS M F7 límite de 2 repeticiones por fragmento
+PASS M F8 al acabar: resultado con puntos, aciertos y repeticiones
+PASS M G1 🗺 Historia: lista de historias con «Nueva historia»
+PASS M G2 nueva historia con los 6 mundos del currículo
+PASS M G3 vista previa: 6 islas → mundo con 5 submundos
+
+
+84/84 OK · 0 errores de página
+
+════════ RESUMEN (completas) · versión 0.38-b2 · sello 0af4adb ════════
+✔ | Demo 7a | ok | 81 s
+✔ | Demo 7b | ok | 221 s
+✔ | Demo 7d | PASS M crucigrama: comprobar marca en verde las correctas | 48 s
+✔ | Demo 8c | ok | 182 s
+✔ | Demo 10 | 18 correctas, 0 fallos | 39 s
+✔ | Demo 10b | 30 correctas, 0 fallos | 48 s
+✔ | Demo 10c | 4 correctas, 0 fallos | 13 s
+❌ | Demo 11b (escritorio + móvil) | código 1 | 34 s
+      Traceback (most recent call last):
+      playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.
+❌ | Demo 11c (escritorio + móvil) | código 1 | 48 s
+      Traceback (most recent call last):
+      playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+✔ | Demo 11d (escritorio + móvil) | ok | 200 s
+✔ | Demo 11e (escritorio + móvil) | PASS M E6 generador de matemáticas: 12 multiplicaciones correctas en «Fruta voladora» | 181 s
+
+9 ✔ · 2 ❌ · 0 ⏭
+2 PRUEBAS CON FALLOS
+
+################ p2.txt ################
+VD Manager · pruebas (completas) · versión 0.38-b2 · sello 0af4adb · commit sin git · 2026-12-13 07:07 UTC
+✔ Sello de los archivos: 0af4adb · index.html: 0af4adb · sw.js: 0af4adb
+✔ Chromium 158.0.8127.107
+
+════════ Demo 12a (escritorio + móvil) ════════
+PASS D N3 borrar historia (con confirmación) borra también sus mundos
+PASS M A1 Historia: lista vacía con ayuda y botones (nueva, importar, ChatGPT)
+PASS M A2 nueva historia: curso 7.º por defecto y nombre «Historia 7.º»
+PASS M A3 cambiar a 8.º cambia el nombre propuesto
+PASS M A4 se crea la historia con los 6 mundos del currículo en orden
+PASS M A5 cada mundo trae Pruebas finales por defecto (8/10/10/12, jefe prueba 15 preguntas, 70 %)
+PASS M A6 la vista de la historia enseña 6 filas de mundos y los chips de ajustes
+PASS M B1 «recarga» solo se ve con vidas globales; racha semanal pide nº de lecciones
+PASS M B2 ajustes guardados: grupo 7A, 4 vidas que se recargan cada 20 min, racha diaria sin fines de semana, ★ 50/75/90, tildes desde N4, clasificación
+PASS M B3 los chips de la historia muestran grupo, vidas y racha
+PASS M C1 ↓ cambia el orden de los mundos (se guarda en order)
+PASS M D1 mundo abierto: 5 submundos, 1 Vocabulario, 2 Gramática, 5 Pruebas finales
+PASS M D2 «Auditiva primero» pone Comprensión auditiva en el 3.º y escrita en el 4.º
+PASS M D3 nombre e icono se guardan solos
+PASS M E1 ⚡ desde 2 sets: lecciones, cofre, pausa de juego y repaso en el Vocabulario
+PASS M E2 tipos generados: imagen↔palabra, traducción, parejas, escribir de imagen, dictado, tilde y colorea
+PASS M E3 «el perro» con imagen im0 y traducción «koer»
+PASS M E4 el repaso pide escribir sin ayuda (N4) y la tilde escrita
+PASS M E5 barra de preguntas por nivel con N1–N4
+PASS M E6 la lista del camino enseña los pasos con sus niveles
+PASS M F1 añadir lección abre su editor
+PASS M F2 nivel automático: hueco N2, V/F N1, frase con sobrantes N3, clasifica N2, dictado de frase N4
+PASS M F3 aviso en la pregunta incompleta («arbol» no lleva tilde)
+PASS M F4 al corregirla desaparece el aviso
+PASS M F5 nivel a mano: V/F pasa a N4✎
+PASS M F6 duplicar y borrar preguntas
+PASS M F7 lección guardada con 6 preguntas limpias (hueco con incorrectas, clasifica con grupos 0/1, V/F con lv 4)
+PASS M F8 📋 pegar: 4 líneas → 4 preguntas (una línea simple se toma como traducción)
+PASS M F9 la V/F pegada con «f» es falsa y la de opciones tiene sus incorrectas
+PASS M G1 lectura con texto y pregunta de opciones
+PASS M G2 escucha: 🔊 lee el texto con la voz del navegador
+PASS M G3 vídeo con enlace de YouTube: se crea en 🎬 Vídeos y el nodo lo enlaza
+PASS M G4 ▶ de la pausa de juego abre Explotaglobos con las palabras del submundo
+PASS M G5 flashcards enlazadas a un set de la Biblioteca
+PASS M G6 ⋯ mover un paso a otro submundo
+PASS M H1 Pruebas finales: P1–P4 y jefe
+PASS M H2 P1 con 5 preguntas y jefe «Hundir la flota» difícil al 80 %
+PASS M I1 JSON del mundo: tipo vd-world, imágenes por nombre (no por id) y el vídeo con su enlace
+PASS M J1 ▶ vista previa del mundo: aviso, 5 submundos y camino
+PASS M J2 tocar una lección la juega (motor de la 12B)
+PASS M J3 Pruebas finales en la vista previa: P1–P4 + jefe (🚢 por ser Flota)
+PASS M J4 el jefe Flota abre su partida
+PASS M J5 mapa de la historia con 6 islas
+PASS M K1 informe: 2 mundos, 1 vídeo creado, 1 elemento descartado y la imagen «sol» que falta
+PASS M K2 historia importada (8.º) con 2 mundos; «perro» enlazada a im0; jefe Tenis al 75 %
+PASS M K3 la imagen que falta queda vacía y avisa en el editor
+PASS M K1b tras importar se abre la historia nueva
+PASS M K4 🤖 instrucciones para ChatGPT: formato vd-world, los 15 tipos y aviso de textos originales
+PASS M L1 «un mundo por set» crea 2 mundos nuevos con su Vocabulario
+PASS M L2 el set de colores genera «Colorea» (tocar el color y pintar un dibujo)
+PASS M L3 borrar un mundo (con confirmación) lo quita de la historia
+PASS M M1 en estonio: «Maailmad» y «Uus maailm»
+PASS M M2 tras recargar siguen las 2 historias
+PASS M N1 duplicar historia (con sus mundos)
+PASS M N2 la copia tiene sus propios mundos
+PASS M N3 borrar historia (con confirmación) borra también sus mundos
+
+Errores de página: ninguno
+
+110/110 correctas
+
+════════ Demo 12b (escritorio + móvil) ════════
+PASS D E2 📄 vuelve a enseñar el texto durante las preguntas
+PASS D E3 escucha: suena sola al empezar (voz es-ES) y 🐢 la repite despacio
+PASS D E4 🐢 = velocidad lenta
+PASS D E5 hueco por audio contestado bien
+PASS D F1 Pruebas finales en la vista previa: P1–P4 + jefe
+PASS D F2 P1 = 5 preguntas solo N1; P2–P4 = 6 preguntas, ordenadas y con su nivel tope
+PASS D F3 jefe (prueba): todo mal → «El jefe ha ganado» y sin repetir falladas
+PASS D G1 jefe Tenis: pantalla de inicio con instrucciones
+PASS D G2 Tenis: se juega con preguntas hasta el final
+PASS D G3 Tenis: marcador del partido visible al acabar
+PASS D G1 jefe Flota: pantalla de inicio con instrucciones
+PASS D G2 Flota: se juega con preguntas y disparos hasta el final
+PASS D G3 Flota: marcador del partido visible al acabar
+PASS D H1 ▶ en la lista de pasos juega la lección
+PASS D H2 ▶ Probar dentro del editor del paso (con lo que hay sin guardar)
+PASS D H3 ▶ de un vídeo abre la tarea del vídeo a pantalla completa
+PASS D H4 ✕ cierra el vídeo
+PASS D H5 en estonio: «Kontrolli»
+PASS M A1 vista previa: el aviso dice que los pasos se juegan
+PASS M B1 se abre el motor: barra, corazones (❤ 3) y «Comprobar»
+PASS M B2 las preguntas van de menos a más nivel
+PASS M B3 los 15 tipos se contestan bien y salen en verde
+PASS M B4 final: 3 estrellas, 100 % y 15/15
+PASS M B5 «Continuar» cierra el motor
+PASS M C1 fallo: aviso rojo con la solución y ❤ 2
+PASS M C2 la fallada vuelve al final (5.ª pregunta)
+PASS M C3 resultado: 3/4 = 75 % → ★ (umbrales 60/80/95)
+PASS M C4 sin corazones tras 3 fallos: pantalla 💔 y «Repetir»
+PASS M C5 «Repetir» empieza de nuevo con ❤ 3
+PASS M C6 ✕ (con confirmación) sale sin resultado
+PASS M D1 N4 sin ayuda: «arbol» sin tilde cuenta como fallo («falta una tilde»)
+PASS M D2 N3 con primera letra: «Empieza por «p»»
+PASS M D3 colorea con dibujo: se pinta la zona
+PASS M D4 traducción de frase: fichas para construir en español
+PASS M D5 tilde escrita (N4): campo de texto
+PASS M D6 sin vidas: el marcador dice ∞
+PASS M D7 tildes «nunca»: «arbol» es acierto con aviso
+PASS M E1 lectura: primero el texto y «Empezar»
+PASS M E2 📄 vuelve a enseñar el texto durante las preguntas
+PASS M E3 escucha: suena sola al empezar (voz es-ES) y 🐢 la repite despacio
+PASS M E4 🐢 = velocidad lenta
+PASS M E5 hueco por audio contestado bien
+PASS M F1 Pruebas finales en la vista previa: P1–P4 + jefe
+PASS M F2 P1 = 5 preguntas solo N1; P2–P4 = 6 preguntas, ordenadas y con su nivel tope
+PASS M F3 jefe (prueba): todo mal → «El jefe ha ganado» y sin repetir falladas
+PASS M G1 jefe Tenis: pantalla de inicio con instrucciones
+PASS M G2 Tenis: se juega con preguntas hasta el final
+PASS M G3 Tenis: marcador del partido visible al acabar
+PASS M G1 jefe Flota: pantalla de inicio con instrucciones
+PASS M G2 Flota: se juega con preguntas y disparos hasta el final
+PASS M G3 Flota: marcador del partido visible al acabar
+PASS M H1 ▶ en la lista de pasos juega la lección
+PASS M H2 ▶ Probar dentro del editor del paso (con lo que hay sin guardar)
+PASS M H3 ▶ de un vídeo abre la tarea del vídeo a pantalla completa
+PASS M H4 ✕ cierra el vídeo
+PASS M H5 en estonio: «Kontrolli»
+
+Errores de página: ninguno
+
+76/76 correctas
+
+════════ Demo 12c (escritorio + móvil) ════════
+PASS D B3 barra superior: apodo, ⭐ 0 y ❤ 3 (corazones por lección)
+PASS D B4 tocar un mundo cerrado no entra
+PASS D B5 mundo: 5 submundos; Vocabulario abierto y el resto con candado
+PASS D B6 camino: el 1.º paso abierto (con el avatar) y los demás cerrados
+PASS D C1 progreso guardado: ★★★, 100 %, 1 intento, tiempo activo y mundo/submundo
+PASS D C2 aciertos por tipo de pregunta (V/F: 4 de 4)
+PASS D C3 en el camino: paso 1 hecho con ★★★ y el 2.º abierto; ⭐ 3 arriba
+PASS D C4 repetir con un fallo: se queda la mejor nota (★★★) y suma intentos y errores
+PASS D C5 flashcards: tarjeta con imagen y «Continuar» bloqueado hasta verlas todas
+PASS D C6 tocar la tarjeta enseña la traducción
+PASS D C7 tarjetas vistas → paso hecho
+PASS D C8 cofre abierto → hecho y se abre el siguiente paso
+PASS D D1 Vocabulario completo → Gramática se abre (✔ en Vocabulario)
+PASS D D2 el mundo abre solo el primer submundo pendiente (Gramática)
+PASS D D3 con los 4 submundos hechos se abren las Pruebas finales: P1 abierta, el resto cerrado
+PASS D D4 P1 superada se guarda con el id del mundo (p0_w1) y abre P2
+PASS D E1 vidas globales: ❤ 2 en la barra
+PASS D E2 dos fallos → sin corazones; se guardan 0 vidas
+PASS D E3 sin vidas no deja empezar (aviso con los minutos)
+PASS D E4 a los 31 min se recarga 1 vida (❤ 1)
+PASS D F1 retirar: se borran la copia, las imágenes y el índice; el progreso del alumno se queda
+PASS D F2 el alumno ya no la ve («Tu profe aún no ha publicado…»)
+PASS M A1 historia sin publicar: chip «Sin publicar» y botón 📤 Publicar
+PASS M A2 copia publicada: meta con 2 mundos, grupos y orden de submundos
+PASS M A3 las flashcards llevan su baraja copiada (con artículo, traducción e imagen)
+PASS M A4 imágenes copiadas a storyimg (las de las preguntas y las tarjetas)
+PASS M A5 índice por grupo: storyl/…/g1/st1
+PASS M A6 vídeo copiado con la historia
+PASS M A7 chip «Publicada» y panel de mundos abiertos (7A × 2 mundos, cerrados)
+PASS M A8 abrir «La casa» para 7A
+PASS M A9 tras editar: aviso «Hay cambios sin publicar»
+PASS M A10 «Actualizar publicación» sube la versión y conserva los mundos abiertos
+PASS M B1 alumno: «Mi perfil» enseña la historia de su grupo
+PASS M B2 mapa: 2 islas; «La casa» abierta y «El barrio nuevo» con candado («La abre tu profe»)
+PASS M B3 barra superior: apodo, ⭐ 0 y ❤ 3 (corazones por lección)
+PASS M B4 tocar un mundo cerrado no entra
+PASS M B5 mundo: 5 submundos; Vocabulario abierto y el resto con candado
+PASS M B6 camino: el 1.º paso abierto (con el avatar) y los demás cerrados
+PASS M C1 progreso guardado: ★★★, 100 %, 1 intento, tiempo activo y mundo/submundo
+PASS M C2 aciertos por tipo de pregunta (V/F: 4 de 4)
+PASS M C3 en el camino: paso 1 hecho con ★★★ y el 2.º abierto; ⭐ 3 arriba
+PASS M C4 repetir con un fallo: se queda la mejor nota (★★★) y suma intentos y errores
+PASS M C5 flashcards: tarjeta con imagen y «Continuar» bloqueado hasta verlas todas
+PASS M C6 tocar la tarjeta enseña la traducción
+PASS M C7 tarjetas vistas → paso hecho
+PASS M C8 cofre abierto → hecho y se abre el siguiente paso
+PASS M D1 Vocabulario completo → Gramática se abre (✔ en Vocabulario)
+PASS M D2 el mundo abre solo el primer submundo pendiente (Gramática)
+PASS M D3 con los 4 submundos hechos se abren las Pruebas finales: P1 abierta, el resto cerrado
+PASS M D4 P1 superada se guarda con el id del mundo (p0_w1) y abre P2
+PASS M E1 vidas globales: ❤ 2 en la barra
+PASS M E2 dos fallos → sin corazones; se guardan 0 vidas
+PASS M E3 sin vidas no deja empezar (aviso con los minutos)
+PASS M E4 a los 31 min se recarga 1 vida (❤ 1)
+PASS M F1 retirar: se borran la copia, las imágenes y el índice; el progreso del alumno se queda
+PASS M F2 el alumno ya no la ve («Tu profe aún no ha publicado…»)
+
+Errores de página: ninguno
+
+68/68 correctas
+
+════════ Demo 12d (escritorio + móvil) ════════
+PASS D D2 al elegir: monedas y cromo de una palabra del mundo
+PASS D D3 cromo guardado en el álbum (página del mundo con su total de palabras)
+PASS D D4 monedas del cofre sumadas
+PASS D E1 tienda: pestañas Fondo/Marco/Accesorio/Insignias y 🪙 100
+PASS D E2 tocar un fondo de pago pide confirmación dentro de la tienda
+PASS D E3 comprado y puesto: −30 🪙, en el inventario y en el avatar
+PASS D E4 la tienda sigue abierta y marca «Puesto»
+PASS D E5 accesorio 🧢 comprado: capa de accesorio en el avatar
+PASS D E6 👑 bloqueada por insignia: no se compra
+PASS D E7 insignias: conseguidas encendidas (≥2) y el resto apagadas
+PASS D E8 con vidas por debajo del máximo aparece «❤ +1 · 🪙 5»
+PASS D E9 vida comprada: ❤ 2 y −5 🪙 (100 − 30 − 40 − 5)
+PASS D E10 el avatar de la barra lleva las capas nuevas
+PASS D F1 ranking: el alumno resaltado, primero en la semana; Kati (semana pasada) con 0 XP semanales
+PASS D G1 racha de ayer (día lectivo) sigue viva: 🔥 2
+PASS D G2 jugar hoy: 🔥 3 e insignia de racha
+PASS D G3 racha rota (hace días): 🔥 0
+PASS D G4 racha semanal: 🔥 0 con contador 0/2
+PASS D G5 una sesión: 1/2
+PASS D G6 dos sesiones: objetivo cumplido → 🔥 1 · 2/2
+PASS D H1 «Mi perfil» enseña nivel, XP y monedas
+PASS M A1 barra: avatar, apodo, Nivel 1, 🪙 0, 🔥 0 (racha diaria), ❤ 3, 🔁 Repasar (desactivado) y 🏆
+PASS M B1 lección ★★★: +33 XP (3★ × 10 + 3 de práctica) y +15 🪙 en el perfil común
+PASS M B2 insignias «Primer paso» y «Tres estrellas»
+PASS M B3 XP de esta historia y de la semana guardadas
+PASS M B4 racha diaria: 1 (🔥 1 arriba)
+PASS M B5 barra: 🪙 15
+PASS M B6 fila del ranking: apodo, XP total y semanal
+PASS M B7 repetir con las mismas estrellas: solo +3 XP de práctica, sin monedas
+PASS M C1 la pregunta fallada vuelve a la caja 1 y toca repasarla ya
+PASS M C2 🔁 Repasar se activa con el número de preguntas pendientes
+PASS M C3 se abre la lección de repaso
+PASS M C4 acertada en el repaso: sube de caja y suma XP
+PASS M C5 sin pendientes: 🔁 desactivado
+PASS M D1 cofre: 3 cofres para elegir y «Continuar» oculto
+PASS M D2 al elegir: monedas y cromo de una palabra del mundo
+PASS M D3 cromo guardado en el álbum (página del mundo con su total de palabras)
+PASS M D4 monedas del cofre sumadas
+PASS M E1 tienda: pestañas Fondo/Marco/Accesorio/Insignias y 🪙 100
+PASS M E2 tocar un fondo de pago pide confirmación dentro de la tienda
+PASS M E3 comprado y puesto: −30 🪙, en el inventario y en el avatar
+PASS M E4 la tienda sigue abierta y marca «Puesto»
+PASS M E5 accesorio 🧢 comprado: capa de accesorio en el avatar
+PASS M E6 👑 bloqueada por insignia: no se compra
+PASS M E7 insignias: conseguidas encendidas (≥2) y el resto apagadas
+PASS M E8 con vidas por debajo del máximo aparece «❤ +1 · 🪙 5»
+PASS M E9 vida comprada: ❤ 2 y −5 🪙 (100 − 30 − 40 − 5)
+PASS M E10 el avatar de la barra lleva las capas nuevas
+PASS M F1 ranking: el alumno resaltado, primero en la semana; Kati (semana pasada) con 0 XP semanales
+PASS M G1 racha de ayer (día lectivo) sigue viva: 🔥 2
+PASS M G2 jugar hoy: 🔥 3 e insignia de racha
+PASS M G3 racha rota (hace días): 🔥 0
+PASS M G4 racha semanal: 🔥 0 con contador 0/2
+PASS M G5 una sesión: 1/2
+PASS M G6 dos sesiones: objetivo cumplido → 🔥 1 · 2/2
+PASS M H1 «Mi perfil» enseña nivel, XP y monedas
+
+Errores de página: ninguno
+
+70/70 correctas
+
+════════ Demo 12e (escritorio + móvil) ════════
+PASS D A7 filtro Gramática: Kati 0/1 y sin el aviso de pasos (sí «sin empezar» para Juan)
+PASS D A8 filtro mundo «El barrio»: 0/6
+PASS D A9 CSV: cabecera y una fila por alumno (nombre real y grupo)
+PASS D A10 mapa de calor: 3 filas; Kati ★★★ en «Corta» y ✘ en «Todos los tipos»
+PASS D A11 más falladas: tipos (imagen ↔ palabra 20 % arriba), paso «Todos los tipos» y la pregunta pendiente con su texto
+PASS D A12 perfil del alumno: apodo, nivel, insignias, mundos con avance y tiempos, últimos pasos
+PASS D B1 deber guardado en la copia publicada (mundo, submundo, objetivo, grupo, plazo)
+PASS D B2 lista: 0/3 ✔
+PASS D B3 deber «3 ⭐» en todo el mundo: Kati ya lo cumple (1/3 ✔)
+PASS D C1 «Mi perfil»: la historia avisa de 2 deberes
+PASS D C2 mapa: los 2 deberes con su avance (⏳ 0/4 y ⏳ 0/3)
+PASS D C3 tras una lección ★★★: el deber de estrellas se marca solo (✔ 3/3) y el otro sube a 1/4
+PASS D D1 enviar informe: resumen de lo que verá el profe
+PASS D D2 informe guardado con la foto del progreso y el mensaje
+PASS D D3 «Informe enviado» y ⬇ imagen PNG
+PASS D E1 aviso 📥 1 en el botón de estadísticas
+PASS D E2 bandeja: informe de Mari, nuevo, «coincide», con el mensaje
+PASS D E3 ✔ → visto y aprobado; sin aviso nuevo
+PASS D E4 comentario guardado y visible
+PASS D E5 imagen del informe para el profe
+PASS D E6 informe con datos que no cuadran → «no coincide»
+PASS D E7 deberes: Mari ya cuenta en el de estrellas (2/3 ✔)
+PASS D E8 borrar informe
+PASS D E9 borrar deber
+PASS D E10 ← vuelve a la historia
+PASS M A1 historia publicada: botón 📊 Estadísticas
+PASS M A2 resumen: 1/3 activos (Pedro es de otro grupo), nota media 70 %, 3 con aviso
+PASS M A3 tabla: 3 alumnos; Kati con ⚠ «3+ intentos sin aprobar: … Todos los tipos»
+PASS M A4 Juan: «sin empezar»
+PASS M A5 ordenar por XP: Kati primero (▼)
+PASS M A6 Kati: 1/18 hechos (los 2 mundos con sus 5 finales), ⭐ 3, 9 errores
+PASS M A7 filtro Gramática: Kati 0/1 y sin el aviso de pasos (sí «sin empezar» para Juan)
+PASS M A8 filtro mundo «El barrio»: 0/6
+PASS M A9 CSV: cabecera y una fila por alumno (nombre real y grupo)
+PASS M A10 mapa de calor: 3 filas; Kati ★★★ en «Corta» y ✘ en «Todos los tipos»
+PASS M A11 más falladas: tipos (imagen ↔ palabra 20 % arriba), paso «Todos los tipos» y la pregunta pendiente con su texto
+PASS M A12 perfil del alumno: apodo, nivel, insignias, mundos con avance y tiempos, últimos pasos
+PASS M B1 deber guardado en la copia publicada (mundo, submundo, objetivo, grupo, plazo)
+PASS M B2 lista: 0/3 ✔
+PASS M B3 deber «3 ⭐» en todo el mundo: Kati ya lo cumple (1/3 ✔)
+PASS M C1 «Mi perfil»: la historia avisa de 2 deberes
+PASS M C2 mapa: los 2 deberes con su avance (⏳ 0/4 y ⏳ 0/3)
+PASS M C3 tras una lección ★★★: el deber de estrellas se marca solo (✔ 3/3) y el otro sube a 1/4
+PASS M D1 enviar informe: resumen de lo que verá el profe
+PASS M D2 informe guardado con la foto del progreso y el mensaje
+PASS M D3 «Informe enviado» y ⬇ imagen PNG
+PASS M E1 aviso 📥 1 en el botón de estadísticas
+PASS M E2 bandeja: informe de Mari, nuevo, «coincide», con el mensaje
+PASS M E3 ✔ → visto y aprobado; sin aviso nuevo
+PASS M E4 comentario guardado y visible
+PASS M E5 imagen del informe para el profe
+PASS M E6 informe con datos que no cuadran → «no coincide»
+PASS M E7 deberes: Mari ya cuenta en el de estrellas (2/3 ✔)
+PASS M E8 borrar informe
+PASS M E9 borrar deber
+PASS M E10 ← vuelve a la historia
+
+Errores de página: ninguno
+
+62/62 correctas
+
+════════ Demo 12f (escritorio + móvil) ════════
+PASS D A1 Alumnos: aviso de privacidad nuevo (nombre real solo para el profe)
+PASS D A2 lista de apodos prohibidos copiada para los alumnos (nban)
+PASS D A3 nombre real guardado en la cuenta del profe (no en la ficha del alumno) y visible en la lista
+PASS D A4 fijar el apodo → nickLock y 🔒 en la lista
+PASS D A5 dejar cambiar el apodo
+PASS D B1 «Mi perfil»: botón 🏷 Apodo (con el usuario de momento)
+PASS D B2 apodo con palabra prohibida del profe: no se guarda
+PASS D B3 apodo demasiado corto: aviso
+PASS D B4 apodo válido guardado
+PASS D B5 «Mi perfil» enseña el apodo
+PASS D B6 en la Historia aparece el apodo
+PASS D B7 la clasificación guarda el apodo, no el usuario
+PASS D C1 el profe ve el apodo del alumno en la lista
+PASS D C2 apodo borrado y fijado
+PASS D C3 bloquear (con confirmación) → blk y ⛔ en la lista
+PASS D C4 alumno bloqueado: solo ve el aviso y «Salir» (ni Historia ni deberes)
+PASS D C5 apodo fijado: el botón 🏷 está desactivado
+PASS D D1 tabla: nombre real junto al apodo
+PASS D D2 ficha: nombre real, usuario, alta y último acceso, y botones de gestión
+PASS D D3 bloquear desde la ficha: ⛔ en la ficha y en la tabla
+PASS D D4 desbloquear
+PASS D D5 reiniciar progreso: se borran el de la historia y su fila del ranking; XP y monedas del perfil se quedan
+PASS D D6 la tabla ya enseña 0 ⭐ para Kati
+PASS D D7 cambiar de grupo desde la ficha (7B no está en la historia → sale de la tabla)
+PASS D D8 en estonio: «Statistika»
+PASS M A1 Alumnos: aviso de privacidad nuevo (nombre real solo para el profe)
+PASS M A2 lista de apodos prohibidos copiada para los alumnos (nban)
+PASS M A3 nombre real guardado en la cuenta del profe (no en la ficha del alumno) y visible en la lista
+PASS M A4 fijar el apodo → nickLock y 🔒 en la lista
+PASS M A5 dejar cambiar el apodo
+PASS M B1 «Mi perfil»: botón 🏷 Apodo (con el usuario de momento)
+PASS M B2 apodo con palabra prohibida del profe: no se guarda
+PASS M B3 apodo demasiado corto: aviso
+PASS M B4 apodo válido guardado
+PASS M B5 «Mi perfil» enseña el apodo
+PASS M B6 en la Historia aparece el apodo
+PASS M B7 la clasificación guarda el apodo, no el usuario
+PASS M C1 el profe ve el apodo del alumno en la lista
+PASS M C2 apodo borrado y fijado
+PASS M C3 bloquear (con confirmación) → blk y ⛔ en la lista
+PASS M C4 alumno bloqueado: solo ve el aviso y «Salir» (ni Historia ni deberes)
+PASS M C5 apodo fijado: el botón 🏷 está desactivado
+PASS M D1 tabla: nombre real junto al apodo
+PASS M D2 ficha: nombre real, usuario, alta y último acceso, y botones de gestión
+PASS M D3 bloquear desde la ficha: ⛔ en la ficha y en la tabla
+PASS M D4 desbloquear
+PASS M D5 reiniciar progreso: se borran el de la historia y su fila del ranking; XP y monedas del perfil se quedan
+PASS M D6 la tabla ya enseña 0 ⭐ para Kati
+PASS M D7 cambiar de grupo desde la ficha (7B no está en la historia → sale de la tabla)
+PASS M D8 en estonio: «Statistika»
+
+Errores de página: ninguno
+
+50/50 correctas
+
+════════ RESUMEN (completas) · versión 0.38-b2 · sello 0af4adb ════════
+✔ | Demo 12a (escritorio + móvil) | 110/110 correctas | 93 s
+✔ | Demo 12b (escritorio + móvil) | 76/76 correctas | 225 s
+✔ | Demo 12c (escritorio + móvil) | 68/68 correctas | 101 s
+✔ | Demo 12d (escritorio + móvil) | 70/70 correctas | 110 s
+✔ | Demo 12e (escritorio + móvil) | 62/62 correctas | 75 s
+✔ | Demo 12f (escritorio + móvil) | 50/50 correctas | 79 s
+
+6 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN
+
+################ p3.txt ################
+VD Manager · pruebas (completas) · versión 0.38-b2 · sello 0af4adb · commit sin git · 2026-12-13 07:18 UTC
+✔ Sello de los archivos: 0af4adb · index.html: 0af4adb · sw.js: 0af4adb
+✔ Chromium 158.0.8127.107
+
+════════ Tenis 8A · setup ════════
+PASS D-bot paso Juego: sale el Tenis
+PASS D-bot Ajustes: 5 formatos
+PASS D-bot Ajustes: rival (2) y nivel de la máquina (3)
+PASS D-bot Ajustes: modalidades Partido/Eliminatorias/Liga, sin nº de preguntas ni rapidez/combos
+PASS D-bot por defecto 1 juego y rival alumno
+PASS D-bot tipo de respuesta = Mezcla por defecto
+PASS D-bot Avanzadas: sets para golpes largos (auto/elegir/ninguno)
+PASS D-bot «Elegir sets» muestra la lista
+PASS D-bot cambiar formato
+PASS D-bot partida guardada: gm=tenis, mod=duel, formato g1, máquina difícil, modo bot
+PASS D-bot preguntas con tipos pedidos y sin tiempo por ficha
+PASS D-bot vestíbulo: Empezar desactivado sin alumnos
+PASS D-bot modo máquina: con 1 alumno ya se puede empezar
+PASS D-bot 1 partido contra la máquina con reserva de preguntas y números de la máquina
+PASS D-bot reserva d1..d5 + dx
+PASS D-bot alumno: marcador visible
+PASS D-bot el partido termina con ganador
+PASS D-bot alumno: pantalla final con resultado y estadísticas
+PASS D-bot alumno vio cuenta atrás y etiqueta de golpe en sus turnos
+PASS D-bot historial: primer golpe es saque en D1 del que saca
+PASS D-bot la máquina contestó (golpes bot) y el alumno también
+PASS D-bot niveles crecen en el peloteo (D1→D5 como mucho)
+PASS D-bot árbitro: partido cerrado (w, why=score)
+PASS D-bot resultados: tabla con PG, PP, % aciertos, % errores, Aces, Dobles faltas
+PASS D-bot resultados: el alumno puntúa 3 (gana) o 1 (pierde)
+PASS D-bot tarjeta final del profesor con marcador y ganador
+PASS D-bot historial de partidas guardado con el resultado
+
+Errores de página: ninguno
+
+27/27 correctas
+
+════════ Tenis 8A · bot ════════
+PASS D-bot paso Juego: sale el Tenis
+PASS D-bot Ajustes: 5 formatos
+PASS D-bot Ajustes: rival (2) y nivel de la máquina (3)
+PASS D-bot Ajustes: modalidades Partido/Eliminatorias/Liga, sin nº de preguntas ni rapidez/combos
+PASS D-bot por defecto 1 juego y rival alumno
+PASS D-bot tipo de respuesta = Mezcla por defecto
+PASS D-bot Avanzadas: sets para golpes largos (auto/elegir/ninguno)
+PASS D-bot «Elegir sets» muestra la lista
+PASS D-bot cambiar formato
+PASS D-bot partida guardada: gm=tenis, mod=duel, formato g1, máquina difícil, modo bot
+PASS D-bot preguntas con tipos pedidos y sin tiempo por ficha
+PASS D-bot vestíbulo: Empezar desactivado sin alumnos
+PASS D-bot modo máquina: con 1 alumno ya se puede empezar
+PASS D-bot 1 partido contra la máquina con reserva de preguntas y números de la máquina
+PASS D-bot reserva d1..d5 + dx
+PASS D-bot alumno: marcador visible
+PASS D-bot el partido termina con ganador
+PASS D-bot alumno: pantalla final con resultado y estadísticas
+PASS D-bot alumno vio cuenta atrás y etiqueta de golpe en sus turnos
+PASS D-bot historial: primer golpe es saque en D1 del que saca
+PASS D-bot la máquina contestó (golpes bot) y el alumno también
+PASS D-bot niveles crecen en el peloteo (D1→D5 como mucho)
+PASS D-bot árbitro: partido cerrado (w, why=score)
+PASS D-bot resultados: tabla con PG, PP, % aciertos, % errores, Aces, Dobles faltas
+PASS D-bot resultados: el alumno puntúa 3 (gana) o 1 (pierde)
+PASS D-bot tarjeta final del profesor con marcador y ganador
+PASS D-bot historial de partidas guardado con el resultado
+
+Errores de página: ninguno
+
+27/27 correctas
+
+════════ Tenis 8A · pairs ════════
+PASS D-pairs 2 alumnos: Empezar activo
+PASS D-pairs un partido entre los dos alumnos (sin máquina)
+PASS D-pairs a Beto le sale la cuenta atrás en su turno
+PASS D-pairs el partido termina
+PASS D-pairs se registró un fallo por tiempo de Beto (⏰) sin que contestara
+PASS D-pairs gana Ana (siempre acierta) y resultado 1–0 a su favor
+PASS D-pairs Beto solo falla y pierde por aces/dobles
+PASS D-pairs Ana ve «Has ganado» y Beto «Has perdido»
+PASS D-pairs clasificación: Ana 3 pts / Beto 1 pt, ordenados
+PASS D-pairs clasificación: PG/PP y % de Beto = 0
+
+Errores de página: ninguno
+
+10/10 correctas
+
+════════ Tenis 8A · ref ════════
+PASS D-ref el partido termina aunque Beto no conteste
+PASS D-ref el árbitro escribió fallos por tiempo (⏰) de Beto
+PASS D-ref gana Ana
+
+Errores de página: ninguno
+
+3/3 correctas
+
+════════ Tenis 8B ════════
+PASS D-8B-setup el Tenis ofrece 3 modalidades (Partido, Eliminatorias, Liga)
+PASS D-8B-setup Eliminatorias: formato, límite por partido y variante (A/C)
+PASS D-8B-setup Eliminatorias: sin rival ni nivel de máquina, sin nº de preguntas
+PASS D-8B-setup límite por defecto 4 min
+PASS D-8B-setup el límite se conserva al cambiar de variante
+PASS D-8B-setup Liga: formato y selector de liga, sin límite ni troleo
+PASS D-8B-setup Partido: rival y máquina como en la 8A
+PASS D-pizarra pizarra: modo Tenis disponible
+PASS D-pizarra Tenis: formatos g1/g3/s1 y sin nº de preguntas
+PASS D-pizarra marcador de tenis con 2 equipos y etiqueta del golpe
+PASS D-pizarra corregir ✔↔✘ cambia el resultado del golpe
+PASS D-pizarra el partido de pizarra termina con ganador y tabla
+PASS D-ko3 partida: ko de tenis, límite 2 min, 1 cuadro
+PASS D-ko3 ronda 1: 1 partido + 1 descanso (3 alumnos)
+PASS D-ko3 el partido lleva su límite de tiempo (dl = inicio + 2 min)
+PASS D-ko3 cuadro G1 con 3 jugadores y ronda 1
+PASS D-ko3 cabecera del profesor: cuadros en juego y sin botón «siguiente»
+PASS D-ko3 el que descansa ve el aviso y una pregunta de práctica
+PASS D-ko3 el cuadro avanza solo a la ronda 2 con 2 jugadores (ganador + descanso)
+PASS D-ko3 variante A: el perdedor queda eliminado
+PASS D-ko3 el eliminado elige Espectador / Afición / Entrenamiento
+PASS D-ko3 Entrenamiento: practica sin puntuar
+PASS D-ko3 el torneo termina
+PASS D-ko3 Ana (siempre acierta) es 1.ª y hay 3 posiciones
+PASS D-ko3 resultados: podio, partidos del Tenis y tabla de estadísticas
+PASS D-ko3 clic en un partido: ventana con estadísticas y golpe a golpe
+PASS D-dc el torneo acaba: pierde por no contestar (dc) y gana Ana
+PASS D-dc gana Ana
+PASS D-dc resultados: «por no contestar»
+PASS D-relevo amistoso: la máquina relevó a Beto (tk) y el partido sigue sin darle la derrota
+PASS D-relevo el partido acaba por marcador (nadie pierde por incomparecencia)
+PASS D-liga partida: Tenis, Partido enlazado a una liga (lg), formato g1
+PASS D-liga los dos alumnos se identifican en la liga
+PASS D-liga vestíbulo del profesor muestra la liga
+PASS D-liga liga: Ana 3 puntos (victoria) y Beto 1 (derrota)
+PASS D-liga liga: jornadas, victorias y golpes guardados
+PASS D-liga historial guardado
+
+Errores de página: ninguno
+
+37/37 correctas
+
+════════ Flota 9 ════════
+PASS D-bot la tarjeta del profesor NO enseña barcos (se puede proyectar)
+PASS D-bot salen preguntas en su turno con reloj
+PASS D-bot tras acertar: elegir casilla y disparar
+PASS D-bot fallar la pregunta = pierde el turno (registro ok:0)
+PASS D-bot el partido termina y gana el alumno (hunde todo)
+PASS D-bot la máquina también jugó (entradas del bot)
+PASS D-bot turnos numerados por jugador (k = 0,1,2… para los dos: niveles emparejados lv[k])
+PASS D-bot al terminar se publican las dos flotas (fr/end)
+PASS D-bot el alumno ve «Has ganado», estadísticas y la flota rival
+PASS D-bot resultados del profesor: partido y clasificación (3 pts)
+PASS D-bot detalle: estadísticas y mapa con flotas al terminar
+PASS D-pairs un partido entre los dos alumnos
+PASS D-pairs una flota lista y la otra no: sigue la colocación
+PASS D-pairs al acabar los 60 s la flota de Beto se completa sola y empieza
+PASS D-pairs el partido termina y gana Ana
+PASS D-pairs potenciador: sale la elección tras 3 impactos seguidos
+PASS D-pairs misil: un disparo con 3 casillas en línea
+PASS D-pairs turno clásico: tras tocar, pasa el turno (no repite)
+PASS D-pairs estadísticas: Ana solo falla casillas del misil y Beto 0 aciertos
+PASS D-pairs clasificación: Ana 3 pts, Beto 1 pt
+PASS D-hw form: 5 juegos (Classic, Ruleta, Tenis, Flota, Libre)
+PASS D-hw form: sin opciones de Flota con Classic
+PASS D-hw form: Flota muestra tablero (3) y nivel (3), sin las del Tenis
+PASS D-hw form: Libre muestra las del Tenis y las de la Flota
+PASS D-hw hw Flota: game flota, fl {6, easy}, 120 preguntas sin tm
+PASS D-hw hw Libre: tn y fl por defecto
+PASS D-hw detalle del deber de Flota se abre
+PASS D-hw Flota deberes: primero se coloca la flota
+PASS D-hw tras colocar empieza el juego (pregunta o turno de la máquina)
+PASS D-hw reloj por pregunta
+PASS D-hw acertar = elegir casilla y disparar
+PASS D-hw potenciador (doble disparo) elegido y usado
+PASS D-hw la máquina también juega (entradas by=1)
+PASS D-hw termina el partido (gana el alumno) y ofrece otro
+PASS D-hw cada respuesta del alumno cuenta (hwans = turnos del alumno)
+PASS D-hw otro partido: vuelve a colocar
+PASS D-hw libre elección: 4 juegos (con la Flota)
+PASS D-hw libre elección → Flota: colocación 8×8
+PASS D-ko3 partida: eliminatoria de Flota, límite 3 min, todos al azar
+PASS D-ko3 ronda 1: 1 partido + 1 descanso
+PASS D-ko3 cabecera: cuadros en juego, sin «siguiente ronda»
+PASS D-ko3 todos al azar: flotas puestas por el árbitro y empieza sin colocar
+PASS D-ko3 límite: dl = st + 3 min
+PASS D-ko3 el que descansa practica
+PASS D-ko3 el cuadro avanza solo a la ronda 2
+PASS D-ko3 el eliminado elige Espectador / Afición / Entrenamiento
+PASS D-ko3 espectador: ve el partido de la ronda 2 (sin barcos)
+PASS D-ko3 termina: Ana 1.ª y 3 posiciones
+PASS D-ko3 resultados: partidos de la Flota y clasificación
+PASS D-dc torneo: Beto pierde por no contestar (dc) y gana Ana
+PASS D-dc antes, 3 fallos por tiempo de Beto en el registro (to)
+PASS D-relevo amistoso: la máquina releva a Beto (tk) sin darle la derrota
+PASS D-relevo el relevo dispara por Beto (entradas sin «to» tras el relevo) y el partido acaba por marcador
+PASS D-liga partida: Flota, Partido enlazado a una liga
+PASS D-liga los dos se identifican en la liga
+PASS D-liga liga: Ana 3 puntos y Beto 1
+PASS D-liga liga: jornada, victoria y preguntas guardadas
+PASS D-liga historial guardado con el marcador
+
+80/80 correctas
+
+════════ 7C · jefe y escáner QR ════════
+PASS D jefe de la máquina: sin troleo
+PASS D jefe del profesor: aparece «Troleo del jefe»
+PASS D la partida guarda bt (troleo del jefe) y no troll de alumnos
+PASS D lobby: sin botones de troleo todavía
+PASS D panel del profesor: Interferir a uno, Robar al líder, Lluvia, Lanzar evento
+PASS D panel: siguen Atacar/Escudo/Curarse/Furia
+PASS D alumno acertó y tiene puntos
+PASS D robo al líder: el alumno pierde ~20 % y recibe el aviso
+PASS D espera entre troleos (5 s)
+PASS D interferir a uno: lista de jugadores
+PASS D el alumno recibe la interferencia
+PASS D lluvia de puntos llega al alumno
+PASS D good: botón 📷 visible
+PASS D good: la cámara se abre a pantalla completa
+PASS D QR de sala: rellena el código y cierra la cámara
+PASS D QR de sala: pasa al apodo
+PASS D bad: botón 📷 visible
+PASS D bad: la cámara se abre a pantalla completa
+PASS D QR ajeno: avisa y sigue escaneando
+PASS D ✕ cierra la cámara
+PASS D sin cámara: no se ofrece el botón
+PASS D permiso denegado: mensaje claro
+PASS M jefe de la máquina: sin troleo
+PASS M jefe del profesor: aparece «Troleo del jefe»
+PASS M la partida guarda bt (troleo del jefe) y no troll de alumnos
+PASS M lobby: sin botones de troleo todavía
+PASS M panel del profesor: Interferir a uno, Robar al líder, Lluvia, Lanzar evento
+PASS M panel: siguen Atacar/Escudo/Curarse/Furia
+PASS M alumno acertó y tiene puntos
+PASS M robo al líder: el alumno pierde ~20 % y recibe el aviso
+PASS M espera entre troleos (5 s)
+PASS M interferir a uno: lista de jugadores
+PASS M el alumno recibe la interferencia
+PASS M lluvia de puntos llega al alumno
+PASS M good: botón 📷 visible
+PASS M good: la cámara se abre a pantalla completa
+PASS M QR de sala: rellena el código y cierra la cámara
+PASS M QR de sala: pasa al apodo
+PASS M bad: botón 📷 visible
+PASS M bad: la cámara se abre a pantalla completa
+PASS M QR ajeno: avisa y sigue escaneando
+PASS M ✕ cierra la cámara
+PASS M sin cámara: no se ofrece el botón
+PASS M permiso denegado: mensaje claro
+
+44/44
+FALLOS: []
+errores de página: ninguno
+
+════════ RESUMEN (completas) · versión 0.38-b2 · sello 0af4adb ════════
+✔ | Tenis 8A · setup | 27/27 correctas | 85 s
+✔ | Tenis 8A · bot | 27/27 correctas | 104 s
+✔ | Tenis 8A · pairs | 10/10 correctas | 41 s
+✔ | Tenis 8A · ref | 3/3 correctas | 96 s
+✔ | Tenis 8B | 37/37 correctas | 278 s
+✔ | Flota 9 | 80/80 correctas | 824 s
+✔ | 7C · jefe y escáner QR | ok | 76 s
+
+7 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

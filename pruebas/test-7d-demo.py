@@ -19,7 +19,7 @@ def seed(page):
       localStorage.setItem('vdmDemoDB',JSON.stringify(db)); }""",[WORDS,PNG])
 def login(page):
     page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
-    seed(page); page.evaluate("localStorage.setItem('vdmMain', JSON.stringify('banks'))")   # v0.21: la sección inicial es la Biblioteca; estas pruebas son de «Sets (antiguo)»
+    seed(page); page.evaluate(T.OLD_FMT); page.evaluate("localStorage.setItem('vdmMain', JSON.stringify('banks'))")   # 14D·b2: formato v0.33 (tras ↩ Deshacer)
     page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(600)
 def lib(page):
     if page.locator("[data-nav=pz]:visible").count(): page.locator("[data-nav=pz]:visible").first.click()     # v0.22: los ejercicios están en «🧩 Ejercicios»

@@ -7,6 +7,7 @@
    hwaud/{id}/{audId}    14D: audios grabados de las preguntas (copia, como las imágenes)
    14D: los deberes de Classic y Ruleta usan el motor común (js/motor.js): qs lleva también preguntas de la pieza común ({t:"vq", I}),
         con el tiempo (tm) y los puntos (pt: ×2, 👑 ×3) de cada pregunta; se corrigen con la clave (VQ.corregir). 📱 solo la voz marcada a mano.
+   14D·b2: también Tenis, Flota y 🎲 Libre elección (todo salvo la Voz; nivel y tiempo mínimo de cada pregunta, js/motor.js tiempoDuelo).
    hwl/{prof}/{gid}/{id} {title, game, goal, openAt, dueAt, at}      lista ligera que lee cada grupo
    hwres/{id}/{sid}      {cor, wr, pts, ms, n, best, ses (intentos), first, last, done, doneAt}   solo el alumno y solo dentro de plazo
    hwans/{id}/{sid}/{k}  {k: nº de pregunta, a: respuesta dada (JSON), g: texto para leer, ms, h: pistas}   13.0: SIN veredicto; se corrige con la clave
@@ -239,7 +240,7 @@ window.VDHw = function (V) {
     if (!F.openAt || !F.dueAt) return err("hwErrDates");
     if (F.dueAt <= F.openAt || F.dueAt <= now) return err("hwErrDue");
     status(t("loading"));
-    const C = await K().buildContent({ game: F.game === "free" ? "classic" : F.game, legacy: F.game === "free", banks: F.banks, types: F.types, cats: F.cats, n: NQ });
+    const C = await K().buildContent({ game: F.game, banks: F.banks, types: F.types, cats: F.cats, n: NQ });          // 14D·b2: todos con el motor común (también Tenis, Flota y Libre elección)
     if (!C.qs.length) return err(C.sinTipo ? "jgNoQsAuto" : "errNoTypes");
     /* 10C: tiempo por pregunta en Classic/Ruleta/Libre (card = el de cada ficha · fixed = igual para todas · none = sin límite); Tenis y Flota usan el tiempo de su nivel */
     const tmode = ["classic", "ruleta", "free"].includes(F.game) ? (F.tmode || "none") : "none", tsec = Math.max(5, Math.min(300, +F.timer || 20));
@@ -555,8 +556,10 @@ window.VDHw = function (V) {
     const lbl = nx ? (nx.j === 1 ? t(nx.serve === 2 ? "tnServe2" : "tnServe") : nx.j === 2 ? t("tnReturn") : t("tnShotN", { n: nx.j })) + " · " + (nx.x ? "🌍" : "D" + nx.level) : "";
     el.innerHTML = `<div class="tnbar">🎾 ${tnScore()}<span class="muted"> · ${esc(lbl)}${T.note ? " · " + esc(T.note) : ""}</span><span class="sp"></span><b id="hwClk" style="font-size:20px"></b></div>`;
   }
+  /* 14D·b2 (D2): segundos del golpe o la pregunta contra la máquina: el de su nivel, nunca menos que el mínimo de la pregunta (motor común) */
+  const dsec = nx => window.MOTOR ? MOTOR.tiempoDuelo(nx.time, HP && HP.q, HP && HP.hw && HP.hw.dtm, nx.vt) : nx.time;
   function tnClock(sec) {
-    const T = HP.tn; if (!sec && !T.nx) return; const end = B.now() + (sec || T.nx.time) * 1000;
+    const T = HP.tn; if (!sec && !T.nx) return; const end = B.now() + (sec || dsec(T.nx)) * 1000;
     HP.clk = setInterval(() => {
       if (!HP || HP.busy || !HP.q) return clearInterval(HP && HP.clk);
       const left = end - B.now(), e = $("hwClk"); if (e) e.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
@@ -695,7 +698,7 @@ window.VDHw = function (V) {
     $("hwFb").className = ""; $("hwFb").innerHTML = "";
     K().renderQ($("hwBox"), HP.q, HP.st, { interactive: true, noHint: HP.hw.pistas === false, onPick: ans => { HP.st.ans = ans; submit(); } });
     qBarOff(); if (HP.q.tm && !HP.tn && !HP.fl) qBarOn(HP.q.tm);
-    HP.qStart = B.now(); hud(); if (HP.tn) { tnBar(); tnClock(); } if (HP.fl) { flBar(); tnClock(HP.fl.nx.time); }
+    HP.qStart = B.now(); hud(); if (HP.tn) { tnBar(); tnClock(); } if (HP.fl) { flBar(); tnClock(dsec(HP.fl.nx)); }
     if (HP.q.sp && (HP.q.t === "dict" || HP.q.t === "repetir")) K().say(HP.q.sp);
   }
   /* 10C: cuenta atrás por pregunta en los deberes de Classic/Ruleta (q.tm). Al agotarse = fallo con solución y «⏰» en hwans (como Tenis y Flota). */
@@ -717,7 +720,7 @@ window.VDHw = function (V) {
     HP.busy = true;
     clearInterval(HP.clk); qBarOff();
     const ok = K().isRight(q, given, HP.st), ms = Math.min(60000, Math.max(0, now - HP.qStart)), pw = K().powOf(HP.dp, k), r = HP.r;
-    if (HP.tn && HP.tn.nx) { const T = HP.tn; TN.apply(T.s, T.nx, ok, Math.min(ms, T.nx.time * 1000)); T.i++; T.nx = null; }
+    if (HP.tn && HP.tn.nx) { const T = HP.tn; TN.apply(T.s, T.nx, ok, Math.min(ms, dsec(T.nx) * 1000)); T.i++; T.nx = null; }
     const flHit = HP.fl && HP.fl.nx && ok; if (HP.fl && HP.fl.nx && !ok) flPush({ ok: 0, ...(HP.timeout ? { to: 1 } : {}) });
     if (ok) { HP.str++; r.cor++; } else { if (pw !== "shield") HP.str = 0; r.wr++; }
     HP.pk.result(k, ok);

@@ -50,8 +50,17 @@ def to_flota(page, mod=None):
         if page.locator("[data-fls]").count() == 0 and page.locator("#wzNext").count(): page.click("#wzNext"); page.wait_for_timeout(300)
     if mod: page.click(f"[data-mod={mod}]"); page.wait_for_timeout(250)
 TYPES = ["tf", "ipick", "qpick", "etes", "qwrite", "iwrite"]
+# 14D·b2: desde el bloque 2 el Tenis y la Flota usan el motor común: también hay preguntas de la pieza común ({t:"vq", I}). Se contestan con la
+# ayuda de la prueba del bloque 1 (cualquier tipo); las 🎲 siguen con la de siempre
+import types as _types
+_s14 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-14d1-demo.py"), encoding="utf-8").read(); _s14 = _s14[:_s14.index("\ndef run():")]
+H14 = _types.ModuleType("h14"); H14.__file__ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-14d1-demo.py"); exec(compile(_s14, H14.__file__, "exec"), H14.__dict__)
+def answer_vq(page, q, correct, box):
+    try: H14.answer(page, q, correct, box); return True
+    except Exception: return False
 def answer(page, q, correct):
     box = "#flQq"
+    if q.get("t") == "vq": return answer_vq(page, q, correct, box if page.locator(box).count() else "#flQ")
     if page.locator(box + " #gIn").count():
         try: page.fill(box + " #gIn", q["a"] if correct else "zzz", timeout=3000); page.press(box + " #gIn", "Enter", timeout=3000); return True
         except Exception: return False
@@ -273,8 +282,9 @@ def make_hw(page, game, fl=None):
     hws = page.evaluate(DBJ + ".hw||{}")
     return [(k, h) for k, h in hws.items() if h["title"] == "Deberes " + game][-1]
 def hw_answer(page, correct):
-    q = page.evaluate("(()=>{const h=HW._test.play(); return h&&h.q&&!h.busy?{a:h.q.a,o:h.q.o||null,t:h.q.t}:null})()")
+    q = page.evaluate("(()=>{const h=HW._test.play(); return h&&h.q&&!h.busy?h.q:null})()")
     if not q: return False
+    if q.get("t") == "vq": return answer_vq(page, q, correct, "#hwBox")
     if page.locator("#hwBox #gIn").count():
         try: page.fill("#gIn", q["a"] if correct else "zzz", timeout=3000); page.press("#gIn", "Enter", timeout=3000); return True
         except Exception: return False

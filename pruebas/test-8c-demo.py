@@ -61,7 +61,7 @@ def run(mobile):
         page = ctx.new_page(); page.on("pageerror", lambda e: errs.append(tag + " " + str(e)))
         page.on("console", lambda m: errs.append(tag + " console " + m.text) if m.type == "error" and "qrcode" not in m.text and "Failed to load resource" not in m.text else None)
         page.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
-        login(page)
+        login_old(page)
         # --- A. formulario de deberes
         page.evaluate("HW.create({banks:['b1']})"); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
         ok(tag + " form: 5 juegos (Classic, Ruleta, Tenis, Flota, Libre) [v0.19]", page.locator("[data-fgame]").count() == 5, page.locator("[data-fgame]").count())
@@ -143,7 +143,7 @@ def duel_tq(mobile):
         ctx = b.new_context(viewport={"width": 390, "height": 780} if mobile else {"width": 1280, "height": 800}, has_touch=mobile, is_mobile=mobile)
         page = ctx.new_page(); page.on("pageerror", lambda e: errs.append(tag + " " + str(e)))
         page.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
-        login(page)
+        login_old(page)
         page.evaluate("""()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid; const db=JSON.parse(localStorage.getItem('vdmDemoDB')); Object.values(db.teachers[u].cards.b1).forEach(c=>{ if(c.type==='word') c.tm=9; }); localStorage.setItem('vdmDemoDB',JSON.stringify(db));}""")
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500)
         for tq in (False, True):

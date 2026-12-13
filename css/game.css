@@ -379,3 +379,40 @@ button.flc{cursor:pointer}.flg.aim button.flc:hover{outline:2px solid var(--acce
 p.msg.bad,p.msg.ok{outline:0;box-shadow:none}
 .mdpl>span{display:flex;align-items:center;gap:6px}
 .mdpl .av{display:inline-block}
+
+/* ===== 14D · bloque 2: QR integrado en la sala (juegos, Clase › Sala, vídeo en directo) ===== */
+.rlob .rqr{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
+.rqrimg{flex:0 0 auto;width:132px;height:132px;padding:6px;background:#fff;border:2px solid var(--line);border-radius:12px;cursor:zoom-in;display:flex;align-items:center;justify-content:center}
+.rqrimg:focus-visible,.rqrtg:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rqrsvg,.rqrsvg svg{display:block;width:100%;height:100%}
+.rqrinfo{min-width:0;text-align:center}
+.rqrurl,.rqrhelp{display:none}
+.rlob .pin{font-size:clamp(44px,9vw,92px)}
+.rlobR .pcard.rnew,.rlobR .vhp.rnew{animation:rqrnew 2.4s ease-out both}
+@keyframes rqrnew{0%{box-shadow:0 0 0 3px var(--accent);border-color:var(--accent);transform:scale(1.04)}60%{box-shadow:0 0 0 3px rgba(252,163,17,.35)}100%{box-shadow:none;transform:none}}
+.rlob.big{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,1fr);gap:16px;align-items:start;margin-top:10px}
+.rlob.big .rlobL{position:sticky;top:64px}
+.rlob.big .rqr{flex-direction:column;margin:0}
+.rlob.big .rqrimg{width:min(46vh,36vw);height:auto;aspect-ratio:1;cursor:zoom-out}
+.rlob.big .rqr{gap:8px;padding:12px}.rlob.big .pin{font-size:clamp(44px,6vw,80px)}
+.rlob.big .rqrurl{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+.rlob.big .rqrhelp{display:block;margin:4px 0 0;font-size:14px;color:var(--muted)}
+.rlob.big .rlobR{max-height:calc(100vh - 150px);overflow:auto;padding-right:4px}
+.rlob.big .rlobR .pgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.rlobR .pcard .pn{overflow-wrap:normal;word-break:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlob.big .rstart{position:sticky;z-index:2;background:var(--panel);padding:4px 0}
+.rlob.big .rstart:not(.top){bottom:0}.rlob.big .rstart.top{top:0}
+@media (max-width:699px){
+  .rlob:not(.big) .rqrimg{display:none}
+  .rlob.big{display:block}
+  .rlob.big .rlobL{position:static}
+  .rlob.big .rqrimg{width:min(72vw,46vh)}
+  .rlob.big .rlobR{max-height:none;overflow:visible}
+}
+/* vídeo en directo: con el QR ampliado mientras se espera, la columna de la sala ocupa todo el ancho (el vídeo sigue cargado fuera de la vista) */
+.vhmain.qrbig{grid-template-columns:1fr}
+.vhmain.qrbig .vhvid{position:absolute;left:-10000px;width:640px}
+.vhside .rlob:not(.big) .rqr{gap:10px}.vhside .rlob:not(.big) .rqrimg{width:104px;height:104px}.vhside .rlob .pin{font-size:clamp(36px,5vw,64px)}
+/* 14D · bloque 2: 🌫 niebla en la Flota (5 s sin ver su tablero) */
+#flMine.flfog{position:relative}
+#flMine.flfog::after{content:"🌫";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;background:rgba(200,210,225,.96);border-radius:12px;z-index:3}

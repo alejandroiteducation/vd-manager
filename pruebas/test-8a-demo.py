@@ -41,8 +41,17 @@ def pin_of(page): return page.evaluate("(()=>{const db=JSON.parse(localStorage.g
 def join(ctx, pin, name, tag):
     p2 = newpage(ctx, tag); p2.goto(URL + "?pin=" + pin); p2.wait_for_selector("#jPin"); p2.fill("#jPin", pin); p2.fill("#jName", name); p2.click("#jGo"); p2.wait_for_timeout(600)
     p2.locator("#avGrid > *").first.click(); p2.click("#avGo"); p2.wait_for_timeout(800); return p2
+# 14D·b2: desde el bloque 2 el Tenis y la Flota usan el motor común: también hay preguntas de la pieza común ({t:"vq", I}). Se contestan con la
+# ayuda de la prueba del bloque 1 (cualquier tipo); las 🎲 siguen con la de siempre
+import types as _types
+_s14 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-14d1-demo.py"), encoding="utf-8").read(); _s14 = _s14[:_s14.index("\ndef run():")]
+H14 = _types.ModuleType("h14"); H14.__file__ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-14d1-demo.py"); exec(compile(_s14, H14.__file__, "exec"), H14.__dict__)
+def answer_vq(page, q, correct, box):
+    try: H14.answer(page, q, correct, box); return True
+    except Exception: return False
 def answer(page, s, correct):
     q = s["q"]
+    if q.get("t") == "vq": return answer_vq(page, q, correct, "#qBox")
     if page.locator("#qBox #gIn").count():
         try: page.fill("#gIn", q["a"] if correct else "zzz", timeout=3000); page.press("#gIn", "Enter", timeout=3000); return True
         except Exception: return False
@@ -100,7 +109,7 @@ def scenario_bot(mobile):
         page.click("#suGo"); page.wait_for_timeout(1500)
         pin = pin_of(page); g = room_game(page, pin)
         ok(tag + " partida guardada: gm=tenis, mod=duel, formato g1, máquina difícil, modo bot", g.get("gm") == "tenis" and g.get("mod") == "duel" and g["tn"] == {"f": "g1", "bot": "hard", "mode": "bot", "lim": 0}, g.get("tn"))
-        ok(tag + " preguntas con tipos pedidos y sin tiempo por ficha", len(g["qs"]) >= 60 and all(q["t"] in ("tf", "ipick", "qpick", "etes", "qwrite", "iwrite") and "tm" not in q for q in g["qs"]))
+        ok(tag + " preguntas con tipos pedidos y sin tiempo por ficha", len(g["qs"]) >= 60 and all((q["t"] == "vq" or q["t"] in ("tf", "ipick", "qpick", "etes", "qwrite", "iwrite")) and "tm" not in q for q in g["qs"]))       # 14D·b2: + las del motor común (sin tm: van con tq y su nivel)
         ok(tag + " vestíbulo: Empezar desactivado sin alumnos", page.locator("#hStart").is_disabled())
         s1 = join(ctx, pin, "Ana", tag + "S"); page.wait_for_timeout(600)
         ok(tag + " modo máquina: con 1 alumno ya se puede empezar", not page.locator("#hStart").is_disabled())

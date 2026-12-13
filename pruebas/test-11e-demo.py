@@ -24,9 +24,10 @@ def seed(p):
       me.videos={v:{v1:{name:'YT prueba',folder:'',src:{type:'yt',id:'dQw4w9WgXcQ',url:'https://youtu.be/dQw4w9WgXcQ'},trim:{a:0,b:0},cuts:[],stops:[{id:'s1',t:5,note:'',qs:[{id:'q1',k:'pick',t:'¿Uno?',o:['a','b'],a:0}]}],pre:[],post:[],cfg:{speed:100,qtime:0,reps:2,repPen:10},createdAt:1,updatedAt:1},
                        v2:{name:'Local',folder:'',src:{type:'file',file:{name:'x.mp4'}},trim:{a:0,b:0},cuts:[],stops:[],pre:[],post:[],cfg:{},createdAt:1,updatedAt:1}}};
       localStorage.setItem('vdmDemoDB',JSON.stringify(db)); }""", [PNG])
+OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
 def login(p):
     p.goto(URL); p.wait_for_selector("#goTeacher"); p.click("#goTeacher"); p.wait_for_selector("#sDash.on")
-    seed(p); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(700)
+    seed(p); p.evaluate(OLD_FMT); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(700)   # 14D·b2 (AUD-020): formato v0.33
 def vis(p, sel):
     try: return p.locator(sel).first.is_visible()
     except Exception: return False
@@ -44,7 +45,7 @@ def close(p): p.evaluate("document.getElementById('sEx').classList.remove('on')"
 def run(mobile):
     tag = "M" if mobile else "D"
     with sync_playwright() as pw:
-        b = pw.chromium.launch(args=["--no-sandbox"])
+        b = pw.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
         ctx = b.new_context(viewport={"width": 390, "height": 800} if mobile else {"width": 1366, "height": 860}, has_touch=mobile, is_mobile=mobile, accept_downloads=True)
         p = ctx.new_page()
         p.on("pageerror", lambda e: errs.append(tag + " " + str(e)))
@@ -219,9 +220,12 @@ def run(mobile):
         s4.evaluate("window._tk.repeat(false)"); s4.wait_for_timeout(300); s4.evaluate("window._tk.run.cancelRep()"); s4.wait_for_timeout(300)
         s4.evaluate("window._tk.repeat(false)"); s4.wait_for_timeout(300)
         ok(tag + " F7 límite de 2 repeticiones por fragmento", s4.evaluate("window._tk.R.reps") <= 3)
-        s4.evaluate("window._tk.run.cancelRep(); window._tk.pl.seek(39); window._tk.pl.play()"); s4.wait_for_timeout(4500)
+        s4.evaluate("window._tk.run.cancelRep()"); s4.wait_for_timeout(800); s4.evaluate("window._tk.run.cancelRep()")   # 14D·b2: que no quede ninguna repetición pendiente
+        s4.evaluate("window._tk.pl.seek(39); window._tk.pl.play()"); s4.wait_for_timeout(1500)
+        try: s4.wait_for_function("!!window._tkr", timeout=12000)      # 14D·b2: espera al final del vídeo (antes 4,5 s fijos: fallaba a veces, también en la b1)
+        except Exception: pass
         r = s4.evaluate("window._tkr")
-        ok(tag + " F8 al acabar: resultado con puntos, aciertos y repeticiones", r and r["s"] == 900 and r["ok"] == 1 and r["reps"] >= 2 and r["d"][0]["r"] == 1, r)
+        ok(tag + " F8 al acabar: resultado con puntos, aciertos y repeticiones", r and r["s"] == 900 and r["ok"] == 1 and r["reps"] >= 2 and r["d"][0]["r"] == 1, r or s4.evaluate("({t: window._tk.pl.time(), reps: window._tk.R.reps})"))
         s4.close()
         p.click("#vdNew") if False else None
         # ---------- G. Historia ----------

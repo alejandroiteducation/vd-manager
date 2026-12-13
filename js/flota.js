@@ -130,7 +130,15 @@
   const mkLevels = (n, lv) => Array.from({ length: n || 200 }, () => 1 + Math.floor(Math.random() * 5));
   const levelAt = (m, k) => (m.fl.lv && m.fl.lv[k % m.fl.lv.length]) || 3;
   /* índice de la pregunta (en g.qs): del nivel de ese turno, sin repetir en la partida; el jugador 1 empieza en otra posición para no coincidir */
-  function qIndex(m, k, who, nLevelBefore) { const L = levelAt(m, k), P = (m.fl.pool && m.fl.pool["d" + L]) || []; if (!P.length) return -1; return P[(nLevelBefore * 2 + who) % P.length]; }
+  function qIndex(m, k, who, nLevelBefore) { return qIndexL(m, levelAt(m, k), who, nLevelBefore); }
+  function qIndexL(m, L, who, nLevelBefore) { const P = (m.fl.pool && m.fl.pool["d" + L]) || []; if (!P.length) return -1; return P[(nLevelBefore * 2 + who) % P.length]; }
+
+  /* ---------- 🎭 troleadas del profesor (bloque 2, D4) ----------
+     Van en el propio partido (m.tr = {id: {to: 0|1, k, n, at}}; n = nº de entradas del registro cuando se lanzó): todos reproducen lo mismo.
+     🌊 marejada = +1 nivel en su siguiente pregunta (la primera con entrada ≥ n) · 🔧 avería = pierde el potenciador ganado y sin usar ·
+     🌫 niebla = 5 s sin ver su tablero (solo se ve en su móvil: no cambia el partido). */
+  const TROLLS = ["niebla", "averia", "marejada"];
+  const trList = m => Object.entries((m && m.tr) || {}).map(([id, e]) => Object.assign({ id }, e)).filter(e => e && TROLLS.includes(e.k)).sort((a, b) => (a.n - b.n) || ((a.at || 0) - (b.at || 0)) || (a.id < b.id ? -1 : 1));
 
   /* ---------- reproducir un partido ---------- */
   const mkSt = () => ({ turns: 0, qok: 0, sh: 0, hit: 0, sunk: 0, streak: 0, maxStreak: 0, byL: [0, 0, 0, 0, 0].map(() => ({ n: 0, ok: 0 })), pw: { r: 0, m: 0, d: 0 } });
@@ -141,8 +149,12 @@
     const kk = [0, 0]; let owner = f.first || 0, avail = m.st || 0, win = null, lim = 0, sdn = false, last = null;
     if (!m.st) return { phase: "place", nx: null, avail: 0, rec, sunk, st: S, pu, win: null, lim: 0, sdn: false, last: null, kk };
     fr = fr || [];
+    const TR = trList(m), used = new Set();
+    const averias = n => TR.forEach(t => { if (t.k === "averia" && !used.has(t.id) && t.n <= n) { used.add(t.id); const p = pu[t.to === 1 ? 1 : 0]; if (p.earned > p.used) p.used++; } });
+    const mar = (w, n, consume) => { const t = TR.find(x => x.k === "marejada" && !used.has(x.id) && (x.to === 1 ? 1 : 0) === w && x.n <= n); if (t && consume) used.add(t.id); return t ? 1 : 0; };
     for (let n = 0; n < fr.length && win === null; n++) {
-      const e = fr[n]; if (!e) break; const w = e.by === 1 ? 1 : 0, o = 1 - w, st = S[w], L = levelAt(m, kk[w]);
+      averias(n);
+      const e = fr[n]; if (!e) break; const w = e.by === 1 ? 1 : 0, o = 1 - w, st = S[w], L = clamp(levelAt(m, kk[w]) + mar(w, n, true), 1, 5);
       st.turns++; st.byL[L - 1].n++; if (e.ok) { st.qok++; st.byL[L - 1].ok++; }
       kk[w]++; lvN[w][L] = (lvN[w][L] || 0) + 1;
       let hit = false, impactos = 0;
@@ -166,8 +178,10 @@
       owner = (f.rep && e.ok && hit && win === null) ? w : o;
     }
     if (win !== null) return { phase: "end", nx: null, avail, rec, sunk, st: S, pu, win, lim, sdn, last, kk };
-    const k = kk[owner], L = levelAt(m, k), nb = lvN[owner][L] || 0;
-    return { phase: "play", nx: { who: owner, k, level: L, time: TIME[L - 1], qi: qIndex(m, k, owner, nb), n: fr.length }, avail, rec, sunk, st: S, pu, win: null, lim, sdn, last, kk };
+    averias(fr.length);
+    const up = mar(owner, fr.length, false), k = kk[owner], L = clamp(levelAt(m, k) + up, 1, 5), nb = lvN[owner][L] || 0;
+    const fog = TR.filter(x => x.k === "niebla").map(x => ({ to: x.to === 1 ? 1 : 0, at: x.at || 0 }));
+    return { phase: "play", nx: { who: owner, k, level: L, time: TIME[L - 1], qi: qIndexL(m, L, owner, nb), n: fr.length, ...(up ? { fx: ["marejada"] } : {}) }, avail, rec, sunk, st: S, pu, win: null, lim, sdn, last, kk, fog };
   }
   /* quien lleva más casillas alcanzadas (null = empate) */
   const leader = S => S[0].hit === S[1].hit ? null : S[0].hit > S[1].hit ? 0 : 1;
@@ -197,6 +211,6 @@
     return pickR(free);
   }
 
-  const FL = { LATE, lateWinner, SIZES, PAUSE, PLACE_MS, STREAK, PW, TIME, BOTP, lensOf, xy, idx, shipCells, validate, validPartial, randomFleet, fixFleet, complete, resolve, radarCount, cellsFor, outline, mkLevels, levelAt, qIndex, replay, leader, botMs, botOk, mkBot, botShot, mkSt, pct, shuffle };
+  const FL = { TROLLS, trList, qIndexL, LATE, lateWinner, SIZES, PAUSE, PLACE_MS, STREAK, PW, TIME, BOTP, lensOf, xy, idx, shipCells, validate, validPartial, randomFleet, fixFleet, complete, resolve, radarCount, cellsFor, outline, mkLevels, levelAt, qIndex, replay, leader, botMs, botOk, mkBot, botShot, mkSt, pct, shuffle };
   if (typeof module !== "undefined" && module.exports) module.exports = FL; else root.FL = FL;
 })(typeof window !== "undefined" ? window : globalThis);

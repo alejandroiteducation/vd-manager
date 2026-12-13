@@ -8,21 +8,26 @@
    🎭 a un alumno, al líder o a todos: 🌀 interferencia (las 6 o al azar) · 💰 quitar el 20 % de los puntos · 🌧 lluvia de puntos (todos ×2 20 s).
       Usa los efectos de siempre (rooms/{pin}/fx/{uid} y el evento de la partida). Espera de 4 s entre troleos.
    ⋯  Renombrar · 🚫 Prohibir apodo · 🚪 Sacar de la sala (puede volver) · ⛔ Expulsar (bloqueado) — los de la sala (index.html: playerMenu)
-      + «✅ Dejar entrar» si espera con «unirse tarde» apagado. */
+      + «✅ Dejar entrar» si espera con «unirse tarde» apagado.
+   Bloque 2: ⏸ también en Partido, Eliminatorias, Tenis y Flota (reloj efectivo: al reanudar solo se suma la pausa a pzT; los partidos cuentan con
+   ahora − pzT) · 🎭 en los partidos: a un jugador o a todos, las interferencias de siempre y las propias de cada juego (🎾 🌬 viento, 🌀 efecto ·
+   🚢 🌫 niebla, 🔧 avería, 🌊 marejada), escritas en el propio partido (game/mt/{id}/tr) para que todos reproduzcan lo mismo. */
 window.VDMando = function (V, A) {
   "use strict";
   const B = new Proxy({}, { get: (_, k) => V.B[k] });
   const { esc, t, toast, openModal, confirmBox } = V;
   const GP = () => `rooms/${A.PIN()}/game`;
   const TROLL_MODS = ["ffa", "teams", "league", "boss"];
-  const canPause = g => !!g && g.st === "play" && g.mod !== "duel" && g.mod !== "ko";
-  const canTroll = g => !!g && g.st === "play" && TROLL_MODS.includes(g.mod) && !A.MG(g.gm);
+  const DUEL = g => g.mod === "duel" || g.mod === "ko";
+  const canPause = g => !!g && g.st === "play" && g.gm !== "video";
+  const canTroll = g => !!g && g.st === "play" && (DUEL(g) || (TROLL_MODS.includes(g.mod) && !A.MG(g.gm)));
 
   /* ---------- pausa ---------- */
   async function pause() { const g = A.G(); if (!canPause(g) || g.pz) return; await B.update(GP(), { pz: B.now() }); }
   async function resume() {
     const g = A.G(); if (!g || !g.pz) return;
     const now = B.now(), d = Math.max(0, now - g.pz), upd = { pz: null, pzT: (g.pzT || 0) + d };
+    if (DUEL(g)) return B.update(GP(), upd);                                       // partidos: reloj efectivo (A.EN), no se mueve ningún plazo
     if (g.endAt) upd.endAt = g.endAt + d;
     if (g.rit === "race" && g.startAt) upd.startAt = g.startAt + d;
     if (g.cur && g.cur.st === "open") { upd["cur/openAt"] = (g.cur.openAt || now) + d; if (g.cur.closeAt) upd["cur/closeAt"] = g.cur.closeAt + d; }
@@ -72,6 +77,7 @@ window.VDMando = function (V, A) {
     openModal(gearHTML(), { onOpen: (m, done) => {
       const redo = () => { if (!m.isConnected || !A.G()) return; try { m.innerHTML = `<button class="xbtn" data-close aria-label="${esc(t("close"))}">✕</button>` + gearHTML(); m.querySelectorAll("[data-close]").forEach(b => b.onclick = () => done(null)); wire(); } catch (e) { console.error(e); } };
       function wire() {
+        if (V.ariaTgl) V.ariaTgl(m);
         const on = (sel, fn) => m.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
         on("[data-md=pz]", async () => { await togglePause(); setTimeout(redo, 150); });
         on("[data-md=end]", async () => { if (await confirmBox(t("endNowConfirm"), t("endNow"))) { done(); A.endGame(); } });
@@ -88,7 +94,7 @@ window.VDMando = function (V, A) {
         const vol = m.querySelector("#mdVol"); if (vol) vol.oninput = () => A.setVol(+vol.value / 100);
         m.querySelectorAll("[data-pmx]").forEach(b => b.onclick = () => b.parentElement.classList.toggle("open"));
         m.querySelectorAll("[data-pa]").forEach(b => b.onclick = async () => { const a = b.dataset.pa, u = b.dataset.u;
-          if (a === "in") { await B.update(GP() + "/inP", { [u]: true }); setTimeout(redo, 150); return; }
+          if (a === "in") { await letIn(u); setTimeout(redo, 150); return; }
           if (V.playerAct) await V.playerAct(u, a); });
       }
       wire();
@@ -97,8 +103,43 @@ window.VDMando = function (V, A) {
 
   /* ---------- 🎭 trolear a mano ---------- */
   let lastTroll = 0;
+  /* 🎭 en los partidos (bloque 2, D4) */
+  const OWN = { tenis: ["viento", "efecto"], flota: ["niebla", "averia", "marejada"] };
+  const TRI = { viento: "🌬", efecto: "🌀", niebla: "🌫", averia: "🔧", marejada: "🌊" };
+  function trollDuel() {
+    const g = A.G(); if (!canTroll(g)) return;
+    const pl = A.duelTargets(); if (!pl.length) return toast(t("btNobody"), true);
+    const JAMS = A.JAMS, own = OWN[g.gm] || []; let who = "all";
+    const html = () => `<h2>🎭 ${esc(t("mdTrollT"))}</h2><p class="muted" style="margin-top:0;font-size:14px">${esc(t("mdTrollDuelH"))}</p>
+      <h3>1. ${esc(t("mdWho"))}</h3>
+      <div class="tgts"><button class="btn${who === "all" ? " acc" : ""}" data-who="all" aria-pressed="${who === "all"}">👥 ${esc(t("mdAll"))}</button>
+        ${pl.map(p => `<button class="btn${who === p.uid ? " acc" : ""}" data-who="${esc(p.uid)}" aria-pressed="${who === p.uid}">${esc(p.name)}</button>`).join("")}</div>
+      <h3>2. ${esc(t("mdWhat"))}</h3>
+      ${own.length ? `<div class="tgts">${own.map(k => `<button class="btn" data-own="${k}" title="${esc(t("tr_" + k + "H"))}">${TRI[k]} ${esc(t("tr_" + k))} <small>${esc(t("tr_" + k + "H"))}</small></button>`).join("")}</div>` : ""}
+      <div class="tgts">${Object.keys(JAMS).map(k => `<button class="btn" data-jam="${k}">${esc(A.jamName(k))}</button>`).join("")}<button class="btn" data-jam="rand">🎲 ${esc(t("mdJamRand"))}</button></div>
+      <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`;
+    openModal(html(), { onOpen: (m, done) => {
+      const wire = () => { if (V.ariaTgl) V.ariaTgl(m);
+        m.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { who = b.dataset.who; m.innerHTML = `<button class="xbtn" data-close aria-label="${esc(t("close"))}">✕</button>` + html(); m.querySelectorAll("[data-close]").forEach(x => x.onclick = () => done(null)); wire(); });
+        m.querySelectorAll("[data-own]").forEach(b => b.onclick = () => { if (fire("own", b.dataset.own)) done(); });
+        m.querySelectorAll("[data-jam]").forEach(b => b.onclick = () => { if (fire("jam", b.dataset.jam === "rand" ? A.pick(Object.keys(JAMS)) : b.dataset.jam)) done(); });
+      };
+      wire();
+    } });
+    function fire(kind, k) {
+      if (B.now() - lastTroll < 4000) { toast(t("btWait"), true); return false; }
+      const gg = A.G(); if (!canTroll(gg)) return false;
+      const L = A.duelTargets(), T = who === "all" ? L : L.filter(p => p.uid === who); if (!T.length) { toast(t("btNobody"), true); return false; }
+      lastTroll = B.now(); const pin = A.PIN(), from = t("mdTeacher");
+      T.forEach(p => { if (kind === "own") A.duelTroll(p, k); else B.push(`rooms/${pin}/fx/${p.uid}`, { t: "jam", kind: k, from, at: B.now() }); });
+      const what = kind === "own" ? TRI[k] + " " + t("tr_" + k) : t("jam_" + k), names = who === "all" ? t("mdAll") : T[0].name;
+      B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "🎭 " + t("mdFeedJam", { name: names, j: what }) }); toast("🎭 " + names + " · " + what);
+      return true;
+    }
+  }
   function troll() {
     const g = A.G(); if (!canTroll(g)) return;
+    if (DUEL(g)) return trollDuel();
     const pl = A.curPlayers().sort((a, b) => (A.scOf(b.uid).score || 0) - (A.scOf(a.uid).score || 0));
     if (!pl.length) return toast(t("btNobody"), true);
     const JAMS = A.JAMS, boss = g.mod === "boss";
@@ -112,7 +153,7 @@ window.VDMando = function (V, A) {
       <div class="tgts">${!boss ? `<button class="btn" data-ta="steal" ${who === "all" ? "disabled" : ""}>💰 ${esc(t("mdSteal"))}</button>` : ""}<button class="btn" data-ta="rain" ${who !== "all" ? "disabled" : ""}>🌧 ${esc(t("ev_lluvia"))}</button></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`;
     openModal(html(), { onOpen: (m, done) => {
-      const wire = () => {
+      const wire = () => { if (V.ariaTgl) V.ariaTgl(m);
         m.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { who = b.dataset.who; m.innerHTML = `<button class="xbtn" data-close aria-label="${esc(t("close"))}">✕</button>` + html(); m.querySelectorAll("[data-close]").forEach(x => x.onclick = () => done(null)); wire(); });
         m.querySelectorAll("[data-jam]").forEach(b => b.onclick = () => { if (fire("jam", b.dataset.jam === "rand" ? A.pick(Object.keys(JAMS)) : b.dataset.jam)) done(); });
         m.querySelectorAll("[data-ta]").forEach(b => b.onclick = () => { if (fire(b.dataset.ta)) done(); });
@@ -135,10 +176,12 @@ window.VDMando = function (V, A) {
     }
   }
 
+  /* 14D·b2 (AUD-026): dejar entrar = inP/{uid} (lo exigen las reglas para crear su jugador) y fuera de la espera, en una sola escritura */
+  const letIn = uid => B.update(`rooms/${A.PIN()}`, { ["game/inP/" + uid]: true, ["wait/" + uid]: null });
   /* ---------- ⋯ en cada alumno ---------- */
   function playerMenu(anchor, uid, after) {
     const g = A.G(), extra = [];
-    if (g && g.st === "play" && g.late === false && g.inP && !g.inP[uid]) extra.push({ label: "✅ " + t("mdLetIn"), run: async () => { await B.update(GP() + "/inP", { [uid]: true }); if (after) setTimeout(after, 150); } });
+    if (g && g.st === "play" && g.late === false && g.inP && !g.inP[uid]) extra.push({ label: "✅ " + t("mdLetIn"), run: async () => { await letIn(uid); if (after) setTimeout(after, 150); } });
     if (V.playerMenu) V.playerMenu(anchor, uid, extra, after);
   }
 

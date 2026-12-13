@@ -33,7 +33,12 @@ except Exception as e: A = {"normal": [], "flags": []}; ok("J js/avatars.js se l
 v = re.search(r'const APP_VERSION = "([^"]+)"', ix).group(1); sw = re.search(r'const VERSION = "([^"]+)"', rd("sw.js")).group(1)
 ok("V1 versión de sw.js = APP_VERSION", sw == v, (sw, v))
 ok("V2 DESPLIEGUE.md habla de esta versión", f"v{v}" in rd("DESPLIEGUE.md").splitlines()[0], rd("DESPLIEGUE.md").splitlines()[0])
-ok("V3 el pie de página sale de APP_VERSION", 'id="appVer"' in ix and '$("appVer").textContent = "v" + APP_VERSION' in ix)
+ok("V3 el pie de página sale de APP_VERSION (+ sello y «🧪 prueba»)", 'id="appVer"' in ix and 'return "v" + APP_VERSION + (APP_BUILD' in ix and '$("appVer").textContent = verTxt()' in ix)
+# 3b. sello (14D · bloque 2, AUD-025): el que llevan index.html y sw.js = el de los archivos
+sys.path.insert(0, HERE); import sello
+S, E = sello.calcular(APP), sello.escrito(APP)
+ok(f"V4 sello de los archivos ({S}) = el de index.html y sw.js", E["index.html"] == S and E["sw.js"] == S, E)
+ok("V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN)", "const APP_TEST = /-b\\d+$/.test(APP_VERSION)" in ix and re.search(r'const CACHE = "vdm-" \+ VERSION \+ \(BUILD', rd("sw.js")))
 # 4. enlaces
 refs = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"#?]+)"', ix); refs = [r for r in refs if not r.startswith("http")]
 miss = [r for r in refs if not os.path.exists(os.path.join(APP, r))]

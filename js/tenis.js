@@ -105,21 +105,37 @@
     return null;
   }
 
+  /* ---------- 🎭 troleadas del profesor (bloque 2, D4) ----------
+     Van en el propio partido (m.tr = {id: {to: 0|1, k, i, at}}): así todos los navegadores reproducen lo mismo.
+     Se aplican al primer golpe del jugador «to» con índice ≥ i: 🌬 viento = −3 s · 🌀 efecto = +1 nivel (D5 como mucho). */
+  const TROLLS = ["viento", "efecto"];
+  const trList = m => Object.entries((m && m.tr) || {}).map(([id, e]) => Object.assign({ id }, e)).filter(e => e && TROLLS.includes(e.k)).sort((a, b) => (a.i - b.i) || ((a.at || 0) - (b.at || 0)) || (a.id < b.id ? -1 : 1));
+  function withFx(nx, TR, used, i) {
+    if (!nx || !TR.length) return nx;
+    TR.forEach(e => {
+      if (used.has(e.id) || e.to !== nx.who || e.i > i) return; used.add(e.id);
+      if (e.k === "viento") nx.vt = (nx.vt || 0) - 3;
+      else if (e.k === "efecto" && !nx.x && nx.level < 5) { nx.level++; nx.key = "d" + nx.level; nx.time = TIME[nx.level - 1]; }
+      (nx.fx = nx.fx || []).push(e.k);
+    });
+    return nx;
+  }
+
   /* ---------- reproducir un partido ---------- */
   /* m = {a, b, at, tn:{f, first, pool, ...}, bot?:{lv, u, v}}; md = md[id] (respuestas de los jugadores). Devuelve {s, nx, i, avail, wait}
      avail = hora en que quedó disponible el golpe siguiente; wait = {who, eta} si falta la respuesta de la máquina. */
   function replay(m, md, now) {
     const s = init(m.tn.f, m.tn.first), pool = m.tn.pool; let i = 0, avail = m.at, wait = null; md = md || {};
-    const uids = [m.a, m.b], hist = [];
+    const uids = [m.a, m.b], hist = [], TR = trList(m), used = new Set();
     for (let guard = 0; guard < 4000 && s.win === null; guard++) {
-      const nx = next(s), uid = uids[nx.who]; let r;
+      const used0 = new Set(used), nx = withFx(next(s), TR, used, i), uid = uids[nx.who]; let r;
       const bd = uid === "bot" ? m.bot : (m.tk && m.tk[uid] && i >= m.tk[uid].from ? m.tk[uid] : null);   // máquina de verdad, o la máquina que sigue por alguien desconectado (m.tk, 8B)
       if (bd) {
         const ms = botMs(bd, i), eta = avail + ms;
-        if (now < eta) { wait = { who: nx.who, eta }; break; }
+        if (now < eta) { wait = { who: nx.who, eta }; used.clear(); used0.forEach(x => used.add(x)); break; }
         r = { ok: botOk(bd, i, nx.level), ms, at: eta, bot: 1 };
       } else r = (md[uid] || {})[i];
-      if (!r) break;
+      if (!r) { used.clear(); used0.forEach(x => used.add(x)); break; }          // el golpe que falta se vuelve a calcular abajo (con sus troleadas)
       const qi = qIndex(pool, s, nx), np0 = s.np, g0 = s.gameNo, st0 = s.sets[0] + s.sets[1], wasFault = nx.j === 1 && nx.serve === 1 && !r.ok;
       apply(s, nx, !!r.ok, r.ms);
       if (m.tn.dl && s.win === null && s.np !== np0) {            // límite de tiempo (torneos): al acabar el punto en curso decide quien va por delante; si empatan, el siguiente punto decide
@@ -130,7 +146,7 @@
       hist.push({ nx, qi, r, ev, pw: s.np !== np0 ? s.last.w : null, fault: wasFault, ace: s.np !== np0 && nx.j === 2 && !r.ok, df: s.np !== np0 && nx.j === 1 && !r.ok });
       avail = (r.at || avail) + PAUSE; i++;
     }
-    const nx = next(s);
+    const nx = withFx(next(s), TR, used, i);
     return { s, nx, qi: nx ? qIndex(pool, s, nx) : -1, i, avail, wait, hist };
   }
 
@@ -184,6 +200,6 @@
   }
   const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 
-  const TN = { FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
+  const TN = { TROLLS, trList, FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
   if (typeof module !== "undefined" && module.exports) module.exports = TN; else root.TN = TN;
 })(typeof window !== "undefined" ? window : globalThis);

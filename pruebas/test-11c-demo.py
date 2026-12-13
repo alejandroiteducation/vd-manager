@@ -42,9 +42,10 @@ def seed(page):
       db.pub=db.pub||{}; db.pub.fc=db.pub.fc||{}; db.pub.fc.MULTI2={owner:u,name:'Flash mezcla',cfg:{a:['img'],b:['es']},cards:[{es:'rojo'}],imgs:{}};
       me.groups={g1:{name:'7A',createdAt:1}};
       localStorage.setItem('vdmDemoDB',JSON.stringify(db)); }""", [PNG])
+OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
 def login(page):
     page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
-    seed(page); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(700)
+    seed(page); page.evaluate(OLD_FMT); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(700)   # 14D·b2 (AUD-020): formato v0.33
 def vis(page, sel):
     try: return page.locator(sel).first.is_visible()
     except Exception: return False
