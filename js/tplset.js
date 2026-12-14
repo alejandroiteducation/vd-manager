@@ -72,8 +72,9 @@ window.VDTplSet = function (V) {
   async function openFlash(ids) {
     ids = (ids || []).filter(Boolean); if (!ids.length) return;
     const S = await srcOfFlash(ids); if (!S.src.length) return toast(t("tplEmptyFc"), true);
-    openModal(`<h2>▶ 🧩 ${esc(t("tplRow"))} · ${esc(S.titulo || t("nSelected", { n: ids.length }))}</h2><div id="tplFcBox"></div><div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
-      { wide: true, onOpen: (m, done) => section(m.querySelector("#tplFcBox"), () => S, { head: false, id: "tplFc", before: () => done(null) }) });
+    openModal(`<h2>▶ 🧩 ${esc(t("tplRow"))} · ${esc(S.titulo || t("nSelected", { n: ids.length }))}</h2><div id="tplFcBox"></div><div id="clFcBox"></div><div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
+      { wide: true, onOpen: (m, done) => { section(m.querySelector("#tplFcBox"), () => S, { head: false, id: "tplFc", before: () => done(null) });
+        if (window.CL && window.TABLERO) CL.section(m.querySelector("#clFcBox"), () => S, { before: () => done(null) }); } });          // 14F (P1): también las actividades de clase
   }
 
   /* «Palabras de un set» al crear una plantilla: desplegable de fuentes + idiomas → texto para la lista de palabras (copia) e imágenes por palabra */

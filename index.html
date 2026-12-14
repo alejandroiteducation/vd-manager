@@ -33,6 +33,7 @@
 <script src="i18n/s14d2.js"></script>
 <script src="i18n/s3a0.js"></script>
 <script src="i18n/s3a.js"></script>
+<script src="i18n/s14f.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -59,6 +60,8 @@
 <script src="js/ex-core.js"></script>
 <script src="js/ex.js"></script>
 <script src="js/tplset.js"></script>
+<script src="js/tablero.js"></script>
+<script src="js/clase.js"></script>
 <script src="js/story-core.js"></script>
 <script src="js/story-lesson.js"></script>
 <script src="js/story.js"></script>
@@ -73,6 +76,7 @@
 <link rel="stylesheet" href="css/video.css">
 <link rel="stylesheet" href="css/ex.css">
 <link rel="stylesheet" href="css/se.css">
+<link rel="stylesheet" href="css/clase.css">
 <link rel="stylesheet" href="css/story.css">
 <link rel="stylesheet" href="css/lesson.css">
 <style>
@@ -485,6 +489,7 @@
   <div class="card" id="pVlib" style="display:none"></div>
   <!-- 14.0 · ⭐ Favoritos (sustituye a Ejercicios): sets marcados con ☆, sin carpetas -->
   <div class="card" id="pFav" style="display:none"></div>
+  <div class="card" id="pCl" style="display:none"></div>
   <!-- 14B: 🎬 Vídeos con la pestaña 🔗 Enlaces (antes en Sets) -->
   <div class="card" id="pVidWrap" style="display:none"><div class="subtabs" id="vidTabs"></div><div id="pVid"></div><div id="vidLinks" style="display:none"></div></div>
   <div class="card" id="pStory" style="display:none"></div>
@@ -670,8 +675,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.38";
-const APP_BUILD = "ad74be9";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.39-b1";
+const APP_BUILD = "623e976";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -951,7 +956,7 @@ async function openDash() {
   const pend = sessionStorage.getItem("vdmShare"); if (pend) { sessionStorage.removeItem("vdmShare"); history.replaceState(null, "", location.pathname); setTimeout(() => receiveShare(pend), 600); }
   subs.push(B.on(P("imgfolders"), v => { ifolders = v || {}; renderImgs(); }));
   subs.push(B.on(P("images"), v => { imgs = v || {}; renderImgs(); renderLib(); renderBanks(); if (ED) { autoAssignAll(); refreshImgCells(); } }));
-  subs.push(B.on(P("sets"), v => { SETS = v || {}; if (UI.v14) { if (window.SE && SE.cur()) SE.onHead(); if (MAIN === "banks" && !ED && !NS.open) renderSets14(); if (MAIN === "fav") renderFav14(); } }));      // 14B · 14C: cabecera del set abierto
+  subs.push(B.on(P("sets"), v => { SETS = v || {}; if (UI.v14) { if (window.SE && SE.cur()) SE.onHead(); if (MAIN === "banks" && !ED && !NS.open) renderSets14(); if (MAIN === "fav") renderFav14(); if (MAIN === "cl" && window.CL && !CL.editing()) CL.render(); } }));      // 14B · 14C: cabecera del set abierto
   subs.push(B.on(P("banks"), v => { banks = v || {}; bfLoad.banks = true; for (const id of [...LS.sel]) if (!banks[id]) LS.sel.delete(id); renderBanks(); if (ED) { if (!banks[ED.id]) showList(); else renderEdMeta(); } syncCatFolders(); if (window.VL && MAIN === "vlib") VL.render(); if (MAIN === "fav") renderFav(); }));
 }
 
@@ -964,7 +969,7 @@ let SETS = {};                                                                  
 const SL = { kind: ["all", "q", "tpl"].includes(LSget("vdmSetKind", "all")) ? LSget("vdmSetKind", "all") : "all", hi: "" };
 const NS = { open: false };                                                      // 14B: pantalla «➕ Crear set»
 const normMain = v => ({ live: "games", stu: "class", lib: "banks" })[v] || v;
-let MAIN = ["vlib", "banks", "vid", "story", "fav", "pz", "games", "class", "settings", "hw"].includes(normMain(LSget("vdmMain", "vlib"))) ? normMain(LSget("vdmMain", "vlib")) : "vlib";
+let MAIN = ["vlib", "cl", "banks", "vid", "story", "fav", "pz", "games", "class", "settings", "hw"].includes(normMain(LSget("vdmMain", "vlib"))) ? normMain(LSget("vdmMain", "vlib")) : "vlib";
 /* 14.0 · 🎮 Sets (antes Actividades) = pestañas «🎮 Sets» (manuales: banks/cards por el adaptador de js/sets.js), «🧩 Plantillas» (antes Ejercicios),
    «💾 Guardadas» (library type act; antes ⭐, que ahora es Favoritos) y «🔗 Enlaces» (carpetas y enlaces de library). La lista con tarjetas llega en la 14B. */
 const AS = { sub: ["sets", "tpl", "saved", "links"].includes(LSget("vdmActSub", "sets")) ? LSget("vdmActSub", "sets") : "sets" };
@@ -977,17 +982,17 @@ const libMode = () => UI.v14 ? (MAIN === "games" && LV.sub === "saved" ? "saved"
 const SECT = { games: ["room", "hist", "leagues"], class: ["groups", "stu", "ban"], settings: ["lang", "prefs", "imgs", "avs", "trash", "data"] };
 const SUBBOX = { room: "v_room", hist: "v_hist", leagues: "v_leagues", saved: "v_saved", groups: "v_groups", stu: "pStu", ban: "v_ban", lang: "s_lang", prefs: "s_prefs", imgs: "subImgs", avs: "v_avs", trash: "subTrash", data: "s_data" };
 const NAVS = { games: "room", class: "groups", settings: "lang" };          // última subpestaña de cada sección
-const PANEL = { vlib: "pVlib", vid: "pVidWrap", story: "pStory", banks: "pList", fav: "pFav", games: "pGames", hw: "pHw", class: "pClass", settings: "pSet" };
-const NAV14 = [["create", "➕"], ["vlib", "🃏"], ["banks", "🎮"], ["vid", "🎬"], ["fav", "⭐"], ["games", "📡"], ["hw", "📝"], ["class", "👥"], ["story", "🗺"], ["settings", "⚙"], ["guide", "❓"]];
+const PANEL = { vlib: "pVlib", cl: "pCl", vid: "pVidWrap", story: "pStory", banks: "pList", fav: "pFav", games: "pGames", hw: "pHw", class: "pClass", settings: "pSet" };
+const NAV14 = [["create", "➕"], ["vlib", "🃏"], ["cl", "🧲"], ["banks", "🎮"], ["vid", "🎬"], ["fav", "⭐"], ["games", "📡"], ["hw", "📝"], ["class", "👥"], ["story", "🗺"], ["settings", "⚙"], ["guide", "❓"]];
 const NAV13 = [["create", "➕"], ["vlib", "📚"], ["banks", "🎮"], ["vid", "🎬"], ["pz", "🧩"], ["games", "📡"], ["hw", "📝"], ["class", "👥"], ["story", "🗺"], ["settings", "⚙"], ["guide", "❓"]];
-const navItems = () => UI.v14 ? NAV14 : NAV13, moreKeys = () => ["vid", UI.v14 ? "fav" : "pz", "class", "story", "settings"];
+const navItems = () => UI.v14 ? NAV14 : NAV13, moreKeys = () => ["vid", UI.v14 ? "fav" : "pz", "class", "story", "settings", "cl"];
 function setUI14(on) {
   UI.v14 = !!on; const src = on ? I18N._s14 : I18N._pre14;
   SECT.games = on ? ["room", "hist", "leagues", "saved"] : ["room", "hist", "leagues"]; if ($("tabSaved")) $("tabSaved").style.display = on ? "" : "none";
   if (on && AS.sub !== "sets") { if (AS.sub === "tpl") SL.kind = "tpl"; AS.sub = "sets"; }
   if (src) ["es", "et"].forEach(l => Object.assign(I18N[l], src[l] || {}));
   if (on && MAIN === "pz") { MAIN = "banks"; AS.sub = "tpl"; }
-  if (!on) { if (MAIN === "fav") MAIN = "banks"; if (AS.sub === "tpl") { MAIN = "pz"; AS.sub = "sets"; } }
+  if (!on) { if (MAIN === "fav" || MAIN === "cl") MAIN = "banks"; if (AS.sub === "tpl") { MAIN = "pz"; AS.sub = "sets"; } }
   LSset("vdmMain", MAIN); LSset("vdmActSub", AS.sub);
 }
 const BNAV = ["vlib", "banks", "create", "hw", "games", "more"];
@@ -1054,17 +1059,17 @@ async function setActSub(sub) {
 document.addEventListener("click", e => { const b = e.target.closest("[data-asub]"); if (b && $("sDash").classList.contains("on")) setActSub(b.dataset.asub); });
 window.setMainVid = () => setMain("vid");
 function renderCurrent() {
-  if (MAIN === "fav") renderFav(); else if (MAIN === "banks" && NS.open) renderNewSet(); else if (MAIN === "vid" && UI.v14 && VS.sub === "links") renderLib(); else if (MAIN === "story") { if (window.STORY) STORY.render(); } else if (MAIN === "vid") { if (window.VID) VID.render(); } else if (MAIN === "vlib") { if (window.VL) VL.render(); } else if (libMode()) renderLib(); else if (SECT[MAIN]) renderLive(); else if (MAIN === "hw") HW.render(); else renderBanks();
+  if (MAIN === "cl") { if (window.CL) CL.render(); } else if (MAIN === "fav") renderFav(); else if (MAIN === "banks" && NS.open) renderNewSet(); else if (MAIN === "vid" && UI.v14 && VS.sub === "links") renderLib(); else if (MAIN === "story") { if (window.STORY) STORY.render(); } else if (MAIN === "vid") { if (window.VID) VID.render(); } else if (MAIN === "vlib") { if (window.VL) VL.render(); } else if (libMode()) renderLib(); else if (SECT[MAIN]) renderLive(); else if (MAIN === "hw") HW.render(); else renderBanks();
 }
 /* 14B: la clave del vídeo se llamaba también «vd» y pisaba la marca vd: 1 → «Atrás» no hacía nada en el panel (arreglado: vdv) */
-const navState = () => ({ vd: 1, main: MAIN, sub: SECT[MAIN] ? LV.sub : null, folder: BF.cur, bank: ED ? ED.id : null, se: window.SE && SE.cur() ? SE.cur() : null, as: AS.sub, lf: LB.cur, ns: NS.open ? 1 : 0, vsub: VS.sub, vl: window.VL && MAIN === "vlib" ? VL.navState() : null, vdv: window.VID && MAIN === "vid" ? VID.navState() : null });
+const navState = () => ({ vd: 1, main: MAIN, sub: SECT[MAIN] ? LV.sub : null, folder: BF.cur, bank: ED ? ED.id : null, se: window.SE && SE.cur() ? SE.cur() : null, as: AS.sub, lf: LB.cur, ns: NS.open ? 1 : 0, vsub: VS.sub, vl: window.VL && MAIN === "vlib" ? VL.navState() : null, vdv: window.VID && MAIN === "vid" ? VID.navState() : null, cl: window.CL && MAIN === "cl" ? CL.navState() : null });
 let navQuiet = false;
 function navPush(extra) { if (navQuiet) return; try { history.pushState(Object.assign(navState(), extra || {}), ""); } catch (e) {} }
 async function leaveEditor() { if (ED) { commitPending(); await flushSave(); ED = null; } if (window.SE && SE.cur()) await SE.leave(); }
 window.VDMflush = async () => { if (ED) { commitPending(); await flushSave(); } };
 async function setMain(tab) {
   if (tab === MAIN) return;
-  await leaveEditor(); if (window.VL) await VL.leave(); if (window.VID && MAIN === "vid") await VID.leave(); if (window.STORY && MAIN === "story") await STORY.leave();
+  await leaveEditor(); if (window.VL) await VL.leave(); if (window.VID && MAIN === "vid") await VID.leave(); if (window.CL && MAIN === "cl") await CL.leave(); if (window.STORY && MAIN === "story") await STORY.leave();
   closeMenu(); MAIN = tab; LSset("vdmMain", MAIN);
   if (SECT[MAIN]) LV.sub = NAVS[MAIN] && SECT[MAIN].includes(NAVS[MAIN]) ? NAVS[MAIN] : SECT[MAIN][0];
   applyMain(); renderCurrent(); window.scrollTo(0, 0); navPush();
@@ -1080,6 +1085,7 @@ function createMenu(anchor) {
     { label: "🃏 " + t("crVlSet"), run: async () => { await setMain("vlib"); VL.newSet(); } },
     { label: "📁 " + t("crVlFolder"), run: async () => { await setMain("vlib"); VL.newFolder(); } },
     { label: "🎮 " + t("s14bCreate"), run: () => openNewSet() },
+    ...(window.CL ? [{ label: "🧲 " + t("clNew"), run: async () => { await setMain("cl"); CL.render(); setTimeout(() => { const b = $("clNew"); if (b) b.click(); }, 30); } }] : []),
     { label: "🧩 " + t("exCreate"), run: () => openNewSet({ forma: "tpl" }) },
     { label: "📋 " + t("s14bF_paste"), run: () => openNewSet({ forma: "paste" }) },
     { label: "📡 " + t("newGame"), run: () => { navPush(); GM.openSetup(); } },
@@ -1171,7 +1177,7 @@ function renderFav() {
       || `<div class="empty muted">${esc(t("s14FavEmpty"))}</div>`}</div>`;
 }
 async function favToggle(k, id, on) {
-  const path = k === "q" ? "banks/" : k === "ex" ? "ex/" : "library/";
+  const path = k === "cl" ? "sets/" : k === "q" ? "banks/" : k === "ex" ? "ex/" : "library/";          // 14F: las actividades de clase solo existen en el formato nuevo
   try { await B.update(P(path + id), { fav: on ? true : null }); toast(on ? "⭐ " + t("s14Faved") : t("s14Unfaved")); } catch (e) { console.error(e); toast(t("saveError"), true); }
 }
 window.s14Star = (k, id, on) => favToggle(k, id, on);
@@ -1197,8 +1203,8 @@ const setCount = h => (h.n || 0) + (h.nx || 0);
 const isTplSet = h => !!h && h.motor !== "q";
 const PZC = { parejas: "pairs", sopa: "ws", crucigrama: "cw" }, PZI = { parejas: "🎴", sopa: "🔠", crucigrama: "📰" };
 const tplName = h => h.motor === "ex" ? t("exT_" + h.creacion) : h.motor === "pz" ? t("pzk_" + (PZC[h.creacion] || "ws")) : "";
-const tplIco = h => h.motor === "ex" ? ((window.VDExCore && VDExCore.T[h.creacion]) || {}).ico || "🧩" : h.motor === "pz" ? PZI[h.creacion] || "🧩" : "";
-const setLabel = h => h.motor === "q" ? t("s14NQ", { n: setCount(h) }) : tplName(h);
+const tplIco = h => h.motor === "cl" ? ((window.TABLERO && TABLERO.ICO[h.tipo]) || "🧲") : h.motor === "ex" ? ((window.VDExCore && VDExCore.T[h.creacion]) || {}).ico || "🧩" : h.motor === "pz" ? PZI[h.creacion] || "🧩" : "";
+const setLabel = h => h.motor === "q" ? t("s14NQ", { n: setCount(h) }) : h.motor === "cl" ? (window.CL ? CL.label(h) : "🧲") : tplName(h);
 const setK = h => h.motor === "q" ? "q" : h.motor;
 const qName = tipo => (window.QM && QM.ICO[tipo] ? QM.ICO[tipo] + " " : "") + t("qt_" + tipo);
 const qLegacy = q => !!(window.QM && q && QM.aLegacyTipo(q.tipo));
@@ -1210,15 +1216,15 @@ function visibleSets() {
   const S = { az: byName, za: (a, b) => byName(b, a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) };
   return arr.sort(S[LS.sort] || S.updated);
 }
-function setCardHTML(h, fav) {
-  const id = h.id, k = setK(h);
+function setCardHTML(h, fav, mode) {                                            // 14F: mode "cl" = pestaña 🧲 (sin casilla de selección; 📝 → 👤)
+  const id = h.id, k = setK(h), cl = h.motor === "cl";
   const cov = h.portada && imgs[h.portada] ? `<img data-img="${h.portada}" alt="">` : isTplSet(h) ? `<span class="s14ico">${tplIco(h)}</span>` : esc(setTitle(h).trim().charAt(0).toUpperCase());
   const plays = h.motor === "q" && window.GM && GM.plays ? GM.plays(setTitle(h)) : 0;
   const meta = [fav && setFolder(h) ? "📁 " + bfPath(setFolder(h)).map(x => x.name).join(" › ") : "", h.desc ? (h.desc.length > 70 ? h.desc.slice(0, 70) + "…" : h.desc) : "", plays ? t("bpPlays", { n: plays }) : "", h.vis === "pub" ? "🌐" : "", h.share || h.pub ? "🔗" : "", h.ind ? "👤" : ""].filter(Boolean).join(" · ");
   return `<div class="bcard s14card${!fav && LS.sel.has(id) ? " sel" : ""}${SL.hi === id ? " s14hi" : ""}" data-sid="${esc(id)}" data-sk="${k}">
-    <div class="bcov${isTplSet(h) ? " tpl" : ""}" data-sopen="1">${cov}${fav ? "" : `<input type="checkbox" data-ssel="1" ${LS.sel.has(id) ? "checked" : ""} aria-label="${esc(setTitle(h))}">`}<span class="s14lab">${esc(setLabel(h))}</span>${starBtn(k, id, h.fav)}</div>
+    <div class="bcov${isTplSet(h) ? " tpl" : ""}" data-sopen="1">${cov}${fav || mode === "cl" ? "" : `<input type="checkbox" data-ssel="1" ${LS.sel.has(id) ? "checked" : ""} aria-label="${esc(setTitle(h))}">`}<span class="s14lab">${esc(setLabel(h))}</span>${starBtn(k, id, h.fav)}</div>
     <div class="bbody"><div class="bname" data-sopen="1">${esc(setTitle(h))}</div>${meta ? `<div class="bmeta">${esc(meta)}</div>` : ""}
-      <div class="bacts"><button class="btn small acc" data-splay="1">▶ ${esc(t("bpPlay"))}</button><button class="btn small" data-shw="1">📝 ${esc(t("s14bAssign"))}</button></div>
+      <div class="bacts"><button class="btn small acc" data-splay="1">▶ ${esc(t("bpPlay"))}</button><button class="btn small" data-shw="1">${cl ? "👤 " + esc(t("clIndBtn")) : "📝 " + esc(t("s14bAssign"))}</button></div>
       <div class="s14tools"><button class="btn icon" data-sedit="1" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✏</button><button class="btn icon" data-sdel="1" title="${esc(t("delete"))}" aria-label="${esc(t("delete"))}">🗑</button><button class="btn icon" data-smore="1" title="${esc(t("actions"))}" aria-label="${esc(t("actions"))}">⋯</button></div>
     </div></div>`;
 }
@@ -1260,18 +1266,21 @@ async function s14Check(ids, what) {                    // sets con preguntas de
 async function setPlay(id) {
   const h = SETS[id]; if (!h) return;
   if (h.motor === "q") return playBank([id]);
+  if (h.motor === "cl") return window.CL && CL.play(id);                          // 14F
   if (h.motor === "ex") return EX.playId(id);
   return PZ.openTeacher(id);
 }
 async function setAssign(id) {
   const h = SETS[id]; if (!h) return;
   if (h.motor === "q") { if (!await s14Check([id], "hw")) return; return HW.quick({ banks: [id] }); }
+  if (h.motor === "cl") return window.CL && CL.indModal(id);                      // 14F: 👤 Individual (las actividades de clase no son deberes)
   if (h.motor === "ex") return EX.publish(id);
   return PZ.qr(id);
 }
 const waitFor = async (fn, ms = 2000) => { for (let i = 0; i < ms / 50 && !fn(); i++) await new Promise(r => setTimeout(r, 50)); return fn(); };
 async function setEdit(id) {
   const h = await waitFor(() => SETS[id]); if (!h) return;                         // recién creado: la suscripción puede tardar un poco
+  if (h.motor === "cl") return window.CL && CL.edit(id);                          // 14F
   if (h.motor === "q") { if (UI.v14 && window.SE) return SE.open(id); await waitFor(() => banks[id]); return openEditor(id); }      // 14C: editor nuevo
   if (h.motor === "ex") { await waitFor(() => (EX._S.ex || {})[id]); return EX.edit(id); }
   return PZ.editModal(id);
@@ -1279,6 +1288,10 @@ async function setEdit(id) {
 const printOf = id => { const h = SETS[id]; if (!h) return null; if (h.motor === "q") return () => exportModal(id); if (h.motor === "pz") return () => PZ.exportItem(id, "pdf"); return null; };
 function setMenu(anchor, id) {
   const h = SETS[id]; if (!h) return; const m = h.motor, items = [];
+  if (m === "cl") { if (!window.CL) return;                                          // 14F: ⋯ de una actividad de clase
+    items.push({ label: "👤 " + t("s14bIndiv") + (h.ind ? " ✔" : ""), run: () => CL.indModal(id) }, { label: "📁 " + t("moveTo"), run: () => moveSets14([id]) }, { label: "⧉ " + t("s14bCopy"), run: () => copySet14(id) },
+      ...CL.menuExtra(id), { label: "ℹ " + t("s14bInfo"), run: () => infoSet14(id) }, { label: "🗑 " + t("delete"), bad: true, run: () => trashSets14([id]) });
+    return openMenu(anchor, items); }
   if (m !== "q") items.push({ label: "👤 " + t("s14bIndiv"), run: () => m === "ex" ? EX.publish(id, { free: true }) : PZ.qr(id) });
   else if (window.HW && HW.indModal) items.push({ label: "👤 " + t("s14bIndiv") + (h.ind ? " ✔" : ""), run: () => HW.indModal(id) });          // 3A (E5): también los sets manuales
   const pr = printOf(id); if (pr) items.push({ label: "🖨 " + t("bpPrint"), run: pr });
@@ -1291,7 +1304,8 @@ function setMenu(anchor, id) {
     { label: "🖥 " + t("boardBtn"), run: () => boardBank([id]) },                     // 14C: la Pizarra ya usa todos los tipos
     { label: "🔗 " + t("share") + (h.share ? " (" + h.share + ")" : ""), run: () => shareModal(id) },
     { label: "⬇ " + t("export"), run: () => exportModal(id) },
-    { label: "🧩 " + t("pzMenu"), run: () => PZ.create([id], null) });
+    { label: "🧩 " + t("pzMenu"), run: () => PZ.create([id], null) },
+    ...(window.CL ? [{ label: "🧲 " + t("clFromT"), run: () => CL.fromSet(id) }] : []));            // 14F (P1): copia en una actividad de clase
   if (m === "ex" && EX.menuExtra) items.push(...EX.menuExtra(id));
   if (m === "pz" && PZ.menuExtra) items.push(...PZ.menuExtra(id));
   items.push({ label: "🗑 " + t("delete"), bad: true, run: () => trashSets14([id]) });
@@ -1400,7 +1414,7 @@ async function restoreSet14(d) {
 /* ---------- ⭐ Favoritos con la misma tarjeta ---------- */
 function renderFav14() {
   const el = $("pFav"); if (!el || MAIN !== "fav") return;
-  const L = setsList().filter(h => h.fav).sort((a, b) => setTitle(a).localeCompare(setTitle(b), "es", { sensitivity: "base" }));
+  const L = setsList().concat(Object.entries(SETS || {}).filter(([, h]) => h && h.motor === "cl").map(([id, h]) => ({ id, ...h }))).filter(h => h.fav).sort((a, b) => setTitle(a).localeCompare(setTitle(b), "es", { sensitivity: "base" }));
   el.innerHTML = `<h2 style="margin:0 0 4px">⭐ ${esc(t("nv_fav"))}</h2><p class="muted" style="margin-top:0">${esc(t("s14bFavHelp"))}</p>
     <div class="blist grid" id="favList">${L.map(h => setCardHTML(h, true)).join("") || `<div class="empty muted">${esc(t("s14FavEmpty"))}</div>`}</div>`;
   hydrate(el);
@@ -1652,7 +1666,7 @@ async function navClick(b) {
   const k = b.dataset.nav;
   if (k === "create") return createMenu(b);
   if (k === "guide") return openGuide();
-  if (k === "more") return openMenu(b, [{ label: "🎬 " + t("nv_vid"), run: () => setMain("vid") }, (UI.v14 ? { label: "⭐ " + t("nv_fav"), run: () => setMain("fav") } : { label: "🧩 " + t("nv_pz"), run: () => setMain("pz") }), { label: "🗺 " + t("nv_story"), run: () => setMain("story") }, { label: "👥 " + t("nv_class"), run: () => setMain("class") }, { label: "⚙ " + t("nv_settings"), run: () => setMain("settings") }, { label: "❓ " + t("nv_guide"), run: () => openGuide() }]);
+  if (k === "more") return openMenu(b, [{ label: "🎬 " + t("nv_vid"), run: () => setMain("vid") }, (UI.v14 ? { label: "⭐ " + t("nv_fav"), run: () => setMain("fav") } : { label: "🧩 " + t("nv_pz"), run: () => setMain("pz") }), { label: "🗺 " + t("nv_story"), run: () => setMain("story") }, { label: "👥 " + t("nv_class"), run: () => setMain("class") }, ...(UI.v14 ? [{ label: "🧲 " + t("nv_cl"), run: () => setMain("cl") }] : []), { label: "⚙ " + t("nv_settings"), run: () => setMain("settings") }, { label: "❓ " + t("nv_guide"), run: () => openGuide() }]);
   if (k === "banks" && MAIN === "banks" && (ED || BF.cur || AS.sub !== "sets" || (window.SE && SE.cur()))) { await leaveEditor(); BF.cur = ""; AS.sub = "sets"; LSset("vdmActSub", "sets"); applyMain(); renderBanks(); window.scrollTo(0, 0); return navPush(); }
   setMain(k);
 }
@@ -1669,9 +1683,11 @@ async function applyNavState(st) {
   if (window.SE && UI.v14) { if (st.se && SETS[st.se]) { if (SE.cur() !== st.se) { NS.open = false; await SE.open(st.se, { push: false }); } } else if (SE.cur()) await SE.leave(); }      // 14C
   if (UI.v14) { if (!st.ns) NS.open = false; else if (!NS.open && MAIN === "banks") openNewSet(); VS.sub = st.vsub === "links" ? "links" : "vid"; }
   if (MAIN !== "vid" && window.VID && VID.editing()) await VID.leave();
-  applyMain(); if (MAIN === "vlib" && window.VL) await VL.applyNav(st.vl); else if (MAIN === "vid" && window.VID && VS.sub !== "links") await VID.applyNav(st.vdv); else renderCurrent(); window.scrollTo(0, 0);
+  if (MAIN !== "cl" && window.CL && CL.editing()) await CL.leave();
+  applyMain(); if (MAIN === "cl" && window.CL) await CL.navRestore(st.cl); else if (MAIN === "vlib" && window.VL) await VL.applyNav(st.vl); else if (MAIN === "vid" && window.VID && VS.sub !== "links") await VID.applyNav(st.vdv); else renderCurrent(); window.scrollTo(0, 0);
 }
 window.addEventListener("popstate", async e => {                               // botón «Atrás» del navegador / del móvil
+  if (window.CL && CL.playing()) { try { history.pushState(e.state || navState(), ""); } catch (x) {} return CL.cerrar(); }      // 14F: «Atrás» cierra la actividad de clase a pantalla completa (también la del alumno)
   if (!user || user.anon) return;
   if ($("sVfc") && $("sVfc").classList.contains("on")) { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); show("sDash"); applyMain(); }   // 11B: «Atrás» cierra el visor de flashcards
   if (!$("sDash").classList.contains("on")) {
@@ -1824,7 +1840,7 @@ function folderMenu(anchor, id) {
     { label: t("delete"), bad: true, run: () => deleteFolder(id) }
   ]);
 }
-async function bfModal(id) {
+async function bfModal(id, parent) {
   const f = id ? bfolders[id] : { name: "", img: "" }; if (id && !f) return;
   const names = Object.values(imgs || {}).map(m => m.name).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
   const r = await openModal(`<h2>${esc(t(id ? "bfEdit" : "bfNew"))}</h2>
@@ -1839,8 +1855,8 @@ async function bfModal(id) {
   if (!r) return;
   const hit = r.img ? Object.entries(imgs || {}).find(([, m]) => norm(m.name) === norm(r.img)) : null, img = hit ? hit[0] : "";
   if (id) { await B.update(P("bankfolders/" + id), { name: r.name, img }); bfolders[id] = { ...f, name: r.name, img }; }
-  else { const nid = rid(), nf = { name: r.name, parent: BF.cur, img, order: Date.now() }; await B.set(P("bankfolders/" + nid), nf); bfolders[nid] = nf; }
-  renderBanks();
+  else { const nid = rid(), nf = { name: r.name, parent: parent != null ? parent : BF.cur, img, order: Date.now() }; await B.set(P("bankfolders/" + nid), nf); bfolders[nid] = nf; }
+  renderBanks(); if (MAIN === "cl" && window.CL) CL.render();
 }
 async function folderMoveModal(id) {
   const f = bfolders[id]; if (!f) return;
@@ -3533,7 +3549,7 @@ function renderTrash() {
   if (!user || MAIN !== "settings" || $("subTrash").style.display === "none") return;
   const now = B.now(), arr = Object.entries(trash).map(([id, x]) => ({ id, ...x })).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
   $("tList").innerHTML = arr.length ? arr.map(x => { const left = Math.max(0, Math.ceil((x.deletedAt + TRASH_DAYS * DAY - now) / DAY));
-    return `<div class="bitem"><div class="bmain"><div class="bname">${x.kind === "set" ? (x.motor === "q" ? "🎮" : "🧩") : x.kind === "bank" ? "🗃" : x.kind === "vlib" ? (x.folder ? "📁" : "📚") : x.kind === "lib" ? (x.folder ? "📁" : "🎮") : "🖼"} ${esc(x.name)}</div>
+    return `<div class="bitem"><div class="bmain"><div class="bname">${x.kind === "set" ? (x.motor === "q" ? "🎮" : x.motor === "cl" ? "🧲" : "🧩") : x.kind === "bank" ? "🗃" : x.kind === "vlib" ? (x.folder ? "📁" : "📚") : x.kind === "lib" ? (x.folder ? "📁" : "🎮") : "🖼"} ${esc(x.name)}</div>
       <div class="bmeta">${x.kind === "set" ? esc(x.motor === "q" ? t("s14NQ", { n: x.n || 0 }) : x.n + " " + t("exItems")) + " · " : x.kind === "bank" ? esc(t("nCards", { n: x.n || 0 })) + " · " : x.kind === "vlib" ? esc(t("trVlib", { n: x.n || 0 })) + " · " : x.kind === "lib" && x.folder ? esc(t("libNItems", { n: x.n || 0 })) + " · " : ""}${esc(t("deletedOn", { d: fmtDate(x.deletedAt) }))} · ${esc(t("daysLeft", { n: left }))}</div></div>
       <button class="btn small" data-res="${x.id}">↩ ${esc(t("restore"))}</button><button class="btn icon" data-kill="${x.id}" title="${esc(t("deleteForever"))}">✕</button></div>`; }).join("")
     : `<div class="empty muted">${esc(t("trashEmpty"))}</div>`;
@@ -4436,7 +4452,10 @@ const VDM = {
   statCell: (id, q, qid) => { if (!window.GM || !GM.statCell) return null; const c = window.QM && QM.aLegacy(q); return c ? GM.statCell(id, c) : qid && GM.statKey ? GM.statKey(id, "x:" + qid) : null; },   // 14D: también los tipos nuevos (clave x:{id})
   dropCards: id => { if (window.GM && GM.dropCards) GM.dropCards(id); }, printCards: (qs, g) => printCards(qs, g),
   goEditor: () => { closeMenu(); NS.open = false; if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); },
-  leftEditor: o => { applyMain(); renderBanks(); if (!(o && o.silent)) navPush(); window.scrollTo(0, 0); }
+  leftEditor: o => { applyMain(); renderBanks(); if (!(o && o.silent)) navPush(); window.scrollTo(0, 0); },
+  /* 14F · 🧲 actividades de clase (js/clase.js) */
+  setMain: k => setMain(k), setCardHTML: (h, fav, mode) => setCardHTML(h, fav, mode), sets14Click: e => sets14Click(e), bfolders: () => bfolders, bfSorted: p => bfSorted(p), bfPath: id => bfPath(id), bfDesc: id => bfDesc(id),
+  bfModal: (id, parent) => bfModal(id, parent), qCount: qs => qCount(qs), setEdit: id => setEdit(id), sayQ: (x, slow, lang) => sayQ(x, slow, lang), students: () => window.STUD && STUD.list ? Object.entries(STUD.list() || {}).map(([sid, s]) => ({ sid, ...s })) : []
 };
 
 /* ===================== Arranque ===================== */
@@ -4481,7 +4500,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
   window.VL = window.VDVlib ? window.VDVlib(VDM) : null;
   window.PREFS = window.VDPrefs ? window.VDPrefs(VDM) : null;
   window.VID = window.VDVideo ? window.VDVideo(VDM) : null; if (window.VID && window.VDVideoLive) window.VDVideoLive(VDM, VID);
-  window.EX = window.VDEx ? window.VDEx(VDM) : null; window.PLTS = window.VDTplSet ? window.VDTplSet(VDM) : null; window.STORY = window.VDStory ? window.VDStory(VDM) : null; if (window.VDStoryStudent) window.SSTORY = VDStoryStudent(VDM);
+  window.EX = window.VDEx ? window.VDEx(VDM) : null; window.PLTS = window.VDTplSet ? window.VDTplSet(VDM) : null; window.CL = window.VDClase ? window.VDClase(VDM) : null; window.STORY = window.VDStory ? window.VDStory(VDM) : null; if (window.VDStoryStudent) window.SSTORY = VDStoryStudent(VDM);
   window.SE = window.VDSetEd ? window.VDSetEd(VDM) : null;                                         // 14C: editor del set
   if (window.VQ) VQ.setEnv({ t, hydrate, say: sayQ, audio: getAud, imgOf: w => imgsByKey(wordKey(w))[0] || "" });      // 14C: pieza común de preguntas
   const shareParam = (params.get("share") || "").trim().toUpperCase();

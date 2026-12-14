@@ -175,6 +175,50 @@
     return { qs: out, salta, cambio, aResp };
   }
 
-  const api = { leer, palabras, parejas, grupos, frases, idiomas, aEx, plantillas, desdeFlashcards, txt, CAT, ORDER, catOf, version: 1 };
+  /* ---------- 14F · actividades de clase (P1, fase14.md §2.44): un set o Flashcards → actividad, y al revés ----------
+     aActividad(src, tipo, o) → {x, n, falta}: contenido de setx para js/tablero.js (copia) o lo que falta ("parejas" · "grupos" · "lista").
+       relaciona / memory: las parejas (a = la palabra, b = su pareja; imagen en cada lado) · clasifica: los grupos (≥ 2) · ordena: la primera frase
+       (en trozos) o, si no hay frases, las palabras en su orden. lados = [«Palabra en», «Pareja en»] (si la pareja es 🖼, el 2.º es el de la palabra).
+     aPreguntas(tipo, x) → {qs, grupos}: preguntas de un set a partir de una actividad (🔗 Relaciona de 3–6 parejas · 🗂 Clasifica · 🔀 Ordena la frase). */
+  const MINA = { relaciona: 3, memory: 3, clasifica: 2, ordena: 3 };
+  const card = (t, img) => { const c = { t: str(t) }; if (img) c.img = img; return c; };
+  function aActividad(src, tipo, o) {
+    o = o || {}; const R = leer(src, o), pal = o.pal || o.idioma || "es", par = o.par && o.par !== "img" ? o.par : pal === "es" ? "et" : "es";
+    const base = { lados: [pal, par], corr: "momento", tam: "M", sonido: true };
+    const out = (x, n, falta) => ({ x: n >= MINA[tipo] ? x : null, n, falta: n >= MINA[tipo] ? "" : falta });
+    if (tipo === "relaciona" || tipo === "memory") {
+      const pares = R.parejas.filter(p => (p.a || p.ia) && (p.b || p.ib)).map(p => ({ a: card(p.a, p.ia), b: card(p.b, p.ib) }));
+      return out(Object.assign(base, { pares }, tipo === "relaciona" ? { orient: "v" } : { ocultar: false }), pares.length, "parejas");
+    }
+    if (tipo === "clasifica") {
+      const G = R.grupos, grupos = G.grupos.map((g, i) => ({ fondo: card(g), items: G.items.filter(x => x.g === i).map(x => card(x.t, x.img)) })).filter(g => g.items.length);
+      const n = grupos.length >= 2 && grupos.every(g => g.items.length >= 2) ? grupos.length : Math.min(1, grupos.length);
+      return out(Object.assign(base, { grupos, mostrar: "una", orden: "azar" }), n, "grupos");
+    }
+    if (tipo === "ordena") {
+      let items = [];
+      if (R.frases.length) { const f = R.frases[0]; items = (/ \/ /.test(f) ? f.split(" / ") : f.split(/\s+/)).map(x => card(x)); }
+      else items = R.palabras.filter(w => w.t || w.img).map(w => card(w.t, w.img));
+      return out(Object.assign(base, { items, modo: "vertical", numeros: true }), items.length, "lista");
+    }
+    return { x: null, n: 0, falta: "no" };
+  }
+  function aPreguntas(tipo, x) {
+    const QM = QMx(); x = x || {}; const L = v => Array.isArray(v) ? v.filter(Boolean) : v && typeof v === "object" ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]).filter(Boolean) : [];
+    const qs = [], grupos = [], C = c => c || {};
+    if (tipo === "relaciona" || tipo === "memory") {
+      const P = L(x.pares).filter(p => (str(C(p.a).t) || C(p.a).img) && (str(C(p.b).t) || C(p.b).img)), n = P.length, k = Math.ceil(n / 6);
+      for (let i = 0, from = 0; i < k && n >= 3; i++) { const sz = Math.floor(n / k) + (i < n % k ? 1 : 0), ch = P.slice(from, from + sz); from += sz;
+        qs.push(QM.normalizar({ tipo: "relaciona", pares: ch.map(p => { const o = { a: str(C(p.b).t), b: str(C(p.a).t) }; if (C(p.b).img) o.ia = C(p.b).img; if (C(p.a).img) o.ib = C(p.a).img; return o; }) })); }
+    } else if (tipo === "clasifica") {
+      L(x.grupos).forEach((g, gi) => { const name = str(C(g.fondo).t) || "G" + (gi + 1); if (!grupos.includes(name)) grupos.push(name);
+        L(g.items).forEach(c => { if (!str(c.t) && !c.img) return; qs.push(QM.normalizar(Object.assign({ tipo: "clasifica", texto: str(c.t), grupo: name }, c.img ? { media: { img: c.img, imgM: true } } : {}))); }); });
+    } else if (tipo === "ordena") {
+      const T = L(x.items).map(c => str(c.t)).filter(Boolean); if (T.length >= 2) qs.push(QM.normalizar({ tipo: "ordena", texto: T.map(s => s.replace(/\s+/g, "_")).join(" ") }));
+    }
+    return { qs: qs.filter(q => !QM.validar(q).filter(e => e !== "tiempo").length), grupos };
+  }
+
+  const api = { leer, palabras, parejas, grupos, frases, idiomas, aEx, plantillas, desdeFlashcards, aActividad, aPreguntas, txt, CAT, ORDER, catOf, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LEERSET = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -101,5 +101,25 @@ check("E2", E3.qs.every(q => q.tipo === "escribe") && E3.aResp === 6, "🎲 en e
 const E4 = LS.desdeFlashcards(W, "clasifica", { pal: "es", par: "" });
 check("E3", E4.qs.length === 6 && E4.qs.filter(q => q.grupo === "Casa").length === 3, "Clasifica: grupo = nombre del set de Flashcards");
 
+/* 14F-1 (P1): set / Flashcards → actividad de clase, y actividad → preguntas de un set */
+{
+const A1 = LS.aActividad(W, "relaciona", { pal: "es", par: "et" });
+check("F1", A1.x && A1.x.pares.length === 5 && A1.x.lados.join() === "es,et" && A1.x.pares[0].a.t === "el perro" && A1.x.pares[0].a.img === "i_perro" && A1.x.pares[0].b.t === "koer", "Flashcards → 🔗 Relaciona: 5 parejas ES ↔ ET con su imagen (la que no tiene estonio no entra; copia)");
+const A2 = LS.aActividad(W, "clasifica", { pal: "es", par: "" });
+check("F2", A2.x && A2.x.grupos.length === 2 && A2.x.grupos.every(g => g.items.length === 3) && A2.x.grupos[0].fondo.t, "Flashcards de 2 sets → 🗂 Clasifica con 2 grupos (el nombre de cada set)");
+const one = LS.aActividad(W.filter(w => w.setName === "Casa"), "clasifica", {});
+check("F3", !one.x && one.falta === "grupos", "un solo set: Clasifica no se puede (falta «grupos»)");
+const A4 = LS.aActividad([QM.normalizar({ tipo: "ordena", texto: "Yo tengo dolor_de_cabeza hoy" })], "ordena", {});
+check("F4", A4.x && A4.x.items.map(c => c.t).join("|") === "Yo|tengo|dolor de cabeza|hoy", "🔀 Ordena la frase → Ordena con sus trozos (dolor_de_cabeza = uno)");
+const Q1 = LS.aPreguntas("relaciona", A1.x);
+const Q9 = LS.aPreguntas("relaciona", { pares: Array.from({ length: 13 }, (_, i) => ({ a: { t: "a" + i }, b: { t: "b" + i } })) });
+check("F5", Q1.qs.length === 1 && Q1.qs[0].pares.length === 5 && Q9.qs.length === 3 && Q9.qs.every(q => q.pares.length >= 3 && q.pares.length <= 6), "actividad → 🔗 Relaciona de 3–6 parejas (5 → 1 de 5 · 13 → 3)");
+const back = LS.aActividad(Q1.qs, "relaciona", { pal: "es", par: "et" });
+check("F6", back.x && S(back.x.pares.map(p => [p.a.t, p.b.t]).sort()) === S(A1.x.pares.map(p => [p.a.t, p.b.t]).sort()), "ida y vuelta: actividad → set → actividad, las mismas parejas");
+const Q2 = LS.aPreguntas("clasifica", A2.x);
+check("F7", Q2.qs.length === 6 && Q2.grupos.length === 2 && Q2.qs.every(q => q.tipo === "clasifica" && Q2.grupos.includes(q.grupo)), "actividad Clasifica → 🗂 preguntas con los grupos del set");
+check("F8", LS.aPreguntas("ordena", A4.x).qs[0].texto === "Yo tengo dolor_de_cabeza hoy", "actividad Ordena → 🔀 la misma frase");
+}
+
 console.log(`\n${ok}/${ok + bad} correctas`);
 process.exit(bad ? 1 : 0);

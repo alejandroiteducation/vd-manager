@@ -9,7 +9,7 @@
    F. Ajustes → Datos: estado, copia descargable, ↩ Deshacer (menú y datos de antes con lo cambiado) y 🔁 volver al formato nuevo.
    M. Móvil 390 px: aviso, barra y «Más», Plantillas, ☆ y Favoritos, «Quitar imagen».
    Necesita la copia con FIREBASE_CONFIG = null en http://localhost:8765/ (como las demás)."""
-import sys, json, os, time, traceback
+import sys, json, os, re, time, traceback
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
 URL = os.environ.get("VDM_URL", "http://localhost:8765/index.html")
@@ -125,7 +125,7 @@ def run(mobile):
         nav(p, "banks", "Sets"); tab(p, "sets")
         ok(tag + " A5 aviso de la novedad con «Descargar copia» y «Deshacer»", vis(p, "#s14Note .s14note") and vis(p, "#s14Bak") and vis(p, "#s14Where"), p.inner_text("#s14Note") if p.locator("#s14Note").count() else "")
         t = navtext(p, False)
-        ok(tag + " A6 menú nuevo: 🃏 Flashcards · 🎮 Sets · ⭐ Favoritos (sin Biblioteca, Actividades ni Ejercicios)", all(x in t for x in ["Flashcards", "Sets", "Favoritos"]) and not any(x in t for x in ["Biblioteca", "Actividades", "Ejercicios"]), t)
+        ok(tag + " A6 menú nuevo: 🃏 Flashcards · 🎮 Sets · ⭐ Favoritos (sin Biblioteca, Actividades ni Ejercicios)", all(x in t for x in ["Flashcards", "Sets", "Favoritos"]) and not any(re.search(x, t) for x in ["Biblioteca", r"Actividades(?! de clase)", "Ejercicios"]), t)      # 14F: «🧲 Actividades de clase» es otra cosa
         nav(p, "banks", "Sets"); tab(p, "sets")
         ok(tag + " A7 (14B) Sets sin pestañas: una lista con el filtro Todos · Sets · Plantillas", not vis(p, "#aTabsL .tab") and "Plantillas" in p.inner_text("#bKind"), p.inner_text("#bKind"))
         lst = p.inner_text("#bFolders") + "\n" + p.inner_text("#bList")

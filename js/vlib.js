@@ -297,6 +297,7 @@ window.VDVlib = function (V) {
         items.push({ label: t("exportBtn"), run: () => exportModal([one.id]) });
         items.push({ label: "🎮 " + t("vlMkAct"), run: () => V.newActivity([one.id]) });
         if (window.PLTS) items.push({ label: "▶ 🧩 " + t("tplPlayFc"), run: () => PLTS.openFlash([one.id]) });           // 3A (E4): plantillas con sus palabras, sin copiar
+        if (window.CL) items.push({ label: "🧲 " + t("clFromT"), run: () => CL.fromFlash([one.id]) });                       // 14F (P1): copia en una actividad de clase
       }
       if (one) items.push({ label: t("rename") + sc("F2"), run: () => rename(one.k, one.id) });
       if (one && one.k === "f") items.push({ label: "🎨 " + t("vlColor"), run: () => colorModal(one.id) });
@@ -306,6 +307,7 @@ window.VDVlib = function (V) {
       if (!one && sel.some(x => x.k === "s")) items.push({ label: t("exportBtn"), run: () => exportModal(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!one && sel.some(x => x.k === "s")) items.push({ label: "🎮 " + t("vlMkAct"), run: () => V.newActivity(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!one && sel.some(x => x.k === "s") && window.PLTS) items.push({ label: "▶ 🧩 " + t("tplPlayFc"), run: () => PLTS.openFlash(sel.filter(x => x.k === "s").map(x => x.id)) });
+      if (!one && sel.some(x => x.k === "s") && window.CL) items.push({ label: "🧲 " + t("clFromT"), run: () => CL.fromFlash(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!fine() && !X.selMode) items.push({ label: "☑ " + t("vlSelectMode"), run: () => { X.selMode = true; refreshSel(); } });
       items.push({ label: "🗑 " + t("delete") + sc("Supr"), bad: true, run: () => trashItems(sel) });
     }

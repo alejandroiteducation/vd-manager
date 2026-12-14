@@ -286,3 +286,17 @@ test-11b-demo.py y test-11c-demo.py (completas, E7): reescritas sobre las pantal
 Crear set desde Flashcards, editor del set, Sets · Partidas › Guardadas · Vídeos › Enlaces, plantillas en Sets); lo exclusivo de la v0.33 (menús
 Biblioteca · Actividades · Ejercicios, pestañas de Actividades), al final con OLD_FMT (apartado O). 11b: 98 + 83 · 11c: 50 + 50.
 js/ex-core.js: 🔗 Une, 🐑 Oveja, 🎈 Globos y ⚖️ Sí/no aceptan parejas palabra ↔ imagen (ya las dibujaban; la comprobación pedía texto en los dos lados).
+
+v0.39-b1 (14F-1 · 🧲 Actividades de clase; zip de seguridad, sin reglas nuevas):
+test-tablero.js (NUEVA, node, 44): motor de las actividades de clase (js/tablero.js): datos y valores por defecto, lo que falta para jugar (mínimos 3 / 2×2 / 3 / 3,
+sin máximo), fichas con semilla, corrección por contenido con repetidos (Relaciona, Clasifica, Ordena), distractores, orden de lectura con banda de fila, escala
+por el lado mayor con S/M/L y mínimo legible, reparto dentro del tablero (sin solapes si caben; con 80, solapes a propósito), unión con ≥ 25 % de solape,
+cuadrícula de Memory, «¿quién sale?» sin repetir y puntos de equipos (+1, fallo 0 o −1).
+test-leerset.js: también aActividad / aPreguntas (set ↔ actividad) por la ACEPTACIÓN de test-14f1 (F3, F4, F6).
+test-14f1-demo.py (NUEVA, ACEPTACIÓN, 57; ~6 min): A pestaña 🧲 (orden del menú, borrador sin escribir nada hasta el título, Sets no enseña actividades,
+carpetas compartidas, ⧉, ☆, papelera y recuperar) · B editor (importar de Flashcards con «Pareja en 🖼», pegar varias líneas, lista pegada de Clasifica,
+mínimo, ⇄ Memory, 🎙 grabado con micrófono de prueba, 🖼 de la biblioteca) · C jugar a 1920 × 1080 y 1280 × 800 («Partes del cuerpo» 20 parejas
+imagen–palabra desde Flashcards en < 2 min con ocultar correctas; Relaciona de 40 con 🔀; «Pillide» Clasifica tarjeta a tarjeta con 3 grupos; Ordena con 20
+en columna y libre con ✔; Memory con voz estonia en un lado; «✔ al final» y cinta; S/M/L; tamaño de ventana) · D turnos y equipos · E 👤 Individual en un
+móvil de 390 px (nada guardado, byte a byte; retirar) · F P1 (fila 🧲 en ▶ Jugar y en Flashcards, set → actividad, actividad → set) · G «Atrás», estonio,
+axe, sin errores. Los arrastres son con el ratón (pointer events), como con el dedo en la pizarra. requestFullscreen se simula (Chromium sin ventana).
