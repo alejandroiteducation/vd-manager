@@ -189,7 +189,7 @@ def run(mobile):
         p.locator("#seWin [data-w=save]").click(); p.wait_for_timeout(300); er = p.inner_text("#swErr")
         ok(tag + " C5 si falta algo no se guarda y dice qué falta", vis(p, "#seWin.on") and "Falta" in er and "respuesta" in er.lower(), er)
         p.fill("[data-opt='0']", "el perro"); p.check("#swAuto")
-        p.locator("[data-w=reglas]").click(); p.wait_for_timeout(200); p.select_option("#swPts", "2"); p.select_option("#swTil", "avisar"); p.fill("#swExpl", "guau"); p.select_option("#swTime", "30")
+        p.locator("[data-w=reglas]").click(); p.wait_for_timeout(200); p.select_option("#swPts", "2"); p.select_option("#swTil", "avisar"); p.fill("#swExpl", "guau"); p.fill("#swTime", "30")
         p.locator("[data-w=img]").click(); p.wait_for_selector("#modal.on"); c6 = p.evaluate("getComputedStyle(document.getElementById('modal')).zIndex > getComputedStyle(document.getElementById('seWin')).zIndex")
         p.fill("#kQ", "perro"); p.wait_for_timeout(200); p.locator("#kAll [data-id=im_perro]").click(); p.wait_for_timeout(400)
         c6b = p.locator("#seWin .swimgbtn img[data-img=im_perro]").count() == 1 and vis(p, "#seWin.on")
@@ -217,7 +217,7 @@ def run(mobile):
         p.locator("#seList .serow").first.locator("[data-qopen]").focus(); p.keyboard.press("Alt+ArrowDown"); p.wait_for_timeout(600)
         order = [k for k, _ in qs_of(p, u, sid)]
         ok(tag + " D2 Alt+↓ cambia el orden (se guarda pos)", order[1] == first and order[0] != first, order[:3])
-        p.locator("#seSide [data-se=timeall]").click(); p.wait_for_selector("#taT"); p.select_option("#taT", "45"); p.click("#taOk"); p.wait_for_timeout(600)
+        p.locator("#seSide [data-se=timeall]").click(); p.wait_for_selector("#taT"); p.fill("#taT", "45"); p.click("#taOk"); p.wait_for_timeout(600)
         hd = sets(p, u)[sid]; owns = [q for _, q in qs_of(p, u, sid) if "tiempo" in q]
         ok(tag + " D3 ⏱ tiempo para todas: el set pasa a 45 s y ninguna pregunta se queda con tiempo propio", hd.get("tiempo") == 45 and not owns and p.locator("#seList .setime.own").count() == 0 and "45 s" in p.inner_text("#seList"))
         p.locator("#seSide [data-se=info]").first.click(); p.wait_for_selector("#siT"); p.fill("#siT", "Prueba 14C bis"); p.fill("#siG", "TENER, ESTAR, SER"); p.click("#siOk"); p.wait_for_timeout(600)

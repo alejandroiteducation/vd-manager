@@ -26,10 +26,10 @@ window.VDSets = (function () {
   const R = { raw: null, mode: "off", T: "", uid: "", st: null };
   const ROOTS = new Set(["banks", "cards", "bankfolders", "ex", "library"]);
   const REN = { q: { name: "titulo", folder: "carpeta", cover: "portada" }, ex: { name: "titulo" }, pz: { name: "titulo" } };
-  const NEWH = ["motor", "creacion", "tipo", "tiempo", "grupos"];                  // solo en la cabecera nueva (fav sí pasa a lo antiguo)
+  const NEWH = ["motor", "creacion", "tipo", "tiempo", "grupos", "idioma"];                  // solo en la cabecera nueva (fav sí pasa a lo antiguo)
   /* 14B: campos de la cabecera que el código antiguo no conoce. Al reescribir un set entero (editor de plantillas, parejas, set) se conservan;
      en las plantillas (ex/pz) no pasan a la forma antigua. nx = nº de preguntas de tipos nuevos (no caben en la ficha antigua): n + nx = total. */
-  const KEEP = ["fav", "carpeta", "portada", "desc", "vis", "nx", "tipo", "tiempo", "grupos"], NEWONLY = ["carpeta", "portada", "desc", "vis", "nx"];
+  const KEEP = ["fav", "carpeta", "portada", "desc", "vis", "nx", "tipo", "tiempo", "grupos", "idioma"], NEWONLY = ["carpeta", "portada", "desc", "vis", "nx"];
   const keepFrom = (h, prev) => { if (h && prev) KEEP.forEach(k => { if (h[k] === undefined && prev[k] !== undefined) h[k] = prev[k]; }); return h; };
   const HEAD_EX = new Set(["name", "createdAt", "updatedAt", "com", "fav", "pub", "pubAt", "pubAt0"]);
   const HEAD_PZ = new Set(["name", "parent", "order", "pub", "pubAt", "pubAt0", "createdAt", "updatedAt", "fav"]);

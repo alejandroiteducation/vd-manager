@@ -90,6 +90,7 @@ runb "14C · editor del set y 14 tipos (escritorio + móvil)" "$PY" test-14c-dem
 runb "v0.37.1 · AUD-023: fallo al guardar en el editor del set" "$PY" test-14c1-demo.py
 runb "14D · bloque 1: Jugar, Classic, Ruleta, deberes, ⚙ 🎭 ⋯ (escritorio + móvil)" "$PY" test-14d1-demo.py
 runb "14D · bloque 2: sello, AUD-026, QR en la sala, Tenis, Flota, Pizarra y deberes con el motor común, ⏸ 🎭, axe (escritorio + móvil)" "$PY" test-14d2-demo.py
+runb "14D · bloque 3A-0: ⌨ Respuesta, imágenes a mano, idiomas y tiempo libre" "$PY" test-14d3a0-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

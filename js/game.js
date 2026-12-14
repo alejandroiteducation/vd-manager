@@ -122,7 +122,7 @@ window.VDGame = function (V) {
     document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
   }
   /* en Relacionar (.mt) tocar la imagen la selecciona: no abre el zoom (causa de que «no se viera» la selección) */
-  document.addEventListener("click", e => { const im = e.target.closest("img.qimg"); if (im && im.src && !im.closest(".gzoom") && !im.closest(".mt")) zoomImg(im.src); });
+  document.addEventListener("click", e => { const im = e.target.closest("img.qimg"); if (im && im.src && !im.closest(".gzoom") && !im.closest(".mt") && !im.closest(".opt")) zoomImg(im.src); });      // 3A-0: tocar la imagen de una respuesta = contestar (no zoom)
 
   /* ===================== Dibujo de una pregunta (móvil del alumno y pizarra) =====================
      renderQ(el, q, st, {interactive, reveal, board, onPick})
@@ -353,7 +353,7 @@ window.VDGame = function (V) {
     } catch (e) { console.error(e); }
     return (SETQ[id] = L.sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)));
   }
-  const setsFor = ids => ids.filter(id => V.banks()[id]).map(id => { const b = V.banks()[id]; return { id, name: b.name, tiempo: b.tiempo, grupos: b.grupos || [], qs: SETQ[id] || [] }; });
+  const setsFor = ids => ids.filter(id => V.banks()[id]).map(id => { const b = V.banks()[id]; return { id, name: b.name, tiempo: b.tiempo, grupos: b.grupos || [], idioma: b.idioma || (V.sets && (V.sets()[id] || {}).idioma) || "", qs: SETQ[id] || [] }; });
   /* 14D·b2 (riesgo 17): si no se pueden guardar los últimos ajustes, la partida sigue y sale un aviso discreto; se vuelve a intentar en la
      siguiente partida (se guardan los de esa). En memoria se quedan igual (LAST), para que esta sesión los recuerde */
   function saveLast(k, cfg) {

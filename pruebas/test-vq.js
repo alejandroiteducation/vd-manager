@@ -24,10 +24,11 @@ const CASOS = {
   clasifica: [{ tipo: "clasifica", texto: "fiebre", grupo: "TENER" }, "TENER", "ESTAR"],
   relaciona: [{ tipo: "relaciona", pares: [{ a: "la cabeza", b: "pea" }, { a: "la mano", b: "käsi" }, { a: "el pie", b: "jalg" }] }, { miss: 0 }, { miss: 2 }],
   voz: [{ tipo: "voz", texto: "Me duele la cabeza" }, { heard: "me duele la cabeza" }, { heard: "me duele el pie" }],
-  elegir_audio: [{ tipo: "elegir_audio", texto: "el perro", correcta: ["el perro"], incorrectas: ["el gato", "la vaca"], media: { aud: "tts" } }, "el perro", "la vaca"]
+  elegir_audio: [{ tipo: "elegir_audio", texto: "el perro", correcta: ["el perro"], incorrectas: ["el gato", "la vaca"], media: { aud: "tts" } }, "el perro", "la vaca"],
+  escribe: [{ tipo: "escribe", texto: "", media: { img: "i1" }, correcta: ["el perro"], contiene: ["perro"] }, "es un perro", "un gato"]
 };
 const tipos14 = QM.TIPOS.filter(t => t !== "auto");
-check("A0", tipos14.length === 14 && tipos14.every(t => CASOS[t]), "hay un caso de prueba para cada uno de los 14 tipos");
+check("A0", tipos14.length === 15 && tipos14.every(t => CASOS[t]), "hay un caso de prueba para cada uno de los 15 tipos (14 + ⌨ escribe)");
 for (const t of tipos14) {
   const [q, bien, mal] = CASOS[t], I = VQ.preparar(q, ctx);
   check("A-" + t, QM.validar(q).length === 0 && I.tipo === t && VQ.corregir(I, bien).ok === true && VQ.corregir(I, mal).ok === false && !!I.sol,
@@ -100,7 +101,7 @@ check("E2", VQ.textoDado(VQ.preparar(CASOS.ordena[0], ctx), ["tengo", "Yo", "dol
 { const r = VI.setDeJSON({ preguntas: [{ tipo: "hueco", texto: "Yo [tengo] fiebre", modo: "elegir", incorrectas: ["soy"] }, { tipo: "traduce", texto: "koer", correcta: "el perro", idioma: "es", idioma_o: "et" }, { tipo: "elegir", texto: "¿Qué es?", correcta: "el perro", opciones: "audio", voz: "el perro" }] }, {}, {});
   check("F3", !r.errores.length && r.qs[0].modo === "elegir" && r.qs[1].idioma_o === "et" && r.qs[2].opciones === "audio" && r.qs[2].media.voz === "el perro", "el importador JSON lee modo, idioma_o, opciones y voz"); }
 { const j = VI.parseJSON(VI.textoChatGPT("es").match(/\{[\s\S]*\n\}/)[0]); const r = VI.setDeJSON(j.value, j.locs, {});
-  check("F4", j.ok && !r.errores.length && new Set(r.qs.map(q => q.tipo)).size === 15 && r.qs.some(q => q.modo === "elegir"), "el ejemplo del texto para ChatGPT se importa sin errores (15 tipos, con modo elegir)"); }
+  check("F4", j.ok && !r.errores.length && new Set(r.qs.map(q => q.tipo)).size === 16 && r.qs.some(q => q.modo === "elegir"), "el ejemplo del texto para ChatGPT se importa sin errores (16 tipos, con modo elegir y ⌨ escribe)"); }
 
 /* G · 14D: otras respuestas válidas, «Es exactamente / Contiene» y Relaciona con las parejas probadas */
 {
@@ -122,6 +123,53 @@ check("E2", VQ.textoDado(VQ.preparar(CASOS.ordena[0], ctx), ["tengo", "Yo", "dol
   check("G11", QM.cambiarTipo({ tipo: "dictado", texto: "x", otras: ["y"], compara: "contiene" }, "anagrama").otras.join() === "y", "cambiar de tipo conserva otras y compara");
   const legacyPrev = { tipo: "auto", palabra: { es: "coche" }, otras: ["carro"], compara: "contiene" };
   check("G12", QM.deLegacy({ type: "word", es: "coche" }, legacyPrev).otras.join() === "carro" && QM.deLegacy({ type: "word", es: "coche" }, legacyPrev).compara === "contiene", "el editor antiguo no los pierde (deLegacy con la pregunta anterior)");
+}
+
+/* H · 3A-0: ⌨ Escribe, imágenes elegidas a mano (respuestas y parejas), Clasifica con elemento-imagen */
+{
+  const cr = (q, r) => VQ.corregir(VQ.preparar(q, { seed: "h" }), r);
+  const es = { tipo: "escribe", texto: "", media: { img: "perro1" }, correcta: ["el perro"], contiene: ["perro"], tildes: "exigir" };
+  check("H1", QM.validar(es).length === 0 && QM.validar({ tipo: "escribe", texto: "¿Qué es?" }).includes("correcta") && QM.validar({ tipo: "escribe", contiene: ["x"] }).length === 0, "⌨ Escribe: enunciado opcional; hace falta al menos una respuesta válida (exacta o contiene)");
+  check("H2", cr(es, "El perro.").ok && cr(es, "es un perro").ok && !cr(es, "un gato").ok && !cr({ tipo: "escribe", correcta: ["el perro"] }, "es el perro").ok, "⌨ Escribe: cada respuesta con su modo (= exacta, ↔ contiene)");
+  const ac = { tipo: "escribe", correcta: ["el árbol"], contiene: ["camión"] };
+  check("H3", cr(ac, "el arbol").aviso === "tilde" && !cr(ac, "el arbol").ok && cr(Object.assign({}, ac, { tildes: "avisar" }), "un camion rojo").ok && cr(Object.assign({}, ac, { tildes: "avisar" }), "un camion rojo").aviso === "tilde" && cr({ tipo: "escribe", correcta: ["cansado/a"] }, "cansada").ok, "⌨ Escribe: tildes y género como siempre");
+  const I = VQ.preparar(es, {});
+  check("H4", I.sol === "el perro" && VQ.ESCRIBE(I) && VQ.textoDado(I, "perro") === "perro", "⌨ Escribe: solución, se escribe (la Pizarra la marca el profe) y respuesta dada");
+  const c1 = QM.cambiarTipo({ tipo: "auto", palabra: { es: "perro", art: "el" }, media: { img: "x" } }, "escribe"), c2 = QM.cambiarTipo({ tipo: "dictado", texto: "estoy cansado", otras: ["estoy cansada"], compara: "contiene" }, "escribe"), c3 = QM.cambiarTipo(es, "dictado");
+  check("H5", c1.correcta[0] === "el perro" && !c1.texto && c1.media.img === "x" && c2.contiene.join() === "estoy cansado,estoy cansada" && !c2.correcta && !c2.otras && c3.texto === "el perro", "cambiar de tipo a ⌨ Escribe y de vuelta: la respuesta pasa a «Respuestas válidas» (y al revés)");
+  const el = { tipo: "elegir", texto: "¿Cuál es el perro?", correcta: ["perro"], incorrectas: ["gato", "vaca"], imgc: ["ip"], imgi: ["", "iv"] }, Ie = VQ.preparar(el, { seed: "x" });
+  check("H6", Ie.opts.find(o => o.v === "perro").img === "ip" && Ie.opts.find(o => o.v === "vaca").img === "iv" && !Ie.opts.find(o => o.v === "gato").img && VQ.corregir(Ie, "perro").ok, "🔘 Elegir: imagen elegida a mano en cada respuesta (por valor)");
+  const n1 = QM.normalizar({ tipo: "elegir", correcta: ["", "perro"], imgc: ["a", "b"], incorrectas: ["gato", ""], imgi: ["c", "d"] });
+  check("H7", n1.correcta.join() === "perro" && n1.imgc.join() === "b" && n1.incorrectas.join() === "gato" && n1.imgi.join() === "c" && !QM.normalizar({ tipo: "elegir", correcta: ["x"], imgc: [""] }).imgc, "modelo: las imágenes van alineadas con su respuesta al limpiar");
+  const iz = { tipo: "intrusa", correcta: ["lunes"], imgc: ["il"], incorrectas: ["perro", "gato", "vaca"], imgi: ["ip", "ig", "iv"] }, Ii = VQ.preparar(iz, { seed: "i" });
+  check("H8", Ii.opts.every(o => !!o.img) && VQ.corregir(Ii, "lunes").ok, "🕵 Intrusa: imagen en cada respuesta");
+  const rl = { tipo: "relaciona", pares: [{ a: "", ia: "i1", b: "koer" }, { a: "gato", ia: "i2", b: "", ib: "j2" }, { a: "vaca", b: "lehm" }] }, Ir = VQ.preparar(rl, { seed: "r" });
+  check("H9", QM.validar(rl).length === 0 && Ir.pares[0].img === "i1" && Ir.pares[1].imgB === "j2" && !Ir.pares[2].img && VQ.corregir(Ir, { miss: 0, p: [[0, 0], [1, 1], [2, 2]] }).ok && !QM.validar({ tipo: "relaciona", pares: [{ a: "", b: "x" }, { a: "y", b: "z" }, { a: "w", b: "v" }] }).length === false, "🔗 Relaciona: imagen en los dos lados; cada lado con texto o imagen");
+  check("H10", QM.normalizar(rl).pares[0].ia === "i1" && QM.normalizar(rl).pares[1].ib === "j2" && !("ia" in QM.normalizar(rl).pares[2]), "modelo: pares con ia / ib");
+  const cl = { tipo: "clasifica", media: { img: "c1" }, grupo: "ANIMALES" };
+  check("H11", QM.validar(cl).length === 0 && QM.validar({ tipo: "clasifica", grupo: "X" }).includes("texto") && cr(cl, "ANIMALES").ok, "🗂 Clasifica: elemento solo imagen (sin texto obligatorio)");
+  const M = req("motor.js"), C = M.construir({ sets: [{ id: "s", qs: [Object.assign({ id: "a" }, rl), Object.assign({ id: "b" }, el), Object.assign({ id: "c" }, es)] }], game: "tenis", seed: 1 });
+  check("H12", ["i1", "i2", "j2", "ip", "iv", "perro1"].every(x => C.ids.includes(x)) && C.qs.find(q => q.I && q.I.tipo === "escribe").dl === 4, "motor: copia a la sala las imágenes de respuestas y parejas; ⌨ Escribe = nivel 4 en duelos");
+  const r = VI.setDeJSON({ preguntas: [{ tipo: "escribe", texto: "", imagen: "perro", correcta: ["el perro"], contiene: "perro|perrito" }, { tipo: "relaciona", pares: [{ imagen_a: "perro", b: "koer" }, { a: "gato", b: "kass" }, { a: "vaca", b: "lehm" }] }] }, {}, { img: n => n === "perro" ? "IMG1" : "" });
+  check("H13", !r.errores.length && r.qs[0].contiene.join() === "perro,perrito" && r.qs[0].media.img === "IMG1" && r.qs[1].pares[0].ia === "IMG1" && r.qs[1].pares[0].a === "perro", "importador: ⌨ escribe con «contiene» y parejas con imagen_a / imagen_b");
+  const t1 = VI.preguntasDeTexto("¿Cómo se dice koer? ; el perro | perro\nla casa", "escribe");
+  check("H14", !t1.errores.length && t1.qs[0].correcta.join() === "el perro,perro" && t1.qs[0].texto === "¿Cómo se dice koer?" && t1.qs[1].correcta.join() === "la casa" && !t1.qs[1].texto, "pegado de ⌨ Escribe: «enunciado ; válida | otra» o solo la respuesta");
+  /* idiomas y tiempo libre */
+  const W = [["perro", "el", "koer", "i1"], ["gato", "el", "kass", "i2"], ["vaca", "la", "lehm", "i3"], ["cerdo", "el", "siga", ""], ["pato", "el", "part", "i5"], ["oveja", "la", "lammas", "i6"], ["pollo", "el", "kana", "i7"]]
+    .map(([es, art, et, img]) => ({ type: "word", es, art, et, img, L: { es: art + " " + es, et }, main: "es", setName: "Talu" }));
+  const R1 = QM.desdeFlashcards(W, "relaciona", { pal: "et", par: "img" });
+  check("H15", R1.qs.length === 1 && R1.qs[0].pares.length === 6 && R1.qs[0].pares.every(p => p.ia && /^[a-zõäöü]+$/.test(p.b)) && R1.qs[0].idioma === "et" && R1.salta.join() === "siga" && QM.validar(R1.qs[0]).length === 0,
+    "desde Flashcards: Relaciona 🖼 ↔ palabra EN ESTONIO (las palabras sin imagen no entran; de 3 a 6 parejas por pregunta)");
+  const R2 = QM.desdeFlashcards(W.concat(W.map(w => Object.assign({}, w, { es: w.es + "2", L: { es: w.L.es + "2", et: w.L.et + "2" } }))), "relaciona", { pal: "es", par: "et" });
+  check("H16", R2.qs.length === 3 && R2.qs.every(q => q.pares.length >= 3 && q.pares.length <= 6) && R2.qs[0].pares[0].b === "el perro" && R2.qs[0].pares[0].a === "koer" && !R2.qs[0].idioma, "Relaciona con 14 palabras → 3 preguntas de 4–5 parejas; español con artículo");
+  const R3 = QM.desdeFlashcards(W.slice(0, 2), "auto", { pal: "et", par: "img" }), R4 = QM.desdeFlashcards(W.slice(0, 2), "auto", { pal: "es" });
+  check("H17", R3.aResp === 2 && R3.qs[0].tipo === "escribe" && R3.qs[0].correcta[0] === "koer" && R3.qs[0].media.img === "i1" && R4.qs[0].tipo === "auto" && !R4.qs[0].x, "🎲 solo en español: en estonio pasa a ⌨ Respuesta (con aviso); en español, la ficha de siempre (sin campos de más)");
+  const R5 = QM.desdeFlashcards(W.slice(0, 3), "traduce", { pal: "es", par: "et" }), R6 = QM.desdeFlashcards(W.slice(0, 3), "clasifica", { pal: "et", par: "img", setIdioma: "et" });
+  check("H18", R5.qs[0].texto === "el perro" && R5.qs[0].correcta[0] === "koer" && R5.qs[0].idioma_o === "es" && R5.qs[0].idioma === "et" && R6.qs[0].grupo === "Talu" && R6.qs[0].texto === "koer" && !R6.qs[0].idioma, "Traduce: la palabra se ve y se escribe su pareja (el perro → koer) · Clasifica con grupo = set de Flashcards; idioma del set = estonio → no hace falta en cada pregunta");
+  const Iet = VQ.preparar({ tipo: "escribe", correcta: ["koer"], idioma: "et" }, {}), Iset = VQ.preparar({ tipo: "dictado", texto: "koer" }, { idioma: "et" }), Ies = VQ.preparar({ tipo: "dictado", texto: "perro" }, {});
+  check("H19", Iet.idioma === "et" && Iset.idioma === "et" && Ies.idioma === "es" && QM.cambiarTipo({ tipo: "traduce", texto: "koer", idioma_o: "et", idioma: "es", correcta: ["perro"] }, "dictado").idioma === "et", "idioma de la respuesta: el de la pregunta o, si no tiene, el del set (voz, teclado); de Traduce a Dictado, el del texto");
+  check("H20", QM.normalizar({ tipo: "vf", texto: "x", vf: true, tiempo: 7 }).tiempo === 7 && QM.normalizar({ tipo: "vf", tiempo: 4 }).tiempo === 4 && QM.normalizar({ tipo: "vf", tiempo: 2 }).tiempo === 3 && QM.normalizar({ tipo: "vf", tiempo: 900 }).tiempo === 600 && QM.normalizar({ tipo: "vf", tiempo: 0 }).tiempo === 0
+    && QM.validar({ tipo: "vf", texto: "x", vf: true, tiempo: 4 }).length === 0 && M.tiempoDe({ tiempo: 450 }) === 450, "⏱ tiempo libre: 7 s y 4 s se guardan tal cual; de 3 a 600; 0 = sin límite");
 }
 
 console.log(`\n${ok}/${ok + bad} correctas`);

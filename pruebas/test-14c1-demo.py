@@ -98,7 +98,7 @@ def run():
         p.locator("#seSelBar [data-se=bulk]").click(); p.wait_for_timeout(200); p.locator("#menu button", has_text="Tipo de pregunta").first.click(); p.wait_for_selector("#btT"); p.select_option("#btT", "traduce"); p.click("#btOk"); p.wait_for_timeout(700)
         b2 = snap(p, u) == s0 and p.evaluate("(ids) => ids.every(id => SE._st().S.qs[id].tipo !== 'traduce')", r1[:2]) and not good_toasts(p)
         p.locator("#seSelBar [data-se=selmode]").click(); p.wait_for_timeout(200)
-        p.locator("#seSide [data-se=timeall]").click(); p.wait_for_selector("#taT"); p.select_option("#taT", "45"); p.click("#taOk"); p.wait_for_timeout(700)
+        p.locator("#seSide [data-se=timeall]").click(); p.wait_for_selector("#taT"); p.fill("#taT", "45"); p.click("#taOk"); p.wait_for_timeout(700)
         own_before = [k for k, q in C.qs_of(p, u, sid) if "tiempo" in q]
         b3 = snap(p, u) == s0 and p.locator("#seList .setime.own").count() == len(own_before) and "45 s" not in p.inner_text("#seList") and not good_toasts(p)
         ok("F8 cambios en bloque (puntos, tipo) y ⏱ tiempo para todas con fallo: nada cambia en la lista ni en la base, sin aviso de éxito", b1 and b2 and b3, (b1, b2, b3, good_toasts(p)))

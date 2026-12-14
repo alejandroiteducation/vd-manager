@@ -263,3 +263,11 @@ test-rules-14.js 55 (+E1–E7: AUD-031, campos cerrados de players/{uid}) · tes
 test-14d2-demo.py 59 (+B8: 💬 subtítulos en el editor del vídeo, «sin subtítulos» por defecto y se guarda) · comprobar.py V5 acepta -bN.N.
 Resultado: rápidas 28 ✔ · 0 ❌ · 0 ⏭ (resultados/ci-rapidas-0.38-b2.1.txt) · completas de lo tocado 8 ✔ (resultados/ci-completas-0.38-b2.1.txt;
 las demás, en ci-completas-0.38-b2.txt). YouTube/Vimeo reales: sin prueba automática (aquí no cargan).
+
+== v0.38-b3 (14D · bloque 3A-0: preguntas con imagen, idiomas y tiempo libre; zip de seguridad) ==
+test-14d3a0-demo.py (NUEVA, ACEPTACIÓN; A ⌨ Respuesta: ventana como el «Typing Answer» de Blooket, cada respuesta con «= Es exactamente / ↔ Contiene»,
+enunciado vacío con imagen · B imágenes elegidas a mano: Elección múltiple e Intrusa (en cada respuesta), Relaciona (los dos lados: 5 imágenes ↔ 5 palabras),
+Clasifica (elemento solo imagen) · C idiomas («Palabra en / Pareja en» desde Flashcards → Relaciona 🖼 ↔ estonio; 🎲 en estonio → ⌨ Respuesta; idioma del
+set y de la pregunta: voz y teclado) y ⏱ tiempo libre (7 s, 4 s, 13 s) · D se juegan en Classic con dos móviles (cada una con su tiempo), en Tenis
+(nivel e imágenes en la sala) y como deberes (corrección con la clave, cuadra)) · test-vq.js 82 (+H1–H20) · test-preguntas.js 26 (16 tipos; tiempo
+3–600) · test-importar.js 53 (16 tipos, formato de ⌨ Respuesta) · test-14b-demo.py B15 (16 formatos) · test-14c/14c1/14b: el tiempo es una casilla.

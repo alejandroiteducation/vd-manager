@@ -31,6 +31,7 @@
 <script src="i18n/s14c.js"></script>
 <script src="i18n/s14d.js"></script>
 <script src="i18n/s14d2.js"></script>
+<script src="i18n/s3a0.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -666,8 +667,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.38-b2.1";
-const APP_BUILD = "a9b152e";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.38-b3";
+const APP_BUILD = "38bf51b";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -1405,13 +1406,17 @@ const TIEMPOS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 function openNewSet(pre) {
   pre = pre || {};
   Object.assign(NS, { open: true, forma: pre.forma || "manual", title: "", desc: "", folder: BF.cur || "", portada: "", vis: "", tipo: pre.forma === "paste" ? "" : pre.forma === "flash" ? "auto" : "elegir", tiempo: 20,
-    text: "", file: null, flash: new Set(pre.flash || []), tpl: "", words: "", res: null, err: "" });
+    text: "", file: null, flash: new Set(pre.flash || []), tpl: "", words: "", res: null, err: "", idioma: "" });
   const go = async () => { if (ED) await leaveEditor(); if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); renderNewSet(); navPush(); window.scrollTo(0, 0); setTimeout(() => { const i = $("nsTitle"); if (i) i.focus(); }, 30); };
   return go();
 }
 function closeNewSet(silent) { NS.open = false; applyMain(); renderBanks(); if (!silent) navPush(); }
 const nsForms = [["manual", "✍"], ["flash", "🃏"], ["paste", "📋"], ["tpl", "🧩"]];
-const tipoOpts = (sel, blank) => (blank ? `<option value="">${esc(t("s14bTipoPick"))}</option>` : "") + QM.TIPOS.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${esc(qName(k))}</option>`).join("");
+const TIPOS_UI = () => { const L = QM.TIPOS.filter(k => k !== "escribe"), i = L.indexOf("elegir"); L.splice(i + 1, 0, "escribe"); return L; };   // 3A-0: ⌨ Escribe junto a Elegir (como Blooket)
+const tipoOpts = (sel, blank) => (blank ? `<option value="">${esc(t("s14bTipoPick"))}</option>` : "") + TIPOS_UI().map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${esc(qName(k))}</option>`).join("");
+/* 3A-0 (F8): tiempo libre como en Blooket: una casilla con el número (0 = sin límite; vacío = el del set, si se permite); 3–600 s */
+const leerTiempo = (v, vacio) => { const s = String(v ?? "").trim(); if (s === "") return vacio === undefined ? null : vacio; const n = Math.round(+s); return !isFinite(n) || n < 0 ? (vacio === undefined ? null : vacio) : n === 0 ? 0 : Math.max(3, Math.min(600, n)); };
+const tiempoInput = (id, val, o) => { o = o || {}; return `<span class="tmin"><input type="number" class="field" id="${id}" min="0" max="600" step="1" inputmode="numeric" value="${val == null ? "" : esc(val)}"${o.ph != null ? ` placeholder="${esc(o.ph)}"` : ""} aria-label="${esc(t("s14bTiempo"))}" title="${esc(t("tmHelp"))}"${o.style ? ` style="${o.style}"` : ""}><span class="muted">s</span></span>`; };
 const tiempoOpts = sel => TIEMPOS.map(v => `<option value="${v}"${+sel === v ? " selected" : ""}>${esc(v ? t("s14bSecs", { n: v }) : t("s14bNoLimit"))}</option>`).join("");
 function renderNewSet() {
   const el = $("pNewSet"); if (!el || !NS.open) return;
@@ -1427,7 +1432,7 @@ function renderNewSet() {
         <div class="nsrow">
           <label>${esc(t("bfFolder"))}<select class="field" id="nsFold">${bfOptions(NS.folder)}</select></label>
           <label>${esc(t("s14bTipo"))}<select class="field" id="nsTipo">${tipoOpts(NS.tipo, NS.forma === "paste")}</select></label>
-          <label>${esc(t("s14bTiempo"))}<select class="field" id="nsTime">${tiempoOpts(NS.tiempo)}</select></label>
+          <label>${esc(t("s14bTiempo"))}${tiempoInput("nsTime", NS.tiempo)}</label>
           <div class="vlvis" role="group" title="${esc(t("vlVisHelp"))}"><button class="btn small${NS.vis ? "" : " acc"}" data-nsvis="">🔒 ${esc(t("vlPriv"))}</button><button class="btn small${NS.vis ? " acc" : ""}" data-nsvis="pub">🌐 ${esc(t("vlPubl"))}</button></div>
         </div>
       </div>
@@ -1439,7 +1444,7 @@ function renderNewSet() {
 function renderNsBody() {
   const el = $("nsBody"); if (!el) return; const f = NS.forma;
   if (f === "manual") el.innerHTML = `<p class="muted nshelp">${esc(t("s14bManualH"))}</p>`;
-  else if (f === "flash") { const rows = window.VL ? VL.setRows() : []; el.innerHTML = `<p class="muted nshelp">${esc(t("s14bFlashH"))}</p>${vlPicker(rows, NS.flash)}<div class="msg" id="nsFlashSum"></div>`; wirePicker(el, NS.flash, () => { if (!NS.title.trim() && NS.flash.size === 1) { const r = rows.find(x => NS.flash.has(x.id)); if (r) { NS.title = r.name; $("nsTitle").value = r.name; } } nsGoLabel(); }); }
+  else if (f === "flash") { const rows = window.VL ? VL.setRows() : []; el.innerHTML = `<p class="muted nshelp">${esc(t("s14bFlashH"))}</p>${vlPicker(rows, NS.flash)}<div id="nsFcLang"></div><div class="msg" id="nsFlashSum"></div>`; const lg = wireFcLang(() => $("nsFcLang"), rows, NS.flash); wirePicker(el, NS.flash, () => { lg(); if (!NS.title.trim() && NS.flash.size === 1) { const r = rows.find(x => NS.flash.has(x.id)); if (r) { NS.title = r.name; $("nsTitle").value = r.name; } } nsGoLabel(); }); }
   else if (f === "paste") {
     el.innerHTML = `<p class="muted nshelp">${esc(t("s14bPasteH"))}</p>
       <div class="row nstools"><button class="btn small" id="nsFileB">📂 ${esc(t("s14bFile"))}</button><input type="file" id="nsFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden><span id="nsFileN"></span>
@@ -1564,11 +1569,13 @@ async function nsCreate() {
     let qs = [], conv = 0;
     if (f === "flash") {
       const words = await VL.wordCards([...NS.flash]);
-      qs = words.map(w => { const q = QM.deLegacy(w); if (!NS.tipo || NS.tipo === "auto") return q; const c = QM.cambiarTipo(q, NS.tipo); if (!QM.validar(c).length) return c; conv++; return q; });
+      const r2 = QM.desdeFlashcards(words, NS.tipo || "auto", { pal: FCL.pal || "es", par: FCL.par });                 // 3A-0: con los idiomas elegidos
+      qs = r2.qs; conv = r2.cambio; if (r2.salta.length) toast(t("fcSalta", { n: r2.salta.length }), true); if (r2.aResp) toast(t("fcAResp"));
+      if (FCL.pal && FCL.pal !== "es") NS.idioma = FCL.pal;
     } else if (f === "paste") qs = (r && r.qs) || [];
     const id = rid(), now = B.now(), out = {};
     qs.forEach((q, k) => { out[rid() + k.toString(36)] = Object.assign({}, q, { pos: k }); });
-    const head = { motor: "q", creacion: "manual", titulo: title, carpeta: extra.carpeta, tipo: NS.tipo || (r && r.set && r.set.tipo) || "elegir", tiempo: f === "paste" && r && r.json && r.set && r.set.tiempo != null && !isNaN(r.set.tiempo) ? +r.set.tiempo : +NS.tiempo, createdAt: now, updatedAt: now, ...qCount(out) };
+    const head = { motor: "q", creacion: "manual", ...(f === "flash" && NS.idioma ? { idioma: NS.idioma } : {}), titulo: title, carpeta: extra.carpeta, tipo: NS.tipo || (r && r.set && r.set.tipo) || "elegir", tiempo: f === "paste" && r && r.json && r.set && r.set.tiempo != null && !isNaN(r.set.tiempo) ? +r.set.tiempo : +NS.tiempo, createdAt: now, updatedAt: now, ...qCount(out) };
     if (extra.desc || (r && r.set && r.set.desc)) head.desc = extra.desc || r.set.desc; if (extra.portada) head.portada = extra.portada; if (extra.vis) head.vis = "pub";
     const g = r && r.grupos && r.grupos.length ? r.grupos : []; if (g.length) head.grupos = g;
     const up = { [P("sets/" + id)]: head }; if (qs.length) up[P("setq/" + id)] = out;
@@ -1608,7 +1615,7 @@ function wireNewSet() {
   el.addEventListener("change", e => {
     const tg = e.target;
     if (tg.id === "nsFold") NS.folder = tg.value;
-    if (tg.id === "nsTime") NS.tiempo = +tg.value;
+    if (tg.id === "nsTime") { NS.tiempo = leerTiempo(tg.value, 20); tg.value = NS.tiempo; }
     if (tg.id === "nsTipo") { NS.tipo = tg.value; const ta = $("nsText"); if (ta) ta.placeholder = NS.tipo ? VImport.FORMATOS[NS.tipo] : t("s14bNeedTipo"); if (NS.forma === "paste") nsPreview(); }
     if (tg.id === "nsFile") { const fl = [...tg.files]; tg.value = ""; if (fl.length) nsReadFile(fl[0]); }
   });
@@ -1883,6 +1890,27 @@ async function bankMetaModal(id) {
 /* ===================== 11C · CREAR ACTIVIDAD (copia palabras de la Biblioteca) ===================== */
 const vlPicker = (rows, sel) => `<input class="field w" id="vpQ" type="search" autocomplete="off" placeholder="${esc(t("vlSearchPh"))}" style="margin-bottom:6px">
   <div class="cplist" id="vpL" style="max-height:34vh">${rows.length ? rows.map(x => `<label class="cprow" data-vpn="${esc(norm(x.path + " " + x.name))}"><input type="checkbox" data-vp="${x.id}" ${sel.has(x.id) ? "checked" : ""}><span><b>${esc(x.name)}</b> <span class="muted">· ${esc(x.path || t("vlTitle"))} · ${esc(t("vlNCards", { n: x.n }))}${x.langs ? " · " + esc(x.langs) : ""}</span></span></label>`).join("") : `<p class="muted" style="padding:8px">${esc(t("acNoLibSets"))}</p>`}</div>`;
+/* 3A-0 · «Palabra en / Pareja en» al importar desde Flashcards: solo los idiomas que tienen los sets elegidos (y 🖼 si alguno tiene imágenes) */
+const FCL = { pal: "", par: null };                                            // par null = aún sin elegir (se propone el otro idioma)
+function fcLangState(rows, sel, setIdioma) {
+  const R = rows.filter(r => sel.has(r.id)), codes = [...new Set(R.flatMap(r => r.codes || []))], img = R.some(r => r.img);
+  if (!codes.length) return { codes, pars: [] };                                  // sin sets elegidos: no se decide nada todavía
+  if (!codes.includes(FCL.pal)) FCL.pal = codes.includes(setIdioma || "es") ? (setIdioma || "es") : codes[0] || "es";
+  const pars = [...codes.filter(c => c !== FCL.pal), ...(img ? ["img"] : [])];
+  if (FCL.par == null || (FCL.par !== "" && !pars.includes(FCL.par))) FCL.par = pars.find(c => c !== "img") || pars[0] || "";
+  return { codes, pars };
+}
+function fcLangHTML(rows, sel, setIdioma) {
+  const { codes, pars } = fcLangState(rows, sel, setIdioma), nm = l => l === "img" ? "🖼 " + t("seOptImg") : t("vlLang_" + l);
+  if (!codes.length) return "";
+  return `<div class="row fclangs"><label>🗣 ${esc(t("fcPalEn"))} <select class="field" id="fcPal">${codes.map(l => `<option value="${l}"${l === FCL.pal ? " selected" : ""}>${esc(nm(l))}</option>`).join("")}</select></label>
+    <label>↔ ${esc(t("fcParEn"))} <select class="field" id="fcPar"><option value=""${FCL.par === "" ? " selected" : ""}>—</option>${pars.map(l => `<option value="${l}"${l === FCL.par ? " selected" : ""}>${esc(nm(l))}</option>`).join("")}</select></label></div>`;
+}
+function wireFcLang(box, rows, sel, setIdioma) {                                  // vuelve a dibujar los desplegables al cambiar los sets elegidos
+  const draw = () => { const b = box(); if (!b) return; b.innerHTML = fcLangHTML(rows, sel, setIdioma);
+    const a = b.querySelector("#fcPal"), c = b.querySelector("#fcPar"); if (a) a.onchange = () => { FCL.pal = a.value; draw(); }; if (c) c.onchange = () => { FCL.par = c.value; }; };
+  draw(); return draw;
+}
 function wirePicker(m, sel, onChange) {
   const q = m.querySelector("#vpQ"); if (q) q.oninput = () => { const v = norm(q.value); m.querySelectorAll("[data-vpn]").forEach(l => l.style.display = !v || l.dataset.vpn.includes(v) ? "" : "none"); };
   m.querySelector("#vpL").addEventListener("change", e => { const id = e.target.dataset.vp; if (!id) return; e.target.checked ? sel.add(id) : sel.delete(id); onChange && onChange(); });
@@ -2033,9 +2061,11 @@ async function saveAud(a) {
   audMem.set(id, a.data); return id;
 }
 /* 14C · voz automática con velocidad (la vista previa y la Pizarra la piden lenta con 🐢) */
-function sayQ(text, slow) {
+const VOZ_Q = { es: "es-ES", et: "et-EE", en: "en-GB", ru: "ru-RU" };
+function sayQ(text, slow, lang) {                                                 // 3A-0: en el idioma de la pregunta (por defecto, español)
   if (!text || !("speechSynthesis" in window)) return;
-  try { const v = pickVoice(), u = new SpeechSynthesisUtterance(String(text).replace(/_{2,}/g, " … ")); u.lang = "es-ES"; if (v) u.voice = v; u.rate = slow ? .7 : +LSget("vdmRate", 1) || 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  const code = VOZ_Q[lang] || "es-ES", pre = code.slice(0, 2).toLowerCase(), vs = speechSynthesis.getVoices();
+  try { const v = lang && lang !== "es" ? (vs.find(x => x.lang.replace("_", "-").toLowerCase() === code.toLowerCase()) || vs.find(x => x.lang.toLowerCase().startsWith(pre)) || null) : pickVoice(), u = new SpeechSynthesisUtterance(String(text).replace(/_{2,}/g, " … ")); u.lang = code; if (v) u.voice = v; u.rate = slow ? .7 : +LSget("vdmRate", 1) || 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
 }
 // Rellena las <img data-img="id"> de un contenedor (solo las visibles si lazy=true)
 let imgObserver = null;
@@ -2304,7 +2334,10 @@ async function usageOf(ids) {          // descarga solo texto (fichas de todos l
   const use = {};
   if (UI.v14) {                                                                   // 14C: todas las preguntas de los sets (también las de tipos nuevos)
     const all = await B.get(P("setq")) || {};
-    for (const [sid, qs] of Object.entries(all)) for (const [qid, q] of Object.entries(qs || {})) { const im = q && q.media && q.media.img; if (im && ids.includes(im)) (use[im] = use[im] || []).push({ bid: sid, cid: qid, es: q.texto || ((q.palabra || {}).es) || "", path: `setq/${sid}/${qid}/media`, set: setTitle(SETS[sid] || {}), m: !!q.media.imgM }); }
+    for (const [sid, qs] of Object.entries(all)) for (const [qid, q] of Object.entries(qs || {})) {         // 3A-0: también las imágenes de las respuestas y de las parejas
+      if (!q) continue; const subs = [...(q.imgc ? Object.values(q.imgc) : []), ...(q.imgi ? Object.values(q.imgi) : []), ...Object.values(q.pares || {}).flatMap(p => [p && p.ia, p && p.ib])].filter(Boolean);
+      new Set(subs).forEach(im => { if (ids.includes(im)) (use[im] = use[im] || []).push({ bid: sid, cid: qid, es: q.texto || "", path: `setq/${sid}/${qid}`, set: setTitle(SETS[sid] || {}), sub: true }); });
+      const im = q.media && q.media.img; if (im && ids.includes(im)) (use[im] = use[im] || []).push({ bid: sid, cid: qid, es: q.texto || ((q.palabra || {}).es) || "", path: `setq/${sid}/${qid}/media`, set: setTitle(SETS[sid] || {}), m: !!q.media.imgM }); }
   } else {
   const all = await B.get(P("cards")) || {};
   for (const [bid, cards] of Object.entries(all)) for (const [cid, c] of Object.entries(cards || {})) if (c.img && ids.includes(c.img)) (use[c.img] = use[c.img] || []).push({ bid, cid, es: c.es || c.q, path: `cards/${bid}/${cid}`, set: (banks[bid] || {}).name, m: !!c.imgM });
@@ -2324,8 +2357,14 @@ async function deleteImgs(ids) {
   const msg = (ids.length === 1 ? t("confirmDelImg", { name: imgs[ids[0]].name }) : t("confirmDelImgs", { n: ids.length })) + " " + t(nUse ? "imgDelFrom" : "imgDelFrom0", { n: nUse });
   if (!await confirmBox(msg, t("delete"))) return;
   for (const id of ids) {
-    for (const x of use[id] || []) await B.update(P(x.path), { img: null, imgM: null });
-    await trashImage(id, (use[id] || []).map(x => ({ path: x.path, m: !!x.m })));                  // 14.0: al recuperarla vuelve a esas fichas
+    for (const x of use[id] || []) {
+      if (x.sub) { const q = await B.get(P(x.path)); if (!q) continue; const up = {};                          // 3A-0: se quita de las respuestas y de las parejas (queda su nombre)
+        ["imgc", "imgi"].forEach(k => { if (q[k]) Object.entries(q[k]).forEach(([i, v]) => { if (v === id) up[k + "/" + i] = ""; }); });
+        Object.entries(q.pares || {}).forEach(([i, p]) => { if (p && p.ia === id) up["pares/" + i + "/ia"] = null; if (p && p.ib === id) up["pares/" + i + "/ib"] = null; });
+        if (Object.keys(up).length) await B.update(P(x.path), up); continue; }
+      await B.update(P(x.path), { img: null, imgM: null });
+    }
+    await trashImage(id, (use[id] || []).filter(x => !x.sub).map(x => ({ path: x.path, m: !!x.m })));                  // 14.0: al recuperarla vuelve a esas fichas
     IS.sel.delete(id);
   }
   if (ED) { ED.rows.forEach(r => { if (ids.includes(r.img)) { r.img = ""; r.imgM = false; } }); autoAssignAll(); renderEditor(); scheduleSave(); }
@@ -2957,7 +2996,8 @@ async function buildPackage(ids, { withImages = true } = {}) {
     if (UI.v14 && SETS[id] && SETS[id].motor === "q") {
       const h = SETS[id]; e.preguntas = await setQs(id); e.tipo = h.tipo || "elegir"; if (h.tiempo != null) e.tiempo = h.tiempo; if (h.grupos) e.grupos = h.grupos;
       for (const q of e.preguntas) {
-        const im = q.media && q.media.img; if (withImages && im && imgs[im] && !pkg.images[im]) { const d = await getImg(im); if (d) { const m = imgs[im]; pkg.images[im] = { name: m.name, key: m.key, w: m.w, h: m.h, size: m.size, data: d }; if (imgFolderOf(m)) pkg.images[im].folder = ifolders[m.folder].name; } }
+        const qIms = [q.media && q.media.img, ...(q.imgc || []), ...(q.imgi || []), ...(q.pares || []).flatMap(p => [p.ia, p.ib])].filter(Boolean);      // 3A-0: también respuestas y parejas
+        for (const im of qIms) if (withImages && imgs[im] && !pkg.images[im]) { const d = await getImg(im); if (d) { const m = imgs[im]; pkg.images[im] = { name: m.name, key: m.key, w: m.w, h: m.h, size: m.size, data: d }; if (imgFolderOf(m)) pkg.images[im].folder = ifolders[m.folder].name; } }
         const au = q.media && q.media.aud; if (au && au !== "tts" && !(pkg.audios || {})[au]) { const d = await getAud(au); if (d) { pkg.audios = pkg.audios || {}; pkg.audios[au] = { data: d }; } }
       }
     }
@@ -2998,6 +3038,8 @@ async function importPackage(pkg, { catOverride, nameOverride } = {}) {
     if (UI.v14 && Array.isArray(pb.preguntas)) {                                  // 14C: todas las preguntas, también las de tipos nuevos
       const qs = pb.preguntas.map(q0 => { const q = QM.normalizar(q0), m = Object.assign({}, q.media || {});
         if (m.img) { const im = map[m.img] || (imgs[m.img] ? m.img : ""); if (im) m.img = im; else { delete m.img; delete m.imgM; } }
+        const mp = x => x ? map[x] || (imgs[x] ? x : "") : "";                                                       // 3A-0: respuestas y parejas
+        if (q.imgc) q.imgc = q.imgc.map(mp); if (q.imgi) q.imgi = q.imgi.map(mp); if (q.pares) q.pares = q.pares.map(p => Object.assign({}, p, { ia: mp(p.ia), ib: mp(p.ib) }));
         if (m.aud && m.aud !== "tts") { if (amap[m.aud]) m.aud = amap[m.aud]; else m.aud = "tts"; }
         q.media = m; return QM.normalizar(q); });
       created.push(await createSetWithQs({ name: (pkg.banks.length === 1 && nameOverride) || pb.name || "Set", desc: pb.desc || "", tipo: pb.tipo, tiempo: pb.tiempo, grupos: pb.grupos }, qs));
@@ -3044,7 +3086,7 @@ async function createBankWithCards(meta, cards) {
 /* --- exportar --- */
 /* 14C · exportar con el menú nuevo: Excel/CSV con las columnas del importador (todos los tipos: lo exportado se vuelve a importar igual);
    Word, PowerPoint y PDF imprimen 🎲 y Elegir como siempre y los tipos nuevos como «enunciado → solución»; JSON = paquete v2 */
-const QCOLS = ["tipo", "texto", "correcta", "incorrectas", "auto_incorrectas", "vf", "grupo", "pares", "pista", "idioma", "idioma_o", "modo", "opciones", "tiempo", "puntos", "tildes", "otras", "compara", "barajar", "audio", "voz", "expl", "texto_et", "et", "en", "ru", "art", "syl", "gap", "imagen"];
+const QCOLS = ["tipo", "texto", "correcta", "incorrectas", "auto_incorrectas", "vf", "grupo", "pares", "pista", "idioma", "idioma_o", "modo", "opciones", "tiempo", "puntos", "tildes", "otras", "compara", "contiene", "barajar", "audio", "voz", "expl", "texto_et", "et", "en", "ru", "art", "syl", "gap", "imagen"];
 function qRow(q) {
   const w = q.palabra || {}, m = q.media || {}, o = { tipo: q.tipo, texto: q.tipo === "auto" ? (w.es || q.texto || "") : (q.texto || "") };
   if ((q.correcta || []).length) o.correcta = q.correcta.join("|"); if ((q.incorrectas || []).length) o.incorrectas = q.incorrectas.join("|"); if (q.auto_incorrectas) o.auto_incorrectas = "true";
@@ -3052,6 +3094,7 @@ function qRow(q) {
   if ((q.pares || []).length) o.pares = q.pares.map(p => p.a + " = " + p.b).join(" ; ");
   ["grupo", "pista", "idioma", "idioma_o", "modo", "opciones", "tildes", "expl", "texto_et", "compara"].forEach(k => { if (q[k]) o[k] = q[k]; });
   if ((q.otras || []).length) o.otras = q.otras.join("|");                                              // 14D
+  if ((q.contiene || []).length) o.contiene = q.contiene.join("|");                                      // 3A-0
   if (q.tiempo != null) o.tiempo = String(q.tiempo); if (q.puntos) o.puntos = String(q.puntos); if (q.barajar === false) o.barajar = "false";
   if (m.aud) o.audio = "tts"; if (m.voz) o.voz = m.voz; if (m.img && imgs[m.img]) o.imagen = imgs[m.img].name;
   if (q.tipo === "auto") { ["et", "en", "ru", "art", "gap", "syl"].forEach(k => { if (w[k]) o[k] = w[k]; }); if (w.hint) o.pista = w.hint; }
@@ -3074,6 +3117,7 @@ function printText(q, I) {
     case "clasifica": return (q.texto || "") + " → " + L(I.grupos);
     case "relaciona": return t("vqp_relaciona") + ": " + I.pares.map(p => p.a).join(", ") + " ↔ " + I.der.map(i => I.pares[i].b).join(", ");
     case "voz": return "🗣 " + (q.texto || "");
+    case "escribe": return (q.texto || "") + " ______";
     default: return q.texto || "";
   }
 }
@@ -4373,7 +4417,7 @@ const VDM = {
   starBtn: (k, id, on) => starBtn(k, id, on),                                                    // 14.0: ☆ Favoritos
   deleteImgs: ids => deleteImgs(ids),                                                             // 14.0: 🗑 Borrar imagen desde la ficha
   /* 14C · editor del set (js/seteditor.js) */
-  sets: () => SETS || {}, qName, tipoOpts, tiempoOpts, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
+  sets: () => SETS || {}, qName, tipoOpts, tiempoOpts, tiempoInput, leerTiempo, fcLang: () => FCL, wireFcLang, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
   pickImg: o => imgPickModal(o), pickCover: (cur, name) => coverModal(cur, name), saveAud, audUp, audKeep: (id, d) => audMem.set(id, d), getAud,
   setPlay: id => setPlay(id), setAssign: id => setAssign(id), setMenu: (a, id) => setMenu(a, id),
   /* 14D · jugar: formato de los datos, ⋯ de cada alumno (sala de espera y partida) */

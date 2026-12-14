@@ -62,7 +62,7 @@ p = P("el perro ; koer ; dog", "auto"); ok("P11 🎲 automático (ficha de palab
 const simples = ["letras", "anagrama", "dictado", "voz"].map(t => P("resfriado", t)); ok("P12 letras, anagrama, dictado y voz: el texto", simples.every(x => x.qs.length === 1 && x.qs[0].texto === "resfriado"));
 p = P("el perro ; el perro ; el gato", "elegir_audio"); ok("P13 Elegir con audio: voz automática", p.qs.length === 1 && p.qs[0].media && p.qs[0].media.aud === "tts", p.qs[0]);
 p = P("# comentario\n\n  \nfiebre ; TENER", "clasifica"); ok("P14 líneas vacías y comentarios (#) se ignoran", p.qs.length === 1 && p.total === 1);
-ok("P15 hay un formato de ejemplo para los 15 tipos", QM.TIPOS.every(t => I.FORMATOS[t]), QM.TIPOS.filter(t => !I.FORMATOS[t]));
+ok("P15 hay un formato de ejemplo para los 16 tipos", QM.TIPOS.every(t => I.FORMATOS[t]), QM.TIPOS.filter(t => !I.FORMATOS[t]));
 const vistos = QM.TIPOS.map(t => [t, P(I.FORMATOS[t], t, { idioma: "et" })]);
 ok("P16 el ejemplo de cada tipo se importa sin errores", vistos.every(([, x]) => x.qs.length >= 1 && !x.errores.length), vistos.filter(([, x]) => x.errores.length).map(([t, x]) => [t, x.errores]));
 
@@ -94,7 +94,7 @@ s = I.setDeJSON(r.value, r.locs, {}); ok("S6 parejas en 3 formas y ficha 🎲 co
 ok("S7 todo lo importado pasa la validación del modelo único", s.qs.every(q => !QM.validar(q).length));
 const ch = I.textoChatGPT("es"); const ej = ch.slice(ch.indexOf("{"), ch.lastIndexOf("}") + 1);
 r = I.parseJSON(ej); s = r.ok ? I.setDeJSON(r.value, r.locs, {}) : null;
-ok("S8 el ejemplo del texto para ChatGPT se importa sin errores y trae los 15 tipos", s && !s.errores.length && new Set(s.qs.map(q => q.tipo)).size === 15, s && s.errores);
+ok("S8 el ejemplo del texto para ChatGPT se importa sin errores y trae los 16 tipos", s && !s.errores.length && new Set(s.qs.map(q => q.tipo)).size === 16, s && s.errores);
 ok("S9 texto para ChatGPT en estonio con el mismo ejemplo", I.textoChatGPT("et").includes('"tipo": "clasifica"') && I.textoChatGPT("et").includes("Teema"));
 
 /* 14D: otras respuestas válidas y «Es exactamente / Contiene» en JSON y CSV */

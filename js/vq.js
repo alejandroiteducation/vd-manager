@@ -13,6 +13,7 @@
                   letras · anagrama · traduce · dictado = texto · ahorcado = {g: letras probadas} · relaciona = {miss: fallos}
                   voz = {heard: lo oído} o {ok, manual: true} (lo marca el profesor)
                   14D: relaciona = {miss, p: [[izq, der], …]} (todas las parejas probadas, por su nº de pareja): la clave cuenta los fallos
+   3A-0: ⌨ escribe = texto (válidas exactas en I.clave, «contiene» en I.contiene) · imágenes elegidas a mano: opciones (imgc/imgi), parejas (ia/ib)
    14D: otras respuestas válidas (q.otras) y «Es exactamente / Contiene» (q.compara; Voz = contiene por defecto, como siempre).
    Reglas: mayúsculas y signos se ignoran siempre · v0.37.1: respuestas con género (aburrido/a, trabajador/a, el/la estudiante, tengo/tenía; QM.variantes) · tildes: «exigir» = fallo con aviso · «avisar» = acierto con aviso · «no» = acierto.
    render(el, I, st, o) dibuja la pregunta. o: {interactive, reveal, resp, res, board, onAnswer(r)}. st guarda lo que va haciendo el alumno. */
@@ -63,7 +64,7 @@
   const baseL = c => sinTildes(String(c).toLowerCase());
 
   /* ---------- tipos ---------- */
-  const ESCRIBE = I => ["anagrama", "traduce", "dictado"].includes(I.tipo) || (I.tipo === "hueco" && I.modo !== "elegir");
+  const ESCRIBE = I => ["anagrama", "traduce", "dictado", "escribe"].includes(I.tipo) || (I.tipo === "hueco" && I.modo !== "elegir");
   const ORAL = I => I.tipo === "voz";
   const huecosDe = s => QM ? QM.huecos(s) : [];
   /* incorrectas automáticas: del pool del set, sin repetir ninguna válida ni entre sí */
@@ -110,6 +111,7 @@
     const src = q.tipo;
     if (q.tipo === "auto") { const c = concretar(q, ctx, R); autoK = c.auto; delete c.auto; q = c; }
     const I = { tipo: q.tipo, src, auto: autoK, texto: q.texto || "", texto_et: q.texto_et || "", media: Object.assign({}, q.media || {}), pista: q.pista || "", expl: q.expl || "",
+      idioma: q.tipo === "traduce" ? undefined : q.idioma || ctx.idioma || "es",                          // 3A-0: idioma de la respuesta (voz, teclado, reconocimiento de voz)
       tildes: q.tildes || ctx.tildes || "exigir", puntos: q.puntos || 1, tiempo: q.tiempo != null ? q.tiempo : ctx.tiempo != null ? ctx.tiempo : null, opciones: q.opciones || "" };
     if (q.compara) I.compara = q.compara;
     const otras = q.otras || [];
@@ -122,9 +124,11 @@
         const want = q.tipo === "intrusa" ? 3 : 3;
         if (q.auto_incorrectas || !wr.length) wr = wr.concat(autoInc(ok, want - wr.length, ctx, R, wr));
         wr = wr.slice(0, Math.max(1, 6 - ok.length));
+        /* 3A-0: imagen elegida a mano para cada respuesta (si no, la automática por el nombre en el modo 🖼) */
+        const mano = {}; (q.correcta || []).forEach((v, i) => { if ((q.imgc || [])[i]) mano[norm(v)] = q.imgc[i]; }); (q.incorrectas || []).forEach((v, i) => { if ((q.imgi || [])[i]) mano[norm(v)] = q.imgi[i]; });
         let L = [...ok.map(v => ({ v, ok: true })), ...wr.map(v => ({ v }))];
         if (baraja) L = shuffle(L, R);
-        if (I.opciones === "imagen") L.forEach(x => { x.img = img(x.v); });
+        L.forEach(x => { const m = mano[norm(x.v)]; if (m) x.img = m; else if (I.opciones === "imagen") x.img = img(x.v); });
         I.opts = L; I.clave = ok; break;
       }
       case "vf": I.clave = q.vf !== false; break;
@@ -143,13 +147,15 @@
       case "ordena": { const tk = String(q.texto || "").trim().split(/\s+/).filter(Boolean).map(x => x.replace(/_/g, " ")); I.clave = tk; I.fichas = shuffleDiff(tk.map((v, i) => ({ v, i })), R, x => norm(x.v)); break; }
       case "letras": { const L = letras(q.texto); I.clave = L.join(""); I.fichas = shuffleDiff(L.map((v, i) => ({ v, i })), R, x => x.v.toLowerCase()); I.palabras = String(q.texto || "").trim().split(/\s+/).map(w => letras(w).length).filter(Boolean); break; }
       case "anagrama": { const L = letras(q.texto); I.clave = [q.texto, ...otras]; I.revuelta = shuffleDiff(L, R, x => x.toLowerCase()).join("").toUpperCase(); break; }
+      case "escribe": I.clave = uniq([...(q.correcta || []), ...otras]); I.contiene = uniq(q.contiene || []); if (q.compara === "contiene") { I.contiene = uniq([...I.contiene, ...I.clave]); I.clave = []; } break;
       case "traduce": I.clave = uniq([...(q.correcta || []), ...otras]); I.idioma = q.idioma || "et"; I.idioma_o = q.idioma_o || (I.idioma === "es" ? "et" : "es"); break;
       case "dictado": I.clave = [q.texto, ...otras]; if (!I.media.aud) I.media.aud = "tts"; break;
       case "voz": I.clave = [q.texto, ...otras]; break;
       case "ahorcado": I.palabra = q.texto || ""; I.necesarias = [...new Set(letras(q.texto).map(baseL))]; I.fallosMax = 6; I.clave = [q.texto]; break;
       case "clasifica": { const g = uniq([...(ctx.grupos || []), q.grupo].filter(Boolean)); I.grupos = g; I.clave = q.grupo || ""; break; }
       case "relaciona": {
-        const P = (q.pares || []).filter(p => p.a && p.b).slice(0, 6); I.pares = P.map((p, i) => ({ a: p.a, b: p.b, i, img: I.opciones === "imagen" ? img(p.a) : "" }));
+        const P = (q.pares || []).filter(p => (p.a || p.ia) && (p.b || p.ib)).slice(0, 6);
+        I.pares = P.map((p, i) => ({ a: p.a || "🖼", b: p.b || "🖼", i, img: p.ia || (I.opciones === "imagen" ? img(p.a) : ""), imgB: p.ib || "" }));
         I.izq = baraja ? shuffle(I.pares.map(p => p.i), R) : I.pares.map(p => p.i); I.der = shuffleDiff(I.pares.map(p => p.i), R); I.clave = I.pares.map(p => p.a + " = " + p.b); break;
       }
     }
@@ -172,6 +178,10 @@
       case "ordena": res.ok = norm((Array.isArray(r) ? r : String(r).split(/\s+/)).join(" ")) === norm(I.clave.join(" ")); break;
       case "letras": res.ok = norm(Array.isArray(r) ? r.join("") : r) === norm(I.clave); break;
       case "anagrama": case "traduce": case "dictado": res = compara(r, I.clave, I.tildes, I.compara); break;
+      case "escribe": {                                                       // cada respuesta válida con su modo: exacta (I.clave) o contiene (I.contiene)
+        const a = compara(r, I.clave, I.tildes, "exacta"), b = compara(r, I.contiene || [], I.tildes, "contiene");
+        res = (a.ok && !a.aviso) || (b.ok && !b.aviso) ? { ok: true, aviso: null } : a.ok || b.ok ? { ok: true, aviso: "tilde" } : { ok: false, aviso: a.aviso || b.aviso }; break;
+      }
       case "ahorcado": { const g = new Set(Array.from(String((r && r.g) || "")).map(baseL)); const fallos = [...g].filter(c => !I.necesarias.includes(c)).length; res.ok = I.necesarias.every(c => g.has(c)) && fallos < I.fallosMax; break; }
       case "clasifica": res.ok = norm(r) === norm(I.clave); break;
       case "relaciona": { const f = relFallos(I, r); res.ok = f.done && f.miss === 0; break; }
@@ -192,6 +202,7 @@
       case "hueco": return I.partes.map((p, i) => p + (I.clave[i] ? I.clave[i][0] : "")).join("").trim();
       case "ordena": return I.clave.join(" ");
       case "letras": case "ahorcado": case "anagrama": case "dictado": case "voz": return I.texto || I.palabra || "";
+      case "escribe": return [...(I.clave || []), ...(I.contiene || [])][0] || "";
       case "clasifica": return I.clave;
       case "relaciona": return I.pares.map(p => p.a + " = " + p.b).join(" · ");
       default: return (I.clave || []).join(" / ");
@@ -216,15 +227,16 @@
   /* ===================== DIBUJO (solo navegador) ===================== */
   const SRC = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
   const KEYS = { es: ["á", "é", "í", "ó", "ú", "ü", "ñ"], et: ["õ", "ä", "ö", "ü", "š", "ž"] };
-  const langOf = I => I.tipo === "traduce" ? I.idioma : "es";
+  const langOf = I => I.idioma || "es";
+  const vozLang = I => I.tipo === "traduce" ? I.idioma_o || "es" : I.idioma || "es";            // 3A-0: la voz lee el texto en su idioma
   let curAudio = null;
   function play(I, slow, which) {
     const aud = which === "pista" ? "tts" : (I.media && I.media.aud) || "tts", txt = which === "pista" ? I.pista : vozDe(I);
     try { if (curAudio) { curAudio.pause(); curAudio = null; } } catch (e) {}
     if (aud !== "tts" && ENV.audio) {
-      return Promise.resolve(ENV.audio(aud)).then(url => { if (!url) return ENV.say && ENV.say(txt, slow); const a = new Audio(url); a.playbackRate = slow ? .75 : 1; curAudio = a; return a.play().catch(() => {}); }).catch(() => {});
+      return Promise.resolve(ENV.audio(aud)).then(url => { if (!url) return ENV.say && ENV.say(txt, slow, vozLang(I)); const a = new Audio(url); a.playbackRate = slow ? .75 : 1; curAudio = a; return a.play().catch(() => {}); }).catch(() => {});
     }
-    if (ENV.say && txt) ENV.say(txt, slow);
+    if (ENV.say && txt) ENV.say(txt, slow, which === "pista" ? undefined : vozLang(I));
   }
   const imgTag = (id, cls) => id ? `<img class="qimg vqimg ${cls || ""}" data-img="${esc(id)}" alt="">` : "";
   const accKeys = l => `<div class="acck">${(KEYS[l] || KEYS.es).map(k => `<button type="button" class="btn small" data-vqk="${k}">${k}</button>`).join("")}</div>`;
@@ -235,8 +247,8 @@
   function render(el, I, st, o) {
     o = o || {}; st = st || {}; const IN = !!o.interactive && !o.reveal, RV = !!o.reveal, resp = o.resp, res = o.res;
     const tipo = I.tipo, h = [];
-    const prompt = T("vqp_" + (I.src === "auto" && I.auto === "elegir_et" ? "elegir" : tipo));
-    h.push(`<div class="qPrompt">${esc(prompt)}</div>`);
+    const prompt = tipo === "escribe" ? "" : T("vqp_" + (I.src === "auto" && I.auto === "elegir_et" ? "elegir" : tipo));     // 3A-0 (F6): ⌨ Escribe sin texto de la app: solo lo que escribe el profesor
+    if (prompt) h.push(`<div class="qPrompt">${esc(prompt)}</div>`);
     const showImg = I.media && I.media.img && !(tipo === "ahorcado" && !RV && st.pistaImg === false);
     const media = (showImg ? imgTag(I.media.img) : "") + (hasAud(I) && tipo !== "voz" ? audBtns(I, tipo === "dictado" || tipo === "elegir_audio") : "");
     const texto = t2 => t2 ? `<div class="qText${t2.length > 40 ? " long" : ""}">${esc(t2)}</div>` : "";
@@ -249,6 +261,7 @@
           const cls = RV ? (x.ok || isOk(x.v) ? " good" : resp != null && norm(resp) === norm(x.v) ? " wrong" : "") : "";
           let inner;
           if (I.opciones === "imagen" && x.img) inner = imgTag(x.img, "vqoimg") + (RV ? `<small>${esc(x.v)}</small>` : "");
+          else if (x.img && I.opciones !== "audio") inner = imgTag(x.img, "vqoimg") + `<span class="vqotx">${esc(x.v)}</span>`;          // 3A-0: imagen + texto (como Blooket)
           else if (I.opciones === "audio") inner = `<span class="vqonum">${i + 1}</span>` + (RV ? `<small>${esc(x.v)}</small>` : "");
           else inner = esc(x.v);
           const play1 = I.opciones === "audio" ? `<button type="button" class="btn small vqosay" data-vqsay="${i}">🔊</button>` : "";
@@ -272,7 +285,7 @@
         h.push(`<div class="qText vqsent">${I.partes.map((p, i) => esc(p) + (i < I.clave.length ? gapHTML(i) : "")).join("")}</div>`);
         if (I.pista && !RV && !o.noHint) h.push(`<div class="qHint">(${esc(I.pista)})</div>`);
         if (I.modo === "elegir" && !RV) h.push(`<div class="opts">${I.opts.map((x, i) => `<button type="button" class="opt c${i % 4}${st.h.includes(x.v) ? " sel" : ""}" data-vqho="${i}" ${IN ? "" : "disabled"}>${esc(x.v)}</button>`).join("")}</div>`);
-        if (IN && I.modo !== "elegir") h.push(accKeys("es"));
+        if (IN && I.modo !== "elegir") h.push(accKeys(langOf(I)));
         if (IN) h.push(`<div><button type="button" class="btn ok" data-vqok="1">✔ ${esc(T("vqCheck"))}</button></div>`);
         break;
       }
@@ -289,6 +302,9 @@
       }
       case "anagrama":
         h.push(media + `<div class="qWord vqanag">${esc(RV ? I.texto : I.revuelta)}</div>` + (I.pista ? `<div class="qHint">(${esc(I.pista)})</div>` : ""));
+        break;
+      case "escribe":
+        h.push(media + texto(I.texto));
         break;
       case "traduce":
         h.push(media + `<div class="vqlang">${esc(langName(I.idioma_o))} → ${esc(langName(I.idioma))}</div>` + texto(I.texto));
@@ -312,20 +328,21 @@
         break;
       }
       case "clasifica":
-        h.push(media + `<div class="qWord sentence">${esc(I.texto)}</div>`);
+        h.push(media + (I.texto ? `<div class="qWord sentence">${esc(I.texto)}</div>` : ""));
         h.push(`<div class="opts vqgroups">${I.grupos.map((g, i) => `<button type="button" class="opt c${i % 4}${RV ? (norm(g) === norm(I.clave) ? " good" : norm(resp) === norm(g) ? " wrong" : "") : ""}" data-vqgr="${i}" ${IN ? "" : "disabled"}>🗂 ${esc(g)}</button>`).join("")}</div>`);
         break;
       case "relaciona": {
         st.done = st.done || {}; const done = st.done, doneR = new Set(Object.values(done));
         const L = i => { const p = I.pares[i]; return p.img ? imgTag(p.img, "small") + (RV ? `<small>${esc(p.a)}</small>` : "") : esc(p.a); };
+        const Rt = i => { const p = I.pares[i]; return p.imgB ? imgTag(p.imgB, "small") + (RV ? `<small>${esc(p.b)}</small>` : "") : esc(p.b); };      // 3A-0: imagen también a la derecha
         h.push(`<div class="mt vqmt"><div class="mtc">${I.izq.map(i => `<button type="button" class="mtl${done[i] != null || RV ? " ok" : ""}${st.sel === i ? " sel" : ""}" data-vql="${i}" ${IN && done[i] == null ? "" : "disabled"}>${L(i)}</button>`).join("")}</div>
-          <div class="mtc">${I.der.map(i => `<button type="button" class="mtr${doneR.has(i) || RV ? " ok" : ""}" data-vqr="${i}" ${IN && !doneR.has(i) ? "" : "disabled"}>${esc(I.pares[i].b)}</button>`).join("")}</div></div>`);
+          <div class="mtc">${I.der.map(i => `<button type="button" class="mtr${doneR.has(i) || RV ? " ok" : ""}" data-vqr="${i}" ${IN && !doneR.has(i) ? "" : "disabled"}>${Rt(i)}</button>`).join("")}</div></div>`);
         if (IN) h.push(`<div class="muted2 vqhelp">${esc(T("vqMatchHelp"))}${st.miss ? " · ✘ " + st.miss : ""}</div>`);
         if (RV) h.push(`<div class="vqsolpairs">${I.pares.map(p => `<span>${esc(p.a)} = ${esc(p.b)}</span>`).join("")}</div>`);
         break;
       }
     }
-    if (["anagrama", "traduce", "dictado"].includes(tipo)) {
+    if (["anagrama", "traduce", "dictado", "escribe"].includes(tipo)) {
       if (IN) h.push(`<input class="typein" data-vqin2="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(T("vqTypeHere"))}" value="${esc(st.a || "")}">${accKeys(langOf(I))}<div><button type="button" class="btn ok" data-vqok="1">✔ ${esc(T("vqCheck"))}</button></div>`);
       else if (RV && resp != null) h.push(`<div class="vqgiven">${esc(T("vqGiven", { s: textoDado(I, resp) }))}</div>`);
     }
@@ -344,7 +361,7 @@
   function wire(el, I, st, o) {
     const on = (sel, fn) => el.querySelectorAll(sel).forEach(b => b.addEventListener("click", e => { e.preventDefault(); fn(b, e); }));
     on("[data-vqplay]", () => play(I, false)); on("[data-vqslow]", () => play(I, true)); on("[data-vqpista]", () => play(I, false, "pista"));
-    on("[data-vqsay]", b => { const x = I.opts[+b.dataset.vqsay]; if (x && ENV.say) ENV.say(x.v, false); });
+    on("[data-vqsay]", b => { const x = I.opts[+b.dataset.vqsay]; if (x && ENV.say) ENV.say(x.v, false, I.idioma); });
     if (!o.interactive || o.reveal) return;
     let sent = false;
     const send = r => { if (sent) return; sent = true; st.sent = true; o.onAnswer && o.onAnswer(r); };
@@ -382,7 +399,7 @@
     on("[data-vqmic]", b => {
       if (st.listening || !SRC) return; let rec; try { rec = new SRC(); } catch (e) { return; }
       const msg = m => { st.msg = m; const x = el.querySelector(".vqmicmsg"); if (x) x.textContent = m; };
-      rec.lang = "es-ES"; rec.interimResults = false; rec.maxAlternatives = 5; st.listening = true; b.textContent = "👂 " + T("vqMicListen");
+      rec.lang = ({ es: "es-ES", et: "et-EE", en: "en-GB", ru: "ru-RU" })[I.idioma] || "es-ES"; rec.interimResults = false; rec.maxAlternatives = 5; st.listening = true; b.textContent = "👂 " + T("vqMicListen");
       try { speechSynthesis.cancel(); } catch (e) {}
       let got = false;
       rec.onresult = ev => { got = true; const alts = [...ev.results[0]].map(a => a.transcript), hit = alts.find(a => corregir(I, { heard: a }).ok);

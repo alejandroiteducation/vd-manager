@@ -37,13 +37,13 @@
   const usaMotor = game => MOVIL.includes(game);
   const mult = q => q && q.puntos === "jefe" ? 3 : q && (q.puntos === 2 || q.puntos === "2") ? 2 : 1;
   /* tiempo de una pregunta: 0 = sin límite · vacío = el del set */
-  function tiempoDe(q, set) { if (q && q.tiempo === 0) return 0; if (q && q.tiempo > 0) return Math.min(300, q.tiempo); const t = +((set || {}).tiempo); return t > 0 ? Math.min(300, t) : 0; }
+  function tiempoDe(q, set) { if (q && q.tiempo === 0) return 0; if (q && q.tiempo > 0) return Math.min(600, q.tiempo); const t = +((set || {}).tiempo); return t > 0 ? Math.min(600, t) : 0; }
   const W_TYPES = () => QG.ORDER.filter(t => QG.TYPES[t].g !== "q");          // las 🎲 (palabras y tildes); «Elegir» ya no se convierte en otra cosa
 
   /* ---------- duelos (bloque 2: Tenis, Flota y la Pizarra en modo Tenis) ----------
      D3 · nivel D1–D5 de cada pregunta = el de su tipo, ±1 según su % de aciertos (con ≥ 10 intentos: > 85 % baja uno, < 40 % sube uno).
      Las 🎲 siguen con el nivel de su forma (TN.DT). Sin campo nuevo en la pregunta. */
-  const NIVEL = { vf: 1, elegir: 2, elegir_audio: 2, intrusa: 2, clasifica: 3, relaciona: 3, ordena: 3, letras: 3, hueco: 4, anagrama: 4, traduce: 4, voz: 4, dictado: 5, ahorcado: 5 };
+  const NIVEL = { vf: 1, elegir: 2, elegir_audio: 2, intrusa: 2, clasifica: 3, relaciona: 3, ordena: 3, letras: 3, hueco: 4, anagrama: 4, traduce: 4, escribe: 4, voz: 4, dictado: 5, ahorcado: 5 };
   const nivelTipo = (tipo, modo) => tipo === "hueco" && modo === "elegir" ? 3 : NIVEL[tipo] || 3;
   function nivelDe(it, st) {
     let l = it.t === "vq" ? nivelTipo(it.I.tipo, it.I.modo) : ((TN && TN.DT[it.t]) || 3);
@@ -63,7 +63,7 @@
       case "dictado": return 8 + palabras(I.sol) + au;
       case "voz": return 6 + palabras(I.sol) + au;
       case "hueco": return (I.modo === "elegir" ? 3 : 5) * Math.max(1, (I.clave || []).length) + 2;
-      case "traduce": return 6 + palabras(I.sol);
+      case "traduce": case "escribe": return 6 + palabras(I.sol) + au;
       case "anagrama": return 4 + Math.ceil(.8 * String(I.sol || "").length);
       case "ahorcado": return 6 + Math.ceil(1.5 * (I.necesarias || []).length);
       default: return au ? au + 4 : 0;
@@ -141,7 +141,7 @@
         if ((q.otras || []).length && QG.TYPES[it.t] && ["wr", "hu"].includes(QG.TYPES[it.t].k)) it.al = [...(it.al || []), ...q.otras];
         if (q.compara === "contiene") it.cm = "c";
       } else {
-        const I = VQ.preparar(q, { pool: POOL, grupos: GRUPOS, tiempo: e.set.tiempo, imgOf: o.imgOf, seed: (o.seed || "") + ":" + q.id + ":" + round });
+        const I = VQ.preparar(q, { pool: POOL, grupos: GRUPOS, tiempo: e.set.tiempo, idioma: e.set.idioma || undefined, imgOf: o.imgOf, seed: (o.seed || "") + ":" + q.id + ":" + round });
         it = { t: "vq", I, ck: ckOf[q.id] || "x:" + q.id, bk: e.bi, lbl: (QM.ICO[I.tipo] || "") + " " + String(I.texto || I.sol || "").slice(0, 80) };
       }
       it.qid = q.id;
@@ -165,7 +165,7 @@
     const ids = new Set(), auds = new Set();
     out.forEach(q => {
       if (q.im) ids.add(q.im); (q.pr || []).forEach(p => p.l && p.l.im && ids.add(p.l.im));
-      if (q.t === "vq") { const I = q.I, m = I.media || {}; if (m.img) ids.add(m.img); (I.opts || []).forEach(x => x.img && ids.add(x.img)); (I.pares || []).forEach(x => x.img && ids.add(x.img));
+      if (q.t === "vq") { const I = q.I, m = I.media || {}; if (m.img) ids.add(m.img); (I.opts || []).forEach(x => x.img && ids.add(x.img)); (I.pares || []).forEach(x => { if (x.img) ids.add(x.img); if (x.imgB) ids.add(x.imgB); });      // 3A-0: imágenes de las dos columnas
         if (m.aud && m.aud !== "tts") auds.add(m.aud); }
     });
     const cr = QG.cromoInfo(ctx, out);

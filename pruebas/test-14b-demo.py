@@ -125,7 +125,7 @@ def run(mobile):
            p.evaluate("window.__modals") == 0 and p.locator("[data-nsf]").count() == 4 and all(vis(p, x) for x in ["#nsCover", "#nsTitle", "#nsDesc", "#nsFold", "#nsTipo", "#nsTime", "[data-nsvis=pub]"]), page[:300])
         p.click("#nsGo"); p.wait_for_timeout(300)
         ok(tag + " B2 sin título no se crea nada", "obligatorio" in p.inner_text("#nsTErr") and vis(p, "#nsTitle"))
-        n0 = len(sets(p, u)); p.fill("#nsTitle", "Vacío"); p.select_option("#nsFold", "f1"); p.select_option("#nsTime", "30"); p.click("#nsGo"); p.wait_for_timeout(1200)
+        n0 = len(sets(p, u)); p.fill("#nsTitle", "Vacío"); p.select_option("#nsFold", "f1"); p.fill("#nsTime", "30"); p.locator("#nsTime").dispatch_event("change"); p.click("#nsGo"); p.wait_for_timeout(1200)
         vid_, vh = set_by(p, u, "Vacío")
         ok(tag + " B3 manual: set vacío con carpeta, tipo y tiempo por defecto → se abre el editor", vid_ and len(sets(p, u)) == n0 + 1 and vh.get("carpeta") == "f1" and vh.get("tipo") == "elegir" and vh.get("tiempo") == 30 and vh.get("motor") == "q" and vis(p, "#pSetEd"), vh)
         # aceptación: tener/estar → 40 Clasifica
@@ -171,7 +171,7 @@ def run(mobile):
         clip = p.evaluate("navigator.clipboard.readText()")
         ok(tag + " B14 🤖 texto para ChatGPT copiado (formato JSON con los tipos)", "Crea un set" in clip and '"tipo": "clasifica"' in clip and "preguntas" in clip, clip[:120])
         p.click("#nsFmt"); p.wait_for_timeout(300)
-        ok(tag + " B15 ❓ Formatos: un ejemplo de pegado para cada tipo", p.locator("#mbox tr").count() == 15)
+        ok(tag + " B15 ❓ Formatos: un ejemplo de pegado para cada tipo (16: también ⌨ Respuesta)", p.locator("#mbox tr").count() == 16)
         p.locator("#mbox [data-close]").first.click(); p.wait_for_timeout(200)
         new_set(p, "flash"); p.locator("[data-vp=v1]").check(); p.wait_for_timeout(200)
         ok(tag + " B16 Desde Flashcards: con un set elegido, el título sale de él", p.input_value("#nsTitle") == "Granja")

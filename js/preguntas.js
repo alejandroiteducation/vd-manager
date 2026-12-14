@@ -10,7 +10,9 @@
      idioma            idioma de la respuesta en «traduce» (es, et, en, ru)
      vf                true/false («Verdadero/falso»)
      grupo             grupo del elemento («Clasifica»; los grupos están en la cabecera del set)
-     pares             [{a, b}] («Relaciona», 3–6)
+     pares             [{a, b, ia, ib}] («Relaciona», 3–6) · 3A-0: ia / ib = imagen elegida a mano para cada lado (texto = su nombre, opcional)
+     contiene          3A-0 · «⌨ Escribe»: respuestas válidas que valen si la respuesta las CONTIENE (las de correcta, si es exactamente)
+     imgc / imgi       3A-0 · Elegir, Elegir con audio e Intrusa: imagen elegida a mano para cada respuesta (alineadas con correcta / incorrectas)
      pista             texto de ayuda («Ahorcado»; también la imagen o el audio de media)
      expl              explicación tras contestar
      palabra           {es, art, syl, sylM, et, en, ru, gap, hint}: solo «auto» = la ficha de palabra de siempre (el juego genera la pregunta)
@@ -24,22 +26,22 @@
      otras             14D: otras respuestas válidas escritas a mano (Dictado, Anagrama, Voz, Traduce, Hueco de un solo hueco y 🎲)
      compara           14D: "contiene" = vale si la respuesta contiene una válida (palabras enteras) · "exacta" · vacío = lo del tipo
                         (Voz: contiene, como siempre; los demás: exacta)
-     tiempo            vacío = el del set · 0 = sin límite · segundos (5–120; lo antiguo puede llegar a 300)
+     tiempo            vacío = el del set · 0 = sin límite · segundos (3A-0: libre, 3–600)
      barajar           true/false        puntos  1 | 2 | "jefe"        tildes  "exigir" | "avisar" | "no"
      pos               orden
      x                 campos antiguos que no tienen sitio (para no perder nada)
    Mayúsculas y signos se ignoran siempre al corregir (14C). */
 (function (root) {
   "use strict";
-  const TIPOS = ["auto", "elegir", "vf", "intrusa", "hueco", "ordena", "letras", "anagrama", "traduce", "dictado", "ahorcado", "clasifica", "relaciona", "voz", "elegir_audio"];
-  const ICO = { auto: "🎲", elegir: "🔘", vf: "✅", intrusa: "🕵", hueco: "🧩", ordena: "🔀", letras: "🔤", anagrama: "🔠", traduce: "🌍", dictado: "✍", ahorcado: "🪢", clasifica: "🗂", relaciona: "🔗", voz: "🗣", elegir_audio: "🔘🔊" };
+  const TIPOS = ["auto", "elegir", "vf", "intrusa", "hueco", "ordena", "letras", "anagrama", "traduce", "dictado", "ahorcado", "clasifica", "relaciona", "voz", "elegir_audio", "escribe"];
+  const ICO = { auto: "🎲", elegir: "🔘", vf: "✅", intrusa: "🕵", hueco: "🧩", ordena: "🔀", letras: "🔤", anagrama: "🔠", traduce: "🌍", dictado: "✍", ahorcado: "🪢", clasifica: "🗂", relaciona: "🔗", voz: "🗣", elegir_audio: "🔘🔊", escribe: "⌨" };
   /* qué partes usa cada tipo (además de las comunes: media, tiempo, barajar, puntos, tildes, expl, texto_et, pos) */
   const USA = {
-    auto: ["palabra"], elegir: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones"], elegir_audio: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones"],
-    vf: ["texto", "vf"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones"], hueco: ["texto", "modo", "incorrectas", "auto_incorrectas"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto", "pista"],
-    traduce: ["texto", "correcta", "idioma", "idioma_o"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo"], relaciona: ["pares", "opciones"], voz: ["texto"]
+    auto: ["palabra"], elegir: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"], elegir_audio: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"],
+    vf: ["texto", "vf"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"], hueco: ["texto", "modo", "incorrectas", "auto_incorrectas"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto", "pista"],
+    traduce: ["texto", "correcta", "idioma", "idioma_o"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo"], relaciona: ["pares", "opciones"], voz: ["texto"], escribe: ["texto", "correcta", "contiene"]
   };
-  const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "otras", "compara", "pos", "x"];
+  const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "otras", "compara", "idioma", "pos", "x"];      // 3A-0: idioma = el de la respuesta (en Traduce, el de la traducción)
   const PAL = ["es", "art", "syl", "sylM", "et", "en", "ru", "gap", "hint"];
   const LANGS = ["es", "et", "en", "ru"];
   const TILDES = ["exigir", "avisar", "no"];
@@ -60,14 +62,18 @@
     o.tipo = TIPOS.includes(q.tipo) ? q.tipo : "elegir";
     if (q.texto != null) o.texto = str(q.texto);
     if (q.texto_et != null) o.texto_et = str(q.texto_et);
-    o.correcta = list(q.correcta); o.incorrectas = list(q.incorrectas);
+    /* 3A-0: imágenes por respuesta alineadas con su lista (se limpian juntas) */
+    const alin = (L0, I0) => { const L = Array.isArray(L0) ? L0 : L0 == null || L0 === "" ? [] : typeof L0 === "object" ? Object.values(L0) : String(L0).split("|"), I = Array.isArray(I0) ? I0 : isObj(I0) ? Object.values(I0) : [];
+      const t = [], im = []; L.forEach((v, i) => { const x = str(v); if (x) { t.push(x); im.push(str(I[i])); } }); return [t, im.some(Boolean) ? im : []]; };
+    [o.correcta, o.imgc] = alin(q.correcta, q.imgc); [o.incorrectas, o.imgi] = alin(q.incorrectas, q.imgi);
+    if (q.contiene != null) o.contiene = list(q.contiene);
     if (q.auto_incorrectas) o.auto_incorrectas = true;
     if (LANGS.includes(q.idioma)) o.idioma = q.idioma;
     if (LANGS.includes(q.idioma_o)) o.idioma_o = q.idioma_o;
     if (OPCIONES.includes(q.opciones)) o.opciones = q.opciones;
     if (MODOS.includes(q.modo)) o.modo = q.modo;
     if (q.grupo != null) o.grupo = str(q.grupo);
-    if (q.pares != null) o.pares = (Array.isArray(q.pares) ? q.pares : Object.values(q.pares || {})).map(p => Array.isArray(p) ? { a: str(p[0]), b: str(p[1]) } : { a: str(p && p.a), b: str(p && p.b) }).filter(p => p.a || p.b);
+    if (q.pares != null) o.pares = (Array.isArray(q.pares) ? q.pares : Object.values(q.pares || {})).map(p => Array.isArray(p) ? { a: str(p[0]), b: str(p[1]) } : clean({ a: str(p && p.a), b: str(p && p.b), ia: str(p && p.ia), ib: str(p && p.ib) })).map(p => Object.assign({ a: "", b: "" }, p)).filter(p => p.a || p.b || p.ia || p.ib);
     if (q.pista != null) o.pista = str(q.pista);
     if (q.expl != null) o.expl = str(q.expl);
     if (isObj(q.palabra)) { const w = {}; PAL.forEach(k => { if (k === "sylM") { if (q.palabra.sylM) w.sylM = true; } else if (q.palabra[k] != null) w[k] = str(q.palabra[k]); }); o.palabra = clean(w); }
@@ -81,7 +87,7 @@
     if (isObj(q.x) && Object.keys(q.x).length) o.x = JSON.parse(JSON.stringify(q.x));
     clean(o);
     /* después de limpiar: valores que pueden ser false o 0 a propósito */
-    if (q.tiempo !== undefined && q.tiempo !== null && q.tiempo !== "") { const t = num(q.tiempo); if (t != null && t >= 0) o.tiempo = Math.min(300, t); }   // 0 = sin límite
+    if (q.tiempo !== undefined && q.tiempo !== null && q.tiempo !== "") { const t = num(q.tiempo); if (t != null && t >= 0) o.tiempo = t === 0 ? 0 : Math.max(3, Math.min(600, t)); }   // 0 = sin límite
     if (q.vf != null && q.vf !== "") o.vf = q.vf === true || q.vf === "true" || q.vf === "V" || q.vf === "v" || q.vf === 1;
     if (q.barajar != null && q.barajar !== "") o.barajar = !!q.barajar;
     return o;
@@ -90,10 +96,13 @@
   /* ---------- validar: lista de lo que falta (claves de texto qm_*) ---------- */
   const huecos = s => (String(s || "").match(/\[[^\]]+\]/g) || []).map(h => h.slice(1, -1).split("/").map(str).filter(Boolean));
   const letrasDe = s => Array.from(String(s || "").normalize("NFC")).filter(c => /\p{L}/u.test(c));
+  const parOk = p => !!(p && (p.a || p.ia) && (p.b || p.ib));                 // 3A-0: cada lado con texto o imagen
   function validar(q0) {
     const q = normalizar(q0), e = [], u = USA[q.tipo] || [];
     if (q.tipo === "auto") { if (!(q.palabra && q.palabra.es)) e.push("palabra"); return e; }
-    if (u.includes("texto") && !q.texto && q.tipo !== "intrusa" && !(q.tipo === "elegir_audio" && q.media && q.media.aud)) e.push("texto");
+    const conImg = !!(q.media && q.media.img);
+    if (u.includes("texto") && !q.texto && q.tipo !== "intrusa" && q.tipo !== "escribe" && !(q.tipo === "elegir_audio" && q.media && q.media.aud) && !(q.tipo === "clasifica" && conImg)) e.push("texto");
+    if (q.tipo === "escribe" && !(q.correcta || []).length && !(q.contiene || []).length) e.push("correcta");
     if (["elegir", "elegir_audio", "intrusa", "traduce"].includes(q.tipo) && !q.correcta) e.push("correcta");
     if (["elegir", "elegir_audio"].includes(q.tipo) && !q.incorrectas && !q.auto_incorrectas) e.push("incorrectas");
     if (q.tipo === "intrusa" && (q.incorrectas || []).length < 2 && !q.auto_incorrectas) e.push("incorrectas");
@@ -102,9 +111,9 @@
     if (["letras", "anagrama", "ahorcado"].includes(q.tipo) && q.texto && letrasDe(q.texto).length < 2) e.push("texto");
     if (q.tipo === "ordena" && q.texto && q.texto.split(/\s+/).length < 2) e.push("ordena");
     if (q.tipo === "clasifica" && !q.grupo) e.push("grupo");
-    if (q.tipo === "relaciona" && ((q.pares || []).filter(p => p.a && p.b).length < 3 || (q.pares || []).length > 6)) e.push("pares");
+    if (q.tipo === "relaciona" && ((q.pares || []).filter(parOk).length < 3 || (q.pares || []).length > 6)) e.push("pares");
     if (q.tipo === "elegir_audio" && !(q.media && q.media.aud) && !q.texto) e.push("audio");
-    if (q.tiempo != null && q.tiempo !== 0 && (q.tiempo < 5 || q.tiempo > 120)) e.push("tiempo");
+    if (q.tiempo != null && q.tiempo !== 0 && (q.tiempo < 3 || q.tiempo > 600)) e.push("tiempo");        // 3A-0 (F8): tiempo libre 3–600 s
     return e;
   }
 
@@ -123,12 +132,27 @@
     const o = { tipo }; COMUNES.forEach(k => { if (q[k] !== undefined) o[k] = q[k]; });
     const w = q.palabra || {}, txt = q.texto || w.es || "", u = USA[tipo];
     if (tipo === "auto") { o.palabra = clean({ es: q.texto ? q.texto.replace(/\[([^\]/]+)[^\]]*\]/g, "$1").replace(/_/g, " ") : "", et: q.tipo === "traduce" && q.idioma === "et" ? (q.correcta || [])[0] : "" }); if (!o.palabra.es && q.pares) o.palabra.es = q.pares[0].a; return normalizar(o); }
-    if (u.includes("texto")) o.texto = txt;
+    const PALABRA = ["letras", "anagrama", "ahorcado", "dictado", "voz"];
+    if (u.includes("texto")) o.texto = q.tipo === "escribe" && PALABRA.concat("ordena").includes(tipo) ? (q.correcta || [])[0] || (q.contiene || [])[0] || "" : txt;
+    if (tipo === "escribe") {                                                 // ⌨ Escribe: lo que era la respuesta pasa a «Respuestas válidas»
+      o.texto = PALABRA.includes(q.tipo) || q.tipo === "auto" ? "" : q.tipo === "hueco" ? txt.replace(/\[[^\]]*\]/g, "___") : q.texto || "";
+      o.correcta = q.tipo === "auto" ? [((w.art ? w.art + " " : "") + (w.es || "")).trim()].filter(Boolean) : PALABRA.includes(q.tipo) ? [q.texto].filter(Boolean)
+        : q.tipo === "hueco" ? (huecos(q.texto)[0] || []) : q.tipo === "clasifica" ? [q.grupo].filter(Boolean) : q.tipo === "relaciona" && q.pares && q.pares[0] ? [q.pares[0].b] : (q.correcta || []);
+      if (q.otras) o.correcta = o.correcta.concat(q.otras);
+      if (q.compara === "contiene") { o.contiene = o.correcta; delete o.correcta; }
+      if (q.contiene) o.contiene = q.contiene;
+      delete o.otras; delete o.compara;
+      return normalizar(o);
+    }
+    if (q.tipo === "escribe" && u.includes("correcta") && !q.correcta && q.contiene) q.correcta = q.contiene;
     if (u.includes("correcta")) o.correcta = q.correcta || (q.tipo === "auto" ? [tipo === "traduce" ? w.et || w.en || "" : w.es || ""].filter(Boolean) : q.tipo === "hueco" ? huecos(q.texto)[0] : undefined);
     if (u.includes("incorrectas")) { o.incorrectas = q.incorrectas; if (tipo !== "hueco" && (q.auto_incorrectas || !q.incorrectas)) o.auto_incorrectas = true; if (tipo === "hueco" && q.modo === "elegir" && q.auto_incorrectas) o.auto_incorrectas = true; }
     if (u.includes("opciones") && q.opciones) o.opciones = q.opciones;
+    if (u.includes("imgc") && q.imgc && o.correcta === q.correcta) o.imgc = q.imgc;
+    if (u.includes("imgi") && q.imgi && o.incorrectas === q.incorrectas) o.imgi = q.imgi;
     if (u.includes("modo") && q.modo) o.modo = q.modo;
     if (u.includes("idioma_o") && q.idioma_o) o.idioma_o = q.idioma_o;
+    if (q.tipo === "traduce" && tipo !== "traduce" && !["escribe", "elegir", "elegir_audio", "intrusa"].includes(tipo)) { if (q.idioma_o && q.idioma_o !== "es") o.idioma = q.idioma_o; else delete o.idioma; }      // el texto de Traduce está en idioma_o
     if (tipo === "traduce") o.idioma = q.idioma || (w.et ? "et" : w.en ? "en" : "et");
     if (tipo === "vf") o.vf = q.vf != null ? q.vf : true;
     if (tipo === "grupo" || tipo === "clasifica") o.grupo = q.grupo;
@@ -179,7 +203,7 @@
     if (Object.keys(x).length) q.x = x;
     const p = prev ? normalizar(prev) : null;
     if (p && aLegacyTipo(p.tipo) === c.type) {                                  // lo que la ficha antigua no sabe guardar, se conserva
-      ["barajar", "puntos", "tildes", "opciones", "otras", "compara"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
+      ["barajar", "puntos", "tildes", "opciones", "otras", "compara", "idioma"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
       if (p.tiempo === 0 && !c.tm) q.tiempo = 0;
       if (p.media && (p.media.aud || p.media.fc || p.media.voz)) q.media = clean(Object.assign({}, q.media, { aud: p.media.aud, fc: p.media.fc, voz: p.media.voz }));
       if (c.type === "q" && p.incorrectas && p.incorrectas.length > 3 && p.incorrectas.slice(0, 3).join("\n") === q.incorrectas.join("\n")) q.incorrectas = p.incorrectas;
@@ -264,6 +288,46 @@
     return [...new Set(o)];
   }
 
-  const api = { TIPOS, ICO, USA, LANGS, ESCRIBEN, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
+  /* ---------- 3A-0 · preguntas a partir de palabras de Flashcards (VL.wordCards) con los idiomas elegidos ----------
+     o.pal = idioma de la palabra (la respuesta; en Traduce, la que se ve) · o.par = idioma de la pareja / el enunciado, "img" (su imagen) o "" (nada) · o.setIdioma = idioma del set.
+     Relaciona: las palabras se juntan en preguntas de 3 a 6 parejas (pareja a la izquierda, palabra a la derecha). Clasifica: grupo = nombre del set
+     de Flashcards (un set por grupo). 🎲 solo en español: en otro idioma pasa a ⌨ Respuesta («escribe»). Devuelve {qs, salta, cambio}. */
+  const SIN_EXTRA = w => { const c = Object.assign({}, w); delete c.L; delete c.main; delete c.setName; return c; };
+  function desdeFlashcards(words, tipo, o) {
+    o = o || {}; const out = [], salta = []; let cambio = 0;
+    const pal = o.pal || "es", par = o.par == null ? "" : o.par, setL = o.setIdioma || "es";
+    const txt = (w, l) => (w.L && w.L[l]) || (l === "es" ? ((w.art ? w.art + " " : "") + (w.es || "")).trim() : str(w[l]));
+    const idi = q => { if (pal !== setL) q.idioma = pal; return q; };
+    let t = tipo || "auto";
+    let aResp = 0; if (t === "auto" && pal !== "es") { t = "escribe"; aResp = (words || []).length; }
+    const usa = [];
+    (words || []).forEach(w => { const A = txt(w, pal), Bi = par === "img" ? str(w.img) : "", Bt = par && par !== "img" ? txt(w, par) : "";
+      if (!A || (par === "img" && !Bi) || (par && par !== "img" && !Bt)) { salta.push(A || w.es || ""); return; } usa.push({ w, A, Bi, Bt }); });
+    const med = x => x.Bi ? { img: x.Bi, imgM: true } : undefined;
+    if (t === "relaciona") {
+      const n = usa.length, k = Math.ceil(n / 6); if (n < 3) { usa.forEach(x => salta.push(x.A)); return { qs: [], salta, cambio, aResp }; }
+      for (let i = 0, from = 0; i < k; i++) { const sz = Math.floor(n / k) + (i < n % k ? 1 : 0), ch = usa.slice(from, from + sz); from += sz;
+        out.push(idi(normalizar({ tipo: t, pares: ch.map(x => ({ a: x.Bt || (x.Bi ? str(x.w.es) : ""), ia: x.Bi || undefined, b: x.A })) }))); }
+      return { qs: out, salta, cambio, aResp };
+    }
+    usa.forEach(x => { let q;
+      switch (t) {
+        case "auto": { const q0 = deLegacy(SIN_EXTRA(x.w)); q = q0; break; }
+        case "escribe": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A] }; break;
+        case "elegir": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A], auto_incorrectas: true }; break;
+        case "elegir_audio": q = { tipo: t, texto: "", correcta: [x.A], auto_incorrectas: true, media: Object.assign({ aud: "tts" }, med(x) || {}) }; break;
+        case "traduce": q = x.Bt ? { tipo: t, texto: x.A, idioma_o: pal, idioma: par, correcta: [x.Bt] } : { tipo: "escribe", media: med(x), correcta: [x.A] }; break;      // la palabra se ve y se escribe su pareja (como siempre: perro → koer)
+        case "dictado": case "letras": case "voz": q = { tipo: t, texto: x.A, media: med(x) }; break;
+        case "anagrama": case "ahorcado": q = { tipo: t, texto: x.A, media: med(x), pista: x.Bt || undefined }; break;
+        case "clasifica": q = { tipo: t, texto: x.A, media: med(x), grupo: x.w.setName || "" }; break;
+        default: { const q0 = deLegacy(SIN_EXTRA(x.w)), c = cambiarTipo(q0, t); q = validar(c).length ? q0 : c; if (q === q0) cambio++; }
+      }
+      q = normalizar(q); if (q.tipo !== "traduce" && q.tipo !== "auto") idi(q);
+      if (validar(q).filter(e => e !== "tiempo").length) { salta.push(x.A); return; }
+      out.push(q); });
+    return { qs: out, salta, cambio, aResp };
+  }
+
+  const api = { desdeFlashcards, TIPOS, ICO, USA, LANGS, ESCRIBEN, parOk, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.QM = api;
 })(typeof window !== "undefined" ? window : globalThis);

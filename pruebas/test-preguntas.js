@@ -8,7 +8,7 @@ const check = (id, cond, msg) => { if (cond) { ok++; console.log("PASS " + id + 
 const S = QM.stable;
 
 // A · los 15 tipos
-check("A1", QM.TIPOS.length === 15 && QM.TIPOS.includes("auto"), "15 tipos: los 14 del plan + «auto» (ficha de palabra)");
+check("A1", QM.TIPOS.length === 16 && QM.TIPOS.includes("auto") && QM.TIPOS.includes("escribe"), "16 tipos: los 14 del plan + «auto» (ficha de palabra) + ⌨ escribe (3A-0)");
 const want14 = ["elegir", "vf", "intrusa", "hueco", "ordena", "letras", "anagrama", "traduce", "dictado", "ahorcado", "clasifica", "relaciona", "voz", "elegir_audio"];
 check("A2", want14.every(t => QM.TIPOS.includes(t) && QM.ICO[t] && QM.USA[t]), "cada tipo del plan tiene icono y partes");
 const VALID = {
@@ -23,14 +23,15 @@ const VALID = {
   dictado: { tipo: "dictado", texto: "estoy resfriado" }, ahorcado: { tipo: "ahorcado", texto: "jirafa", pista: "kaelkirjak" },
   clasifica: { tipo: "clasifica", texto: "fiebre", grupo: "TENER" },
   relaciona: { tipo: "relaciona", pares: [{ a: "uno", b: "üks" }, { a: "dos", b: "kaks" }, { a: "tres", b: "kolm" }] },
-  voz: { tipo: "voz", texto: "buenos días" }, elegir_audio: { tipo: "elegir_audio", texto: "¿Qué oyes?", correcta: ["perro"], auto_incorrectas: true, media: { aud: "tts" } }
+  voz: { tipo: "voz", texto: "buenos días" }, elegir_audio: { tipo: "elegir_audio", texto: "¿Qué oyes?", correcta: ["perro"], auto_incorrectas: true, media: { aud: "tts" } },
+  escribe: { tipo: "escribe", media: { img: "i1" }, correcta: ["el perro"], contiene: ["perro"] }
 };
 check("A3", QM.TIPOS.every(t => QM.validar(VALID[t]).length === 0), "un ejemplo correcto de cada tipo valida sin avisos");
-const EMPTY = { auto: "palabra", elegir: "texto", vf: "texto", intrusa: "correcta", hueco: "texto", ordena: "texto", letras: "texto", anagrama: "texto", traduce: "correcta", dictado: "texto", ahorcado: "texto", clasifica: "grupo", relaciona: "pares", voz: "texto", elegir_audio: "correcta" };
+const EMPTY = { auto: "palabra", elegir: "texto", vf: "texto", intrusa: "correcta", hueco: "texto", ordena: "texto", letras: "texto", anagrama: "texto", traduce: "correcta", dictado: "texto", ahorcado: "texto", clasifica: "grupo", relaciona: "pares", voz: "texto", elegir_audio: "correcta", escribe: "correcta" };
 check("A4", QM.TIPOS.every(t => QM.validar({ tipo: t }).includes(EMPTY[t])), "pregunta vacía de cada tipo: dice qué falta");
 check("A5", QM.validar({ tipo: "hueco", texto: "sin huecos" }).includes("hueco") && QM.validar({ tipo: "relaciona", pares: [{ a: "a", b: "b" }] }).includes("pares")
-  && QM.validar({ tipo: "elegir", texto: "x", correcta: ["a"], incorrectas: ["b"], tiempo: 3 }).includes("tiempo") && QM.validar({ tipo: "elegir", texto: "x", correcta: ["a"], incorrectas: ["b"], tiempo: 0 }).length === 0,
-  "avisos concretos: hueco sin [ ], relaciona con < 3 parejas, tiempo fuera de 5–120 (0 = sin límite vale)");
+  && QM.validar({ tipo: "elegir", texto: "x", correcta: ["a"], incorrectas: ["b"], tiempo: 3 }).length === 0 && QM.validar({ tipo: "elegir", texto: "x", correcta: ["a"], incorrectas: ["b"], tiempo: 0 }).length === 0,
+  "avisos concretos: hueco sin [ ], relaciona con < 3 parejas, 3A-0: tiempo libre (3 s vale; 0 = sin límite)");
 check("A6", QM.TIPOS.every(t => { const q = QM.nueva(t); return q.tipo === t; }) && QM.nueva("vf").vf === true && QM.nueva("traduce").idioma === "et", "nueva(tipo) con valores por defecto");
 check("A7", S(QM.huecos("Mañana [estoy/estaré] de [vacaciones]")) === S([["estoy", "estaré"], ["vacaciones"]]), "huecos con varias respuestas válidas");
 
@@ -39,7 +40,7 @@ const n1 = QM.normalizar({ tipo: "elegir", texto: "  hola ", correcta: "a|b", in
 check("B1", n1.texto === "hola" && S(n1.correcta) === S(["a", "b"]) && S(n1.incorrectas) === S(["c"]) && n1.tiempo === 0 && n1.barajar === false && n1.puntos === 2 && n1.tildes === "avisar" && n1.vf === false,
   "normalizar: recorta, listas, 0 = sin límite, false se conserva, puntos y tildes");
 check("B2", S(n1.media) === S({ imgM: true }), "media «sin imagen a propósito» (imgM sin img) se conserva");
-check("B3", QM.normalizar({ tipo: "nada" }).tipo === "elegir" && QM.normalizar({ tipo: "elegir", tiempo: 999 }).tiempo === 300, "tipo desconocido → elegir · tiempo como mucho 300");
+check("B3", QM.normalizar({ tipo: "nada" }).tipo === "elegir" && QM.normalizar({ tipo: "elegir", tiempo: 999 }).tiempo === 600, "tipo desconocido → elegir · tiempo como mucho 600 (3A-0)");
 check("B4", QM.normalizar({ tipo: "relaciona", pares: [["a", "b"], { a: "c", b: "d" }, ["", ""]] }).pares.length === 2, "pares como [a,b] o {a,b}; vacías fuera");
 
 // C · fichas antiguas ↔ modelo: ida y vuelta sin perder nada

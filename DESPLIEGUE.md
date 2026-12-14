@@ -1,5 +1,7 @@
-# VD Manager · Despliegue (v0.38-b2.1 · GitHub Pages + app instalable + pruebas en GitHub)
+# VD Manager · Despliegue (v0.38-b3 · GitHub Pages + app instalable + pruebas en GitHub)
 
+> **v0.38-b3 = zip de seguridad del bloque 3A-0** (14D · bloque 3; **no se publica**: lo publicado sigue siendo la v0.38-b2.1; el siguiente despliegue es la **v0.38**, al terminar el 3A, con las completas en verde): ⌨ Respuesta (escribir libre, como el «Typing Answer» de Blooket), 🔘 «Elección múltiple», imágenes elegidas a mano en las respuestas (Elección múltiple, Intrusa), en los dos lados de Relaciona y en Clasifica, idiomas al importar desde Flashcards («Palabra en / Pareja en») e idioma del set y de cada pregunta, tiempo libre (3–600 s). **Sin reglas nuevas.** El pie diría «v0.38-b3 · {sello} · 🧪 prueba».
+>
 > **v0.38-b2.1 = parche de la b2** (sello **a9b152e**: el pie debe decir «v0.38-b2.1 · a9b152e · 🧪 prueba»): subtítulos de YouTube/Vimeo apagados con 💬 para elegir, y la auditoría de la b2 (AUD-027 registro, AUD-028 aviso de recargar, AUD-030 licencia del QR, **AUD-031 reglas: el jugador solo lleva sus campos**, AUD-032 el viento respeta el mínimo, AUD-033 «Dejar entrar» avisa si falla). **Cambia las reglas → reglas primero y web en la misma sesión.** La web publicada es la **v0.38-b2** (con sus reglas; ver el registro al final). La v0.38 definitiva no se publica sin las pruebas completas en verde.
 
 La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de sitio. Desde la v0.32 el sitio principal es **GitHub Pages**; Netlify se queda mientras haya enlaces y QR repartidos con su dirección.
@@ -43,7 +45,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 7. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → `USUARIO.github.io` → Add.
 
 **e. Comprobar**
-8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **«v0.38-b2.1»** con su sello y «🧪 prueba» (parche del bloque 2; si se publica, reglas antes) → «Soy profesor» → entrar con Google.
+8. Abrir `https://USUARIO.github.io/vd-manager/` → abajo a la izquierda **la versión publicada** (hoy **«v0.38-b2.1»**; **«v0.38-b3»** es solo zip de seguridad y no se publica) con su sello y «🧪 prueba» → «Soy profesor» → entrar con Google.
 
 ## 2. Actualizar con cada zip nuevo (≈ 2 min)
 1. (Si el zip trae reglas nuevas: paso 0.)

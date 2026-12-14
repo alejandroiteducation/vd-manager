@@ -108,11 +108,12 @@ window.VDSetEd = function (V) {
   }
   function summary(q) {
     const w = q.palabra || {};
-    const txt = q.tipo === "auto" ? ((w.art ? w.art + " " : "") + (w.es || "")) : q.tipo === "relaciona" ? (q.pares || []).map(p => p.a).join(" · ") : q.tipo === "intrusa" ? (q.texto || t("vqp_intrusa")) : (q.texto || "");
+    const txt = q.tipo === "auto" ? ((w.art ? w.art + " " : "") + (w.es || "")) : q.tipo === "relaciona" ? (q.pares || []).map(p => p.a || "🖼").join(" · ") : q.tipo === "intrusa" ? (q.texto || t("vqp_intrusa")) : (q.texto || "");
     const ans = q.tipo === "auto" ? [w.et, w.en, w.ru].filter(Boolean).join(" · ")
       : q.tipo === "vf" ? (q.vf ? "✔ " + t("vqTrue") : "✘ " + t("vqFalse"))
       : q.tipo === "clasifica" ? "→ " + (q.grupo || "?")
-      : q.tipo === "relaciona" ? (q.pares || []).map(p => p.a + " = " + p.b).join(" · ")
+      : q.tipo === "relaciona" ? (q.pares || []).map(p => (p.ia ? "🖼 " : "") + (p.a || "") + " = " + (p.ib ? "🖼 " : "") + (p.b || "")).join(" · ")
+      : q.tipo === "escribe" ? [...(q.correcta || []).map(c => "= " + c), ...(q.contiene || []).map(c => "↔ " + c)].join(" · ")
       : q.tipo === "traduce" ? "→ " + (q.correcta || []).join(" / ")
       : q.tipo === "ahorcado" || q.tipo === "anagrama" ? (q.pista ? "💡 " + q.pista : "")
       : q.tipo === "hueco" ? (q.modo === "elegir" ? "🔘 " : "✍ ") + QM.huecos(q.texto).map(g => g.join("/")).join(" · ") + ((q.incorrectas || []).length ? " · ✘ " + q.incorrectas.join(", ") : "")
@@ -240,37 +241,38 @@ window.VDSetEd = function (V) {
         <label>${esc(t("s14bDesc"))}</label><textarea class="field w" id="siD" maxlength="500" style="min-height:60px">${esc(h.desc || "")}</textarea></div></div>
       <div class="nsrow"><label>${esc(t("bfFolder"))}<select class="field" id="siF">${V.bfOptions(h.carpeta || "")}</select></label>
         <label>${esc(t("s14bTipo"))}<select class="field" id="siTipo">${V.tipoOpts(h.tipo || "elegir")}</select></label>
-        <label>${esc(t("s14bTiempo"))}<select class="field" id="siTm">${V.tiempoOpts(h.tiempo != null ? h.tiempo : 20)}</select></label></div>
+        <label>${esc(t("s14bTiempo"))}${V.tiempoInput("siTm", h.tiempo != null ? h.tiempo : 20)}</label>
+        <label>🗣 ${esc(t("seIdiomaSet"))}<select class="field" id="siIdi">${LANGS.map(l => `<option value="${l}"${(h.idioma || "es") === l ? " selected" : ""}>${esc(langName(l))}</option>`).join("")}</select></label></div>
       <label>🗂 ${esc(t("seGroups"))} <small class="muted">${esc(t("seGroupsH"))}</small></label><input class="field w" id="siG" value="${esc((h.grupos || []).join(", "))}">
       <label style="margin-top:10px"><input type="checkbox" id="siV" ${h.vis === "pub" ? "checked" : ""}> 🌐 ${esc(t("vlPubl"))}</label><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("vlVisHelp"))}</p>
       ${ai ? `<p class="muted" id="siAud" style="font-size:14px;margin:8px 0 0">🎙 ${esc(ai)}</p>` : ""}
       <p class="msg bad" id="siE"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="siOk">${esc(t("save"))}</button></div>`,
       { wide: true, sticky: true, onOpen: (m, done) => { V.hydrate(m); const i = m.querySelector("#siT"); i.focus();
-        m.querySelector("#siCov").onclick = async () => { const val = { t: i.value, d: m.querySelector("#siD").value, f: m.querySelector("#siF").value, ty: m.querySelector("#siTipo").value, tm: m.querySelector("#siTm").value, g: m.querySelector("#siG").value, v: m.querySelector("#siV").checked };
+        m.querySelector("#siCov").onclick = async () => { const val = { t: i.value, d: m.querySelector("#siD").value, f: m.querySelector("#siF").value, ty: m.querySelector("#siTipo").value, tm: V.leerTiempo(m.querySelector("#siTm").value, 20), idi: m.querySelector("#siIdi").value, g: m.querySelector("#siG").value, v: m.querySelector("#siV").checked };
           done({ cover: true, val }); };
         m.querySelector("#siOk").onclick = () => { const v = i.value.trim(); if (!v) return m.querySelector("#siE").textContent = t("s14bTitleReq");
-          done({ t: v, d: m.querySelector("#siD").value.trim(), f: m.querySelector("#siF").value || "", ty: m.querySelector("#siTipo").value, tm: +m.querySelector("#siTm").value, g: m.querySelector("#siG").value, v: m.querySelector("#siV").checked }); }; } });
+          done({ t: v, d: m.querySelector("#siD").value.trim(), f: m.querySelector("#siF").value || "", ty: m.querySelector("#siTipo").value, tm: V.leerTiempo(m.querySelector("#siTm").value, 20), idi: m.querySelector("#siIdi").value, g: m.querySelector("#siG").value, v: m.querySelector("#siV").checked }); }; } });
     if (!r || !S) return;
     if (r.cover) {                                                   // la portada abre su propia ventana; lo escrito se guarda antes y después vuelve a Info
       const v = r.val, g0 = v.g.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
       try {
-        if (v.t.trim()) await B.update(P("sets/" + S.id), { titulo: v.t.trim(), desc: v.d.trim() || null, carpeta: v.f || "", tipo: v.ty, tiempo: +v.tm, grupos: g0.length ? [...new Set(g0)] : null, vis: v.v ? "pub" : null });
+        if (v.t.trim()) await B.update(P("sets/" + S.id), { titulo: v.t.trim(), desc: v.d.trim() || null, carpeta: v.f || "", tipo: v.ty, tiempo: v.tm, idioma: v.idi && v.idi !== "es" ? v.idi : null, grupos: g0.length ? [...new Set(g0)] : null, vis: v.v ? "pub" : null });
         const c = await V.pickCover(por, v.t || h.titulo || ""); if (c !== null && S) { await B.update(P("sets/" + S.id), { portada: c || null, updatedAt: B.now() }); }
       } catch (e) { console.error(e); return toast(t("seNotSaved"), true); }
       return info();
     }
     const g = r.g.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
-    try { await B.update(P("sets/" + S.id), { titulo: r.t, desc: r.d || null, carpeta: r.f, tipo: r.ty, tiempo: r.tm, grupos: g.length ? [...new Set(g)] : null, vis: r.v ? "pub" : null, updatedAt: B.now() }); }
+    try { await B.update(P("sets/" + S.id), { titulo: r.t, desc: r.d || null, carpeta: r.f, tipo: r.ty, tiempo: r.tm, idioma: r.idi && r.idi !== "es" ? r.idi : null, grupos: g.length ? [...new Set(g)] : null, vis: r.v ? "pub" : null, updatedAt: B.now() }); }
     catch (e) { console.error(e); return toast(t("seNotSaved"), true); }
     toast(t("savedOk"));
   }
   async function timeAll() {
     const h = head(), L = qList(), own = L.filter(x => x.q.tiempo != null).length;
     const r = await openModal(`<h2>⏱ ${esc(t("seTimeAll"))}</h2><p class="muted">${esc(t("seTimeAllH", { n: L.length }))}</p>
-      <select class="field w" id="taT" style="font-size:18px">${V.tiempoOpts(h.tiempo != null ? h.tiempo : 20)}</select>
+      <p>${V.tiempoInput("taT", h.tiempo != null ? h.tiempo : 20, { style: "font-size:18px;width:110px" })} <span class="muted">${esc(t("tmHelp"))}</span></p>
       ${own ? `<p class="msg">${esc(t("seTimeAllOwn", { n: own }))}</p>` : ""}
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="taOk">${esc(t("seApplyAll"))}</button></div>`,
-      { onOpen: (m, done) => { m.querySelector("#taOk").onclick = () => done({ tm: +m.querySelector("#taT").value }); } });
+      { onOpen: (m, done) => { m.querySelector("#taOk").onclick = () => done({ tm: V.leerTiempo(m.querySelector("#taT").value, 20) }); } });
     if (!r || !S) return;
     const sn = snap(), m = {}; L.forEach(x => { if (x.q.tiempo != null) { delete x.q.tiempo; m[x.id + "/tiempo"] = null; } });
     const ok = await write(m, { tiempo: r.tm }, { snap: sn }); renderList(); if (ok) toast(t("seTimeAllDone", { t: r.tm === 0 ? t("s14bNoLimit") : t("s14bSecs", { n: r.tm }) }));
@@ -293,15 +295,17 @@ window.VDSetEd = function (V) {
     const rows = window.VL ? VL.setRows() : [], sel = new Set();
     if (!rows.length) return toast(t("seNoFlash"), true);
     const r = await openModal(`<h2>🃏 ${esc(t("seImpFcT"))}</h2><p class="muted" style="font-size:14px">${esc(t("seImpFcH"))}</p>${V.vlPicker(rows, sel)}
-      <label>${esc(t("s14bTipo"))}</label><select class="field w" id="ifT">${V.tipoOpts(head().tipo === "elegir" ? "auto" : head().tipo || "auto")}</select>
+      <div id="ifLang"></div><label>${esc(t("s14bTipo"))}</label><select class="field w" id="ifT">${V.tipoOpts(head().tipo === "elegir" ? "auto" : head().tipo || "auto")}</select>
       <p class="msg" id="ifS"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ifOk" disabled>${esc(t("add"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { const upd = () => { m.querySelector("#ifOk").disabled = !sel.size; const n = rows.filter(x => sel.has(x.id)).reduce((s, x) => s + (x.n || 0), 0); m.querySelector("#ifS").textContent = sel.size ? t("seImpFcN", { n }) : ""; };
-        V.wirePicker(m, sel, upd); m.querySelector("#ifOk").onclick = () => done({ tipo: m.querySelector("#ifT").value }); } });
+        const lg = V.wireFcLang(() => m.querySelector("#ifLang"), rows, sel, head().idioma || "es");
+        V.wirePicker(m, sel, () => { lg(); upd(); }); m.querySelector("#ifOk").onclick = () => done({ tipo: m.querySelector("#ifT").value }); } });
     if (!r || !S) return;
-    const words = await VL.wordCards([...sel]); let conv = 0;
+    const words = await VL.wordCards([...sel]), L = V.fcLang();
     const have = new Set(qList().filter(x => x.q.tipo === "auto").map(x => norm((x.q.palabra || {}).es || "")));
-    const qs = words.filter(w => !have.has(norm(w.es))).map(w => { const q = QM.deLegacy(w); if (r.tipo === "auto") return q; const c = QM.cambiarTipo(q, r.tipo); if (!QM.validar(c).length) return c; conv++; return q; });
-    const dupN = words.length - qs.length;
+    const fresh = words.filter(w => !have.has(norm(w.es))), r2 = QM.desdeFlashcards(fresh, r.tipo, { pal: L.pal || "es", par: L.par, setIdioma: head().idioma || "es" });      // 3A-0: con los idiomas elegidos
+    const qs = r2.qs, conv = r2.cambio, dupN = words.length - fresh.length;
+    if (r2.salta.length) toast(t("fcSalta", { n: r2.salta.length }), true); if (r2.aResp) toast(t("fcAResp"));
     if (!await addQs(qs)) return;
     if (conv) toast(t("s14bFlashConv", { n: conv, t: V.qName(r.tipo) }));
     if (dupN) toast(t("seImpDup", { n: dupN }));
@@ -418,16 +422,15 @@ window.VDSetEd = function (V) {
     const ok = await write(m, null, { snap: sn }); renderList(); if (ok) toast(t("seBulkTipoDone", { n: ids.length - bad, t: V.qName(r) }) + (bad ? " · " + t("seBulkTipoBad", { n: bad }) : ""), !!bad);
   }
   async function bulkField(ids, f) {
-    const opts = f === "tiempo" ? `<option value="">${esc(t("seTimeDefault", { t: tTxt(head().tiempo != null ? head().tiempo : 20) }))}</option>` + TIEMPOS.map(v => `<option value="${v}">${esc(v ? t("s14bSecs", { n: v }) : t("s14bNoLimit"))}</option>`).join("")
-      : f === "puntos" ? [["1", t("sePts1")], ["2", t("sePts2")], ["jefe", "👑 " + t("sePtsBoss")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")
+    const opts = f === "puntos" ? [["1", t("sePts1")], ["2", t("sePts2")], ["jefe", "👑 " + t("sePtsBoss")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")
       : [["exigir", t("seTil_exigir")], ["avisar", t("seTil_avisar")], ["no", t("seTil_no")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
-    const r = await openModal(`<h2>${esc(t(f === "tiempo" ? "seBulkTime" : f === "puntos" ? "sePoints" : "seTildes"))}</h2><p class="muted">${esc(t("nSelected", { n: ids.length }))}</p><select class="field w" id="bfV">${opts}</select>
+    const r = await openModal(`<h2>${esc(t(f === "tiempo" ? "seBulkTime" : f === "puntos" ? "sePoints" : "seTildes"))}</h2><p class="muted">${esc(t("nSelected", { n: ids.length }))}</p>${f === "tiempo" ? `<p>${V.tiempoInput("bfV", "", { ph: String(head().tiempo != null ? head().tiempo : 20) })} <span class="muted">${esc(t("tmHelpQ"))}</span></p>` : `<select class="field w" id="bfV">${opts}</select>`}
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="bfOk">${esc(t("seApply"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#bfOk").onclick = () => done({ v: m.querySelector("#bfV").value }); } });
     if (!r || !S) return;
     const m = {}, sn = snap();
     ids.forEach(id => { const q = S.qs[id]; let v = r.v;
-      if (f === "tiempo") v = v === "" ? undefined : +v; else if (f === "puntos") v = v === "1" ? undefined : v === "2" ? 2 : "jefe"; else v = v === "exigir" ? undefined : v;
+      if (f === "tiempo") { v = V.leerTiempo(v); if (v === null) v = undefined; } else if (f === "puntos") v = v === "1" ? undefined : v === "2" ? 2 : "jefe"; else v = v === "exigir" ? undefined : v;
       if (v === undefined) delete q[f]; else q[f] = v; m[id + "/" + f] = v === undefined ? null : v; });
     const ok = await write(m, null, { snap: sn }); renderList(); if (ok) toast(t("savedOk"));
   }
@@ -497,13 +500,14 @@ window.VDSetEd = function (V) {
     W.np = Math.min(6, Math.max(3, (q.pares || []).length));                     // parejas
     W.nt = Math.min(6, Math.max(1, (q.correcta || []).length));                  // traducciones válidas
     W.ni = Math.min(4, Math.max(2, nWr));                                        // incorrectas del hueco
+    W.ne = Math.min(10, Math.max(1, nOk + (q.contiene || []).length));          // 3A-0: respuestas válidas de ⌨ Escribe
   }
   function openWin(qid, tipo) {
     if (!S) return;
     const h = head(), base = qid ? S.qs[qid] : QM.nueva(tipo || LSget("seLastTipo", "") || h.tipo || "elegir");
     if (!qid && ["elegir", "elegir_audio"].includes(base.tipo)) base.correcta = [];
     W = { qid, q: clone(base), orig: QM.stable(QM.normalizar(base)), prev: !!LSget("sePrev", false), st: {}, I: null, aud: null, rec: null, reglas: false, audMode: null, okIdx: null };
-    if (base.puntos || base.tildes || base.texto_et || base.expl) W.reglas = true;
+    if (base.puntos || base.tildes || base.texto_et || base.expl || base.idioma && base.tipo !== "traduce") W.reglas = true;
     initCounts(W.q); W.audMode = audModeOf(W.q);
     renderWin(); winEl().classList.add("on"); document.body.classList.add("sewin-open");
     try { W.orig = QM.stable(readForm()); } catch (e) {}                            // valores por defecto del formulario: no cuentan como cambio
@@ -524,8 +528,8 @@ window.VDSetEd = function (V) {
     el.innerHTML = `<div class="sewbox" role="dialog" aria-modal="true" aria-label="${esc(t("seQn", { n }))}">
       <div class="sewbar"><b class="sewn">${esc(t("seQn", { n }))}</b>
         <select class="field" id="swTipo" aria-label="${esc(t("s14bTipo"))}">${V.tipoOpts(q.tipo)}</select>
-        <select class="field" id="swTime" aria-label="${esc(t("s14bTiempo"))}">${timeOpts(q.tiempo, h)}</select>
-        <label class="sewchk" title="${esc(t("seShuffleH"))}"><input type="checkbox" id="swShuf" ${q.barajar !== false ? "checked" : ""}> 🔀 ${esc(t("seShuffle"))}</label>
+        <label class="sewtm" title="${esc(t("tmHelpQ"))}">⏱ ${V.tiempoInput("swTime", q.tiempo, { ph: String(h.tiempo != null ? h.tiempo : 20) })}</label>
+        ${q.tipo === "escribe" ? "" : `<label class="sewchk" title="${esc(t("seShuffleH"))}"><input type="checkbox" id="swShuf" ${q.barajar !== false ? "checked" : ""}> 🔀 ${esc(t("seShuffle"))}</label>`}
         <button class="btn small${W.reglas ? " on" : ""}" data-w="reglas" aria-expanded="${W.reglas}">⚙ ${esc(t("seRules"))}</button>
         <span class="sp"></span>
         <button class="btn small${W.prev ? " acc" : ""}" data-w="prev" aria-pressed="${W.prev}">👁 ${esc(t("sePreview"))}</button>
@@ -542,6 +546,7 @@ window.VDSetEd = function (V) {
   function reglasHTML(q) {
     return `<div class="sewreglas"><label>⭐ ${esc(t("sePoints"))} <select class="field" id="swPts">${[["", t("sePts1")], ["2", t("sePts2")], ["jefe", "👑 " + t("sePtsBoss")]].map(([v, l]) => `<option value="${v}"${String(q.puntos || "") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <label>á ${esc(t("seTildes"))} <select class="field" id="swTil">${[["", t("seTil_exigir")], ["avisar", t("seTil_avisar")], ["no", t("seTil_no")]].map(([v, l]) => `<option value="${v}"${(q.tildes === "exigir" ? "" : q.tildes || "") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      ${q.tipo === "traduce" || q.tipo === "auto" ? "" : `<label>🗣 ${esc(t("seIdiomaQ"))} <select class="field" id="swIdi">${LANGS.map(l => `<option value="${l}"${(q.idioma || head().idioma || "es") === l ? " selected" : ""}>${esc(langName(l))}</option>`).join("")}</select></label>`}
       <label class="grow">🇪🇪 ${esc(t("seTextoEt"))} <input class="field" id="swTet" value="${esc(q.texto_et || "")}" autocomplete="off"></label>
       <label class="grow">💬 ${esc(t("seExpl"))} <input class="field" id="swExpl" value="${esc(q.expl || "")}" autocomplete="off" placeholder="${esc(t("seExplPh"))}"></label>${respHTML(q)}</div>`;
   }
@@ -567,11 +572,19 @@ window.VDSetEd = function (V) {
   }
   /* ---------- formulario de cada tipo ---------- */
   const inp = (id, v, ph, ex) => `<input class="field w" id="${id}" value="${esc(v || "")}" placeholder="${esc(ph || "")}" autocomplete="off" spellcheck="false"${ex || ""}>`;
+  /* 3A-0: botón de imagen de una respuesta o de un lado de una pareja (la imagen elegida va en data-img del contenedor) */
+  const oimg = (img, extra) => `<button type="button" class="swoimg${img ? " has" : ""}" data-w="oimg"${extra || ""} title="${esc(t("seOptImg"))}" aria-label="${esc(t("seOptImg"))}">${img ? `<img data-img="${esc(img)}" alt="">` : "🖼"}</button>`;
+  /* nombre de una imagen de la biblioteca (para la solución y la voz de una respuesta que es solo imagen) */
+  const imgName = id => { const m = (V.imgs && V.imgs() || {})[id] || {}; return String(m.name || m.key || "🖼").replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").trim() || "🖼"; };
+  function nombrar(L) {                                                       // respuesta solo imagen → su nombre (único: la corrección va por valor)
+    const seen = new Set(L.filter(b => b.v).map(b => norm(b.v)));
+    return L.map(b => { if (b.v || !b.img) return b; let v = imgName(b.img), k = 2; while (seen.has(norm(v))) v = imgName(b.img) + " " + k++; seen.add(norm(v)); return Object.assign({}, b, { v }); });
+  }
   function formHTML(q, h) {
     const tp = q.tipo, lbl = k => `<label class="swl">${esc(t(k))}</label>`;
     const textoL = { elegir: "seTx_q", elegir_audio: "seTx_qa", vf: "seTx_vf", intrusa: "seTx_odd", hueco: "seTx_gap", ordena: "seTx_ord", letras: "seTx_word", anagrama: "seTx_word", traduce: "seTx_src",
-      dictado: "seTx_dict", ahorcado: "seTx_word", clasifica: "seTx_item", voz: "seTx_voz" }[tp];
-    const opcSeg = OPC[tp] ? `<div class="seg swopc" role="group" aria-label="${esc(t("seOpc"))}"><span class="muted">${esc(t(tp === "relaciona" ? "seOpcL" : "seOpc"))}</span>${[["", "Aa " + t("seOpc_txt")], ["imagen", "🖼 " + t("seOpc_img")], ...(tp === "relaciona" ? [] : [["audio", "🔊 " + t("seOpc_aud")]])].map(([v, l]) => `<button type="button" class="btn small${(q.opciones || "") === v ? " on" : ""}" data-w="opc" data-v="${v}">${esc(l)}</button>`).join("")}</div>` : "";
+      dictado: "seTx_dict", ahorcado: "seTx_word", clasifica: "seTx_item", voz: "seTx_voz", escribe: "seTx_esc" }[tp];
+    const opcSeg = OPC[tp] && !(tp === "relaciona" && !q.opciones) ? `<div class="seg swopc" role="group" aria-label="${esc(t("seOpc"))}"><span class="muted">${esc(t(tp === "relaciona" ? "seOpcL" : "seOpc"))}</span>${[["", "Aa " + t("seOpc_txt")], ["imagen", "🖼 " + t("seOpc_img")], ...(tp === "relaciona" ? [] : [["audio", "🔊 " + t("seOpc_aud")]])].map(([v, l]) => `<button type="button" class="btn small${(q.opciones || "") === v ? " on" : ""}" data-w="opc" data-v="${v}">${esc(l)}</button>`).join("")}</div>` : "";
     let x = "";
     if (tp === "auto") {
       const w = q.palabra || {};
@@ -581,18 +594,19 @@ window.VDSetEd = function (V) {
         <div class="row"><label class="swl grow">🇪🇪 ${esc(t("colEt"))}${inp("swEt", w.et, "koer")}</label><label class="swl grow">🇬🇧 ${esc(t("colEn"))}${inp("swEn", w.en)}</label><label class="swl grow">🇷🇺 ${esc(t("colRu"))}${inp("swRu", w.ru)}</label></div>
         <div class="row"><label class="swl grow">${esc(t("colGap"))}${inp("swGapW", w.gap, t("seGapWPh"))}</label><label class="swl grow">${esc(t("colHint"))}${inp("swHint", w.hint)}</label></div></div>`;
     }
-    if (tp !== "relaciona") x += lbl(textoL) + (["hueco", "elegir", "elegir_audio", "vf"].includes(tp) ? `<textarea class="field w swtexto" id="swTexto" rows="2" data-first="1" spellcheck="false" placeholder="${esc(t(textoL + "Ph"))}">${esc(q.texto || "")}</textarea>` : inp("swTexto", q.texto, t(textoL + "Ph"), " data-first='1'"));
+    if (tp !== "relaciona") x += lbl(textoL) + (["hueco", "elegir", "elegir_audio", "vf", "escribe"].includes(tp) ? `<textarea class="field w swtexto" id="swTexto" rows="2" data-first="1" spellcheck="false" placeholder="${esc(t(textoL + "Ph"))}">${esc(q.texto || "")}</textarea>` : inp("swTexto", q.texto, t(textoL + "Ph"), " data-first='1'"));
     if (tp === "elegir" || tp === "elegir_audio") {
-      const ok = q.correcta || [], wr = q.incorrectas || [], blocks = [...ok.map(v => ({ v, ok: true })), ...wr.map(v => ({ v, ok: false }))];
-      while (blocks.length < W.nb) blocks.push({ v: "", ok: false });
+      const ok = q.correcta || [], wr = q.incorrectas || [], blocks = [...ok.map((v, i) => ({ v, ok: true, img: (q.imgc || [])[i] || "" })), ...wr.map((v, i) => ({ v, ok: false, img: (q.imgi || [])[i] || "" }))];
+      while (blocks.length < W.nb) blocks.push({ v: "", ok: false, img: "" });
       if (!blocks.some(b => b.ok)) blocks[0].ok = true;
-      x += lbl("seAnswers") + `<div class="swblocks">${blocks.map((b, i) => `<div class="swblk c${i % 6}${b.ok ? " ok" : ""}" data-blk="${i}"><button type="button" class="swtick" data-w="tick" data-i="${i}" aria-pressed="${b.ok}" title="${esc(t("seTickH"))}">${b.ok ? "✔" : ""}</button><input class="field" data-opt="${i}" value="${esc(b.v)}" placeholder="${esc(t(b.ok ? "seOptOkPh" : "seOptPh", { n: i + 1 }))}" autocomplete="off" spellcheck="false">${W.nb > 2 ? `<button type="button" class="btn icon" data-w="rmblk" data-i="${i}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>`).join("")}</div>
+      x += lbl("seAnswers") + `<div class="swblocks">${blocks.map((b, i) => `<div class="swblk c${i % 6}${b.ok ? " ok" : ""}" data-blk="${i}" data-img="${esc(b.img || "")}"><button type="button" class="swtick" data-w="tick" data-i="${i}" aria-pressed="${b.ok}" title="${esc(t("seTickH"))}">${b.ok ? "✔" : ""}</button>${q.opciones === "audio" ? "" : oimg(b.img)}<input class="field" data-opt="${i}" value="${esc(b.v)}" placeholder="${esc(b.img ? t("seImgName") : t(b.ok ? "seOptOkPh" : "seOptPh", { n: i + 1 }))}" autocomplete="off" spellcheck="false">${W.nb > 2 ? `<button type="button" class="btn icon" data-w="rmblk" data-i="${i}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>`).join("")}</div>
         <div class="row">${W.nb < 6 ? `<button type="button" class="btn small" data-w="addblk">＋ ${esc(t("seAddOpt"))}</button>` : ""}<label class="sewchk"><input type="checkbox" id="swAuto" ${q.auto_incorrectas ? "checked" : ""}> 🎲 ${esc(t("seAutoInc"))}</label><button type="button" class="btn small" data-w="suggest">🎲 ${esc(t("seSuggest"))}</button></div>` + opcSeg;
     } else if (tp === "vf") {
       x += lbl("seVfIs") + `<div class="seg swvf">${[true, false].map(v => `<button type="button" class="btn${(q.vf !== false) === v ? (v ? " ok" : " bad") : ""}" data-w="vf" data-v="${v}">${v ? "✔ " + esc(t("vqTrue")) : "✘ " + esc(t("vqFalse"))}</button>`).join("")}</div>`;
     } else if (tp === "intrusa") {
-      const oth = q.incorrectas || []; const L = []; for (let i = 0; i < W.no; i++) L.push(oth[i] || "");
-      x += lbl("seOdd") + `<div class="swblk c0 ok">🕵 ${inp("swIntr", (q.correcta || [])[0], t("seOddPh"))}</div>` + lbl("seOthers") + `<div class="swblocks">${L.map((v, i) => `<div class="swblk c${(i + 1) % 6}"><input class="field" data-oth="${i}" value="${esc(v)}" placeholder="${esc(t("seOthPh", { n: i + 1 }))}" autocomplete="off"></div>`).join("")}</div>
+      const oth = q.incorrectas || []; const L = []; for (let i = 0; i < W.no; i++) L.push({ v: oth[i] || "", img: (q.imgi || [])[i] || "" });
+      const im0 = (q.imgc || [])[0] || "", noI = q.opciones === "audio";
+      x += lbl("seOdd") + `<div class="swblk c0 ok" data-img="${esc(im0)}">🕵 ${noI ? "" : oimg(im0)}${inp("swIntr", (q.correcta || [])[0], im0 ? t("seImgName") : t("seOddPh"))}</div>` + lbl("seOthers") + `<div class="swblocks">${L.map((o, i) => `<div class="swblk c${(i + 1) % 6}" data-img="${esc(o.img)}">${noI ? "" : oimg(o.img)}<input class="field" data-oth="${i}" value="${esc(o.v)}" placeholder="${esc(o.img ? t("seImgName") : t("seOthPh", { n: i + 1 }))}" autocomplete="off"></div>`).join("")}</div>
         <div class="row">${W.no < 5 ? `<button type="button" class="btn small" data-w="addoth">＋</button>` : ""}<label class="sewchk"><input type="checkbox" id="swAuto" ${q.auto_incorrectas ? "checked" : ""}> 🎲 ${esc(t("seAutoOdd"))}</label></div>` + opcSeg;
     } else if (tp === "hueco") {
       const gaps = QM.huecos(q.texto);
@@ -618,7 +632,11 @@ window.VDSetEd = function (V) {
         <div class="row"><input class="field" id="swNewG" placeholder="${esc(t("seNewGroupPh"))}" autocomplete="off"><button type="button" class="btn small" data-w="addgrp">＋ ${esc(t("seNewGroup"))}</button></div>`;
     } else if (tp === "relaciona") {
       const pr = q.pares || [], L = []; for (let i = 0; i < W.np; i++) L.push(pr[i] || { a: "", b: "" });
-      x += lbl("sePairs") + `<div class="swpairs">${L.map((p, i) => `<div class="row swpair"><span class="senum">${i + 1}</span><input class="field" data-pa="${i}" value="${esc(p.a)}" placeholder="${esc(t("sePairA"))}" autocomplete="off"${i === 0 ? " data-first='1'" : ""}><span>=</span><input class="field" data-pb="${i}" value="${esc(p.b)}" placeholder="${esc(t("sePairB"))}" autocomplete="off">${W.np > 3 ? `<button type="button" class="btn icon" data-w="rmpair" data-i="${i}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>`).join("")}</div>${W.np < 6 ? `<button type="button" class="btn small" data-w="addpair">＋ ${esc(t("seAddPair"))}</button>` : ""}` + opcSeg;
+      x += lbl("sePairs") + `<p class="muted" style="font-size:13px;margin:0 0 4px">${esc(t("sePairImgH"))}</p><div class="swpairs">${L.map((p, i) => `<div class="row swpair" data-ia="${esc(p.ia || "")}" data-ib="${esc(p.ib || "")}"><span class="senum">${i + 1}</span>${oimg(p.ia, ' data-side="a"')}<input class="field" data-pa="${i}" value="${esc(p.a)}" placeholder="${esc(p.ia ? t("seImgName") : t("sePairA"))}" autocomplete="off"${i === 0 ? " data-first='1'" : ""}><span>=</span>${oimg(p.ib, ' data-side="b"')}<input class="field" data-pb="${i}" value="${esc(p.b)}" placeholder="${esc(p.ib ? t("seImgName") : t("sePairB"))}" autocomplete="off">${W.np > 3 ? `<button type="button" class="btn icon" data-w="rmpair" data-i="${i}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>`).join("")}</div>${W.np < 6 ? `<button type="button" class="btn small" data-w="addpair">＋ ${esc(t("seAddPair"))}</button>` : ""}` + opcSeg;
+    } else if (tp === "escribe") {                                            // 3A-0: «Typing Answer» de Blooket: cada respuesta válida con su modo
+      const R = [...(q.correcta || []).map(v => ({ v, c: false })), ...(q.contiene || []).map(v => ({ v, c: true }))]; while (R.length < W.ne) R.push({ v: "", c: false });
+      x += lbl("seValidAns") + `<div class="swesc">${R.map((r, i) => `<div class="row swescr" data-escr="${i}"><button type="button" class="btn small swcmp${r.c ? " on" : ""}" data-w="ecmp" data-c="${r.c ? 1 : 0}" aria-pressed="${r.c}" title="${esc(t("seCmpH"))}">${r.c ? "↔ " + esc(t("seCmp_contiene")) : "= " + esc(t("seCmp_exacta"))}</button><input class="field grow" data-esc="${i}" value="${esc(r.v)}" placeholder="${esc(t("seValidAnsPh"))}" autocomplete="off" spellcheck="false">${R.length > 1 ? `<button type="button" class="btn icon" data-w="rmesc" data-i="${i}" aria-label="${esc(t("deleteRow"))}">🗑</button>` : ""}</div>`).join("")}</div>
+        ${W.ne < 10 ? `<button type="button" class="btn small" data-w="addesc">＋ ${esc(t("seAddValidAns"))}</button>` : ""}<p class="muted" style="font-size:13px">${esc(t("seEscH"))}</p>`;
     } else if (tp === "dictado" || tp === "voz") {
       x += `<p class="muted" style="font-size:13px">${esc(t(tp === "dictado" ? "seDictH" : "seVozH"))}</p>`;
     }
@@ -629,9 +647,10 @@ window.VDSetEd = function (V) {
     const el = $("seWin"); if (!el || !W) return W ? W.q : null;
     const g = s => { const x = el.querySelector(s); return x ? x.value.trim() : undefined; }, all = s => [...el.querySelectorAll(s)].map(x => x.value.trim());
     const q = clone(W.q), tp = (o && o.tipo) || W.q.tipo; q.tipo = tp;                 // el formulario en pantalla es el del tipo de W.q
-    const tm = g("#swTime"); q.tiempo = tm === "" || tm === undefined ? undefined : +tm;
+    const tm = g("#swTime"); q.tiempo = tm === undefined ? q.tiempo : (V.leerTiempo(tm) ?? undefined);
     const sh = el.querySelector("#swShuf"); q.barajar = sh && !sh.checked ? false : undefined;
     if (el.querySelector("#swPts")) { const p = g("#swPts"); q.puntos = p === "2" ? 2 : p === "jefe" ? "jefe" : undefined; const ti = g("#swTil"); q.tildes = ti || undefined; q.texto_et = g("#swTet") || undefined; q.expl = g("#swExpl") || undefined; }
+    if (el.querySelector("#swIdi") && tp !== "traduce" && tp !== "auto") { const l = g("#swIdi"); q.idioma = l && l !== (head().idioma || "es") ? l : undefined; }      // 3A-0: solo si no es el del set
     if (el.querySelector("#swOtras")) { const L = (g("#swOtras") || "").split("|").map(x => x.trim()).filter(Boolean); q.otras = L.length ? L : undefined; }       // 14D
     if (el.querySelector("#swCmp")) { const c = g("#swCmp"), def = tp === "voz" ? "contiene" : "exacta"; q.compara = !c || c === def ? undefined : c; }
     if (el.querySelector("#swVoz")) { q.media = Object.assign({}, q.media); q.media.voz = g("#swVoz") || undefined; }
@@ -642,15 +661,23 @@ window.VDSetEd = function (V) {
       const sy = g("#swSyl"); if (sy) { w.syl = sy; w.sylM = true; } else if (w.es && window.Silabeo) w.syl = Silabeo.split(w.es).syl;
       q.palabra = w; q.texto = w.es;
     } else if (tp === "elegir" || tp === "elegir_audio") {
-      const blk = [...el.querySelectorAll("[data-blk]")].map(b => ({ v: b.querySelector("[data-opt]").value.trim(), ok: b.classList.contains("ok") }));
-      q.correcta = blk.filter(b => b.ok && b.v).map(b => b.v); q.incorrectas = blk.filter(b => !b.ok && b.v).map(b => b.v); q.auto_incorrectas = auto ? auto.checked : undefined;
+      const blk = nombrar([...el.querySelectorAll("[data-blk]")].map(b => ({ v: b.querySelector("[data-opt]").value.trim(), ok: b.classList.contains("ok"), img: b.dataset.img || "" })));
+      const C = blk.filter(b => b.ok && b.v), N = blk.filter(b => !b.ok && b.v);
+      q.correcta = C.map(b => b.v); q.incorrectas = N.map(b => b.v); q.imgc = C.map(b => b.img); q.imgi = N.map(b => b.img); q.auto_incorrectas = auto ? auto.checked : undefined;
     } else if (tp === "intrusa") {
-      q.correcta = [g("#swIntr")].filter(Boolean); q.incorrectas = all("[data-oth]").filter(Boolean); q.auto_incorrectas = auto ? auto.checked : undefined;
+      const box = x => (x && x.closest(".swblk") && x.closest(".swblk").dataset.img) || "";
+      const L = nombrar([el.querySelector("#swIntr"), ...el.querySelectorAll("[data-oth]")].filter(Boolean).map(x => ({ v: x.value.trim(), img: box(x) })));
+      const I0 = L[0] && L[0].v ? [L[0]] : [], O = L.slice(1).filter(b => b.v);
+      q.correcta = I0.map(b => b.v); q.imgc = I0.map(b => b.img); q.incorrectas = O.map(b => b.v); q.imgi = O.map(b => b.img); q.auto_incorrectas = auto ? auto.checked : undefined;
     } else if (tp === "hueco") {
       q.pista = g("#swPista") || undefined; if (q.modo === "elegir") { q.incorrectas = all("[data-inc]").filter(Boolean); q.auto_incorrectas = auto ? auto.checked : undefined; } else { delete q.incorrectas; delete q.auto_incorrectas; }
     } else if (tp === "anagrama" || tp === "ahorcado") q.pista = g("#swPista") || undefined;
     else if (tp === "traduce") { q.idioma_o = g("#swLo"); q.idioma = g("#swLd"); q.correcta = all("[data-tr]").filter(Boolean); }
-    else if (tp === "relaciona") { const A = all("[data-pa]"), Bb = all("[data-pb]"); q.pares = A.map((a, i) => ({ a, b: Bb[i] || "" })).filter(p => p.a || p.b); }
+    else if (tp === "relaciona") { const rows = [...el.querySelectorAll(".swpair")];
+      q.pares = rows.map(r => { const a = r.querySelector("[data-pa]").value.trim(), b = r.querySelector("[data-pb]").value.trim(), ia = r.dataset.ia || "", ib = r.dataset.ib || "";
+        return { a: a || (ia ? imgName(ia) : ""), b: b || (ib ? imgName(ib) : ""), ia: ia || undefined, ib: ib || undefined }; }).filter(p => p.a || p.b || p.ia || p.ib); }
+    else if (tp === "escribe") { const R = [...el.querySelectorAll("[data-escr]")].map(r => ({ v: r.querySelector("[data-esc]").value.trim(), c: r.querySelector("[data-w=ecmp]").dataset.c === "1" })).filter(r => r.v);
+      q.correcta = R.filter(r => !r.c).map(r => r.v); q.contiene = R.filter(r => r.c).map(r => r.v); }
     /* media según el modo de audio */
     const m = Object.assign({}, q.media || {});
     if (W.audMode === "") { delete m.aud; delete m.voz; } else if (W.audMode === "tts") m.aud = "tts"; else if (W.audMode === "rec") { if (m.aud === "tts") delete m.aud; delete m.voz; }
@@ -675,11 +702,17 @@ window.VDSetEd = function (V) {
     if (k === "recdel") { W.q = readForm(); W.aud = null; if (W.q.media) delete W.q.media.aud; return renderWin(); }
     if (k === "fc") return pickFc();
     if (k === "fcx") { W.q = readForm(); if (W.q.media) delete W.q.media.fc; return renderWin(); }
+    if (k === "ecmp") { const c = b.dataset.c === "1" ? "0" : "1"; b.dataset.c = c; W.q = readForm(); return renderWin(); }          // 3A-0: = Es exactamente ↔ Contiene
+    if (k === "oimg") return pickOptImg(b);
     W.q = readForm(); const q = W.q;
     if (k === "tick") { const blk = [...$("seWin").querySelectorAll("[data-blk]")], i = +b.dataset.i; blk[i].classList.toggle("ok"); W.q = readForm(); W.nb = Math.max(W.nb, blk.length); return renderWin(); }
     if (k === "addblk") { W.nb = Math.min(6, W.nb + 1); return renderWin(); }
-    if (k === "rmblk") { const blk = [...$("seWin").querySelectorAll("[data-blk]")].map(x => ({ v: x.querySelector("[data-opt]").value.trim(), ok: x.classList.contains("ok") })); blk.splice(+b.dataset.i, 1);
-      q.correcta = blk.filter(x => x.ok && x.v).map(x => x.v); q.incorrectas = blk.filter(x => !x.ok && x.v).map(x => x.v); W.nb = Math.max(2, W.nb - 1); W.q = QM.normalizar(q); return renderWin(); }
+    if (k === "rmblk") { const blk = [...$("seWin").querySelectorAll("[data-blk]")].map(x => ({ v: x.querySelector("[data-opt]").value.trim(), ok: x.classList.contains("ok"), img: x.dataset.img || "" })); blk.splice(+b.dataset.i, 1);
+      const C = blk.filter(x => x.ok && x.v), N = blk.filter(x => !x.ok && x.v);
+      q.correcta = C.map(x => x.v); q.incorrectas = N.map(x => x.v); q.imgc = C.map(x => x.img); q.imgi = N.map(x => x.img); W.nb = Math.max(2, W.nb - 1); W.q = QM.normalizar(q); return renderWin(); }
+    if (k === "addesc") { W.ne = Math.min(10, W.ne + 1); return renderWin(); }
+    if (k === "rmesc") { const R = [...(q.correcta || []).map(v => [v, 0]), ...(q.contiene || []).map(v => [v, 1])], row = $("seWin").querySelectorAll("[data-escr]")[+b.dataset.i], v = row && row.querySelector("[data-esc]").value.trim();
+      if (v) { const k2 = R.findIndex(x => x[0] === v); if (k2 >= 0) R.splice(k2, 1); } q.correcta = R.filter(x => !x[1]).map(x => x[0]); q.contiene = R.filter(x => x[1]).map(x => x[0]); W.ne = Math.max(1, W.ne - 1); W.q = QM.normalizar(q); return renderWin(); }
     if (k === "suggest") { const ok = q.correcta || [], have = [...ok, ...(q.incorrectas || [])], n = Math.max(0, W.nb - have.length) || Math.max(0, 3 - (q.incorrectas || []).length);
       const add = poolOf().filter(v => !have.some(x => norm(x) === norm(v))).sort(() => Math.random() - .5).slice(0, n || 3);
       if (!add.length) toast(t("seSuggestNone"), true); q.incorrectas = [...(q.incorrectas || []), ...add]; W.nb = Math.min(6, Math.max(W.nb, ok.length + q.incorrectas.length)); W.q = QM.normalizar(q); return renderWin(); }
@@ -721,17 +754,17 @@ window.VDSetEd = function (V) {
       const sy = $("swSyl"), es = (W.q.palabra || {}).es || ""; if (sy && window.Silabeo) sy.placeholder = (es && Silabeo.split(es).syl) || "pe-rro";
       if (W.prev) { W.st = {}; renderPrev(); } return;
     }
-    if (W.prev && ["swTime", "swShuf", "swPts", "swTil", "swArt", "swLo", "swLd", "swAuto", "swCmp"].includes(e.target.id)) { W.q = readForm(); W.st = {}; renderPrev(); }
+    if (W.prev && ["swTime", "swShuf", "swPts", "swTil", "swArt", "swLo", "swLd", "swAuto", "swCmp", "swIdi"].includes(e.target.id)) { W.q = readForm(); W.st = {}; renderPrev(); }
   }
   /* ---------- vista previa del alumno (js/vq.js) ---------- */
   function poolOf() {
     const own = W && W.qid, L = [];
     qList().forEach(x => { if (x.id === own) return; const q = x.q, w = q.palabra || {};
-      if (q.tipo === "auto") L.push(((w.art ? w.art + " " : "") + (w.es || "")).trim()); else if (["elegir", "elegir_audio", "traduce"].includes(q.tipo)) L.push(...(q.correcta || []).slice(0, 1)); else if (q.tipo === "intrusa") L.push(...(q.incorrectas || []));
+      if (q.tipo === "auto") L.push(((w.art ? w.art + " " : "") + (w.es || "")).trim()); else if (["elegir", "elegir_audio", "traduce", "escribe"].includes(q.tipo)) L.push(...(q.correcta || q.contiene || []).slice(0, 1)); else if (q.tipo === "intrusa") L.push(...(q.incorrectas || []));
       else if (["letras", "anagrama", "ahorcado", "dictado", "voz", "clasifica"].includes(q.tipo)) L.push(q.texto); else if (q.tipo === "hueco") L.push(...QM.huecos(q.texto).map(g => g[0])); });
     return [...new Set(L.filter(Boolean))];
   }
-  const ctxOf = () => { const h = head(); return { pool: poolOf(), grupos: [...(h.grupos || []), ...(W && W.newGs ? W.newGs : [])], tiempo: h.tiempo, imgOf: w => V.imgsByKey(w)[0] || "", seed: W ? W.seed : null }; };
+  const ctxOf = () => { const h = head(); return { pool: poolOf(), grupos: [...(h.grupos || []), ...(W && W.newGs ? W.newGs : [])], tiempo: h.tiempo, idioma: h.idioma || undefined, imgOf: w => V.imgsByKey(w)[0] || "", seed: W ? W.seed : null }; };
   function renderPrev() {
     const el = $("swPrev"); if (!el || !W) return;
     let q; try { q = readForm(); } catch (e) { q = W.q; }
@@ -757,6 +790,21 @@ window.VDSetEd = function (V) {
     else { m.img = img; m.imgM = true; }
     W.q.media = m; renderWin();
   }
+  /* 3A-0: imagen de una respuesta (Elegir, Intrusa) o de un lado de una pareja (Relaciona): la ventana de imagen de siempre */
+  async function pickOptImg(b) {
+    const side = b.dataset.side, box = side ? b.closest(".swpair") : b.closest(".swblk"); if (!box) return;
+    const attr = side ? "i" + side : "img", cur = box.dataset[attr] || "", inp2 = side ? box.querySelector(side === "a" ? "[data-pa]" : "[data-pb]") : box.querySelector("input");
+    const key = (inp2 && inp2.value.trim()) || "";
+    const act = await V.pickImg({ label: key || t("seOptImg"), cand: key ? V.imgsByKey(key) : [], img: cur, imgM: !!cur, auto: false, cur });
+    if (!act || !W || !box.isConnected) return;
+    if (act.frame) { await V.reframeImg(cur); return renderWin(); }
+    let img = act.img;
+    if (act.del) { await V.deleteImgs([cur]); img = ""; }
+    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("questionWord") }); if (!ids || !ids.length || !W) return; img = ids[0]; }
+    if (act.auto) img = "";
+    if (!box.isConnected) return;
+    box.dataset[attr] = img || ""; W.q = readForm(); renderWin();
+  }
   async function pickFc() {
     W.q = readForm(); const rows = window.VL ? VL.setRows() : []; if (!rows.length) return toast(t("seNoFlash"), true);
     let setId = LSget("seFcSet", ""); if (!rows.some(r => r.id === setId)) setId = rows[0].id;
@@ -778,7 +826,8 @@ window.VDSetEd = function (V) {
     else if (q.tipo === "traduce") { if (!q.texto) q.texto = word; if (!(q.correcta || []).length && r.et) q.correcta = [r.et]; }
     else if (["elegir", "elegir_audio"].includes(q.tipo)) { if (!(q.correcta || []).length) q.correcta = [word]; if (q.tipo === "elegir_audio" && !m.aud) m.aud = "tts"; }
     else if (q.tipo === "intrusa") { if (!(q.correcta || []).length) q.correcta = [word]; }
-    else if (q.tipo === "relaciona") { const P2 = (q.pares || []).filter(p => p.a || p.b); P2.push({ a: word, b: r.et || r.en || "" }); q.pares = P2; W.np = Math.max(W.np, Math.min(6, P2.length)); }
+    else if (q.tipo === "escribe") { if (!(q.correcta || []).length && !(q.contiene || []).length) q.correcta = [word]; }
+    else if (q.tipo === "relaciona") { const P2 = (q.pares || []).filter(p => p.a || p.b || p.ia || p.ib); P2.push({ a: word, b: r.et || r.en || "" }); q.pares = P2; W.np = Math.max(W.np, Math.min(6, P2.length)); }
     else if (q.tipo === "ahorcado" || q.tipo === "anagrama") { if (!q.texto) q.texto = r.es; if (!q.pista && r.et) q.pista = r.et; }
     else if (!q.texto) q.texto = ["letras", "ahorcado"].includes(q.tipo) ? r.es : word;
     q.media = m; W.q = QM.normalizar(q); renderWin();

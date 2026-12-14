@@ -1575,10 +1575,14 @@ window.VDVlib = function (V) {
     ["et", "en", "ru"].forEach(l => { const v = by(l); if (v) w[l] = v; });
     if (c.img && V.hasImg(c.img)) { w.img = c.img; if (c.imgM) w.imgM = true; } else if (c.imgM && !c.img) w.imgM = true;      // 14.0: «sin imagen» pasa al set
     const ex = c.ex || {}; ["gap", "hint", "tm"].forEach(k => { if (ex[k] !== undefined && ex[k] !== "") w[k] = ex[k]; });
+    /* 3A-0: la palabra en cada idioma de las columnas (para elegir «Palabra en / Pareja en» al importar); en español, con su artículo */
+    const L = {}; textCols(s).forEach(col => { const l = col.lang; if (!l || L[l]) return; const v = String((c.v || {})[col.id] || "").trim(); if (!v) return;
+      const a = l === "es" ? String((c.a || {})[col.id] || "").toLowerCase() : ""; L[l] = (ES_ARTS.includes(a) && a ? a + " " : "") + v; });
+    if (Object.keys(L).length) w.L = L; w.main = m.lang || "es"; w.setName = s.name || "";
     return w;
   }
   /* 11C · para «Crear actividad» y «Añadir palabras de la Biblioteca» */
-  const setRows = () => Object.entries(S).map(([id, s]) => ({ id, name: s.name, path: fPath(sFol(s)).map(p => p.name).join(" › "), n: s.n || 0, langs: langsOf(s) }))
+  const setRows = () => Object.entries(S).map(([id, s]) => ({ id, name: s.name, path: fPath(sFol(s)).map(p => p.name).join(" › "), n: s.n || 0, langs: langsOf(s), codes: [...new Set(textCols(s).map(c => c.lang).filter(Boolean))], img: !!imgCol(s) }))
     .sort((a, b) => (a.path + "\u0001" + a.name).localeCompare(b.path + "\u0001" + b.name, "es", { numeric: true, sensitivity: "base" }));
   async function wordCards(ids) {
     if (ED && ids.includes(ED.id)) await flush();
