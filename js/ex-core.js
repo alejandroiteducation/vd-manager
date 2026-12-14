@@ -35,7 +35,8 @@ window.VDExCore = (() => {
 
   /* ---------- plantillas ---------- */
   const C = { list: "Lista simple", quiz: "Opción múltiple", pairs: "Dos columnas", groups: "Grupos", text: "Texto y frases", special: "Especiales", board: "Pizarra" };
-  const hasA = ex => ex.items.filter(i => i.a).length, hasAB = ex => ex.items.filter(i => i.a && i.b).length, hasImg = ex => ex.items.filter(i => i.img && i.b).length;
+  const hasA = ex => ex.items.filter(i => i.a).length, hasAB = ex => ex.items.filter(i => i.a && i.b).length, hasAI = ex => ex.items.filter(i => i.a && (i.b || i.img)).length,      /* 3A: parejas palabra ↔ imagen (como ya las dibujaban) */
+    hasImg = ex => ex.items.filter(i => i.img && i.b).length;
   const needN = (n, f = hasA) => ex => f(ex) >= n ? "" : L("empty") + ` (≥ ${n})`;
   const needG = ex => (ex.groups || []).filter(Boolean).length >= 2 && ex.items.some(i => i.a && i.g != null) ? "" : L("empty") + " (2 grupos)";
   const T = {};
@@ -261,7 +262,7 @@ window.VDExCore = (() => {
   def("laberinto", { ico: "👻", cat: "quiz", cols: "abw", need: needN(1, hasAB), lives: 3, run: c => arcadeQ(c, "laberinto") });
   /* --- dos columnas --- */
   const fA = (c, it) => esc(it.a), fB = (c, it) => `${c.img(it.img, "sm")}${it.b ? `<span>${esc(it.b)}</span>` : ""}`;
-  def("une", { ico: "🔗", cat: "pairs", need: needN(3, hasAB), run(c) {
+  def("une", { ico: "🔗", cat: "pairs", need: needN(3, hasAI), run(c) {
     const its = c.items.filter(i => i.a && (i.b || i.img)).slice(0, 12), place = {}; let sel = null;
     const R = shuffle(its.map((it, k) => k));
     const draw = () => { c.area.innerHTML = `<div class="exune">${its.map((it, k) => `<div class="exunr"><span class="exuna">${fA(c, it)}</span><button class="exslotb" data-s="${k}">${place[k] != null ? fB(c, its[place[k]]) : "…"}</button></div>`).join("")}</div>
@@ -271,7 +272,7 @@ window.VDExCore = (() => {
       c.area.querySelector("[data-chk]").onclick = () => { its.forEach((it, k) => { const ok = place[k] === k; c.mark(it.a, ok); c.area.querySelector(`[data-s="${k}"]`).classList.add(ok ? "good" : "bad"); }); c.later(() => c.end(), 1800); }; };
     draw();
   } });
-  def("oveja", { ico: "🐑", cat: "pairs", need: needN(3, hasAB), run(c) {
+  def("oveja", { ico: "🐑", cat: "pairs", need: needN(3, hasAI), run(c) {
     const its = c.items.filter(i => i.a && (i.b || i.img)).slice(0, 16), left = new Set(its.map((_, k) => k)); let cur = 0;
     const order = shuffle(its.map((_, k) => k));
     const draw = () => { if (cur >= order.length) return c.end(); const q = order[cur];
@@ -279,7 +280,7 @@ window.VDExCore = (() => {
       c.area.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = +b.dataset.k, ok = k === q; b.classList.add(ok ? "good" : "bad"); c.mark(its[q].a, ok); if (ok) left.delete(k); else left.delete(q); cur++; c.later(draw, ok ? 500 : 1200); }); };
     draw();
   } });
-  def("globos", { ico: "🎈", cat: "pairs", need: needN(3, hasAB), run(c) {
+  def("globos", { ico: "🎈", cat: "pairs", need: needN(3, hasAI), run(c) {
     const its = c.items.filter(i => i.a && (i.b || i.img)).slice(0, 12); const order = shuffle(its.map((_, k) => k)); let cur = 0;
     c.area.innerHTML = `<div class="exarena globos"></div><div class="extrain" id="exTrain"></div>`;
     const ar = c.area.querySelector(".exarena"), B = its.map((it, k) => { const d = document.createElement("button"); d.className = "exballoon c" + (k % 4); d.innerHTML = fA(c, it); ar.append(d); return { d, k, x: rnd(80), y: 100 + rnd(80), v: .25 + Math.random() * .35 }; });
@@ -315,7 +316,7 @@ window.VDExCore = (() => {
         else { c.bad(); setTimeout(() => { x.classList.remove("up"); y.classList.remove("up"); open = []; lock = false; }, 900); } } });
     c.result.tot = its.length;
   } });
-  def("sino", { ico: "⚖️", cat: "pairs", need: needN(3, hasAB), run(c) {
+  def("sino", { ico: "⚖️", cat: "pairs", need: needN(3, hasAI), run(c) {
     let i = 0; const its = c.items.filter(i => i.a && (i.b || i.img));
     const nx = () => { if (i >= its.length) return c.end(); const it = its[i], match = Math.random() < .5 || its.length < 2, other = match ? it : shuffle(its.filter(x => x !== it))[0];
       c.area.innerHTML = `<div class="exprog">${i + 1}/${its.length}</div><div class="expair"><div class="excard big"><b>${fA(c, it)}</b></div><div class="excard big">${fB(c, other)}</div></div>

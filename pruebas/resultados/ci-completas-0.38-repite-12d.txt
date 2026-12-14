@@ -1,0 +1,71 @@
+VD Manager · pruebas (completas) · versión 0.38 · sello ad74be9 · commit sin git · 2026-12-14 14:42 UTC
+✔ Sello de los archivos: ad74be9 · index.html: ad74be9 · sw.js: ad74be9
+✔ Chromium 158.0.8127.107
+
+════════ Demo 12d (escritorio + móvil) ════════
+PASS D D2 al elegir: monedas y cromo de una palabra del mundo
+PASS D D3 cromo guardado en el álbum (página del mundo con su total de palabras)
+PASS D D4 monedas del cofre sumadas
+PASS D E1 tienda: pestañas Fondo/Marco/Accesorio/Insignias y 🪙 100
+PASS D E2 tocar un fondo de pago pide confirmación dentro de la tienda
+PASS D E3 comprado y puesto: −30 🪙, en el inventario y en el avatar
+PASS D E4 la tienda sigue abierta y marca «Puesto»
+PASS D E5 accesorio 🧢 comprado: capa de accesorio en el avatar
+PASS D E6 👑 bloqueada por insignia: no se compra
+PASS D E7 insignias: conseguidas encendidas (≥2) y el resto apagadas
+PASS D E8 con vidas por debajo del máximo aparece «❤ +1 · 🪙 5»
+PASS D E9 vida comprada: ❤ 2 y −5 🪙 (100 − 30 − 40 − 5)
+PASS D E10 el avatar de la barra lleva las capas nuevas
+PASS D F1 ranking: el alumno resaltado, primero en la semana; Kati (semana pasada) con 0 XP semanales
+PASS D G1 racha de ayer (día lectivo) sigue viva: 🔥 2
+PASS D G2 jugar hoy: 🔥 3 e insignia de racha
+PASS D G3 racha rota (hace días): 🔥 0
+PASS D G4 racha semanal: 🔥 0 con contador 0/2
+PASS D G5 una sesión: 1/2
+PASS D G6 dos sesiones: objetivo cumplido → 🔥 1 · 2/2
+PASS D H1 «Mi perfil» enseña nivel, XP y monedas
+PASS M A1 barra: avatar, apodo, Nivel 1, 🪙 0, 🔥 0 (racha diaria), ❤ 3, 🔁 Repasar (desactivado) y 🏆
+PASS M B1 lección ★★★: +33 XP (3★ × 10 + 3 de práctica) y +15 🪙 en el perfil común
+PASS M B2 insignias «Primer paso» y «Tres estrellas»
+PASS M B3 XP de esta historia y de la semana guardadas
+PASS M B4 racha diaria: 1 (🔥 1 arriba)
+PASS M B5 barra: 🪙 15
+PASS M B6 fila del ranking: apodo, XP total y semanal
+PASS M B7 repetir con las mismas estrellas: solo +3 XP de práctica, sin monedas
+PASS M C1 la pregunta fallada vuelve a la caja 1 y toca repasarla ya
+PASS M C2 🔁 Repasar se activa con el número de preguntas pendientes
+PASS M C3 se abre la lección de repaso
+PASS M C4 acertada en el repaso: sube de caja y suma XP
+PASS M C5 sin pendientes: 🔁 desactivado
+PASS M D1 cofre: 3 cofres para elegir y «Continuar» oculto
+PASS M D2 al elegir: monedas y cromo de una palabra del mundo
+PASS M D3 cromo guardado en el álbum (página del mundo con su total de palabras)
+PASS M D4 monedas del cofre sumadas
+PASS M E1 tienda: pestañas Fondo/Marco/Accesorio/Insignias y 🪙 100
+PASS M E2 tocar un fondo de pago pide confirmación dentro de la tienda
+PASS M E3 comprado y puesto: −30 🪙, en el inventario y en el avatar
+PASS M E4 la tienda sigue abierta y marca «Puesto»
+PASS M E5 accesorio 🧢 comprado: capa de accesorio en el avatar
+PASS M E6 👑 bloqueada por insignia: no se compra
+PASS M E7 insignias: conseguidas encendidas (≥2) y el resto apagadas
+PASS M E8 con vidas por debajo del máximo aparece «❤ +1 · 🪙 5»
+PASS M E9 vida comprada: ❤ 2 y −5 🪙 (100 − 30 − 40 − 5)
+PASS M E10 el avatar de la barra lleva las capas nuevas
+PASS M F1 ranking: el alumno resaltado, primero en la semana; Kati (semana pasada) con 0 XP semanales
+PASS M G1 racha de ayer (día lectivo) sigue viva: 🔥 2
+PASS M G2 jugar hoy: 🔥 3 e insignia de racha
+PASS M G3 racha rota (hace días): 🔥 0
+PASS M G4 racha semanal: 🔥 0 con contador 0/2
+PASS M G5 una sesión: 1/2
+PASS M G6 dos sesiones: objetivo cumplido → 🔥 1 · 2/2
+PASS M H1 «Mi perfil» enseña nivel, XP y monedas
+
+Errores de página: ninguno
+
+70/70 correctas
+
+════════ RESUMEN (completas) · versión 0.38 · sello ad74be9 ════════
+✔ | Demo 12d (escritorio + móvil) | 70/70 correctas | 107 s
+
+1 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

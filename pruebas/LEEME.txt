@@ -271,3 +271,18 @@ Clasifica (elemento solo imagen) · C idiomas («Palabra en / Pareja en» desde 
 set y de la pregunta: voz y teclado) y ⏱ tiempo libre (7 s, 4 s, 13 s) · D se juegan en Classic con dos móviles (cada una con su tiempo), en Tenis
 (nivel e imágenes en la sala) y como deberes (corrección con la clave, cuadra)) · test-vq.js 82 (+H1–H20) · test-preguntas.js 26 (16 tipos; tiempo
 3–600) · test-importar.js 53 (16 tipos, formato de ⌨ Respuesta) · test-14b-demo.py B15 (16 formatos) · test-14c/14c1/14b: el tiempo es una casilla.
+
+== v0.38 (14D · bloque 3A: plantillas que leen sets, 👤 Individual de los sets manuales, vídeo de la sala; cierre de la 14D) ==
+test-leerset.js (NUEVA, node, 34): pieza común «leer de un set» (js/leerset.js) · palabras de Flashcards con «Palabra en / Pareja en» (idiomas,
+🖼, «sin imagen») · preguntas de un set (🎲, Elección múltiple, Traduce, ⌨ Respuesta, Dictado, Ahorcado, 🔗 pares, 🗂 grupos, 🔀 frases, 🧩 huecos) ·
+contenido para las 32 plantillas que leen sets, comprobado con el motor real (js/ex-core.js: need) · ACEPTACIÓN: 12 palabras → 🧠 Parejas / 🔗 Une ·
+desdeFlashcards (antes QM.desdeFlashcards, mismo resultado por los dos nombres).
+test-14d3a-demo.py (NUEVA, ACEPTACIÓN, 28): A fila «🧩 Plantillas» en ▶ Jugar (solo compatibles; las demás con su motivo; idiomas; se juega en memoria
+sin crear nada) · 12 palabras de Flashcards → 🔗 Une desde el menú del set y 🧠 Parejas en estonio desde el editor · «Palabras de un set» al crear una
+plantilla (con imágenes) · B 👤 Individual de un set manual: copia en pub/fc (kind «set»), práctica en un móvil de 390 px con el motor común (nada
+guardado, byte a byte), ↻ Actualizar, 🗑 Retirar (el enlace deja de abrir) y se retira al borrar el set · C vídeo de la sala: sin 💬, espera en bucle
+sin paradas y vuelta al inicio; ▶ Empezar → desde el inicio y pausa en la pregunta. Necesita /tmp/test40.webm (como 11d).
+test-11b-demo.py y test-11c-demo.py (completas, E7): reescritas sobre las pantallas nuevas (Flashcards sin ventana previa, ⋯ del editor, ▸ en la fila;
+Crear set desde Flashcards, editor del set, Sets · Partidas › Guardadas · Vídeos › Enlaces, plantillas en Sets); lo exclusivo de la v0.33 (menús
+Biblioteca · Actividades · Ejercicios, pestañas de Actividades), al final con OLD_FMT (apartado O). 11b: 98 + 83 · 11c: 50 + 50.
+js/ex-core.js: 🔗 Une, 🐑 Oveja, 🎈 Globos y ⚖️ Sí/no aceptan parejas palabra ↔ imagen (ya las dibujaban; la comprobación pedía texto en los dos lados).

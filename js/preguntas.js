@@ -288,45 +288,8 @@
     return [...new Set(o)];
   }
 
-  /* ---------- 3A-0 · preguntas a partir de palabras de Flashcards (VL.wordCards) con los idiomas elegidos ----------
-     o.pal = idioma de la palabra (la respuesta; en Traduce, la que se ve) · o.par = idioma de la pareja / el enunciado, "img" (su imagen) o "" (nada) · o.setIdioma = idioma del set.
-     Relaciona: las palabras se juntan en preguntas de 3 a 6 parejas (pareja a la izquierda, palabra a la derecha). Clasifica: grupo = nombre del set
-     de Flashcards (un set por grupo). 🎲 solo en español: en otro idioma pasa a ⌨ Respuesta («escribe»). Devuelve {qs, salta, cambio}. */
-  const SIN_EXTRA = w => { const c = Object.assign({}, w); delete c.L; delete c.main; delete c.setName; return c; };
-  function desdeFlashcards(words, tipo, o) {
-    o = o || {}; const out = [], salta = []; let cambio = 0;
-    const pal = o.pal || "es", par = o.par == null ? "" : o.par, setL = o.setIdioma || "es";
-    const txt = (w, l) => (w.L && w.L[l]) || (l === "es" ? ((w.art ? w.art + " " : "") + (w.es || "")).trim() : str(w[l]));
-    const idi = q => { if (pal !== setL) q.idioma = pal; return q; };
-    let t = tipo || "auto";
-    let aResp = 0; if (t === "auto" && pal !== "es") { t = "escribe"; aResp = (words || []).length; }
-    const usa = [];
-    (words || []).forEach(w => { const A = txt(w, pal), Bi = par === "img" ? str(w.img) : "", Bt = par && par !== "img" ? txt(w, par) : "";
-      if (!A || (par === "img" && !Bi) || (par && par !== "img" && !Bt)) { salta.push(A || w.es || ""); return; } usa.push({ w, A, Bi, Bt }); });
-    const med = x => x.Bi ? { img: x.Bi, imgM: true } : undefined;
-    if (t === "relaciona") {
-      const n = usa.length, k = Math.ceil(n / 6); if (n < 3) { usa.forEach(x => salta.push(x.A)); return { qs: [], salta, cambio, aResp }; }
-      for (let i = 0, from = 0; i < k; i++) { const sz = Math.floor(n / k) + (i < n % k ? 1 : 0), ch = usa.slice(from, from + sz); from += sz;
-        out.push(idi(normalizar({ tipo: t, pares: ch.map(x => ({ a: x.Bt || (x.Bi ? str(x.w.es) : ""), ia: x.Bi || undefined, b: x.A })) }))); }
-      return { qs: out, salta, cambio, aResp };
-    }
-    usa.forEach(x => { let q;
-      switch (t) {
-        case "auto": { const q0 = deLegacy(SIN_EXTRA(x.w)); q = q0; break; }
-        case "escribe": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A] }; break;
-        case "elegir": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A], auto_incorrectas: true }; break;
-        case "elegir_audio": q = { tipo: t, texto: "", correcta: [x.A], auto_incorrectas: true, media: Object.assign({ aud: "tts" }, med(x) || {}) }; break;
-        case "traduce": q = x.Bt ? { tipo: t, texto: x.A, idioma_o: pal, idioma: par, correcta: [x.Bt] } : { tipo: "escribe", media: med(x), correcta: [x.A] }; break;      // la palabra se ve y se escribe su pareja (como siempre: perro → koer)
-        case "dictado": case "letras": case "voz": q = { tipo: t, texto: x.A, media: med(x) }; break;
-        case "anagrama": case "ahorcado": q = { tipo: t, texto: x.A, media: med(x), pista: x.Bt || undefined }; break;
-        case "clasifica": q = { tipo: t, texto: x.A, media: med(x), grupo: x.w.setName || "" }; break;
-        default: { const q0 = deLegacy(SIN_EXTRA(x.w)), c = cambiarTipo(q0, t); q = validar(c).length ? q0 : c; if (q === q0) cambio++; }
-      }
-      q = normalizar(q); if (q.tipo !== "traduce" && q.tipo !== "auto") idi(q);
-      if (validar(q).filter(e => e !== "tiempo").length) { salta.push(x.A); return; }
-      out.push(q); });
-    return { qs: out, salta, cambio, aResp };
-  }
+  /* 3A-0 → 3A: «preguntas a partir de palabras de Flashcards» pasa a la pieza común «leer de un set» (js/leerset.js); aquí queda el nombre de antes */
+  function desdeFlashcards(words, tipo, o) { const LS = root.LEERSET || (typeof require !== "undefined" ? require("./leerset.js") : null); return LS.desdeFlashcards(words, tipo, o); }
 
   const api = { desdeFlashcards, TIPOS, ICO, USA, LANGS, ESCRIBEN, parOk, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.QM = api;

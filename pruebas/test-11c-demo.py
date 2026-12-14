@@ -1,5 +1,6 @@
 """Fase 11C · Actividades (+ «solo audio» en flashcards y opciones de deberes). Modo demo (FIREBASE_CONFIG = null en http://localhost:8765/).
-   python3 test-11c-demo.py [d|m|all]"""
+   python3 test-11c-demo.py [d|m|all]   3A (E7): reescrita sobre las pantallas nuevas (Crear set desde Flashcards, editor del set, Sets · Partidas › Guardadas · Vídeos › Enlaces, plantillas en Sets); lo exclusivo de la v0.33, al final con OLD_FMT (O).
+"""
 import sys, json, os, time
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
@@ -45,7 +46,7 @@ def seed(page):
 OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
 def login(page):
     page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
-    seed(page); page.evaluate(OLD_FMT); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(700)   # 14D·b2 (AUD-020): formato v0.33
+    seed(page); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(700)   # 3A (E7): pantallas nuevas; lo exclusivo de la v0.33, al final con OLD_FMT
 def vis(page, sel):
     try: return page.locator(sel).first.is_visible()
     except Exception: return False
@@ -53,8 +54,11 @@ def nav(page, k):
     if page.locator(f"[data-nav={k}]:visible").count(): page.locator(f"[data-nav={k}]:visible").first.click()
     else:
         page.locator("[data-nav=more]:visible").first.click(); page.wait_for_timeout(250)
-        page.locator("#menu button[data-i]", has_text={"pz": "Ejercicios", "settings": "Ajustes", "class": "Clase"}[k]).first.click()
+        page.locator("#menu button[data-i]", has_text={"pz": "Ejercicios", "settings": "Ajustes", "class": "Clase", "vid": "Vídeos", "games": "Partidas", "banks": "Sets"}[k]).first.click()
     page.wait_for_timeout(450)
+def hsets(page): return me(page).get("sets") or {}
+def set14(page, name): return next((k for k, h in hsets(page).items() if (h.get("titulo") or h.get("name")) == name), None)
+def qs14(page, sid): return sorted((me(page).get("setq") or {}).get(sid, {}).values(), key=lambda q: q.get("pos", 0))
 def item(page, name): return page.locator("#vlPane [data-k]", has_text=name).first
 def tree(page, fid, mobile):
     if mobile: page.click("#vlTreeBtn"); page.wait_for_timeout(200)
@@ -74,13 +78,13 @@ def run(mobile):
         page.on("console", lambda m: errs.append(tag + " console " + m.text) if m.type == "error" and "net::" not in m.text and "Failed to load" not in m.text else None)
         page.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
         login(page)
-        # ---------- A. menú ----------
+        # ---------- A. menú (14.0: Flashcards · Sets · Favoritos) ----------
         nav_txt = page.inner_text("#side") if not mobile else page.inner_text("#bnav")
-        ok(tag + " A1 menú: Biblioteca y Actividades (sin «Mis juegos» ni «Sets (antiguo)»)", "Biblioteca" in nav_txt and "Actividades" in nav_txt and "Mis juegos" not in nav_txt and "antiguo" not in nav_txt, nav_txt)
-        if not mobile: ok(tag + " A2 Ejercicios en el menú lateral", page.locator("#side [data-nav=pz]").count() == 1)
+        ok(tag + " A1 menú: Flashcards y Sets (sin «Mis juegos» ni «Sets (antiguo)»)", "Flashcards" in nav_txt and "Sets" in nav_txt and "Mis juegos" not in nav_txt and "antiguo" not in nav_txt, nav_txt)
+        if not mobile: ok(tag + " A2 Favoritos en el menú lateral (Ejercicios ya no: sus plantillas están en Sets)", page.locator("#side [data-nav=fav]").count() == 1 and page.locator("#side [data-nav=pz]:visible").count() == 0)
         else:
             page.locator("[data-nav=more]:visible").first.click(); page.wait_for_timeout(250)
-            ok(tag + " A2 Ejercicios, Clase y Ajustes en «Más»", all(x in page.inner_text("#menu") for x in ("Ejercicios", "Clase", "Ajustes"))); page.keyboard.press("Escape"); page.wait_for_timeout(150)
+            ok(tag + " A2 Clase y Ajustes en «Más»", all(x in page.inner_text("#menu") for x in ("Clase", "Ajustes")), page.inner_text("#menu")); page.keyboard.press("Escape"); page.wait_for_timeout(150)
         # ---------- B. migración: actividades sin palabras y flashcards de varias actividades ----------
         ok(tag + " B1 aviso: 2 actividades con palabras", vis(page, "#vlMigB") and "2 actividades" in page.inner_text("#vlBanner"), page.inner_text("#vlBanner"))
         page.click("#vlMigB"); page.wait_for_selector("#vlMigGo")
@@ -95,59 +99,65 @@ def run(mobile):
         ok(tag + " B4 set «Flash mezcla»: palabras de las dos actividades sin repetir (perro una vez), código MULTI2, caras", sfm and len(cfm) == 8 and smx.get("pub") == "MULTI2" and smx.get("fc", {}).get("front") == ["img"], (len(cfm), smx.get("pub")))
         ok(tag + " B5 la flashcard antigua queda marcada (vl)", me(page)["library"]["fc1"].get("vl") == sfm)
         ok(tag + " B6 sin aviso pendiente", not vis(page, "#vlMigB"))
-        # ---------- C. crear actividad desde la Biblioteca ----------
+        # ---------- C. crear un set desde Flashcards (antes «actividad desde la Biblioteca») ----------
         s1 = sid_by(page, "Vocabulario 7"); u1 = next(k for k, f in vl(page)["f"].items() if f["name"] == "Unidad 1")
         tree(page, u1, mobile)
         ctx(page, item(page, "Vocabulario 7"), mobile)
-        ok(tag + " C1 menú contextual del set: «Crear actividad»", "Crear actividad" in page.inner_text("#menu"))
-        page.locator("#menu button[data-i]", has_text="Crear actividad").click(); page.wait_for_selector("#naName")
+        ok(tag + " C1 menú contextual del set: «Crear set con estas palabras»", "Crear set" in page.inner_text("#menu"), page.inner_text("#menu"))
+        page.locator("#menu button[data-i]", has_text="Crear set").click(); page.wait_for_selector("#naName")
         ok(tag + " C2 ventana con el set marcado y el nombre puesto", page.input_value("#naName") == "Vocabulario 7" and page.locator(f"[data-vp='{s1}']").is_checked())
         page.fill("#naName", "Juego vocabulario"); page.click("#naOk"); page.wait_for_timeout(1500)
-        bj = bank_by(page, "Juego vocabulario"); cards = me(page)["cards"].get(bj, {})
-        ok(tag + " C3 actividad creada y abierta en el editor", bj and vis(page, "#pEdit") and "Juego vocabulario" in page.inner_text("#eName"))
-        w0 = next((c for c in cards.values() if c.get("es") == "camión"), {}); w2 = next((c for c in cards.values() if c.get("es") == "lápiz"), {})
-        ok(tag + " C4 palabras copiadas: artículo, estonio, inglés, imagen, pista y tiempo; sílabas manuales", len(cards) == 6 and w0.get("art") == "el" and w0.get("et") == "veoauto" and w0.get("en") == "truck" and w0.get("img") == "im0" and w0.get("hint") == "pista" and str(w0.get("tm")) == "12" and w2.get("syl") == "lá-[piz]" and w2.get("sylM"), w0)
-        ok(tag + " C5 la actividad nueva tiene 6 palabras y 0 preguntas", me(page)["banks"][bj].get("nw") == 6 and me(page)["banks"][bj].get("nq") == 0)
-        ok(tag + " C6 el editor ya no tiene «🃏 Flashcards»", page.locator("#eaFc").count() == 0 and "Flashcards" not in page.inner_text("#eActs"))
-        # añadir palabras de la Biblioteca
-        page.click("#eFromLib"); page.wait_for_selector("#afOk")
-        sc = sid_by(page, "Colores"); page.locator(f"[data-vp='{sc}']").check(); page.click("#afOk"); page.wait_for_timeout(1500)
-        cards = me(page)["cards"].get(bj, {})
-        ok(tag + " C7 «Palabras de la Biblioteca» añade las nuevas (rojo, azul) y omite la repetida (perro)", len(cards) == 8 and sum(1 for c in cards.values() if c.get("es") == "perro") == 1, len(cards))
-        page.click("#eaHw"); page.wait_for_timeout(500)
-        ok(tag + " C8 deberes rápidos: la ventana dice «Actividad: …»", "Actividad: Juego vocabulario" in page.inner_text("#mbox"))
+        bj = set14(page, "Juego vocabulario"); Q = qs14(page, bj) if bj else []
+        ok(tag + " C3 set creado y abierto en el editor del set", bj and vis(page, "#pSetEd") and "Juego vocabulario" in page.inner_text("#pSetEd"))
+        w0 = next((q for q in Q if (q.get("palabra") or {}).get("es") == "camión"), {}); w2 = next((q for q in Q if (q.get("palabra") or {}).get("es") == "lápiz"), {})
+        P0, P2 = w0.get("palabra") or {}, w2.get("palabra") or {}
+        ok(tag + " C4 palabras copiadas (🎲): artículo, estonio, inglés, imagen, pista y tiempo; sílabas manuales", len(Q) == 6 and P0.get("art") == "el" and P0.get("et") == "veoauto" and P0.get("en") == "truck" and (w0.get("media") or {}).get("img") == "im0" and P0.get("hint") == "pista" and w0.get("tiempo") == 12 and P2.get("syl") == "lá-[piz]", (w0, w2))
+        h = hsets(page).get(bj, {})
+        ok(tag + " C5 el set nuevo tiene 6 palabras y 0 preguntas", h.get("nw") == 6 and h.get("nq") == 0, h)
+        ok(tag + " C6 el editor lista las 6 palabras", page.locator("#seList .serow").count() == 6)
+        page.locator("#seSide [data-se=impfc]").click(); page.wait_for_selector("#ifT")
+        sc = sid_by(page, "Colores"); page.locator(f"[data-vp='{sc}']").check(); page.wait_for_timeout(200); page.click("#ifOk"); page.wait_for_timeout(1500)
+        Q = qs14(page, bj)
+        ok(tag + " C7 «Importar de 🃏 Flashcards» añade las nuevas (rojo, azul) y omite la repetida (perro)", len(Q) == 8 and sum(1 for q in Q if (q.get("palabra") or {}).get("es") == "perro") == 1, len(Q))
+        page.locator("#seSide [data-se=assign]").click(); page.wait_for_timeout(900); os.environ.get("SHOT") and page.screenshot(path="/tmp/c8.png")
+        mt = page.locator("#modal.on").inner_text() if vis(page, "#modal.on") else ""
+        ok(tag + " C8 📝 Asignar: deberes rápidos con el set ya puesto", "Mandar como deberes" in mt and "Juego vocabulario" in mt, mt[:200])
         page.locator("#mbox [data-close]").last.click(); page.wait_for_timeout(200)
-        page.click("#eBack"); page.wait_for_timeout(400)
-        # ---------- D. Actividades: pestañas ----------
-        ok(tag + " D1 Actividades con tres pestañas", vis(page, "#aTabsL") and page.locator("#aTabsL [data-asub]").count() == 3 and "Guardadas" in page.inner_text("#aTabsL") and "Enlaces" in page.inner_text("#aTabsL"))
-        ok(tag + " D2 títulos: «Actividades», «+ Nueva actividad»", "Actividades" in page.inner_text("#pList") and "Nueva actividad" in page.inner_text("#bNew"))
-        page.click("#bNew"); page.wait_for_selector("#naName")
-        page.fill("#naName", "Mezcla"); page.locator(f"[data-vp='{s1}']").check(); page.locator(f"[data-vp='{sc}']").check()
-        bf1 = "bf1"; page.select_option("#naFold", bf1); page.click("#naOk"); page.wait_for_timeout(1500)
-        bm = bank_by(page, "Mezcla")
-        ok(tag + " D3 «+ Nueva actividad» con dos sets y carpeta", bm and me(page)["banks"][bm].get("folder") == bf1 and len(me(page)["cards"].get(bm, {})) == 8)
-        page.click("#eBack"); page.wait_for_timeout(300)
-        page.locator("#aTabsL [data-asub=saved]").click(); page.wait_for_timeout(400)
+        page.locator("#pSetEd [data-se=back]").click(); page.wait_for_timeout(500)
+        # ---------- D. Sets, Partidas › Guardadas y Vídeos › Enlaces (antes las tres pestañas de Actividades) ----------
+        ok(tag + " D1 Sets en una sola lista con filtro Todos · Sets · Plantillas", vis(page, "#bKind") and page.locator("#bKind [data-skind]").count() == 3)
+        ok(tag + " D2 títulos: «Sets», «+ Nuevo set»", "Sets" in page.inner_text("#pList") and "Nuevo set" in page.inner_text("#bNew"), page.inner_text("#bNew"))
+        page.click("#bNew"); page.wait_for_selector("#nsTitle"); page.locator("[data-nsf=flash]").click(); page.wait_for_timeout(250)
+        page.locator(f"[data-vp='{s1}']").check(); page.locator(f"[data-vp='{sc}']").check(); page.wait_for_timeout(250)
+        page.fill("#nsTitle", "Mezcla"); bf1 = "bf1"; page.select_option("#nsFold", bf1); page.click("#nsGo"); page.wait_for_timeout(1500)
+        bm = set14(page, "Mezcla")
+        ok(tag + " D3 «Crear set» desde dos sets de Flashcards y en una carpeta", bm and hsets(page)[bm].get("carpeta") == bf1 and len(qs14(page, bm)) == 8, (bm, len(qs14(page, bm)) if bm else 0))
+        if vis(page, "#pSetEd [data-se=back]"): page.locator("#pSetEd [data-se=back]").click(); page.wait_for_timeout(400)
+        nav(page, "games"); page.locator("[data-vsub=saved]:visible").first.click(); page.wait_for_timeout(500)
         txt = page.inner_text("#lList")
-        ok(tag + " D4 Guardadas: las dos actividades guardadas (también la de la carpeta «Juegos»), sin enlaces ni ejercicios", "Classic 7.º" in txt and "Ruleta tildes" in txt and "recreo" not in txt and "Sopa" not in txt, txt[:200])
+        ok(tag + " D4 📡 Partidas › Guardadas: las dos guardadas (también la de la carpeta «Juegos»), sin enlaces ni plantillas", "Classic 7.º" in txt and "Ruleta tildes" in txt and "recreo" not in txt and "Sopa" not in txt, txt[:200])
         ok(tag + " D5 Guardadas: botones ▶ y 📝", page.locator("#lList [data-lact]").count() == 2 and page.locator("#lList [data-lacthw]").count() == 2)
         page.locator("#lList [data-lmore]").first.click(); page.wait_for_timeout(200)
         ok(tag + " D6 menú de una guardada sin «Mover»", "Mover" not in page.inner_text("#menu") and "deberes" in page.inner_text("#menu").lower()); page.keyboard.press("Escape")
         page.locator("#lList [data-lacthw]").first.click(); page.wait_for_timeout(800)
-        ok(tag + " D7 📝 abre el formulario de deberes con su actividad", vis(page, "#hfGo") and page.locator("[data-fbank=b1]").is_checked())
+        ok(tag + " D7 📝 abre el formulario de deberes con su set", vis(page, "#hfGo") and page.locator("[data-fbank=b1]").is_checked())
         page.click("#hfCancel"); page.wait_for_timeout(300)
-        nav(page, "banks"); page.locator("#aTabsL [data-asub=links], #aTabsB [data-asub=links]").first.click(); page.wait_for_timeout(400)
+        nav(page, "vid"); page.locator("[data-vidsub=links]").click(); page.wait_for_timeout(500)
         txt = page.inner_text("#lList")
-        ok(tag + " D8 Enlaces: carpeta Escape Rooms y el enlace suelto; sin «Juegos», guardadas, ejercicios ni flashcards", "Escape Rooms" in txt and "Wordwall" in txt and "Juegos" not in txt and "Classic" not in txt and "Sopa" not in txt and "Flash" not in txt, txt[:200])
+        ok(tag + " D8 🎬 Vídeos › Enlaces: carpeta Escape Rooms y el enlace suelto; sin «Juegos», guardadas, plantillas ni flashcards", "Escape Rooms" in txt and "Wordwall" in txt and "Juegos" not in txt and "Classic" not in txt and "Sopa" not in txt and "Flash" not in txt, txt[:200])
         page.locator("#lList [data-lopen=ger]").first.click(); page.wait_for_timeout(300)
         ok(tag + " D9 dentro de la carpeta: solo el enlace (la guardada no sale)", "recreo" in page.inner_text("#lList") and "Classic" not in page.inner_text("#lList") and "Escape Rooms" in page.inner_text("#lCrumbs"))
         page.locator("#lCrumbs [data-crumb='']").click(); page.wait_for_timeout(300)
         page.locator("#lList [data-lmore=ger]").click(); page.wait_for_timeout(200); page.locator("#menu button[data-i]", has_text="Borrar").click(); page.wait_for_selector("#mOk"); page.click("#mOk"); page.wait_for_timeout(900)
         L = me(page)["library"]
         ok(tag + " D10 borrar la carpeta: el enlace va a la papelera y la guardada pasa a la raíz", "ger" not in L and "lk1" not in L and "act1" in L and L["act1"].get("parent") is None)
-        # ---------- E. Ejercicios ----------
-        nav(page, "pz")
-        ok(tag + " E1 Ejercicios: la sopa de letras y el botón para crear", "Sopa de colores" in page.inner_text("#lList") and vis(page, "#lNewPz") and not vis(page, "#aTabsB"))
+        page.locator("[data-vidsub=vid]").click(); page.wait_for_timeout(300)
+        # ---------- E. plantillas (antes Ejercicios): en Sets, filtro «Plantillas» ----------
+        nav(page, "banks"); page.wait_for_timeout(300)
+        if page.locator("[data-bcrumb='']").count() and vis(page, "[data-bcrumb='']"): page.locator("[data-bcrumb='']").first.click(); page.wait_for_timeout(300)
+        page.locator("#bKind [data-skind=tpl]").click(); page.wait_for_timeout(300)
+        ok(tag + " E1 Sets › Plantillas: la sopa de letras, y ➕ Crear set ofrece 🧩 Plantilla", "Sopa de colores" in page.inner_text("#bList") and vis(page, "#bNew"), page.inner_text("#bList")[:200])
+        page.locator("#bKind [data-skind=all]").click(); page.wait_for_timeout(200)
         # ---------- F. flashcards «solo audio» ----------
         nav(page, "vlib"); page.locator("#vlPath [data-go='']").click(); page.wait_for_timeout(300)
         page.evaluate("(id)=>VL._state()", s1)
@@ -155,7 +165,7 @@ def run(mobile):
         if mobile: item(page, "Vocabulario 7").tap()
         else: item(page, "Vocabulario 7").dblclick()
         page.wait_for_timeout(800)
-        page.click("#vlEdFcCfg"); page.wait_for_selector("#vlFOk")
+        page.click("#vlEdMore"); page.wait_for_timeout(200); page.locator("#menu button[data-i]").first.click(); page.wait_for_selector("#vlFOk")      # 14A: ⚙ caras de las flashcards, en ⋯
         ok(tag + " F1 ajustes de flashcards con columna «🔊 Solo audio»", "Solo audio" in page.inner_text("#mbox") and page.locator("[data-side=a]").count() == 3)
         page.locator("[data-side=a][value=es]").check(); page.wait_for_timeout(100)
         ok(tag + " F2 marcar «solo audio» desmarca la misma columna en las otras", not page.locator("[data-side=f][value=es]").is_checked())
@@ -198,12 +208,15 @@ def run(mobile):
           db.uidmap=db.uidmap||{}; db.uidmap[u]={sid:'s1',v:1}; db.students=db.students||{}; db.students.s1={n:'Ana',u:'ana',v:1,t:u,grp:'g1'};
           localStorage.setItem('vdmDemoDB',JSON.stringify(db)); const us=JSON.parse(sessionStorage.getItem('vdmDemoUser')); us.stu=true; us.anon=true; sessionStorage.setItem('vdmDemoUser',JSON.stringify(us)); }""")
         page.reload(); page.wait_for_timeout(2000)
-        page.evaluate("(id)=>HW.openPlay(id)", hid); page.wait_for_selector("#hwBox .opt", timeout=8000); page.wait_for_timeout(300)
+        page.evaluate("(id)=>HW.openPlay(id)", hid); page.wait_for_selector("#hwBox .opt, #hwBox [data-vqo]", timeout=8000); page.wait_for_timeout(300)
         ok(tag + " G6 el alumno ve el objetivo en %", "/ 80 %" in page.inner_text("#hwTop"), page.inner_text("#hwTop"))
         def answer(right):
             page.wait_for_function("(()=>{const h=HW._test.play(); return h && h.q && !h.busy && !document.querySelector('#gChest.on')})()", timeout=10000); page.wait_for_timeout(150)
-            q = page.evaluate("(()=>{const h=HW._test.play(); return h&&h.q?{a:h.q.a,n:(h.q.o||[]).length,x:h.q.x||''}:null})()")
-            idx = q["a"] if right else (q["a"] + 1) % max(2, q["n"])
+            q = page.evaluate("(()=>{const h=HW._test.play(); return h&&h.q?JSON.parse(JSON.stringify(h.q)):null})()")
+            if q.get("t") == "vq":                    # 14D: las preguntas propias van con la pieza común (js/vq.js)
+                opts = q["I"]["opts"]; good = [i for i, o in enumerate(opts) if o.get("ok")]; idx = good[0] if right else next(i for i in range(len(opts)) if i not in good)
+                page.locator(f"#hwBox [data-vqo='{idx}']").first.click(); page.wait_for_timeout(500); return q
+            idx = q["a"] if right else (q["a"] + 1) % max(2, len(q.get("o") or []))
             page.locator(f"#hwBox .opt[data-o='{idx}']:not([disabled])").first.click(); page.wait_for_timeout(500)
             return q
         q = answer(False)
@@ -222,6 +235,19 @@ def run(mobile):
         ok(tag + " G11 aviso de «hechos» con el %", "80 %" in page.inner_text("#gChest"), page.inner_text("#gChest")[:150])
         page.click("#hdOut") if vis(page, "#hdOut") else None; page.wait_for_timeout(600)
         ok(tag + " G12 Mis deberes: «✔ … % / 80 %»", "/ 80 %" in page.inner_text("body"))
+        # ---------- O. lo exclusivo de la v0.33 (formato antiguo, tras ↩ Deshacer): menú y pestañas de Actividades, Ejercicios ----------
+        page2 = ctxb.new_page(); page2.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
+        page2.goto(URL); page2.wait_for_selector("#goTeacher"); page2.click("#goTeacher"); page2.wait_for_selector("#sDash.on")
+        seed(page2); page2.evaluate(OLD_FMT); page2.reload(); page2.wait_for_selector("#sDash.on"); page2.wait_for_timeout(1200)
+        try: page2.wait_for_function("(()=>{const e=document.querySelector(%s);return e&&/Actividades/.test(e.innerText)})()" % ("'#side'" if not mobile else "'#bnav'"), timeout=8000)
+        except Exception: pass
+        nt = page2.inner_text("#side") if not mobile else page2.inner_text("#bnav")
+        ok(tag + " O1 v0.33: menú Biblioteca y Actividades", "Biblioteca" in nt and "Actividades" in nt, nt)
+        nav(page2, "banks"); page2.wait_for_timeout(300)
+        ok(tag + " O2 v0.33: Actividades con tres pestañas y «+ Nueva actividad»", vis(page2, "#aTabsL") and page2.locator("#aTabsL [data-asub]").count() == 3 and "Nueva actividad" in page2.inner_text("#bNew"))
+        nav(page2, "pz")
+        ok(tag + " O3 v0.33: Ejercicios con la sopa de letras", "Sopa de colores" in page2.inner_text("#lList") and vis(page2, "#lNewPz"))
+        page2.close()
         b.close()
 
 if __name__ == "__main__":

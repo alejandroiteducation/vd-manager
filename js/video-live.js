@@ -67,20 +67,17 @@ window.VDVideoLive = function (V, VID) {
     show("sVid");
     $("vhBody").innerHTML = `<div class="vhmain"><div class="vhvid"><div class="vhpl" id="vhPl"></div>
         <div class="vhctl"><button class="btn" id="vhRep">🔁 ${esc(t("vdRepeat"))}</button><button class="btn" id="vhSlow">🐢</button><button class="btn" id="vhPP">⏯</button>
-          <button class="btn" id="vhCc" hidden aria-pressed="false" title="${esc(t("vdCcH"))}" aria-label="${esc(t("vdCc"))}">💬</button>
           <span class="sp"></span><label class="vdspd">⚡ <input class="field num" type="number" id="vhRate" min="25" max="200" step="1" value="${H.rate}">%</label><span class="vdtime" id="vhTime"></span></div></div>
       <div class="vhside" id="vhSide"></div></div>`;
     topBar();
     if (H.run) H.run.stop(); if (H.pl) H.pl.destroy(); H.run = H.pl = null;
     try {
-      H.pl = await X.makePlayer($("vhPl"), H.vid, { id: H.id, controls: false });
+      H.pl = await X.makePlayer($("vhPl"), H.vid, { id: H.id, controls: false, cc: "" });          // 3A (E6): en la sala, subtítulos siempre apagados y sin 💬 (las tareas de vídeo siguen con su cc)
       if (!H.pl) return;
       H.pl.rate(H.rate / 100); if (H.vid.trim.a) H.pl.seek(H.vid.trim.a);
-      const cb = $("vhCc");   // 14D·b2: 💬 enciende o apaga los subtítulos de YouTube/Vimeo en directo (no cambia el vídeo guardado)
-      if (cb && H.pl.cc) { cb.hidden = false; const paint = () => { const on = H.pl.ccOn(); cb.classList.toggle("on", on); cb.setAttribute("aria-pressed", on ? "true" : "false"); };
-        paint(); cb.onclick = () => { H.pl.cc(H.pl.ccOn() ? "" : (H.vid.cc || "auto")); paint(); }; }
       H.run = X.runner(H.pl, H.vid, { onStop, onEnd, onTick: x => { const tm = $("vhTime"); if (tm) tm.textContent = fmt(x) + " / " + fmt(H.vid.trim.b || H.pl.dur()); } });
       const ph = G() && G().ph; if (ph && ph.p !== "wait" && ph.list === "stop" && H.vid.stops[ph.si]) { H.pl.seek(H.vid.stops[ph.si].t); H.run.sync(H.vid.stops[ph.si].t); }
+      if (ph && ph.p === "wait" && !H.solo) loopOn();
     } catch (e) { console.error(e); $("vhPl").innerHTML = `<p class="msg bad">${esc(t("vdPlErr"))}</p>`; }
     $("vhRep").onclick = () => repeat(false); $("vhSlow").onclick = () => repeat(true);
     $("vhPP").onclick = () => { if (!H.pl) return; const ph = G() && G().ph; if (H.pl.paused()) { if (ph && ph.p === "video") H.pl.play(); else if (H.run && H.run.rep) H.pl.play(); } else H.pl.pause(); };
@@ -99,14 +96,17 @@ window.VDVideoLive = function (V, VID) {
     if ($("vhRank")) $("vhRank").onclick = () => rankModal();
     if ($("vhWallB")) $("vhWallB").onclick = () => wallModal();
   }
-  function leaveHost() { clearInterval(H.iv); if (H.run) H.run.stop(); if (H.pl) H.pl.destroy(); H.run = H.pl = null; if (H.mount) H.mount.stop(); V.backToDash(); }
+  function leaveHost() { H.loop = false; clearInterval(H.iv); if (H.run) H.run.stop(); if (H.pl) H.pl.destroy(); H.run = H.pl = null; if (H.mount) H.mount.stop(); V.backToDash(); }
   async function setPh(ph) {
     H.ph = ph;
     if (!H.solo && H.pin) await B.update(`rooms/${H.pin}/game`, { ph });
     side();
   }
   /* ---------- desarrollo de la partida ---------- */
-  function start() { goList("pre", 0); }
+  /* 3A (E6, §2.42.14): sala de espera = el vídeo en bucle, seguido (sin paradas) y sin subtítulos; al empezar, vuelve al inicio y para en cada pregunta */
+  function loopOn() { if (!H.pl || !H.run) return; H.loop = true; H.run.stopsOn = false; H.pl.play(); }
+  function loopOff() { if (!H.loop) return; H.loop = false; if (H.pl && H.run) { H.pl.pause(); const a = H.vid.trim.a || 0; H.pl.seek(a); H.run.sync(a); H.run.stopsOn = true; H.run.endDone = false; } }
+  function start() { loopOff(); goList("pre", 0); }
   function goList(list, i) {
     const L = listOf(list);
     if (!L.length || i >= L.length) return list === "pre" ? goVideo() : goEnd();
@@ -128,7 +128,8 @@ window.VDVideoLive = function (V, VID) {
     if (s.qs.length) return openQ("stop", si, 0);
     H.pl.play();
   }
-  function onEnd() { const ph = G() && G().ph; if (ph && ph.p === "video") goList("post", 0); }
+  function onEnd() { const ph = G() && G().ph; if (H.loop && ph && ph.p === "wait") { const a = H.vid.trim.a || 0; H.pl.seek(a); H.run.sync(a); setTimeout(() => { if (H.loop && H.pl) { H.run.endDone = false; H.pl.play(); } }, 150); return; }
+    if (ph && ph.p === "video") goList("post", 0); }
   function afterQ(ph) {
     if (ph.list === "pre") return goList("pre", ph.qi + 1);
     if (ph.list === "post") return goList("post", ph.qi + 1);
@@ -186,12 +187,13 @@ window.VDVideoLive = function (V, VID) {
     const el = $("vhSide"); if (!el) return; const g = G(); if (!g) return;
     const ph = g.ph || {}, pl = players();
     if (H.mount && ph.p !== "q") { H.mount.stop(); H.mount = null; }
+    if (H.loop && ph.p !== "wait") loopOff();                                         // 3A: fuera de la sala de espera, se acaba el bucle
     topBar(); qrWide();
     const btn = (id, txt, acc) => `<button class="btn${acc ? " acc" : ""} big" id="${id}">${txt}</button>`;
     if (ph.p === "wait") {
       /* 14D·b2: QR integrado (pequeño junto al PIN; ⤢ la columna ocupa todo el ancho mientras se espera, con la lista y ▶ Empezar) */
       const list = `<div class="row"><b>${esc(t("roomCount", { n: pl.length }))}</b></div><div class="vhpls">${V.lobbyOrder(pl).map(p => `<span class="vhp${V.lobbyNew(p)}">${V.avImg(p.av)} ${esc(p.name)}</span>`).join("") || `<span class="muted">${esc(t("vdNoPlayers"))}</span>`}</div>
-        <div class="rstart">${btn("vhStart", "▶ " + esc(t("vdStart")), true)}</div>`;
+        <p class="muted" style="font-size:13px">🔁 ${esc(t("vlLoopH"))}</p><div class="rstart">${btn("vhStart", "▶ " + esc(t("vdStart")), true)}</div>`;
       el.innerHTML = H.solo ? `<p>${esc(t("vdTestH"))}</p>${btn("vhStart", "▶ " + esc(t("vdStart")), true)}` : V.roomLobby(H.pin, list);
       qrWide();
       $("vhStart").onclick = start;

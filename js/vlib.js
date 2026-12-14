@@ -296,6 +296,7 @@ window.VDVlib = function (V) {
         if (s.pub) items.push({ label: t("copyLink"), run: () => linkSet(one.id) }, { label: "↻ " + t("fcUpdate"), run: () => publish(one.id) }, { label: t("fcRevoke"), run: () => revoke(one.id) });
         items.push({ label: t("exportBtn"), run: () => exportModal([one.id]) });
         items.push({ label: "🎮 " + t("vlMkAct"), run: () => V.newActivity([one.id]) });
+        if (window.PLTS) items.push({ label: "▶ 🧩 " + t("tplPlayFc"), run: () => PLTS.openFlash([one.id]) });           // 3A (E4): plantillas con sus palabras, sin copiar
       }
       if (one) items.push({ label: t("rename") + sc("F2"), run: () => rename(one.k, one.id) });
       if (one && one.k === "f") items.push({ label: "🎨 " + t("vlColor"), run: () => colorModal(one.id) });
@@ -304,6 +305,7 @@ window.VDVlib = function (V) {
       items.push({ label: t("moveTo"), run: () => moveModal(sel) });
       if (!one && sel.some(x => x.k === "s")) items.push({ label: t("exportBtn"), run: () => exportModal(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!one && sel.some(x => x.k === "s")) items.push({ label: "🎮 " + t("vlMkAct"), run: () => V.newActivity(sel.filter(x => x.k === "s").map(x => x.id)) });
+      if (!one && sel.some(x => x.k === "s") && window.PLTS) items.push({ label: "▶ 🧩 " + t("tplPlayFc"), run: () => PLTS.openFlash(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!fine() && !X.selMode) items.push({ label: "☑ " + t("vlSelectMode"), run: () => { X.selMode = true; refreshSel(); } });
       items.push({ label: "🗑 " + t("delete") + sc("Supr"), bad: true, run: () => trashItems(sel) });
     }
@@ -661,7 +663,7 @@ window.VDVlib = function (V) {
         <button class="btn small" id="vlEdImgs">🖼 ${esc(t("vlImgWords"))}</button><input type="file" id="vlEdImgF" accept="image/*" multiple hidden>
         <span class="sp"></span>
         <button class="btn icon" id="vlEdUndo" title="Ctrl+Z">↶</button><button class="btn icon" id="vlEdRedo" title="Ctrl+Y">↷</button>
-        <button class="btn small" id="vlEdFc">🃏 ${esc(t("vlFc"))}</button>
+        <button class="btn small" id="vlEdFc">🃏 ${esc(t("vlFc"))}</button>${window.PLTS ? `<button class="btn small" id="vlEdTpl" title="${esc(t("tplPlayFc"))}">▶ 🧩</button>` : ""}
         <button class="btn small" id="vlEdPub"></button>
         <button class="btn icon" id="vlEdMore" title="${esc(t("actions"))}">⋯</button>
       </div>
@@ -966,6 +968,7 @@ window.VDVlib = function (V) {
       const id = e.target.id || (e.target.closest("button") || {}).id;
       if (id === "vlEdBack") return closeEd();
       if (id === "vlEdFc") { const sid = await needSet(); return sid && openFc(sid); }
+      if (id === "vlEdTpl") { const sid = await needSet(); if (sid) await flush(); return sid && window.PLTS && PLTS.openFlash([sid]); }
       if (id === "vlEdPub") { const sid = await needSet(); return sid && qrSet(sid); }
       if (id === "vlEdMore") { e.stopPropagation(); return edMore(e.target.closest("button")); }
       if (id === "vlEdUndo") return edUndo();

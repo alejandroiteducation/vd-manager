@@ -83,6 +83,7 @@ run "14A/14B · importador (JSON con líneas, pegado por tipo)" node test-import
 run "14C · pieza común de preguntas (los 14 tipos + 🎲, corrección con la clave)" node test-vq.js "$APP"
 run "v0.37.1/14D · respuestas con género (coherente con varias barras)" node test-genero.js "$APP"
 run "14D · motor común (tipo, tiempo y puntos por pregunta; deberes con la clave)" node test-motor.js "$APP"
+run "14D · 3A: pieza «leer de un set» (palabras, parejas, grupos, frases; plantillas)" node test-leerset.js "$APP"
 runb "14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil)" "$PY" test-14-0-demo.py all
 runb "14A · editor de Flashcards tipo Quizlet (escritorio + móvil)" "$PY" test-14a-demo.py all
 runb "14B · Sets: lista única y Crear set (escritorio + móvil)" "$PY" test-14b-demo.py all
@@ -91,6 +92,7 @@ runb "v0.37.1 · AUD-023: fallo al guardar en el editor del set" "$PY" test-14c1
 runb "14D · bloque 1: Jugar, Classic, Ruleta, deberes, ⚙ 🎭 ⋯ (escritorio + móvil)" "$PY" test-14d1-demo.py
 runb "14D · bloque 2: sello, AUD-026, QR en la sala, Tenis, Flota, Pizarra y deberes con el motor común, ⏸ 🎭, axe (escritorio + móvil)" "$PY" test-14d2-demo.py
 runb "14D · bloque 3A-0: ⌨ Respuesta, imágenes a mano, idiomas y tiempo libre" "$PY" test-14d3a0-demo.py
+runb "14D · bloque 3A: plantillas que leen sets (🧩), 👤 Individual de los sets manuales, vídeo de la sala" "$PY" test-14d3a-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

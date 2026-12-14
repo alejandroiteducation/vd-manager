@@ -303,7 +303,7 @@ window.VDSetEd = function (V) {
     if (!r || !S) return;
     const words = await VL.wordCards([...sel]), L = V.fcLang();
     const have = new Set(qList().filter(x => x.q.tipo === "auto").map(x => norm((x.q.palabra || {}).es || "")));
-    const fresh = words.filter(w => !have.has(norm(w.es))), r2 = QM.desdeFlashcards(fresh, r.tipo, { pal: L.pal || "es", par: L.par, setIdioma: head().idioma || "es" });      // 3A-0: con los idiomas elegidos
+    const fresh = words.filter(w => !have.has(norm(w.es))), r2 = LEERSET.desdeFlashcards(fresh, r.tipo, { pal: L.pal || "es", par: L.par, setIdioma: head().idioma || "es" });      // 3A-0: con los idiomas elegidos
     const qs = r2.qs, conv = r2.cambio, dupN = words.length - fresh.length;
     if (r2.salta.length) toast(t("fcSalta", { n: r2.salta.length }), true); if (r2.aResp) toast(t("fcAResp"));
     if (!await addQs(qs)) return;

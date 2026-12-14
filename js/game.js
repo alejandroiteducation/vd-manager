@@ -537,9 +537,14 @@ window.VDGame = function (V) {
       <div class="gcards"><button class="gcard board" data-board="1"><div class="gico">🖥</div><h3>${esc(t("boardBtn"))}</h3><p>${esc(t("jgBoardH"))}</p>
         <div class="gmeta"><span title="${esc(t("gm_diff"))}">🎚 ${dots(mb.d)}</span><span title="${esc(t("gm_time"))}">⏱ ${mb.time} min</span><span title="${esc(t("gm_players"))}">👥 ${esc(t("jgWholeClass"))}</span></div>
         <div class="gmods"><span class="chip2">👥 ${esc(t("boardTeams"))}</span><span class="chip2">👹 ${esc(t("mod_boss"))}</span><span class="chip2">🎾 ${esc(t("eng_tenis"))}</span></div>${tiposLine("board")}</button></div>
+      <div id="tplRowBox"></div>
       <p class="msg bad" id="suErr"></p></div>`;
     $("hBody").querySelectorAll("[data-game]").forEach(b => b.onclick = () => { pickGame(b.dataset.game); suGo("set"); });
     $("hBody").querySelector("[data-board]").onclick = () => { LSset("vdmGameCfg", Object.assign({}, LSget("vdmGameCfg", {}) || {}, { banks: selBanks() })); openBoard(); };
+    /* 3A (E3): fila «🧩 Plantillas» con las que se pueden jugar con lo que tiene el set (en memoria, sin guardar nada) */
+    if (window.PLTS && window.LEERSET && window.VDExCore) { SU._tplSt = SU._tplSt || { pal: "", par: null };
+      PLTS.section($("tplRowBox"), () => { const ids = selBanks(), bk = V.banks(), grupos = []; ids.forEach(id => ((bk[id] || {}).grupos || []).forEach(g => { if (!grupos.includes(g)) grupos.push(g); }));
+        return { src: { qs: ids.flatMap(id => SETQ[id] || []), grupos }, titulo: ids.length === 1 ? ((bk[ids[0]] || {}).name || "") : "", idioma: ((V.sets && V.sets()[ids[0]]) || {}).idioma || "" }; }, { state: SU._tplSt, id: "tplG" }); }
   }
   /* elegir juego: sus últimos ajustes (o sus predeterminados); el Tenis y la Flota, «Mezcla» la primera vez */
   function pickGame(k) {

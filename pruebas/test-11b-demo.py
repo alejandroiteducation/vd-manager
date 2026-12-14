@@ -1,5 +1,6 @@
 """Fase 11B · Biblioteca. Pruebas en modo demo (FIREBASE_CONFIG = null servido en http://localhost:8765/).
-   python3 test-11b-demo.py [d|m|all]   (d = escritorio 1280 px, m = móvil 390 px táctil)"""
+   python3 test-11b-demo.py [d|m|all]   (d = escritorio 1280 px, m = móvil 390 px táctil)   3A (E7): reescrita sobre las pantallas nuevas (🃏 Flashcards: editor sin ventana previa, ⋯ del editor, ▸ en la fila); lo exclusivo de la v0.33 (menú Biblioteca · Actividades · Ejercicios), al final con OLD_FMT (O).
+"""
 import sys, json, os, io, csv, tempfile, time
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
@@ -33,7 +34,7 @@ def seed(page):
 OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
 def login(page, fresh=True):
     page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
-    if fresh: seed(page); page.evaluate(OLD_FMT)           # 14D·b2 (AUD-020): formato v0.33 (tras ↩ Deshacer), que sigue en la app
+    if fresh: seed(page)          # 3A (E7): pantallas nuevas (menú Flashcards · Sets · Favoritos); lo exclusivo de la v0.33, al final con OLD_FMT
     page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(700)
 def vis(page, sel):
     try: return page.locator(sel).first.is_visible()
@@ -49,6 +50,13 @@ def sets(page): return vl(page).get("s") or {}
 def folders(page): return vl(page).get("f") or {}
 def sid_by(page, name): return next((k for k, s in sets(page).items() if s["name"] == name), None)
 def fid_by(page, name): return next((k for k, f in folders(page).items() if f["name"] == name), None)
+def ed_more(page, label):
+    """14A: lo que estaba en la barra del editor antiguo (columnas, seleccionar…) está en ⋯"""
+    page.click("#vlEdMore"); page.wait_for_timeout(200); page.locator("#menu button[data-i]", has_text=label).first.click(); page.wait_for_timeout(300)
+def new_set(page, name, en=False):
+    """3A (E7): «＋ Nuevas flashcards» abre el editor sin ventana (14A): título en el editor; ＋ Idioma añade el inglés"""
+    page.click("#vlNewS"); page.wait_for_selector("#vlEdTitle"); page.fill("#vlEdTitle", name); page.wait_for_timeout(1000)
+    if en: page.click("#vlEdLAdd"); page.wait_for_timeout(1000)
 def modal_name(page, name):
     page.wait_for_selector("#vlNm"); page.fill("#vlNm", name); page.click("#vlNmOk"); page.wait_for_timeout(500)
 
@@ -63,13 +71,11 @@ def run(mobile):
         page.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
         login(page)
         # ---------- A. menú ----------
-        ok(tag + " A1 la Biblioteca es la sección inicial", vis(page, "#pVlib") and "on" in (page.locator("[data-nav=vlib]:visible").first.get_attribute("class") or ""))
+        ok(tag + " A1 🃏 Flashcards (la Biblioteca) es la sección inicial", vis(page, "#pVlib") and "on" in (page.locator("[data-nav=vlib]:visible").first.get_attribute("class") or ""))
         if not mobile:
-            ok(tag + " A2 menú lateral: Biblioteca, Actividades, Ejercicios (11C)", all(page.locator(f"#side [data-nav={k}]").count() for k in ("vlib", "banks", "pz")) and "Actividades" in page.inner_text("#side"))
+            ok(tag + " A2 menú lateral: Flashcards, Sets, Favoritos (14.0)", all(page.locator(f"#side [data-nav={k}]").count() for k in ("vlib", "banks", "fav")) and "Flashcards" in page.inner_text("#side") and "Sets" in page.inner_text("#side"), page.inner_text("#side")[:200])
         else:
-            page.locator("[data-nav=more]:visible").first.click(); page.wait_for_timeout(250)
-            ok(tag + " A2 «Más» incluye Ejercicios (11C)", "Ejercicios" in page.inner_text("#menu"))
-            page.keyboard.press("Escape"); page.wait_for_timeout(200)
+            ok(tag + " A2 barra del móvil con Flashcards", "Flashcards" in page.inner_text("body"))
         # ---------- B. migración ----------
         ok(tag + " B1 aviso de migración (1 actividad con palabras; 11C)", vis(page, "#vlMigB") and "1 actividades con palabras" in page.inner_text("#vlBanner"), page.inner_text("#vlBanner"))
         page.click("#vlMigB"); page.wait_for_selector("#vlMigGo")
@@ -93,7 +99,7 @@ def run(mobile):
         m0 = me(page)
         ok(tag + " B10 los datos antiguos siguen intactos (sets, fichas, biblioteca)", "b1" in m0["banks"] and "q0" in m0["cards"]["b1"] and "fc1" in m0["library"])
         ok(tag + " B11 actividad sin palabras: no crea set (11C)", sid_by(page, "Capitales") is None)
-        page.click("#vlNewS"); page.wait_for_selector("#vlSN"); page.fill("#vlSN", "Capitales"); page.click("#vlSOk"); page.wait_for_timeout(800); page.click("#vlEdBack"); page.wait_for_timeout(400)
+        new_set(page, "Capitales"); page.click("#vlEdBack"); page.wait_for_timeout(400)
         ok(tag + " B12 el aviso desaparece", not vis(page, "#vlMigB"))
         page.click("#vlMore"); page.wait_for_timeout(200); page.locator("#menu button[data-i]", has_text="Copiar palabras").first.click(); page.wait_for_timeout(400)
         ok(tag + " B13 volver a migrar: «ya está todo»", "ya están" in page.inner_text("#mbox")); page.locator("#mbox [data-close]").last.click(); page.wait_for_timeout(200)
@@ -123,7 +129,7 @@ def run(mobile):
             page.keyboard.press("Alt+ArrowLeft"); page.wait_for_timeout(300)
             ok(tag + " C7 Alt+← = atrás", page.locator("#vlPath .crumb.on").inner_text().strip() == "Unidad 1")
             page.locator("#vlPane").click(position={"x": 5, "y": 300}); page.keyboard.press("Backspace"); page.wait_for_timeout(300)
-            ok(tag + " C8 Retroceso sube a la raíz", page.locator("#vlPath .crumb.on").inner_text().strip().endswith("Biblioteca"))
+            ok(tag + " C8 Retroceso sube a la raíz", page.locator("#vlPath .crumb.on").inner_text().strip().endswith("Flashcards"), page.locator("#vlPath .crumb.on").inner_text())
         # ---------- D. crear carpeta y set, editor ----------
         page.click("#vlNewF"); modal_name(page, "Unidad 2")
         ok(tag + " D1 nueva carpeta", fid_by(page, "Unidad 2") is not None)
@@ -131,7 +137,7 @@ def run(mobile):
         if mobile: item(page, "Unidad 2").tap()
         else: item(page, "Unidad 2").dblclick()
         page.wait_for_timeout(400)
-        page.click("#vlNewS"); page.wait_for_selector("#vlSN"); page.fill("#vlSN", "Animales"); page.check("[data-c=en]"); page.click("#vlSOk"); page.wait_for_timeout(800)
+        new_set(page, "Animales", en=True)
         sa = sid_by(page, "Animales")
         ok(tag + " D2 nuevo set con Imagen·Español·Estonio·Inglés en Unidad 2, abre el editor", sa and sets(page)[sa]["folder"] == u2 and [c["id"] for c in sets(page)[sa]["cols"]] == ["img", "es", "et", "en"] and vis(page, "#vlEd table"))
         ok(tag + " D3 la ruta muestra el set", "Animales" in page.inner_text("#vlPath"))
@@ -144,18 +150,20 @@ def run(mobile):
         cs = vl(page).get("c", {}).get(sa, {})
         ok(tag + " D4 se guarda solo: 3 fichas, artículo e imagen automática", len(cs) == 3 and sets(page)[sa]["n"] == 3 and any(c.get("a", {}).get("es") == "el" and c.get("img") == "im5" for c in cs.values()), cs)
         ok(tag + " D5 siempre hay una fila vacía al final", page.locator("#vlEd tbody tr").count() == 4 and "blank" in (page.locator("#vlEd tbody tr").last.get_attribute("class") or ""))
-        ok(tag + " D6 sílabas automáticas como ayuda", "ca" in (page.locator("#vlEd tbody tr").nth(2).locator("[data-sy=es]").get_attribute("placeholder") or ""))
+        page.locator("#vlEd tbody tr[data-id]").nth(2).locator("[data-more]").click(); page.wait_for_timeout(300)          # 14A: las sílabas, en ▸ (fila desplegada)
+        ok(tag + " D6 sílabas automáticas como ayuda", "ca" in (page.locator("#vlEd tr.vldet [data-sy=es]").first.get_attribute("placeholder") or ""))
+        page.locator("#vlEd tbody tr[data-id]").nth(2).locator("[data-more]").click(); page.wait_for_timeout(200)
         page.click("#vlEdUndo"); page.wait_for_timeout(300)
         ok(tag + " D7 ↶ deshace la última edición", page.locator("#vlEd tbody tr").nth(2).locator("[data-v=es]").input_value() != "casa" or page.locator("#vlEd tbody tr").count() == 3)
         page.click("#vlEdRedo"); page.wait_for_timeout(300)
         ok(tag + " D8 ↷ rehace", page.locator("#vlEd tbody tr").nth(2).locator("[data-v=es]").input_value() == "casa")
-        page.click("#vlEdPaste"); page.wait_for_selector("#vlPT"); page.fill("#vlPT", "la vaca;lehm;cow\nperro;koer;dog\nel pato;part;duck"); page.wait_for_timeout(200)
-        ok(tag + " D9 pegado: 2 nuevas, 1 repetida", "2 fichas nuevas · 1 repetidas" in page.inner_text("#vlPSum"))
-        page.click("#vlPOk"); page.wait_for_timeout(1200)
+        page.click("#vlEdPaste"); page.wait_for_selector("#vlPPt"); page.fill("#vlPPt", "la vaca;lehm;cow\nperro;koer;dog\nel pato;part;duck"); page.wait_for_timeout(200)
+        ok(tag + " D9 pegado: 2 nuevas, 1 repetida", "2 fichas nuevas · 1 repetidas" in page.inner_text("#vlPPsum"), page.inner_text("#vlPPsum"))
+        page.click("#vlPPok"); page.wait_for_timeout(1200)
         cs = vl(page).get("c", {}).get(sa, {})
         ok(tag + " D10 pegado añadido con artículo separado", len(cs) == 5 and any(c["v"].get("es") == "vaca" and c.get("a", {}).get("es") == "la" and c["v"].get("en") == "cow" for c in cs.values()))
         # columnas
-        page.click("#vlEdCols"); page.wait_for_selector("#vlCL")
+        ed_more(page, "Columnas"); page.wait_for_selector("#vlCL")
         page.click("#vlCAdd"); page.wait_for_timeout(150)
         ok(tag + " D11 añadir columna (Ruso por defecto)", page.locator("#vlCL .vlcolrow").count() == 5 and page.locator("#vlCL [data-lg]").last.input_value() == "ru")
         for _ in range(3): page.click("#vlCAdd"); page.wait_for_timeout(80)
@@ -166,12 +174,12 @@ def run(mobile):
         page.click("#vlCOk"); page.wait_for_timeout(900)
         cols = sets(page)[sa]["cols"]
         ok(tag + " D13 columnas guardadas: Ruso añadido y Español bajado un puesto", [c["id"] for c in cols][:3] == ["img", "et", "es"] and cols[-1]["label"] == "Русский" and cols[-1]["lang"] == "ru", [c["id"] for c in cols])
-        ok(tag + " D14 el editor muestra la columna nueva", page.locator("#vlEd thead th", has_text="Русский").count() == 1)
-        page.click("#vlEdCols"); page.wait_for_selector("#vlCL"); page.locator("#vlCL [data-rm]").last.click(); page.click("#vlCOk"); page.wait_for_timeout(400)
+        ok(tag + " D14 el editor muestra la columna nueva (14A: 3.º idioma y siguientes, como desplegables pequeños)", "ru" in page.eval_on_selector_all("#vlEdLx select", "ss => ss.map(s => s.value)"))
+        ed_more(page, "Columnas"); page.wait_for_selector("#vlCL"); page.locator("#vlCL [data-rm]").last.click(); page.click("#vlCOk"); page.wait_for_timeout(400)
         ok(tag + " D15 quitar una columna pide confirmación", "Русский" in page.inner_text("#mbox")); page.click("#mOk"); page.wait_for_timeout(900)
         ok(tag + " D16 columna quitada", [c["id"] for c in sets(page)[sa]["cols"]] == ["img", "et", "es", "en"])
         # selección de fichas y copiar a otro set
-        page.locator("#vlEd tbody tr").nth(0).locator("[data-sel]").check(); page.locator("#vlEd tbody tr").nth(1).locator("[data-sel]").check(); page.wait_for_timeout(200)
+        ed_more(page, "Seleccionar"); page.locator("#vlEd tbody tr").nth(0).locator("[data-sel]").check(); page.locator("#vlEd tbody tr").nth(1).locator("[data-sel]").check(); page.wait_for_timeout(200)
         ok(tag + " D17 barra de selección con 2 fichas", vis(page, "#vlEdSel.on") and "2 fichas" in page.inner_text("#vlEdSelN"))
         page.click("#vlEdSelCp"); page.wait_for_selector("#vlTo"); page.select_option("#vlTo", sid_by(page, "Capitales")); page.click("#vlToOk"); page.wait_for_timeout(900)
         sc = sid_by(page, "Capitales"); cc = vl(page).get("c", {}).get(sc, {})
@@ -273,7 +281,7 @@ def run(mobile):
             ok(tag + " G17 color de carpeta", folders(page)[u2]["color"] == "#4caf50" and "4caf50" in (page.locator(f"#vlPane [data-k='f:{u2}'] .vlfold").get_attribute("style") or ""))
             page.locator("#vlPane").click(button="right", position={"x": 20, "y": 330}); page.wait_for_timeout(250)
             mt = page.inner_text("#menu")
-            ok(tag + " G18 clic derecho en vacío: nueva carpeta, nuevo set, importar", "Nueva carpeta" in mt and "Nuevo set" in mt and "Importar" in mt)
+            ok(tag + " G18 clic derecho en vacío: nueva carpeta, nuevo set, importar", "Nueva carpeta" in mt and "Nuevas flashcards" in mt and "Importar" in mt, mt)
             page.keyboard.press("Escape")
             # teclado: flechas
             page.locator("#vlPane").click(position={"x": 20, "y": 330}); item(page, "Unidad 1").click(); page.keyboard.press("ArrowDown"); page.wait_for_timeout(150)
@@ -327,11 +335,11 @@ def run(mobile):
         cco = vl(page).get("c", {}).get(sco, {})
         ok(tag + " I3 importar dentro de un set: empareja columnas y omite repetidas", len(cco) == 3 and any(c["v"].get("es") == "verde" and c["v"].get("en") == "green" for c in cco.values()), len(cco))
         with page.expect_download() as dl:
-            page.click("#vlEdExp"); page.wait_for_selector("[data-f=csv]"); page.click("[data-f=csv]")
+            ed_more(page, "Exportar"); page.wait_for_selector("[data-f=csv]"); page.click("[data-f=csv]")
         txt = open(dl.value.path(), encoding="utf-8-sig").read()
         ok(tag + " I4 exportar CSV: cabeceras = columnas, artículo delante, nombre de imagen", txt.splitlines()[0] == "Imagen;Español;Estonio;Inglés" and "el rojo" in txt and "perro;azul" in txt, txt[:120])
         with page.expect_download() as dl:
-            page.click("#vlEdExp"); page.wait_for_selector("[data-f=json]"); page.click("[data-f=json]")
+            ed_more(page, "Exportar"); page.wait_for_selector("[data-f=json]"); page.click("[data-f=json]")
         j = json.load(open(dl.value.path()))
         ok(tag + " I5 exportar JSON (vdm-set) con columnas y fichas", j.get("format") == "vdm-set" and len(j["cards"]) == 3 and j["cols"][0]["type"] == "img")
         jp = dl.value.path(); jf = os.path.join(tmp, "copia.json"); open(jf, "w").write(open(jp).read())
@@ -359,19 +367,31 @@ def run(mobile):
         ok(tag + " K3 la ficha de la imagen muestra ancho×alto y KB", "320×320" in page.inner_text("#iGrid"))
         # ---------- L. sets antiguos siguen funcionando ----------
         nav(page, "banks")
-        ok(tag + " L1 «Sets (antiguo)» sigue mostrando los sets de siempre", vis(page, "#pList") and "Capitales" in page.inner_text("#pList") and "Unidad 1" in page.inner_text("#pList"))
+        ok(tag + " L1 🎮 Sets sigue mostrando los sets de siempre", vis(page, "#pList") and "Capitales" in page.inner_text("#pList") and "Unidad 1" in page.inner_text("#pList"))
         nav(page, "vlib") if page.locator("[data-nav=vlib]:visible").count() else None
         page.wait_for_timeout(300)
         ok(tag + " L2 volver a la Biblioteca", vis(page, "#pVlib"))
         # ---------- M. estonio ----------
         page.select_option("#lang", "et"); page.wait_for_timeout(400)
-        ok(tag + " M1 interfaz en estonio", "Raamatukogu" in page.inner_text("#pVlib") and "Uus kaust" in page.inner_text("#pVlib"))
+        ok(tag + " M1 interfaz en estonio", "Flashcards" in page.inner_text("#pVlib") and "Uus kaust" in page.inner_text("#pVlib"), page.inner_text("#pVlib")[:200])
         page.select_option("#lang", "es"); page.wait_for_timeout(300)
         # ---------- N. persistencia ----------
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(900)
         ok(tag + " N1 al recargar, la Biblioteca conserva todo", vis(page, "#pVlib") and page.locator("#vlPane [data-k]", has_text="Unidad 1").count() == 1)
         sw = page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
         ok(tag + " N2 sin desbordamiento horizontal", sw)
+        # ---------- O. lo exclusivo de la v0.33 (formato antiguo, tras ↩ Deshacer): menú Biblioteca · Actividades · Ejercicios ----------
+        page.evaluate(OLD_FMT); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(900)
+        if not mobile:
+            ok(tag + " O1 v0.33: menú lateral Biblioteca, Actividades, Ejercicios", all(page.locator(f"#side [data-nav={k}]").count() for k in ("vlib", "banks", "pz")) and "Actividades" in page.inner_text("#side") and "Biblioteca" in page.inner_text("#side"), page.inner_text("#side")[:200])
+        else:
+            page.locator("[data-nav=more]:visible").first.click(); page.wait_for_timeout(250)
+            ok(tag + " O1 v0.33: «Más» incluye Ejercicios", "Ejercicios" in page.inner_text("#menu"))
+            page.keyboard.press("Escape"); page.wait_for_timeout(200)
+        ok(tag + " O2 v0.33: la Biblioteca conserva todo (mismas carpetas)", vis(page, "#pVlib") and page.locator("#vlPane [data-k]", has_text="Unidad 1").count() == 1)
+        page.select_option("#lang", "et"); page.wait_for_timeout(400)
+        ok(tag + " O3 v0.33 en estonio: «Raamatukogu»", "Raamatukogu" in page.inner_text("#pVlib") and "Uus kaust" in page.inner_text("#pVlib"))
+        page.select_option("#lang", "es"); page.wait_for_timeout(300)
         b.close()
 
 if __name__ == "__main__":

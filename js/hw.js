@@ -802,6 +802,101 @@ window.VDHw = function (V) {
     $("albBack").onclick = () => { if (window.STUD) STUD.openMe(); };
   }
 
+
+  /* ======================= 3A (E5) · 👤 INDIVIDUAL de los sets manuales =======================
+     Copia publicada como las plantillas: pub/fc/{código} = {owner, kind: "set", name, cards: [0], qs (preguntas del motor común, como unos deberes de Classic),
+     imgs, auds, setId, n, createdAt}. Se retira cuando se quiera (se borra la copia). Práctica libre: el alumno contesta a su ritmo, sin tiempo, y no se guarda nada.
+     En la cabecera del set: sets/{id}/ind = {code, at, n}. Sin reglas nuevas (pub/fc ya admite copias del profesor). */
+  const indUrl = code => location.origin + location.pathname + "?fc=" + code;
+  async function indBuild(id) {
+    const banks = [id], ctx = QG.context(await cardsOf(banks), DEF.cats), types = QG.ORDER.filter(ty => QG.usable(ty, ctx) && MIX_K.includes((QG.TYPES[ty] || {}).k));
+    const h = (V.sets && V.sets()[id]) || {}, n = Math.min(NQ, Math.max(10, (h.n || 0) + (h.nx || 0)));
+    const C = await K().buildContent({ game: "classic", banks, types, cats: DEF.cats, n });
+    const seen = new Set(), qs = C.qs.filter(q => { const k = q.qid ? "x:" + q.qid : JSON.stringify(q).slice(0, 200); if (seen.has(k)) return false; seen.add(k); return true; });     // cada pregunta una vez (la práctica da vueltas)
+    qs.forEach(q => { delete q.tm; });
+    const imgs = {}; for (const im of C.ids) { try { const d = await V.getImg(im); if (d) imgs[im] = d; } catch (e) { console.error(e); } }
+    const auds = {}; for (const a of (C.auds || [])) { try { const d = V.getAud ? await V.getAud(a) : null; if (d) auds[a] = d; } catch (e) { console.error(e); } }
+    return { owner: me().uid, kind: "set", name: h.titulo || h.name || (V.banks()[id] || {}).name || "", cards: [0], qs, imgs, auds, setId: id, n: qs.length, createdAt: B.now(), skip: Object.values(C.salta || {}).reduce((a, x) => a + x, 0) };
+  }
+  async function indPublish(id) {
+    const P = `teachers/${me().uid}/sets/${id}/ind`, h = (V.sets && V.sets()[id]) || {}, old = h.ind && h.ind.code;
+    const d = await indBuild(id); if (!d.qs.length) { toast(t("indNone"), true); return null; }
+    const skip = d.skip; delete d.skip; let code = old;
+    if (old) await B.set("pub/fc/" + old, d); else { code = window.EX && EX.newCode ? await EX.newCode(d) : ""; }
+    if (!code) { toast(t("saveError"), true); return null; }
+    await B.set(P, { code, at: d.createdAt, n: d.n }); toast("👤 " + t("indDone") + (skip ? " · " + t("indSkip", { n: skip }) : ""));
+    return code;
+  }
+  async function indRevoke(id) {
+    const h = (V.sets && V.sets()[id]) || {}, code = h.ind && h.ind.code; if (!code) return;
+    if (!await confirmBox(t("indRevokeQ", { name: h.titulo || "" }), t("indRevoke"))) return false;
+    await B.update("", { ["pub/fc/" + code]: null, [`teachers/${me().uid}/sets/${id}/ind`]: null }); toast(t("indRevoked")); return true;
+  }
+  async function indModal(id) {
+    const h0 = (V.sets && V.sets()[id]); if (!h0) return;
+    try { if (V.loadScript) await V.loadScript("qr"); } catch (e) {}
+    const qr = url => { try { return V.qrSvg ? V.qrSvg(url) : ""; } catch (e) { return ""; } };
+    await openModal(`<h2>${esc(t("indT"))}</h2><p class="muted" style="margin-top:0">${esc(t("indH"))}</p><div id="indBox"></div><div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
+      { onOpen: (m, done) => { const box = m.querySelector("#indBox");
+        const draw = () => { const h = (V.sets && V.sets()[id]) || h0, ind = h.ind;
+          if (!ind || !ind.code) { box.innerHTML = `<div class="row c"><button class="btn acc big" id="indGo">👤 ${esc(t("indPub"))}</button></div>`; }
+          else { const url = indUrl(ind.code), old = (h.updatedAt || 0) > (ind.at || 0);
+            box.innerHTML = `<div class="indqr" style="text-align:center"><div style="width:220px;max-width:70vw;margin:0 auto">${qr(url)}</div><div class="pin" style="font-size:28px;letter-spacing:4px;margin:6px 0" id="indCode">${esc(ind.code)}</div>
+              <input class="field w" id="indUrl" readonly value="${esc(url)}"><p class="muted" style="font-size:14px">${esc(t("indAt", { d: new Date(ind.at || 0).toLocaleString(V.locale()), n: ind.n || 0 }))}</p>${old ? `<p class="msg bad" style="font-size:14px">⚠ ${esc(t("indOld"))}</p>` : ""}</div>
+              <div class="row c"><button class="btn small" id="indCopy">⧉ ${esc(t("copyLink"))}</button><button class="btn small" id="indBig">⤢ QR</button><button class="btn small" id="indUpd">↻ ${esc(t("indUpd"))}</button><button class="btn small bad" id="indDel">🗑 ${esc(t("indRevoke"))}</button></div>`; }
+          const go = box.querySelector("#indGo"), up = box.querySelector("#indUpd");
+          if (go) go.onclick = async () => { go.disabled = true; const c = await indPublish(id); if (c) { await waitHead(id, c); draw(); } else go.disabled = false; };
+          if (up) up.onclick = async () => { up.disabled = true; await indPublish(id); await waitHead(id); draw(); };
+          const cp = box.querySelector("#indCopy"); if (cp) cp.onclick = () => copyText(box.querySelector("#indUrl").value);
+          const bg = box.querySelector("#indBig"); if (bg) bg.onclick = () => showQR(box.querySelector("#indUrl").value, h0.titulo || "");
+          const dl = box.querySelector("#indDel"); if (dl) dl.onclick = async () => { const r = await indRevoke(id); if (r) await waitHead(id, null); if (box.isConnected) draw(); else indModal(id); };      // la confirmación cierra esta ventana: se vuelve a abrir
+        };
+        draw(); } });
+  }
+  async function waitHead(id, code) { for (let i = 0; i < 40; i++) { const h = (V.sets && V.sets()[id]) || {}; if (code === undefined ? true : code === null ? !h.ind : h.ind && h.ind.code === code) return; await new Promise(r => setTimeout(r, 50)); } }
+  /* alumno: ?fc=CÓDIGO con kind "set" → práctica libre con el motor común (sin tiempo, sin guardar nada) */
+  let IP = null;
+  function indStop() { if (!IP) return; clearTimeout(IP.tm); if (K().vqRestoreEnv) K().vqRestoreEnv(); IP = null; }
+  function indHome() { indStop(); try { history.replaceState(null, "", location.pathname); } catch (e) {} V.homeOrMe(); }
+  function openInd(d, code) {
+    stopPlay(); indStop(); K().stopAll(); show("sHw"); $("hwTop").innerHTML = "";
+    const qs = (d && d.qs) || []; if (!qs.length) { $("hwBody").innerHTML = `<div class="card center" style="max-width:520px;margin:40px auto"><h1>😕</h1><p style="font-size:18px">${esc(t("indClosed"))}</p></div>`; return; }
+    K().setImgSrc(async im => (d.imgs || {})[im] || null);
+    if (K().setAudSrc) { K().setAudSrc(async a => (d.auds || {})[a] || null); K().vqStudentEnv(); }
+    IP = { d, code, pk: QG.picker(qs), ok: 0, bad: 0, n: 0, k: null, q: null, st: null, busy: false };
+    $("hwBody").innerHTML = `<div class="card center" style="max-width:560px;margin:30px auto" id="indStart"><h1>👤 ${esc(d.name || "")}</h1><p style="font-size:18px">${esc(t("indFree"))}</p><p class="muted">${esc(t("s14NQ", { n: qs.length }))}</p>
+      <button class="btn acc big" id="indStartGo">▶ ${esc(t("indStart"))}</button></div>`;
+    $("indStartGo").onclick = () => { $("hwBody").innerHTML = `<div id="hwQ"><div id="hwBox"></div><div id="hwFb"></div></div>`; indHud(); indNext(); };
+  }
+  function indHud() {
+    if (!IP) return; const L = IP.d.qs.length, i = Math.min(IP.n, L);
+    $("hwTop").innerHTML = `<div id="hud" class="hwhud"><button class="btn small" id="indX">✕ ${esc(t("indEnd"))}</button><div class="hwprog big"><div style="width:${Math.round(100 * i / L)}%"></div><span>${i}/${L}</span></div>
+      <span id="indSc">${esc(t("indScore", { ok: IP.ok, bad: IP.bad }))}</span></div><div class="hwtitle">👤 ${esc(IP.d.name || "")}</div>`;
+    $("indX").onclick = indHome;
+  }
+  function indNext() {
+    if (!IP) return; if (IP.n > 0 && IP.n % IP.d.qs.length === 0 && !IP.roundShown) return indRound();
+    IP.roundShown = false; IP.k = IP.pk.next(); IP.q = IP.d.qs[IP.k]; IP.busy = false; IP.st = { ans: null, bins: { aguda: [], llana: [], esdrujula: [] } };
+    $("hwFb").className = ""; $("hwFb").innerHTML = "";
+    K().renderQ($("hwBox"), IP.q, IP.st, { interactive: true, onPick: ans => { IP.st.ans = ans; indSubmit(); } });
+    if (IP.q.sp && (IP.q.t === "dict" || IP.q.t === "repetir")) K().say(IP.q.sp);
+  }
+  function indSubmit() {
+    if (!IP || IP.busy || !IP.q) return; const q = IP.q, given = IP.st.ans;
+    if (K().KIND(q) === "vo" && given && given.skip) { IP.busy = true; return indNext(); }
+    IP.busy = true; const ok = K().isRight(q, given, IP.st); IP.pk.result(IP.k, ok); IP.n++; if (ok) IP.ok++; else IP.bad++;
+    indHud(); K().sfx(ok ? "ok" : "bad");
+    if (ok && !(q.x || (q.t === "vq" && q.I && q.I.expl))) { const f = $("gFlash"); f.innerHTML = `✔<small>${esc(t("right"))}</small>`; f.classList.add("on"); IP.tm = setTimeout(() => { f.classList.remove("on"); indNext(); }, 650); return; }
+    if (!ok) K().renderQ($("hwBox"), q, IP.st, { interactive: false, reveal: true });
+    $("hwFb").className = "on"; $("hwFb").innerHTML = K().verdictHTML(q, ok, given, 0) + `<button class="btn acc" id="indNx" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
+    const b = $("indNx"); b.onclick = () => { b.disabled = true; indNext(); }; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 50);
+  }
+  function indRound() {
+    IP.roundShown = true; K().sfx("win");
+    $("hwBox").innerHTML = `<div class="card center" style="max-width:520px;margin:20px auto" id="indRound"><h1>🏁 ${esc(t("indDoneT"))}</h1><p style="font-size:22px">${esc(t("indScore", { ok: IP.ok, bad: IP.bad }))}</p>
+      <div class="row c"><button class="btn" id="indR0">✕ ${esc(t("indEnd"))}</button><button class="btn acc" id="indR1">↻ ${esc(t("indAgain"))}</button></div></div>`; $("hwFb").innerHTML = "";
+    $("indR0").onclick = indHome; $("indR1").onclick = () => { IP.ok = 0; IP.bad = 0; IP.n = 0; indHud(); indNext(); };
+  }
   function relang() { if (V.MAIN && V.MAIN() === "hw") { if (TH.view === "form") { readForm(); renderForm(); } else render(); } meList(); }
-  return { teacherOn, teacherOff, render, create, quick, openDetail, meRender, stuOff, openPlay, openAlbum, relang, _test: { stateOf, toInput, fromInput, play: () => HP, judge, recalc, diffOf, packAns } };
+  return { teacherOn, teacherOff, render, create, quick, openDetail, meRender, stuOff, openPlay, openAlbum, relang, indModal, indPublish, indRevoke, openInd, _ip: () => IP, _test: { stateOf, toInput, fromInput, play: () => HP, judge, recalc, diffOf, packAns } };
 };

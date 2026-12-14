@@ -32,9 +32,11 @@
 <script src="i18n/s14d.js"></script>
 <script src="i18n/s14d2.js"></script>
 <script src="i18n/s3a0.js"></script>
+<script src="i18n/s3a.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
+<script src="js/leerset.js"></script>
 <script src="js/vq.js"></script>
 <script src="js/importar.js"></script>
 <script src="js/sets.js"></script>
@@ -56,6 +58,7 @@
 <script src="js/video-live.js"></script>
 <script src="js/ex-core.js"></script>
 <script src="js/ex.js"></script>
+<script src="js/tplset.js"></script>
 <script src="js/story-core.js"></script>
 <script src="js/story-lesson.js"></script>
 <script src="js/story.js"></script>
@@ -667,8 +670,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.38-b3";
-const APP_BUILD = "38bf51b";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.38";
+const APP_BUILD = "ad74be9";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -1211,7 +1214,7 @@ function setCardHTML(h, fav) {
   const id = h.id, k = setK(h);
   const cov = h.portada && imgs[h.portada] ? `<img data-img="${h.portada}" alt="">` : isTplSet(h) ? `<span class="s14ico">${tplIco(h)}</span>` : esc(setTitle(h).trim().charAt(0).toUpperCase());
   const plays = h.motor === "q" && window.GM && GM.plays ? GM.plays(setTitle(h)) : 0;
-  const meta = [fav && setFolder(h) ? "📁 " + bfPath(setFolder(h)).map(x => x.name).join(" › ") : "", h.desc ? (h.desc.length > 70 ? h.desc.slice(0, 70) + "…" : h.desc) : "", plays ? t("bpPlays", { n: plays }) : "", h.vis === "pub" ? "🌐" : "", h.share || h.pub ? "🔗" : ""].filter(Boolean).join(" · ");
+  const meta = [fav && setFolder(h) ? "📁 " + bfPath(setFolder(h)).map(x => x.name).join(" › ") : "", h.desc ? (h.desc.length > 70 ? h.desc.slice(0, 70) + "…" : h.desc) : "", plays ? t("bpPlays", { n: plays }) : "", h.vis === "pub" ? "🌐" : "", h.share || h.pub ? "🔗" : "", h.ind ? "👤" : ""].filter(Boolean).join(" · ");
   return `<div class="bcard s14card${!fav && LS.sel.has(id) ? " sel" : ""}${SL.hi === id ? " s14hi" : ""}" data-sid="${esc(id)}" data-sk="${k}">
     <div class="bcov${isTplSet(h) ? " tpl" : ""}" data-sopen="1">${cov}${fav ? "" : `<input type="checkbox" data-ssel="1" ${LS.sel.has(id) ? "checked" : ""} aria-label="${esc(setTitle(h))}">`}<span class="s14lab">${esc(setLabel(h))}</span>${starBtn(k, id, h.fav)}</div>
     <div class="bbody"><div class="bname" data-sopen="1">${esc(setTitle(h))}</div>${meta ? `<div class="bmeta">${esc(meta)}</div>` : ""}
@@ -1277,6 +1280,7 @@ const printOf = id => { const h = SETS[id]; if (!h) return null; if (h.motor ===
 function setMenu(anchor, id) {
   const h = SETS[id]; if (!h) return; const m = h.motor, items = [];
   if (m !== "q") items.push({ label: "👤 " + t("s14bIndiv"), run: () => m === "ex" ? EX.publish(id, { free: true }) : PZ.qr(id) });
+  else if (window.HW && HW.indModal) items.push({ label: "👤 " + t("s14bIndiv") + (h.ind ? " ✔" : ""), run: () => HW.indModal(id) });          // 3A (E5): también los sets manuales
   const pr = printOf(id); if (pr) items.push({ label: "🖨 " + t("bpPrint"), run: pr });
   items.push({ label: "📁 " + t("moveTo"), run: () => moveSets14([id]) });
   items.push({ label: "⧉ " + t("s14bCopy"), run: () => copySet14(id) });
@@ -1314,7 +1318,7 @@ async function moveSets14(ids) {
   const now = B.now(), up = {}; ids.forEach(id => { up[P("sets/" + id + "/carpeta")] = r.folder; up[P("sets/" + id + "/updatedAt")] = now; });
   await B.update("", up); LS.sel.clear(); renderBanks(); toast(t("movedOk"));
 }
-const cleanHead = (h, extra) => { const o = JSON.parse(JSON.stringify(h)); ["pub", "pubAt", "pubAt0", "share", "fav", "com"].forEach(k => delete o[k]); return Object.assign(o, extra || {}); };
+const cleanHead = (h, extra) => { const o = JSON.parse(JSON.stringify(h)); ["pub", "pubAt", "pubAt0", "share", "fav", "com", "ind"].forEach(k => delete o[k]); return Object.assign(o, extra || {}); };
 async function copySet14(id) {
   const h = SETS[id]; if (!h) return;
   const [q, x] = await Promise.all([B.get(P("setq/" + id)), B.get(P("setx/" + id))]), nid = rid(), now = B.now();
@@ -1377,8 +1381,9 @@ async function trashSets14(ids) {
       const h = SETS[id]; if (!h) continue;
       if (h.share) { try { await B.remove("shares/" + h.share); } catch (e) { console.error(e); } }
       if (h.motor === "pz" && h.pub) { try { await B.remove("pub/fc/" + h.pub); } catch (e) { console.error(e); } }
+      if (h.ind && h.ind.code) { try { await B.remove("pub/fc/" + h.ind.code); } catch (e) { console.error(e); } }          // 3A: el enlace 👤 Individual se retira con el set
       const [q, x] = await Promise.all([B.get(P("setq/" + id)), B.get(P("setx/" + id))]), tid = rid(), head = JSON.parse(JSON.stringify(h));
-      delete head.share; if (h.motor === "pz") { delete head.pub; delete head.pubAt; delete head.pubAt0; }
+      delete head.share; delete head.ind; if (h.motor === "pz") { delete head.pub; delete head.pubAt; delete head.pubAt0; }
       await B.set(P("trashdata/" + tid), { setId: id, head, ...(q ? { q } : {}), ...(x ? { x } : {}) });
       await B.set(P("trash/" + tid), { kind: "set", motor: h.motor, name: setTitle(h), n: h.motor === "q" ? setCount(h) : (h.n || 0), deletedAt: B.now() });
       await B.update("", { [P("sets/" + id)]: null, [P("setq/" + id)]: null, [P("setx/" + id)]: null });
@@ -1406,7 +1411,7 @@ const TIEMPOS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 function openNewSet(pre) {
   pre = pre || {};
   Object.assign(NS, { open: true, forma: pre.forma || "manual", title: "", desc: "", folder: BF.cur || "", portada: "", vis: "", tipo: pre.forma === "paste" ? "" : pre.forma === "flash" ? "auto" : "elegir", tiempo: 20,
-    text: "", file: null, flash: new Set(pre.flash || []), tpl: "", words: "", res: null, err: "", idioma: "" });
+    text: "", file: null, flash: new Set(pre.flash || []), tpl: "", words: "", tplImgs: null, tplLang: "", res: null, err: "", idioma: "" });
   const go = async () => { if (ED) await leaveEditor(); if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); renderNewSet(); navPush(); window.scrollTo(0, 0); setTimeout(() => { const i = $("nsTitle"); if (i) i.focus(); }, 30); };
   return go();
 }
@@ -1457,8 +1462,10 @@ function renderNsBody() {
     const sel = NS.tpl && T[NS.tpl];
     el.innerHTML = `<p class="muted nshelp">${esc(t("s14bTplH"))}</p>
       ${Object.entries(cats).map(([c, ks]) => `<h3>${esc(t("exC_" + c))}</h3><div class="excat">${ks.map(k => `<button class="extpl${NS.tpl === k ? " on" : ""}" data-nstpl="${k}"><span>${T[k].ico}</span><b>${esc(t("exT_" + k))}</b><small>${esc(t("exD_" + k))}</small></button>`).join("")}</div>`).join("")}
-      ${sel && !T[NS.tpl].generator ? `<label style="margin-top:10px">${esc(t("s14bTplWords"))} <small class="muted">${esc(T[NS.tpl].cols.includes("g") ? t("s14bTplWordsG") : T[NS.tpl].cols.includes("b") ? t("s14bTplWordsB") : t("s14bTplWordsA"))}</small></label><textarea class="field nstext" id="nsWords" spellcheck="false" style="min-height:110px">${esc(NS.words)}</textarea>` : ""}
+      ${sel && !T[NS.tpl].generator ? `<label style="margin-top:10px">${esc(t("s14bTplWords"))} <small class="muted">${esc(T[NS.tpl].cols.includes("g") ? t("s14bTplWordsG") : T[NS.tpl].cols.includes("b") ? t("s14bTplWordsB") : t("s14bTplWordsA"))}</small></label><textarea class="field nstext" id="nsWords" spellcheck="false" style="min-height:110px">${esc(NS.words)}</textarea>${window.PLTS ? PLTS.fromPickerHTML() : ""}` : ""}
       <div class="row" style="margin-top:12px"><button class="btn small" id="nsClassic">${esc(t("s14bTplClassic"))}</button><button class="btn small" id="nsCom">🌍 ${esc(t("s14bCommunity"))}</button></div>`;
+    /* 3A: «Palabras de un set» = copia de las palabras (con «Palabra en / Pareja en»); las imágenes van con cada palabra */
+    if (window.PLTS && sel) PLTS.wireFromPicker(el, () => NS.tpl, r => { NS.words = r.lines.join("\n"); NS.tplImgs = r.imgs; NS.tplLang = r.lang; const w = $("nsWords"); if (w) w.value = NS.words; });
   }
   nsGoLabel();
 }
@@ -1546,7 +1553,8 @@ function nsItemsFrom(text, tpl) {
 }
 async function nsCreateTpl(tpl, items, groups, extra) {
   const id = rid(), now = B.now(), T = VDExCore.T[tpl];
-  const ex = { name: extra.titulo, tpl, style: "pizarra", lang: "es", items: items.length ? items : [{ a: "", b: "" }, { a: "", b: "" }, { a: "", b: "" }], groups: groups.length ? groups : (T.defGroups || (T.cols.includes("g") ? ["", ""] : [])).slice(), createdAt: now, updatedAt: now };
+  const ex = { name: extra.titulo, tpl, style: "pizarra", lang: extra.lang || "es", items: items.length ? items : [{ a: "", b: "" }, { a: "", b: "" }, { a: "", b: "" }], groups: groups.length ? groups : (T.defGroups || (T.cols.includes("g") ? ["", ""] : [])).slice(), createdAt: now, updatedAt: now };
+  if (extra.text) ex.text = extra.text;                                                                                   // 3A: 📝 Completar desde «Palabras de un set»
   await B.set(P("ex/" + id), ex);
   await B.update(P("sets/" + id), { carpeta: extra.carpeta || "", desc: extra.desc || null, portada: extra.portada || null, vis: extra.vis || null, updatedAt: now });
   return id;
@@ -1559,7 +1567,10 @@ async function nsCreate() {
   try {
     if (f === "tpl") {
       if (NS.tpl === "mates") { closeNewSet(true); return EX.mathModal(); }
-      const { items, groups } = nsItemsFrom(NS.words, NS.tpl), id = await nsCreateTpl(NS.tpl, items, groups, extra);
+      const { items, groups } = nsItemsFrom(NS.words, NS.tpl);
+      if (NS.tplImgs) items.forEach(it => { const im = NS.tplImgs[it.a]; if (im) it.img = im; });                       // 3A: imágenes de «Palabras de un set»
+      if (NS.tplLang) extra.lang = NS.tplLang; if (NS.tpl === "completar") extra.text = NS.words;
+      const id = await nsCreateTpl(NS.tpl, NS.tpl === "completar" ? [] : items, groups, extra);
       closeNewSet(true); SL.hi = id; BF.cur = extra.carpeta; renderBanks(); toast(t("s14bCreatedTpl", { name: title })); return setEdit(id);
     }
     if (f === "paste" && r && r.plantilla) {
@@ -1569,7 +1580,7 @@ async function nsCreate() {
     let qs = [], conv = 0;
     if (f === "flash") {
       const words = await VL.wordCards([...NS.flash]);
-      const r2 = QM.desdeFlashcards(words, NS.tipo || "auto", { pal: FCL.pal || "es", par: FCL.par });                 // 3A-0: con los idiomas elegidos
+      const r2 = LEERSET.desdeFlashcards(words, NS.tipo || "auto", { pal: FCL.pal || "es", par: FCL.par });                 // 3A-0: con los idiomas elegidos
       qs = r2.qs; conv = r2.cambio; if (r2.salta.length) toast(t("fcSalta", { n: r2.salta.length }), true); if (r2.aResp) toast(t("fcAResp"));
       if (FCL.pal && FCL.pal !== "es") NS.idioma = FCL.pal;
     } else if (f === "paste") qs = (r && r.qs) || [];
@@ -4470,7 +4481,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
   window.VL = window.VDVlib ? window.VDVlib(VDM) : null;
   window.PREFS = window.VDPrefs ? window.VDPrefs(VDM) : null;
   window.VID = window.VDVideo ? window.VDVideo(VDM) : null; if (window.VID && window.VDVideoLive) window.VDVideoLive(VDM, VID);
-  window.EX = window.VDEx ? window.VDEx(VDM) : null; window.STORY = window.VDStory ? window.VDStory(VDM) : null; if (window.VDStoryStudent) window.SSTORY = VDStoryStudent(VDM);
+  window.EX = window.VDEx ? window.VDEx(VDM) : null; window.PLTS = window.VDTplSet ? window.VDTplSet(VDM) : null; window.STORY = window.VDStory ? window.VDStory(VDM) : null; if (window.VDStoryStudent) window.SSTORY = VDStoryStudent(VDM);
   window.SE = window.VDSetEd ? window.VDSetEd(VDM) : null;                                         // 14C: editor del set
   if (window.VQ) VQ.setEnv({ t, hydrate, say: sayQ, audio: getAud, imgOf: w => imgsByKey(wordKey(w))[0] || "" });      // 14C: pieza común de preguntas
   const shareParam = (params.get("share") || "").trim().toUpperCase();

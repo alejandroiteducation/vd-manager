@@ -1,0 +1,180 @@
+/* VD Manager · 3A (14D · bloque 3) · Pieza común «leer de un set» (fase14.md §2.42.15, E1–E2). Sin pantalla.
+   La usan las plantillas que leen sets (▶ de un set o de Flashcards → fila 🧩; «palabras de un set» al crear una plantilla), la importación
+   desde Flashcards (Crear set, «Importar de» del editor) y, en la 14F, las actividades de clase. Funciona en el navegador (window.LEERSET) y en node.
+
+   FUENTE (src): una lista de PREGUNTAS de un set (modelo de js/preguntas.js) o de PALABRAS de Flashcards (VL.wordCards: {es, art, et, en, ru, L, img, imgM, main, setName}).
+     También {qs, grupos} (preguntas + los grupos de la cabecera del set, en su orden).
+   OPCIONES (o): pal = idioma de la palabra (es, et, en, ru) · par = idioma de la pareja, "img" (su imagen) o "" (lo que tenga cada pregunta)
+     · imgOf(palabra) = imagen automática por el nombre (la de siempre) · hasImg(id) · titulo · idioma (del set)
+   QUÉ LEE (E2):
+     palabras  [{t, img}]            🎲, correctas de Elección múltiple / Traduce / ⌨ Respuesta, Dictado, Letras, Anagrama, Ahorcado, elementos de 🗂; 1.ª columna (o «Palabra en») de Flashcards
+     parejas   [{a, b, ia, ib}]      a = la palabra (la respuesta) · b = su pareja (otro idioma, enunciado, origen de Traduce) · ia / ib = imagen de cada lado
+                                     🎲 ES↔ET (o imagen↔palabra) · `pares` de 🔗 · texto↔correcta de Traduce, Elección múltiple, ⌨ Respuesta · palabra↔pista · Flashcards con «Pareja en»
+     grupos    {grupos, items:[{t, img, g}]}   🗂 Clasifica (grupos del set en su orden) · Flashcards: un set por grupo (su nombre)
+     frases    [texto]               🔀 Ordena la frase («dolor_de_cabeza» = un solo trozo → «Yo / tengo / dolor de cabeza»)
+     huecos    [texto con [x]]       🧩 Rellena el hueco (la primera válida de cada hueco)
+     quiz      [{q, a, w, img}]      Elección múltiple con sus incorrectas + las parejas (pareja → palabra)
+   PLANTILLAS: aEx(src, tpl, o) → {ex, n, falta} = contenido para js/ex-core.js (items {a, b, img, g, w}, groups, text) o lo que falta:
+     "grupos" (≥ 2 grupos) · "frases" · "huecos" · "parejas" · "no" (la plantilla no lee sets: 📍 diagrama, 🧮 matemáticas).
+     Lo que necesita cada plantilla (nº mínimo) lo dice VDExCore.need en el navegador (aquí no se repite).
+   desdeFlashcards(words, tipo, o) → {qs, salta, cambio, aResp}: preguntas de un tipo a partir de palabras de Flashcards (antes QM.desdeFlashcards, 3A-0). */
+(function (root) {
+  "use strict";
+  const QMx = () => root.QM || (typeof require !== "undefined" ? require("./preguntas.js") : null);
+  const LANGS = ["es", "et", "en", "ru"];
+  const str = v => v == null ? "" : String(v).trim();
+  const list = v => (Array.isArray(v) ? v : v == null || v === "" ? [] : typeof v === "object" ? Object.values(v) : String(v).split("|")).map(str).filter(Boolean);
+  const nrm = s => str(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
+  /* plantillas de js/ex-core.js por lo que leen (mismas claves que VDExCore.T; las categorías son las de cada plantilla) */
+  const CAT = {
+    pairs: ["une", "oveja", "globos", "flash", "giratorias", "parejas", "sino", "crucigrama", "escribe"],
+    quiz: ["cuestionario", "concurso", "pierde", "acertijo", "fruta", "avion", "laberinto"],
+    list: ["anagrama", "ahorcado", "deletrea", "orden", "observar", "magneticas", "sopa"],
+    board: ["rueda", "cajas", "cartas"],
+    groups: ["grupos", "rapida", "vf", "topos"],
+    text: ["completar", "reordenar"], no: ["diagrama", "mates"]
+  };
+  const catOf = k => Object.keys(CAT).find(c => CAT[c].includes(k)) || "no";
+  const ORDER = [].concat(CAT.quiz, CAT.pairs, CAT.list, CAT.groups, CAT.text, CAT.board);
+
+  const esFuente = src => Array.isArray(src) ? src : src && Array.isArray(src.qs) ? src.qs : src && Array.isArray(src.words) ? src.words : [];
+  const sonPreguntas = L => L.some(x => x && x.tipo);
+  /* palabra de Flashcards o de 🎲 en un idioma (en español, con su artículo) */
+  function txt(w, l) {
+    if (!w) return ""; if (w.L && w.L[l]) return str(w.L[l]);
+    return l === "es" ? str(((w.art ? w.art + " " : "") + (w.es || ""))) : str(w[l]);
+  }
+  const autoImg = (w, o) => { if (w.img && (!o.hasImg || o.hasImg(w.img))) return w.img; if (w.imgM) return ""; const im = o.imgOf ? o.imgOf(w.es || txt(w, "es")) : ""; return im || ""; };
+
+  /* ---------- idiomas que tiene la fuente (para «Palabra en / Pareja en») ---------- */
+  function idiomas(src, o) {
+    o = o || {}; const L = esFuente(src), codes = new Set(); let img = false;
+    const pal = w => { LANGS.forEach(l => { if (txt(w, l)) codes.add(l); }); if (autoImg(w, o)) img = true; };
+    if (sonPreguntas(L)) L.forEach(q => { if (q.tipo === "auto" && q.palabra) pal(Object.assign({}, q.palabra, q.media && q.media.img ? { img: q.media.img } : {}, q.media && q.media.imgM ? { imgM: true } : {}));
+      else { if (q.media && q.media.img) img = true; (q.pares || []).forEach(p => { if (p.ia || p.ib) img = true; }); } });
+    else L.forEach(pal);
+    return { codes: LANGS.filter(l => codes.has(l)), img };
+  }
+
+  /* ---------- palabras de Flashcards / 🎲 → parejas con los idiomas elegidos ---------- */
+  function parDePalabra(w, o) {
+    const pal = o.pal || "es", par = o.par == null ? "" : o.par;
+    const A = txt(w, pal); if (!A) return null;
+    if (par === "img") { const im = autoImg(w, o); return im ? { a: A, b: "", ib: im } : null; }
+    if (par) { const B = txt(w, par), im = autoImg(w, o); return B ? Object.assign({ a: A, b: B }, im ? { ia: im } : {}) : null; }      // con su imagen (la de la palabra)
+    const otro = LANGS.filter(l => l !== pal).map(l => txt(w, l)).find(Boolean) || "", im = autoImg(w, o);       // sin elegir: el primer otro idioma y, si no, su imagen
+    return otro ? Object.assign({ a: A, b: otro }, im ? { ia: im } : {}) : im ? { a: A, b: "", ib: im } : { a: A, b: "" };
+  }
+  const palDeAuto = q => Object.assign({}, q.palabra || {}, q.media && q.media.img ? { img: q.media.img } : {}, q.media && q.media.imgM ? { imgM: true } : {});
+
+  /* ---------- lectura completa (E2) ---------- */
+  function leer(src, o) {
+    o = o || {}; const L = esFuente(src), R = { palabras: [], parejas: [], grupos: { grupos: [], items: [] }, frases: [], huecos: [], quiz: [] };
+    const seenP = new Set(), addP = p => { if (p) Object.keys(p).forEach(k => { if (p[k] === undefined) delete p[k]; }); if (!p || !(p.a || p.ia) || !(p.b || p.ib)) return; const k = nrm(p.a) + "|" + nrm(p.b) + "|" + (p.ia || "") + "|" + (p.ib || ""); if (seenP.has(k)) return; seenP.add(k); R.parejas.push(p); };
+    const seenW = new Set(), addW = (t, img) => { t = str(t); if (!t && !img) return; const k = nrm(t) || ("🖼" + img); if (seenW.has(k)) return; seenW.add(k); R.palabras.push(img ? { t, img } : { t }); };
+    const gIdx = g => { g = str(g); if (!g) return -1; let i = R.grupos.grupos.findIndex(x => nrm(x) === nrm(g)); if (i < 0) { R.grupos.grupos.push(g); i = R.grupos.grupos.length - 1; } return i; };
+    if (!Array.isArray(src) && src && Array.isArray(src.grupos)) src.grupos.forEach(gIdx);
+    if (!sonPreguntas(L)) {                                               // palabras de Flashcards
+      const sets = [...new Set(L.map(w => str(w.setName)).filter(Boolean))];
+      L.forEach(w => { const p = parDePalabra(w, o); if (!p) return; addP(p); addW(p.a, p.ia || (o.par === "img" ? p.ib : autoImg(w, o)));
+        R.quiz.push({ q: p.b, a: p.a, w: [], img: p.ib || p.ia || "" });
+        if (sets.length >= 2) R.grupos.items.push({ t: p.a, img: autoImg(w, o) || undefined, g: gIdx(w.setName) }); });
+      return R;
+    }
+    L.forEach(q => { const m = q.media || {}, img = m.img || "", c0 = list(q.correcta)[0] || "", ic = (q.imgc || [])[0] || "";
+      switch (q.tipo) {
+        case "auto": { const w = palDeAuto(q), p = parDePalabra(w, o); if (p) { addP(p); addW(p.a, p.ia || p.ib || ""); R.quiz.push({ q: p.b, a: p.a, w: [], img: p.ib || p.ia || "" }); } break; }
+        case "elegir": case "elegir_audio": if (c0 || ic) { addP({ a: c0, ia: ic || undefined, b: str(q.texto), ib: img || undefined }); addW(c0, ic);
+          R.quiz.push({ q: str(q.texto), a: c0, w: list(q.incorrectas), img }); } break;
+        case "escribe": if (c0) { addP({ a: c0, b: str(q.texto), ib: img || undefined }); addW(c0, img); R.quiz.push({ q: str(q.texto), a: c0, w: [], img }); } break;
+        case "traduce": if (c0 && q.texto) { addP({ a: c0, b: str(q.texto), ib: img || undefined }); addW(c0, img); R.quiz.push({ q: str(q.texto), a: c0, w: [], img }); } break;
+        case "dictado": case "letras": case "anagrama": case "ahorcado": case "voz": { const t = str(q.texto); if (!t) break; addW(t, img);
+          const b = str(q.pista); if (b || img) { addP({ a: t, b, ib: img || undefined }); R.quiz.push({ q: b, a: t, w: [], img }); } break; }
+        case "relaciona": (q.pares || []).forEach(p => { addP({ a: str(p.b), ia: p.ib || undefined, b: str(p.a), ib: p.ia || undefined }); addW(p.b, p.ib || ""); }); break;
+        case "clasifica": { const t = str(q.texto); if (!t && !img) break; const g = gIdx(q.grupo); if (g >= 0) R.grupos.items.push(img ? { t, img, g } : { t, g }); addW(t, img); break; }
+        case "ordena": { const t = str(q.texto); if (t) R.frases.push(/_/.test(t) ? t.split(/\s+/).map(x => x.replace(/_/g, " ")).join(" / ") : t); break; }
+        case "hueco": { const t = str(q.texto); if (/\[[^\]]+\]/.test(t)) R.huecos.push(t.replace(/\[([^\]]+)\]/g, (x, g) => "[" + str(g.split("/")[0]) + "]")); break; }
+        case "intrusa": addW(c0, ic); list(q.incorrectas).forEach((x, i) => addW(x, (q.imgi || [])[i] || "")); break;
+        default: break;
+      }
+    });
+    return R;
+  }
+  const palabras = (src, o) => leer(src, o).palabras;
+  const parejas = (src, o) => leer(src, o).parejas;
+  const grupos = (src, o) => leer(src, o).grupos;
+  const frases = (src, o) => leer(src, o).frases;
+
+  /* ---------- contenido para una plantilla (js/ex-core.js) ---------- */
+  const clean = it => { const o = {}; Object.keys(it).forEach(k => { const v = it[k]; if (v != null && v !== "" && !(Array.isArray(v) && !v.length)) o[k] = v; }); return o; };
+  function itemsDePares(P) {          // a = la palabra (se escribe, se busca, se une) · b = su pareja · img = la imagen de la pareja (o la de la palabra)
+    return P.map(p => { const a = p.a || p.b, b = p.a ? p.b : ""; return a ? clean({ a, b, img: p.ib || p.ia || "" }) : null; }).filter(Boolean);
+  }
+  function aEx(src, tpl, o) {
+    o = o || {}; const R = leer(src, o), cat = catOf(tpl), base = { name: o.titulo || "", tpl, style: "pizarra", lang: o.pal || o.idioma || "es", items: [], groups: [], opts: {} };
+    const res = (ex, n, falta) => ({ ex: n ? ex : null, n, falta: n ? "" : falta });
+    if (cat === "no") return res(base, 0, "no");
+    if (cat === "groups") {
+      const G = R.grupos, used = [...new Set(G.items.map(x => x.g))];
+      if (tpl === "vf" || tpl === "topos" || G.grupos.length < 2 || used.length < 2) return res(base, 0, "grupos");
+      return res(Object.assign(base, { groups: G.grupos.slice(), items: G.items.map(x => clean({ a: x.t || "🖼", img: x.img || "", g: x.g })) }), G.items.length, "grupos");
+    }
+    if (tpl === "reordenar") return res(Object.assign(base, { items: R.frases.map(f => ({ a: f })) }), R.frases.length, "frases");
+    if (tpl === "completar") return res(Object.assign(base, { text: R.huecos.join("\n") }), R.huecos.length, "huecos");
+    if (cat === "quiz") {
+      const seen = new Set(), items = [];
+      R.quiz.forEach(x => { if (!x.a) return; const k = nrm(x.q) + "|" + nrm(x.a); if (seen.has(k)) return; seen.add(k); items.push(clean({ a: x.q || (x.img ? "❓" : ""), b: x.a, img: x.img || "", w: x.w && x.w.length ? x.w.slice(0, 5) : undefined })); });
+      const ok = items.filter(i => i.a && i.b); return res(Object.assign(base, { items: ok }), ok.length, "parejas");
+    }
+    const items = itemsDePares(R.parejas);
+    if (cat === "list" || cat === "board") {                       // listas: también las palabras sueltas (sin pareja)
+      const have = new Set(items.map(i => nrm(i.a)));
+      R.palabras.forEach(w => { if (w.t && !have.has(nrm(w.t))) { have.add(nrm(w.t)); items.push(clean({ a: w.t, img: w.img || "" })); } });
+    }
+    return res(Object.assign(base, { items }), items.length, "parejas");
+  }
+  /* qué plantillas puede jugar la fuente: [{k, ex, n, falta}] en el orden de ORDER (sin comprobar el mínimo de cada una: VDExCore.need) */
+  const plantillas = (src, o) => ORDER.map(k => Object.assign({ k }, aEx(src, k, o)));
+
+  /* ---------- 3A-0 · preguntas a partir de palabras de Flashcards con los idiomas elegidos (antes QM.desdeFlashcards) ----------
+     o.pal = idioma de la palabra (la respuesta; en Traduce, la que se ve) · o.par = idioma de la pareja / el enunciado, "img" (su imagen) o "" (nada) · o.setIdioma = idioma del set.
+     Relaciona: las palabras se juntan en preguntas de 3 a 6 parejas (pareja a la izquierda, palabra a la derecha). Clasifica: grupo = nombre del set
+     de Flashcards (un set por grupo). 🎲 solo en español: en otro idioma pasa a ⌨ Respuesta («escribe»). Devuelve {qs, salta, cambio, aResp}. */
+  const SIN_EXTRA = w => { const c = Object.assign({}, w); delete c.L; delete c.main; delete c.setName; return c; };
+  function desdeFlashcards(words, tipo, o) {
+    const QM = QMx(); o = o || {}; const out = [], salta = []; let cambio = 0;
+    const pal = o.pal || "es", par = o.par == null ? "" : o.par, setL = o.setIdioma || "es";
+    const idi = q => { if (pal !== setL) q.idioma = pal; return q; };
+    let t = tipo || "auto";
+    let aResp = 0; if (t === "auto" && pal !== "es") { t = "escribe"; aResp = (words || []).length; }
+    const usa = [];
+    (words || []).forEach(w => { const A = txt(w, pal), Bi = par === "img" ? str(w.img) : "", Bt = par && par !== "img" ? txt(w, par) : "";
+      if (!A || (par === "img" && !Bi) || (par && par !== "img" && !Bt)) { salta.push(A || w.es || ""); return; } usa.push({ w, A, Bi, Bt }); });
+    const med = x => x.Bi ? { img: x.Bi, imgM: true } : undefined;
+    if (t === "relaciona") {
+      const n = usa.length, k = Math.ceil(n / 6); if (n < 3) { usa.forEach(x => salta.push(x.A)); return { qs: [], salta, cambio, aResp }; }
+      for (let i = 0, from = 0; i < k; i++) { const sz = Math.floor(n / k) + (i < n % k ? 1 : 0), ch = usa.slice(from, from + sz); from += sz;
+        out.push(idi(QM.normalizar({ tipo: t, pares: ch.map(x => ({ a: x.Bt || (x.Bi ? str(x.w.es) : ""), ia: x.Bi || undefined, b: x.A })) }))); }
+      return { qs: out, salta, cambio, aResp };
+    }
+    usa.forEach(x => { let q;
+      switch (t) {
+        case "auto": { q = QM.deLegacy(SIN_EXTRA(x.w)); break; }
+        case "escribe": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A] }; break;
+        case "elegir": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A], auto_incorrectas: true }; break;
+        case "elegir_audio": q = { tipo: t, texto: "", correcta: [x.A], auto_incorrectas: true, media: Object.assign({ aud: "tts" }, med(x) || {}) }; break;
+        case "traduce": q = x.Bt ? { tipo: t, texto: x.A, idioma_o: pal, idioma: par, correcta: [x.Bt] } : { tipo: "escribe", media: med(x), correcta: [x.A] }; break;      // la palabra se ve y se escribe su pareja (como siempre: perro → koer)
+        case "dictado": case "letras": case "voz": q = { tipo: t, texto: x.A, media: med(x) }; break;
+        case "anagrama": case "ahorcado": q = { tipo: t, texto: x.A, media: med(x), pista: x.Bt || undefined }; break;
+        case "clasifica": q = { tipo: t, texto: x.A, media: med(x), grupo: x.w.setName || "" }; break;
+        default: { const q0 = QM.deLegacy(SIN_EXTRA(x.w)), c = QM.cambiarTipo(q0, t); q = QM.validar(c).length ? q0 : c; if (q === q0) cambio++; }
+      }
+      q = QM.normalizar(q); if (q.tipo !== "traduce" && q.tipo !== "auto") idi(q);
+      if (QM.validar(q).filter(e => e !== "tiempo").length) { salta.push(x.A); return; }
+      out.push(q); });
+    return { qs: out, salta, cambio, aResp };
+  }
+
+  const api = { leer, palabras, parejas, grupos, frases, idiomas, aEx, plantillas, desdeFlashcards, txt, CAT, ORDER, catOf, version: 1 };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LEERSET = api;
+})(typeof window !== "undefined" ? window : globalThis);

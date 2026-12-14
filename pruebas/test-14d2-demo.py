@@ -77,7 +77,7 @@ def run():
         # ---------- A. sello ----------
         S = sello.calcular(APP); ver = re.search(r'const APP_VERSION = "([^"]+)"', open(os.path.join(APP, "index.html"), encoding="utf-8").read()).group(1)
         foot = p.inner_text("#appVer")
-        ok("A1 pie: versión · sello · 🧪 prueba (el sello es el de los archivos)", foot.startswith("v" + ver + " · " + S) and "🧪" in foot and S == sello.escrito(APP)["index.html"], (foot, S))
+        ok("A1 pie: versión · sello · 🧪 prueba solo en las de bloque (-bN; la v0.38, sin: E8) (el sello es el de los archivos)", foot.startswith("v" + ver + " · " + S) and (("🧪" in foot) == bool(re.search(r"-b\d+(\.\d+)?$", ver))) and S == sello.escrito(APP)["index.html"], (foot, S))
         p.evaluate("localStorage.setItem('vdmMain', JSON.stringify('settings'))"); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(500)
         ok("A2 Ajustes → Idioma → Versión: lo mismo", p.inner_text("#sVer") == foot, p.inner_text("#sVer"))
         # B6c · menú contextual de 🃏 Sets (clic derecho): llega con un punto, no con un botón (fallo encontrado con 11c)

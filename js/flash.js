@@ -148,7 +148,8 @@ window.VDFlash = function (V) {
       const d = await B.get("pub/fc/" + code);
       if (d && d.ver === 2 && window.VL) return VL.openPublicData(d, code);    // Fase 11B: flashcards de la Biblioteca (N columnas)
       if (d && d.kind === "ex2" && window.EX) return EX.openPublicData(d, code);        // Fase 11E: ejercicios (plantillas)
-      if (d && d.kind === "vtask" && window.VID) return VID.openTask(d, code);          // Fase 11D-2: vídeo como tarea o enlace
+      if (d && d.kind === "vtask" && window.VID) return VID.openTask(d, code);
+      if (d && d.kind === "set" && window.HW && HW.openInd) return HW.openInd(d, code);          // 3A (E5): 👤 Individual de un set manual          // Fase 11D-2: vídeo como tarea o enlace
       if (d && d.kind && window.PZ) return PZ.openPublicData(d, code);          // Fase 7D: actividades (parejas, sopa, crucigrama)
       if (!d || !Array.isArray(d.cards) || !d.cards.length) { $("fcBox").innerHTML = `<div class="card" style="max-width:440px;text-align:center"><p class="lbbad" style="font-size:19px">${esc(t("fcNotFound"))}</p><button class="btn acc" id="fcHome">${esc(t("lbHome"))}</button></div>`; return; }
       const im = d.imgs || {};
