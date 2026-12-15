@@ -69,7 +69,7 @@ window.VDClase = function (V) {
   /* el editor guarda también las filas vacías mientras se escribe (las quita TABLERO.norm al jugar) */
   function edNorm(tipo, x) {
     const o = TB().norm(tipo, x), keep = (L, f) => vals(L).map(f);
-    const C = c => TB().carta(c);
+    const C = c => (!c || (!c.m && !String(c.t || "").trim() && !c.img && !c.aud && !c.vid)) ? Object.assign({ t: "" }, c && c.pista ? { pista: c.pista } : {}) : TB().carta(c);      // §2.45: sin tipo elegido todavía = botones
     if (tipo === "relaciona" || tipo === "memory") o.pares = keep(x.pares, p => ({ a: C(p && p.a), b: C(p && p.b) }));
     if (tipo === "relaciona") o.extra = keep(x.extra, C).slice(0, 3);
     if (tipo === "clasifica") o.grupos = keep(x.grupos, g => ({ fondo: C(g && g.fondo), items: keep(g && g.items, C) }));
@@ -97,7 +97,7 @@ window.VDClase = function (V) {
   async function save(now) {
     const E = ST.ed; if (!E) return true; clearTimeout(E.tm);
     if (!E.dirty) return true; if (!E.id && !hasContent(E)) return true;               // borrador: no se escribe nada hasta el título o el primer elemento
-    const id = E.id || rid(), t0 = B.now(), x = JSON.parse(JSON.stringify(E.x)), n = cuenta(E.tipo, TB().norm(E.tipo, x));
+    const id = E.id || rid(), t0 = B.now(), x = JSON.parse(JSON.stringify(E.x, (k, v) => k.charAt(0) === "_" ? undefined : v)), n = cuenta(E.tipo, TB().norm(E.tipo, x));
     const head = Object.assign({}, E.head, { motor: "cl", creacion: "clase", tipo: E.tipo, titulo: E.head.titulo || t("clUntitled"), n, updatedAt: t0 });
     if (!E.id) head.createdAt = t0;
     E.saving = true; E.st = "saving"; stat();
@@ -108,9 +108,25 @@ window.VDClase = function (V) {
   function stat() { const s = $("clEdSt"), E = ST.ed; if (!s || !E) return; s.className = "muted clst " + (E.st || ""); s.textContent = E.st === "err" ? "⚠ " + t("clNotSaved") : E.dirty ? "… " + t("clSaving") : E.id ? "✔ " + t("clSaved") : t("clDraft"); }
 
   /* una casilla: imagen · texto · 🔊 (nada · voz · grabado) */
-  const casH = (path, c, ph) => { c = c || {}; const snd = c.aud ? "🎙" : c.voz ? "🗣" : "🔇";
-    return `<div class="clcas" data-cas="${path}"><button class="clim${c.img ? " on" : ""}" data-casimg="1" title="${esc(t("clImg"))}" aria-label="${esc(t("clImg"))}">${c.img ? `<img data-img="${esc(c.img)}" alt="">` : "🖼"}</button>
-      <input class="field" data-castx="1" value="${esc(c.t || "")}" placeholder="${esc(ph || "")}" maxlength="120"><button class="clsnd${c.aud || c.voz ? " on" : ""}" data-cassnd="1" title="${esc(t("clSnd"))}" aria-label="${esc(t("clSnd"))}">${snd}</button></div>`; };
+  /* §2.45 · una casilla como en LearningApps: primero se elige qué es (Texto · Imagen · Texto para leer · Audio · Vídeo) y después se rellena; ✕ vuelve a elegir; 💡 Sugerencia */
+  const MED = [["t", "🅰", "clM_t"], ["img", "🖼", "clM_img"], ["tts", "🗣", "clM_tts"], ["aud", "🎵", "clM_aud"], ["vid", "🎬", "clM_vid"]];
+  const fmtT = s => { s = Math.max(0, Math.round(+s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const casH = (path, c, ph) => {
+    c = c || {}; const memo = ST.ed && ST.ed.tipo === "memory", m = c.m || (c.t || c.img || c.aud || c.vid ? TB().medio(c) : "");
+    const hint = `<button class="clhintb${c.pista ? " on" : ""}" data-cashint="1" title="${esc(t("clHint"))}" aria-label="${esc(t("clHint"))}">💡</button>${c.pista != null && (c.pista || c._h) ? `<input class="field clhint" data-caspista="1" value="${esc(c.pista || "")}" placeholder="${esc(t("clHintPh"))}" maxlength="120">` : ""}`;
+    if (!m) return `<div class="clcas pick" data-cas="${path}"><span class="clph">${esc(ph || "")}</span>${MED.filter(q => !(memo && q[0] === "vid")).map(([k, i, l]) => `<button class="btn small clmed" data-casm="${k}">${i} ${esc(t(l))}</button>`).join("")}</div>`;
+    const x = `<button class="clx" data-casx="1" title="${esc(t("clMChange"))}" aria-label="${esc(t("clMChange"))}">✕</button>`;
+    if (m === "img") return `<div class="clcas m-img" data-cas="${path}"><button class="clim on" data-casimg="1" title="${esc(t("clImg"))}" aria-label="${esc(t("clImg"))}">${c.img ? `<img data-img="${esc(c.img)}" alt="">` : "🖼"}</button>
+      <input class="field sm" data-castx="1" value="${esc(c.t || "")}" placeholder="${esc(t("clNamePh"))}" maxlength="80">${hint}${x}</div>`;
+    if (m === "aud") return `<div class="clcas m-aud" data-cas="${path}"><span class="clmi">🎵</span><button class="btn small" data-casrec="1">🎙 ${esc(t("clRec"))}</button><label class="btn small">📁 ${esc(t("clUpload"))}<input type="file" accept="audio/*" data-casup="1" hidden></label>
+      ${c.aud ? `<button class="btn small" data-casplay="1">▶</button>` : `<span class="muted">${esc(t("clNoAud"))}</span>`}<input class="field sm" data-castx="1" value="${esc(c.t || "")}" placeholder="${esc(t("clNamePh"))}" maxlength="80">${hint}${x}</div>`;
+    if (m === "vid") { const v = c.vid || {}, vi = TB().vidInfo(v.u) || {};
+      return `<div class="clcas m-vid" data-cas="${path}"><button class="clim on" data-casvid="1" title="${esc(t("clVidPick"))}">${vi.thumb ? `<img src="${esc(vi.thumb)}" alt="">` : "🎬"}</button><button class="btn small" data-casvid="1">🎬 ${esc(t("clVidPick"))}</button>
+      ${v.u ? `<button class="btn small" data-castime="1">⟷ ${esc(t("clVidTime"))}: ${fmtT(v.ini)} – ${v.fin ? fmtT(v.fin) : "∞"}</button>` : ""}<input class="field sm" data-castx="1" value="${esc(c.t || "")}" placeholder="${esc(t("clNamePh"))}" maxlength="80">${hint}${x}</div>`; }
+    const tts = m === "tts";
+    return `<div class="clcas m-${m}" data-cas="${path}"><span class="clmi">${tts ? "🗣" : "🅰"}</span><input class="field" data-castx="1" value="${esc(c.t || "")}" placeholder="${esc(tts ? t("clTtsPh") : ph || "")}" maxlength="120">
+      ${tts ? `<button class="btn icon" data-casplay="1" aria-label="▶">▶</button>` : ""}${hint}${x}</div>`;
+  };
   const getAt = (o, path) => path.split(".").reduce((a, k) => a == null ? a : a[k], o);
   const setAt = (o, path, v) => { const ks = path.split("."), last = ks.pop(), par = ks.reduce((a, k) => a[k], o); par[last] = v; };
   const langSel = (id, v) => `<select class="field" id="${id}">${LANGS.map(l => `<option value="${l}"${l === v ? " selected" : ""}>${esc(lName(l))}</option>`).join("")}</select>`;
@@ -131,12 +147,12 @@ window.VDClase = function (V) {
         <span class="clmv"><button class="btn icon" data-up="${i}" aria-label="↑">↑</button><button class="btn icon" data-dn="${i}" aria-label="↓">↓</button><button class="btn icon" data-del="${i}" aria-label="${esc(t("delete"))}">🗑</button></span></div>`).join("")}</div>
       <div class="row"><button class="btn small" id="clAdd">＋ ${esc(t("clAddItem"))}</button><span class="muted" style="font-size:13px">Ctrl+Enter</span></div>`;
     const opts = [];
-    opts.push(sel("corr", x.corr, [["momento", "clCorrNow"], ["final", "clCorrEnd"]]));
+    if (tp !== "memory" && !(tp === "ordena" && x.modo === "libre")) opts.push(sel("corr", x.corr, [["momento", "clCorrNow"], ["final", "clCorrEnd"]]));
+    if (tp !== "ordena") opts.push(`<label class="clopt" title="${esc(t("clHideOkH"))}"><input type="checkbox" data-opt="ocultarOk" ${x.ocultarOk ? "checked" : ""}${tp !== "memory" && x.corr === "final" ? " disabled" : ""}> ${esc(t(tp === "clasifica" ? "clHideOkC" : "clHideOk"))}</label>`);
     opts.push(sel("tam", x.tam, [["S", "clTamS"], ["M", "clTamM"], ["L", "clTamL"]]));
     if (tp === "relaciona") { opts.push(sel("orient", x.orient, [["v", "clOrV"], ["h", "clOrH"]])); opts.push(opt("colores", x.colores, "clColores")); }
     if (tp === "clasifica") { opts.push(sel("mostrar", x.mostrar, [["una", "clShowOne"], ["todas", "clShowAll"]])); opts.push(sel("orden", x.orden, [["azar", "clOrdAzar"], ["turnos", "clOrdTurn"]])); }
     if (tp === "ordena") { opts.push(sel("modo", x.modo, [["vertical", "clModeV"], ["horizontal", "clModeH"], ["libre", "clModeL"]])); opts.push(opt("numeros", x.numeros, "clNums")); }
-    if (tp === "memory") opts.push(opt("ocultar", x.ocultar, "clHide"));
     opts.push(opt("sonido", x.sonido, "clSound"));
     el.innerHTML = `<div class="cled">
       <div class="row cledtop"><button class="btn small" id="clBack">← ${esc(t("nv_cl"))}</button><span class="cltp">${ico(tp)} ${esc(tName(tp))}</span>
@@ -168,22 +184,34 @@ window.VDClase = function (V) {
     $("clTa").oninput = e => { x.tarea = e.target.value; touch(); }; $("clTaEt").oninput = e => { x.tarea_et = e.target.value; touch(); };
     $("clFb").oninput = e => { x.feedback = e.target.value; touch(); };
     $("clLA").onchange = e => { x.lados[0] = e.target.value; touch(); renderEd(); }; if ($("clLB")) $("clLB").onchange = e => { x.lados[1] = e.target.value; touch(); renderEd(); };
-    const vozSide = path => { const L = E.tipo === "relaciona" || E.tipo === "memory" ? x.pares.map(p => p[path]) : E.tipo === "clasifica" ? [].concat(...x.grupos.map(g => g.items)) : x.items; const on = !L.filter(c => c.t).every(c => c.voz); L.forEach(c => { if (c.t) { if (on) c.voz = true; else delete c.voz; } }); touch(); renderEd(); };
+    /* 🗣 todo un lado «texto para leer» (o vuelta a texto): solo las tarjetas de texto */
+    const vozSide = path => { const L = E.tipo === "relaciona" || E.tipo === "memory" ? x.pares.map(p => p[path]) : E.tipo === "clasifica" ? [].concat(...x.grupos.map(g => g.items)) : x.items; const T = L.filter(c => c && c.t && (c.m === "t" || c.m === "tts" || !c.m)); const on = !T.every(c => c.m === "tts"); T.forEach(c => { c.m = on ? "tts" : "t"; delete c.voz; }); touch(); renderEd(); };
     $("clVozA").onclick = () => vozSide("a"); if ($("clVozB")) $("clVozB").onclick = () => vozSide("b");
     el.querySelectorAll("[data-opt]").forEach(c => c.onchange = () => { x[c.dataset.opt] = c.checked; touch(); });
-    el.querySelectorAll("[data-opts]").forEach(c => c.onchange = () => { x[c.dataset.opts] = c.value; touch(); });
+    el.querySelectorAll("[data-opts]").forEach(c => c.onchange = () => { x[c.dataset.opts] = c.value; touch(); if (c.dataset.opts === "corr" || c.dataset.opts === "modo") renderEd(); });
     $("clPlay").onclick = async () => { await save(true); play(E.id ? E.id : { tipo: E.tipo, x: E.x, titulo: E.head.titulo }); };
     $("clPrev").onclick = () => play({ tipo: E.tipo, x: E.x, titulo: E.head.titulo }, { vista: true });
     const mo = $("clMore"); if (mo) mo.onclick = e => { e.stopPropagation(); V.setMenu(mo, E.id); };
     const sw = $("clSwap"); if (sw) sw.onclick = () => { E.tipo = E.tipo === "relaciona" ? "memory" : "relaciona"; E.head.tipo = E.tipo; E.x = edNorm(E.tipo, Object.assign({}, x)); touch(); renderEd(); };
     $("clImpF").onclick = () => importar("f"); $("clImpS").onclick = () => importar("s"); $("clImpL").onclick = () => importar("l");
     el.querySelectorAll("[data-castx]").forEach(i => {
-      i.oninput = () => { const path = i.closest("[data-cas]").dataset.cas, c = getAt(x, path) || {}; c.t = i.value; setAt(x, path, c); touch(); refreshMiss(); };
+      i.oninput = () => { const path = i.closest("[data-cas]").dataset.cas, c = getAt(x, path) || {}; c.t = i.value; if (!c.m) c.m = "t"; setAt(x, path, c); touch(); refreshMiss(); };
       i.onpaste = e => { const txt = (e.clipboardData || window.clipboardData).getData("text"); if (!/\n/.test(txt.trim())) return; e.preventDefault(); pegarFilas(i.closest("[data-cas]").dataset.cas, txt); };
       i.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addRow(i.closest("[data-cas]").dataset.cas); } };
     });
-    el.querySelectorAll("[data-casimg]").forEach(b => b.onclick = () => pickImg(b.closest("[data-cas]").dataset.cas));
-    el.querySelectorAll("[data-cassnd]").forEach(b => b.onclick = e => { e.stopPropagation(); sndMenu(b, b.closest("[data-cas]").dataset.cas); });
+    const pth = b => b.closest("[data-cas]").dataset.cas, card = path => getAt(x, path) || {}, putc = (path, c) => { setAt(x, path, c); touch(); renderEd(); };
+    el.querySelectorAll("[data-casm]").forEach(b => b.onclick = async () => { const path = pth(b), c = card(path), k = b.dataset.casm; c.m = k; delete c.voz; setAt(x, path, c);
+      if (k === "img") return pickImg(path, true); if (k === "vid") return pickVid(path, true); if (k === "aud") { touch(); renderEd(); return; }
+      touch(); renderEd(); setTimeout(() => { const i = $("pCl").querySelector(`[data-cas="${path}"] [data-castx]`); if (i) i.focus(); }, 20); });
+    el.querySelectorAll("[data-casx]").forEach(b => b.onclick = () => { const path = pth(b), c = card(path); putc(path, Object.assign({ t: "" }, c.pista ? { pista: c.pista } : {})); });
+    el.querySelectorAll("[data-casimg]").forEach(b => b.onclick = () => pickImg(pth(b)));
+    el.querySelectorAll("[data-casvid]").forEach(b => b.onclick = () => pickVid(pth(b)));
+    el.querySelectorAll("[data-castime]").forEach(b => b.onclick = () => corteVid(pth(b)));
+    el.querySelectorAll("[data-casrec]").forEach(b => b.onclick = async () => { const path = pth(b), id = await grabar(); if (id) { const c = card(path); c.aud = id; putc(path, c); } });
+    el.querySelectorAll("[data-casup]").forEach(i => i.onchange = async () => { const path = pth(i), f = i.files[0]; if (!f) return; const id = await subirAudio(f); if (id) { const c = card(path); c.aud = id; if (!c.t) c.t = f.name.replace(/\.[^.]+$/, ""); putc(path, c); } });
+    el.querySelectorAll("[data-casplay]").forEach(b => b.onclick = () => { const path = pth(b); oir(card(path), langOfPath(path)); });
+    el.querySelectorAll("[data-cashint]").forEach(b => b.onclick = () => { const path = pth(b), c = card(path); if (c.pista == null || (!c.pista && c._h)) { c.pista = c.pista || ""; c._h = !c._h; } setAt(x, path, c); renderEd(); setTimeout(() => { const i = $("pCl").querySelector(`[data-cas="${path}"] [data-caspista]`); if (i) i.focus(); }, 20); });
+    el.querySelectorAll("[data-caspista]").forEach(i => i.oninput = () => { const path = pth(i), c = card(path); c.pista = i.value; setAt(x, path, c); touch(); });
     const L = E.tipo === "ordena" ? x.items : x.pares, mv = (i, d) => { const j = i + d; if (!L || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; touch(); renderEd(); };
     el.querySelectorAll("[data-up]").forEach(b => b.onclick = () => mv(+b.dataset.up, -1)); el.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => mv(+b.dataset.dn, 1));
     el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { L.splice(+b.dataset.del, 1); touch(); renderEd(); });
@@ -200,39 +228,86 @@ window.VDClase = function (V) {
     const E = ST.ed, x = E.x;
     if (E.tipo === "clasifica") { const gi = fromPath ? +fromPath.split(".")[1] : x.grupos.length - 1; if (gi < 0) return; x.grupos[gi].items.push({ t: "" }); touch(); renderEd(); return focusLast(`[data-grow^="${gi}."]`); }
     if (E.tipo === "ordena") { const i = fromPath ? +fromPath.split(".")[1] + 1 : x.items.length; x.items.splice(i, 0, { t: "" }); touch(); renderEd(); return setTimeout(() => { const r = $("pCl").querySelector(`[data-row="${i}"] [data-castx]`); if (r) r.focus(); }, 20); }
-    const i = fromPath && /^pares/.test(fromPath) ? +fromPath.split(".")[1] + 1 : x.pares.length; x.pares.splice(i, 0, { a: { t: "" }, b: { t: "" } }); touch(); renderEd();
+    const i = fromPath && /^pares/.test(fromPath) ? +fromPath.split(".")[1] + 1 : x.pares.length, prev = x.pares[i - 1] || {}, like = c => c && c.m ? { m: c.m, t: "" } : { t: "" };      // la fila nueva sigue el tipo de tarjeta de la de arriba
+    x.pares.splice(i, 0, { a: like(prev.a), b: like(prev.b) }); touch(); renderEd();
     setTimeout(() => { const r = $("pCl").querySelector(`[data-row="${i}"] [data-castx]`); if (r) r.focus(); }, 20);
   }
-  /* pegar varias líneas en una casilla = una fila por línea (como en Flashcards); «palabra ; pareja» o tabulador de Excel llenan los dos lados */
+  /* pegar varias líneas en una casilla (las tarjetas sin tipo pasan a texto) = una fila por línea (como en Flashcards); «palabra ; pareja» o tabulador de Excel llenan los dos lados */
   function pegarFilas(path, txt) {
     const E = ST.ed, x = E.x, lines = txt.replace(/\r/g, "").split("\n").map(s => s.trim()).filter(Boolean), sp = s => s.split(/\t|\s;\s|;|\s=\s/).map(v => v.trim());
     const ks = path.split(".");
     if (E.tipo === "relaciona" || E.tipo === "memory") { if (ks[0] !== "pares") return; let i = +ks[1]; const side = ks[2];
-      lines.forEach(l => { const [a, b] = sp(l); if (!x.pares[i]) x.pares[i] = { a: { t: "" }, b: { t: "" } }; if (side === "a") { x.pares[i].a.t = a; if (b != null) x.pares[i].b.t = b; } else x.pares[i].b.t = a; i++; }); }
-    else if (E.tipo === "clasifica") { const gi = +ks[1]; let i = ks[2] === "items" ? +ks[3] : x.grupos[gi].items.length; lines.forEach(l => { if (!x.grupos[gi].items[i]) x.grupos[gi].items[i] = { t: "" }; x.grupos[gi].items[i].t = l; i++; }); }
-    else { let i = +ks[1]; lines.forEach(l => { if (!x.items[i]) x.items[i] = { t: "" }; x.items[i].t = l; i++; }); }
+      const T = (c, v) => { c.t = v; if (!c.m || c.m === "img" && !c.img) c.m = "t"; };
+      lines.forEach(l => { const [a, b] = sp(l); if (!x.pares[i]) x.pares[i] = { a: { t: "" }, b: { t: "" } }; if (side === "a") { T(x.pares[i].a, a); if (b != null) T(x.pares[i].b, b); } else T(x.pares[i].b, a); i++; }); }
+    else if (E.tipo === "clasifica") { const gi = +ks[1]; let i = ks[2] === "items" ? +ks[3] : x.grupos[gi].items.length; lines.forEach(l => { if (!x.grupos[gi].items[i]) x.grupos[gi].items[i] = { t: "" }; Object.assign(x.grupos[gi].items[i], { t: l, m: x.grupos[gi].items[i].m || "t" }); i++; }); }
+    else { let i = +ks[1]; lines.forEach(l => { if (!x.items[i]) x.items[i] = { t: "" }; Object.assign(x.items[i], { t: l, m: x.items[i].m || "t" }); i++; }); }
     touch(); renderEd(); toast(t("clPasted", { n: lines.length }));
   }
-  async function pickImg(path) {
+  async function pickImg(path, first) {
     const E = ST.ed, c = getAt(E.x, path) || {}, key = c.t || "";
     const act = await V.pickImg({ label: key || t("clImg"), cand: key ? V.imgsByKey(key) : [], img: c.img || "", imgM: !!c.img, auto: false, cur: c.img || "" });
+    if ((!act || (act.img === undefined && !act.upload && !act.frame && !act.del)) && first && !c.img) { delete c.m; setAt(E.x, path, c); return renderEd(); }
     if (!act || !ST.ed) return; let img = act.img;
     if (act.frame) { await V.reframeImg(c.img); return renderEd(); }
     if (act.del) { await V.deleteImgs([c.img]); delete c.img; setAt(E.x, path, c); touch(); return renderEd(); }
     if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("clImg") }); if (!ids || !ids.length) return; img = ids[0]; }
-    if (img === undefined) return; if (img) { c.img = img; if (!c.t && V.imgs()[img]) c.t = ""; } else delete c.img; setAt(E.x, path, c); touch(); renderEd();
+    if (img === undefined) return; if (img) { c.img = img; c.m = "img"; if (!c.t) { const im = V.imgs()[img]; if (im && (im.key || im.name)) c.t = im.key || im.name; } } else delete c.img; setAt(E.x, path, c); touch(); renderEd();
   }
-  function sndMenu(anchor, path) {
-    const E = ST.ed, c = getAt(E.x, path) || {}, setc = f => { f(c); setAt(E.x, path, c); touch(); renderEd(); };
-    openMenu(anchor, [
-      { label: "🔇 " + t("clSndNone"), run: () => setc(o => { delete o.voz; delete o.aud; }) },
-      { label: "🗣 " + t("clSndVoz"), run: () => setc(o => { o.voz = true; delete o.aud; }) },
-      { label: "🎙 " + t("clSndRec"), run: async () => { const id = await grabar(); if (id) setc(o => { o.aud = id; delete o.voz; }); } },
-      ...(c.aud || c.voz ? [{ label: "▶ " + t("clSndTry"), run: () => oir(c, langOfPath(path)) }] : [])
-    ]);
+  /* 📁 subir un audio (≤ 15 s, como los grabados) */
+  async function subirAudio(f) {
+    if (f.size > 900 * 1024) { toast(t("clAudBig"), true); return null; }
+    const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(f); }); if (!data) return null;
+    const dur = await new Promise(res => { const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => res(a.duration || 0); a.onerror = () => res(0); a.src = data; setTimeout(() => res(0), 4000); });
+    if (dur > 15.5) { toast(t("clAudLong"), true); return null; }
+    try { return await V.saveAud({ data, dur: Math.round(dur * 10) / 10, mime: f.type || "audio/mpeg", size: f.size }); } catch (e) { console.error(e); toast(t("saveError"), true); return null; }
+  }
+  /* 🎬 vídeo como en LearningApps: «Elegir vídeo» (URL de YouTube, Vimeo o .mp4 y los usados hace poco) y «Tiempo» (corte: desde – hasta) */
+  const RECV = "vdmClVids", recientes = () => { try { return JSON.parse(localStorage.getItem(RECV) || "[]"); } catch (e) { return []; } };
+  const addReciente = u => { try { localStorage.setItem(RECV, JSON.stringify([u].concat(recientes().filter(x => x !== u)).slice(0, 12))); } catch (e) {} };
+  async function pickVid(path, first) {
+    const E = ST.ed, c = getAt(E.x, path) || {}, R = recientes();
+    const u = await openModal(`<h2>🎬 ${esc(t("clVidPick"))}</h2><input class="field w" id="clVU" placeholder="URL" value="${esc((c.vid && c.vid.u) || "")}"><p class="muted" style="font-size:14px;margin:4px 0">${esc(t("clVidUrlH"))}</p><p class="msg bad" id="clVE" style="display:none"></p>
+      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="clVOk">» ${esc(t("clVidUse"))}</button></div>
+      ${R.length ? `<h3 style="margin:12px 0 6px;font-size:15px">${esc(t("clVidRecent"))}</h3><div class="clvrec">${R.map(r => { const vi = TB().vidInfo(r) || {}; return `<button class="clvr" data-vu="${esc(r)}" title="${esc(r)}">${vi.thumb ? `<img src="${esc(vi.thumb)}" alt="">` : "🎬"}</button>`; }).join("")}</div>` : ""}`,
+      { onOpen: (m, done) => { const ok = v => { if (!TB().vidInfo(v)) { const e = m.querySelector("#clVE"); e.textContent = t("clVidBad"); e.style.display = ""; return; } done(v.trim()); };
+        m.querySelector("#clVOk").onclick = () => ok(m.querySelector("#clVU").value); m.querySelector("#clVU").onkeydown = e => { if (e.key === "Enter") ok(e.target.value); };
+        m.querySelectorAll("[data-vu]").forEach(b => b.onclick = () => ok(b.dataset.vu)); setTimeout(() => m.querySelector("#clVU").focus(), 30); } });
+    if (!ST.ed) return; if (!u) { if (first && !(c.vid && c.vid.u)) { delete c.m; setAt(E.x, path, c); renderEd(); } return; }
+    addReciente(u); c.m = "vid"; c.vid = { u }; setAt(E.x, path, c); touch(); renderEd(); corteVid(path);
+  }
+  /* reproductor de una tarjeta de vídeo (editor y pizarra): YouTube y Vimeo con el reproductor de 🎬 Vídeos; .mp4 con <video> → {player, stop} */
+  async function vidPlayer(box, v, o) {
+    o = o || {}; const vi = TB().vidInfo(v.u); if (!vi) return null;
+    if (vi.type === "mp4") { box.innerHTML = `<video controls playsinline preload="auto" src="${esc(vi.url)}"></video>`; const el = box.querySelector("video");
+      await new Promise(r => { if (el.readyState >= 1) r(); else { el.onloadedmetadata = r; el.onerror = r; setTimeout(r, 6000); } });
+      return { play: () => el.play().catch(() => {}), pause: () => el.pause(), seek: x => { el.currentTime = x; }, time: () => el.currentTime || 0, dur: () => el.duration || 0, destroy: () => { try { el.pause(); } catch (e) {} } }; }
+    if (!window.VID || !VID._ || !VID._.makePlayer) return null;
+    return VID._.makePlayer(box, { src: { type: vi.type, id: vi.id } }, { controls: true, cc: "" });
+  }
+  function tramo(pl, v) {             // reproduce el extracto (desde – hasta) y se para al final
+    if (!pl) return () => {}; let alive = true; pl.seek(v.ini || 0); pl.play();
+    const tk = setInterval(() => { if (!alive) return; if (v.fin && pl.time() >= v.fin) { pl.pause(); clearInterval(tk); } }, 200);
+    return () => { alive = false; clearInterval(tk); try { pl.destroy(); } catch (e) {} };
+  }
+  async function corteVid(path) {
+    const E = ST.ed, c = getAt(E.x, path) || {}, v = Object.assign({}, c.vid || {}); if (!v.u) return;
+    let pl = null, stop = null;
+    const r = await openModal(`<h2>✂ ${esc(t("clVidCut"))}</h2><div class="clvbox" id="clVB"></div>
+      <div class="row clvcut"><label>${esc(t("clVidFrom"))} <input class="field" id="clVI" value="${fmtT(v.ini)}" size="6"></label><button class="btn small" id="clVIn">${esc(t("clVidFromNow"))}</button>
+        <label>${esc(t("clVidTo"))} <input class="field" id="clVF" value="${v.fin ? fmtT(v.fin) : ""}" placeholder="∞" size="6"></label><button class="btn small" id="clVFn">${esc(t("clVidToNow"))}</button><button class="btn small" id="clVTry">▶ ${esc(t("clVidTry"))}</button></div>
+      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="clVCOk">${esc(t("clVidUseCut"))}</button></div>`,
+      { wide: true, onOpen: async (m, done) => {
+        const sec = s => { s = String(s || "").trim(); if (!s) return 0; const p = s.split(":").map(Number); return p.some(isNaN) ? 0 : p.reduce((a, b) => a * 60 + b, 0); };
+        m.querySelector("#clVIn").onclick = () => { if (pl) m.querySelector("#clVI").value = fmtT(pl.time()); };
+        m.querySelector("#clVFn").onclick = () => { if (pl) m.querySelector("#clVF").value = fmtT(pl.time()); };
+        m.querySelector("#clVTry").onclick = () => { if (!pl) return; const a = sec(m.querySelector("#clVI").value), b = sec(m.querySelector("#clVF").value); pl.seek(a); pl.play(); clearInterval(m._tk); m._tk = setInterval(() => { if (b && pl.time() >= b) { pl.pause(); clearInterval(m._tk); } }, 200); };
+        m.querySelector("#clVCOk").onclick = () => done({ ini: sec(m.querySelector("#clVI").value), fin: sec(m.querySelector("#clVF").value) });
+        try { pl = await vidPlayer(m.querySelector("#clVB"), v); } catch (e) { console.error(e); } } });
+    if (pl) try { clearInterval(pl._tk); pl.destroy(); } catch (e) {}
+    if (!r || !ST.ed) return; const nv = TB().vidOf({ u: v.u, ini: r.ini, fin: r.fin }); const cc = getAt(ST.ed.x, path) || {}; cc.vid = nv; setAt(ST.ed.x, path, cc); touch(); renderEd();
   }
   const langOfPath = path => { const x = ST.ed.x; return /\.b$/.test(path) ? x.lados[1] : x.lados[0]; };
-  async function oir(c, lang) { if (c.aud) { const d = await V.getAud(c.aud); if (d) try { new Audio(d).play(); } catch (e) {} return; } if (c.t) V.sayQ(c.t, false, lang); }
+  async function oir(c, lang) { if (c.m === "aud" && c.aud) { const d = await V.getAud(c.aud); if (d) try { new Audio(d).play(); } catch (e) {} return; } if (c.t) V.sayQ(c.t, false, lang); }
   /* 🎙 grabar (≤ 15 s, como en las preguntas): se guarda en auds/auddata del profesor */
   async function grabar() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t("seRecNo"), true); return null; }
@@ -291,9 +366,16 @@ window.VDClase = function (V) {
       { onOpen: (m, done) => { const s = m.querySelector("#clPkS"); s.selectedIndex = 0; m.querySelector("#clPkQ").oninput = e => { const v = norm(e.target.value); [...s.options].forEach(o => o.hidden = !!v && !norm(o.textContent).includes(v)); };
         m.querySelector("#clPkOk").onclick = () => s.value && done([s.value]); s.ondblclick = () => s.value && done([s.value]); } });
   }
+  /* §2.45: «Palabra en» español por defecto (o estonio…) y «Pareja en» la imagen si la fuente tiene (si no, la otra lengua) */
+  function clLang(S, st) {
+    if (!window.PLTS) return { show: false }; const L = PLTS.langState(S.src, st, S.idioma);
+    if (!st._ok) { st._ok = true; if (L.codes.includes("es")) st.pal = "es"; const pars = [...L.codes.filter(c => c !== st.pal), ...(L.pars.includes("img") ? ["img"] : [])]; st.par = pars.includes("img") ? "img" : (pars[0] || ""); L.pars = pars; }
+    else L.pars = [...L.codes.filter(c => c !== st.pal), ...(L.pars.includes("img") ? ["img"] : [])];
+    return L;
+  }
   /* «Palabra en / Pareja en» (los idiomas que tiene la fuente y 🖼 si hay imágenes) */
   async function langPick(S) {
-    const st = { pal: "", par: null }, L = window.PLTS ? PLTS.langState(S.src, st, S.idioma) : { show: false };
+    const st = { pal: "", par: null }, L = clLang(S, st);
     if (!L.show) return { pal: st.pal || S.idioma || "es", par: st.par == null ? "" : st.par };
     const nm = l => l === "img" ? "🖼 " + t("seOptImg") : lName(l);
     return openModal(`<h2>🗣 ${esc(t("fcPalEn"))} / ${esc(t("fcParEn"))}</h2><div class="row"><label>🗣 ${esc(t("fcPalEn"))} <select class="field" id="clLp">${L.codes.map(l => `<option value="${l}"${l === st.pal ? " selected" : ""}>${esc(nm(l))}</option>`).join("")}</select></label>
@@ -311,7 +393,7 @@ window.VDClase = function (V) {
     abrirPantalla(A, Object.assign({ img: imgSrc, aud: id => V.getAud(id), clase: !o.vista && !o.individual }, o));
   }
   function abrirPantalla(A, o) {
-    cerrar(); const X = TB().norm(A.tipo, A.x), pl = { A, X, o, tam: X.tam, sonido: X.sonido, corr: X.corr, turn: null, eq: null, names: [], penal: false, res: null };
+    cerrar(); const X = TB().norm(A.tipo, A.x), pl = { A, X, o, tam: X.tam, sonido: X.sonido, corr: X.corr, ocultarOk: X.ocultarOk, turn: null, eq: null, names: [], penal: false, res: null };
     ST.pl = pl;
     const d = document.createElement("div"); d.id = "clPlayBox"; d.className = "clplay" + (o.individual ? " ind" : ""); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", A.titulo || tName(A.tipo));
     d.innerHTML = `<div class="clhud"><button class="clhb" id="clpX" aria-label="${esc(t("close"))}">✕</button>${X.tarea ? `<button class="clhb" id="clpTask" aria-label="${esc(t("clTask"))}">ⓘ</button>` : ""}
@@ -333,7 +415,8 @@ window.VDClase = function (V) {
     const pl = ST.pl; if (!pl) return; if (pl.api) pl.api.destruir();
     const board = $("clpBoard"), corr = pl.eq ? "momento" : pl.corr;
     pl.api = TB().montar(board, { tipo: pl.A.tipo, x: pl.A.x }, { semilla: Math.floor(Math.random() * 1e6) + 1, img: pl.o.img, aud: pl.o.aud, tam: pl.tam, sonido: pl.sonido, corr,
-      say: (txt, lang) => V.sayQ(txt, false, lang),
+      say: (txt, lang) => V.sayQ(txt, false, lang), ocultarOk: pl.ocultarOk,
+      video: async (box, v) => tramo(await vidPlayer(box, v), v),
       onCambio: r => { pl.res = r; const c = $("clpCnt"); if (c) c.textContent = r.aciertos + "/" + r.total + (r.fallos ? " · ✘ " + r.fallos : ""); },
       onJugada: j => turnoJugada(j.ok),
       onFin: r => final(r) });
@@ -376,6 +459,7 @@ window.VDClase = function (V) {
       <div class="clcfgr"><b>${esc(t("clO_tam"))}</b>${["S", "M", "L"].map(k => chip("tam", k, pl.tam, t("clTam" + k))).join("")}</div>
       <div class="clcfgr"><b>${esc(t("clSound"))}</b>${chip("sonido", "1", pl.sonido ? "1" : "0", "🔊 " + t("on"))}${chip("sonido", "0", pl.sonido ? "1" : "0", "🔇 " + t("off"))}</div>
       ${pl.A.tipo !== "memory" && !(pl.A.tipo === "ordena" && pl.X.modo === "libre") ? `<div class="clcfgr"><b>${esc(t("clO_corr"))}</b>${chip("corr", "momento", pl.eq ? "momento" : pl.corr, t("clCorrNow"))}${pl.eq ? "" : chip("corr", "final", pl.corr, t("clCorrEnd"))}<small class="muted">${esc(t(pl.eq ? "clCorrEq" : "clRestartH"))}</small></div>` : ""}
+      ${pl.A.tipo !== "ordena" ? `<div class="clcfgr"><b>${esc(t(pl.A.tipo === "clasifica" ? "clHideOkC" : "clHideOk"))}</b>${chip("hide", "1", pl.ocultarOk ? "1" : "0", t("on"))}${chip("hide", "0", pl.ocultarOk ? "1" : "0", t("off"))}</div>` : ""}
       ${pl.o.individual ? "" : `<h3>👉 ${esc(t("clWho"))}</h3><div class="row"><select class="field" id="clcG"><option value="">— ${esc(t("clWhoNone"))} —</option>${groups.map(g => `<option value="${esc(g.id)}"${pl.gid === g.id ? " selected" : ""}>${esc(g.name)} (${stu.filter(s => s.grp === g.id && !s.blk).length})</option>`).join("")}<option value="_list"${pl.gid === "_list" ? " selected" : ""}>📋 ${esc(t("clWhoList"))}</option></select></div>
       <textarea class="field w" id="clcL" placeholder="${esc(t("clWhoListPh"))}" style="min-height:70px${pl.gid === "_list" ? "" : ";display:none"}">${esc(pl.gid === "_list" ? pl.names.join("\n") : "")}</textarea>
       <h3>👥 ${esc(t("clTeams"))}</h3><div class="clcfgr">${chip("eq", "0", String(pl.eq ? pl.eq.E.length : 0), t("clTeamsNo"))}${[2, 3, 4].map(n => chip("eq", String(n), String(pl.eq ? pl.eq.E.length : 0), String(n))).join("")}</div>
@@ -395,6 +479,7 @@ window.VDClase = function (V) {
       if (k === "tam") { pl.tam = v; ajustesRe(true); }
       if (k === "sonido") { pl.sonido = v === "1"; ajustesRe(true); }
       if (k === "corr") { pl.corr = v; ajustesRe(true); }
+      if (k === "hide") { pl.ocultarOk = v === "1"; ajustesRe(true); }
       if (k === "eq") { const n = +v; pl.eq = n ? TB().equipos(Array.from({ length: n }, (_, i) => t("clTeamN" + i)), pl.penal) : null; ajustesRe(true); }
     });
     const g = $("clcG"); if (g) g.onchange = () => { $("clcL").style.display = g.value === "_list" ? "" : "none"; };
@@ -483,7 +568,7 @@ window.VDClase = function (V) {
   function section(el, get, opts) {
     opts = opts || {}; const st = opts.state || { pal: "", par: null };
     const draw = () => {
-      const S = get(); if (!el || !S || !LS() || !TB()) return; const L = window.PLTS ? PLTS.langState(S.src, st, S.idioma) : { show: false }, o = optsFrom(S, st), R = compatibles(S.src, o);
+      const S = get(); if (!el || !S || !LS() || !TB()) return; const L = clLang(S, st), o = optsFrom(S, st), R = compatibles(S.src, o);
       const nm = l => l === "img" ? "🖼 " + t("seOptImg") : lName(l);
       el.innerHTML = `${opts.head === false ? "" : `<h3 class="gsec">🧲 ${esc(t("nv_cl"))}</h3>`}<p class="muted tplh">${esc(t("clRowH"))}</p>
         ${L.show ? `<div class="row fclangs"><label>🗣 ${esc(t("fcPalEn"))} <select class="field" data-cll="pal">${L.codes.map(l => `<option value="${l}"${l === st.pal ? " selected" : ""}>${esc(nm(l))}</option>`).join("")}</select></label>
@@ -500,7 +585,7 @@ window.VDClase = function (V) {
     if (!S || !TB() || !LS()) return; const st = { pal: "", par: null };
     const r = await openModal(`<h2>🧲 ${esc(t("clFromT"))}</h2><p class="muted" style="margin-top:0">${esc(t("clFromH"))}</p><div id="clFromBox"></div><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { const box = m.querySelector("#clFromBox"); const draw = () => {
-        const L = window.PLTS ? PLTS.langState(S.src, st, S.idioma) : { show: false }, o = optsFrom(S, st), R = compatibles(S.src, o), nm = l => l === "img" ? "🖼 " + t("seOptImg") : lName(l);
+        const L = clLang(S, st), o = optsFrom(S, st), R = compatibles(S.src, o), nm = l => l === "img" ? "🖼 " + t("seOptImg") : lName(l);
         box.innerHTML = `${L.show ? `<div class="row fclangs"><label>🗣 ${esc(t("fcPalEn"))} <select class="field" data-cll="pal">${L.codes.map(l => `<option value="${l}"${l === st.pal ? " selected" : ""}>${esc(nm(l))}</option>`).join("")}</select></label>
           <label>↔ ${esc(t("fcParEn"))} <select class="field" data-cll="par"><option value="">—</option>${L.pars.map(l => `<option value="${l}"${l === st.par ? " selected" : ""}>${esc(nm(l))}</option>`).join("")}</select></label></div>` : ""}
           <div class="gcards cltypes">${R.map(q => `<button class="gcard${q.ok ? "" : " off"}" data-clfrom="${q.k}"${q.ok ? "" : " disabled"}><div class="gico">${ico(q.k)}</div><h3>${esc(tName(q.k))}</h3><p>${esc(q.ok ? t(q.k === "relaciona" || q.k === "memory" ? "clNPares" : "clNElem", { n: q.n }) : q.why)}</p></button>`).join("")}</div>`;

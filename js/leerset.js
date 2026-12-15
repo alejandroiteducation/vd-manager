@@ -187,11 +187,13 @@
     const base = { lados: [pal, par], corr: "momento", tam: "M", sonido: true };
     const out = (x, n, falta) => ({ x: n >= MINA[tipo] ? x : null, n, falta: n >= MINA[tipo] ? "" : falta });
     if (tipo === "relaciona" || tipo === "memory") {
-      const pares = R.parejas.filter(p => (p.a || p.ia) && (p.b || p.ib)).map(p => ({ a: card(p.a, p.ia), b: card(p.b, p.ib) }));
+      /* §2.45: una cosa por tarjeta, como LearningApps: la palabra (texto) ↔ su pareja (la imagen o la palabra en el otro idioma) */
+      const one = (t, img, name) => t ? { m: "t", t: str(t) } : img ? { m: "img", img, t: str(name || "") } : null;
+      const pares = R.parejas.map(p => ({ a: one(p.a, p.ia, p.b), b: p.ib && (o.par === "img" || !p.b) ? { m: "img", img: p.ib, t: str(p.a) } : one(p.b, p.ib, p.a) })).filter(p => p.a && p.b);
       return out(Object.assign(base, { pares }, tipo === "relaciona" ? { orient: "v" } : { ocultar: false }), pares.length, "parejas");
     }
     if (tipo === "clasifica") {
-      const G = R.grupos, grupos = G.grupos.map((g, i) => ({ fondo: card(g), items: G.items.filter(x => x.g === i).map(x => card(x.t, x.img)) })).filter(g => g.items.length);
+      const G = R.grupos, grupos = G.grupos.map((g, i) => ({ fondo: card(g), items: G.items.filter(x => x.g === i).map(x => x.t ? { m: "t", t: str(x.t) } : card(x.t, x.img)) })).filter(g => g.items.length);
       const n = grupos.length >= 2 && grupos.every(g => g.items.length >= 2) ? grupos.length : Math.min(1, grupos.length);
       return out(Object.assign(base, { grupos, mostrar: "una", orden: "azar" }), n, "grupos");
     }

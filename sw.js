@@ -6,8 +6,8 @@
    - Firebase, Google, YouTube y CDN no se tocan (van siempre directos).
    - Subir VERSION con cada versión de la app (la prueba test-pwa la compara con APP_VERSION) y mantener SHELL completa
      (test-13-0-offline lo comprueba: todo archivo de la app debe estar aquí). */
-const VERSION = "0.39-b1";
-const BUILD = "623e976";                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir): con cada cambio, copia sin conexión nueva
+const VERSION = "0.39-b1.1";
+const BUILD = "bc6edc2";                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir): con cada cambio, copia sin conexión nueva
 const CACHE = "vdm-" + VERSION + (BUILD ? "-" + BUILD : "");
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./data/a-mi-burro.json", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png",

@@ -287,6 +287,12 @@ Crear set desde Flashcards, editor del set, Sets · Partidas › Guardadas · V�
 Biblioteca · Actividades · Ejercicios, pestañas de Actividades), al final con OLD_FMT (apartado O). 11b: 98 + 83 · 11c: 50 + 50.
 js/ex-core.js: 🔗 Une, 🐑 Oveja, 🎈 Globos y ⚖️ Sí/no aceptan parejas palabra ↔ imagen (ya las dibujaban; la comprobación pedía texto en los dos lados).
 
+v0.39-b1.1 (parche de la b1, §2.45; sin reglas nuevas):
+  test-tablero.js +6 (M1–M6: los 5 tipos de tarjeta, tarjeta antigua texto+imagen → imagen, vídeo YouTube/Vimeo/.mp4 y su corte,
+    «Ocultar parejas correctas» por defecto, tarjetas de audio/vídeo vacías). test-14f1-demo.py: C2 la pareja mal unida se queda en rojo
+    y se separa con la cinta · C12b/C12c sin ocultar = verdes fijas; «al final» desactiva la casilla · B1 importar = palabra ES + imagen ·
+    B3b/B4/B5/B5b/B5c editor por tipo de tarjeta, 💡 y 🎬 con corte · C6 lado B «texto para leer» · C14 Clasifica: el fallo se queda en rojo.
+
 v0.39-b1 (14F-1 · 🧲 Actividades de clase; zip de seguridad, sin reglas nuevas):
 test-tablero.js (NUEVA, node, 44): motor de las actividades de clase (js/tablero.js): datos y valores por defecto, lo que falta para jugar (mínimos 3 / 2×2 / 3 / 3,
 sin máximo), fichas con semilla, corrección por contenido con repetidos (Relaciona, Clasifica, Ordena), distractores, orden de lectura con banda de fila, escala

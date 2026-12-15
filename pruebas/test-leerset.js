@@ -104,7 +104,9 @@ check("E3", E4.qs.length === 6 && E4.qs.filter(q => q.grupo === "Casa").length =
 /* 14F-1 (P1): set / Flashcards → actividad de clase, y actividad → preguntas de un set */
 {
 const A1 = LS.aActividad(W, "relaciona", { pal: "es", par: "et" });
-check("F1", A1.x && A1.x.pares.length === 5 && A1.x.lados.join() === "es,et" && A1.x.pares[0].a.t === "el perro" && A1.x.pares[0].a.img === "i_perro" && A1.x.pares[0].b.t === "koer", "Flashcards → 🔗 Relaciona: 5 parejas ES ↔ ET con su imagen (la que no tiene estonio no entra; copia)");
+check("F1", A1.x && A1.x.pares.length === 5 && A1.x.lados.join() === "es,et" && A1.x.pares[0].a.t === "el perro" && A1.x.pares[0].a.m === "t" && !A1.x.pares[0].a.img && A1.x.pares[0].b.t === "koer", "Flashcards → 🔗 Relaciona: 5 parejas ES ↔ ET, una cosa por tarjeta (§2.45; la que no tiene estonio no entra; copia)");
+const IO = { imgOf: n => n ? "auto_" + n : "" }, AI = LS.aActividad(W, "relaciona", Object.assign({ pal: "es", par: "img" }, IO)), AE = LS.aActividad(W, "relaciona", Object.assign({ pal: "et", par: "img" }, IO));
+check("F9", AI.x && AI.x.pares.every(q => q.a.m === "t" && q.b.m === "img" && q.b.img && !q.a.img) && AI.x.pares[0].b.t === AI.x.pares[0].a.t && AE.x && AE.x.pares[0].a.t === "koer" && AE.x.lados[0] === "et", "palabra ↔ imagen: la palabra en español (o en estonio) y la imagen sola en su tarjeta, con la palabra como nombre");
 const A2 = LS.aActividad(W, "clasifica", { pal: "es", par: "" });
 check("F2", A2.x && A2.x.grupos.length === 2 && A2.x.grupos.every(g => g.items.length === 3) && A2.x.grupos[0].fondo.t, "Flashcards de 2 sets → 🗂 Clasifica con 2 grupos (el nombre de cada set)");
 const one = LS.aActividad(W.filter(w => w.setName === "Casa"), "clasifica", {});

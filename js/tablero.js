@@ -21,23 +21,40 @@
   const nrm = s => str(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 
   /* ---------- datos ---------- */
+  /* v0.39-b1.1 (§2.45): una cosa por tarjeta, como LearningApps: m = "t" texto · "img" imagen · "tts" texto para leer · "aud" audio · "vid" vídeo
+     (vid = {u: URL de YouTube, Vimeo o .mp4, ini, fin} en segundos). Las tarjetas de la b1 sin m: audio → aud, imagen → img, voz → tts, si no, texto.
+     El texto se guarda siempre (en imagen, audio y vídeo es el nombre interno: lista de fallos, ampliar). pista = «Sugerencia». */
+  const MEDIOS = ["t", "img", "tts", "aud", "vid"];
+  function vidOf(v) { if (!v) return null; if (typeof v === "string") v = { u: v }; const u = str(v.u); if (!u) return null; const o = { u }, a = +v.ini, b = +v.fin; if (a > 0) o.ini = Math.round(a * 10) / 10; if (b > 0 && (!o.ini || b > o.ini)) o.fin = Math.round(b * 10) / 10; return o; }
+  function medio(c) { if (!c) return "t"; if (MEDIOS.includes(c.m)) return c.m; if (c.aud && !c.img) return "aud"; if (c.img) return "img"; if (c.vid) return "vid"; if (c.voz) return "tts"; return "t"; }
   function carta(c) {
-    if (c == null) return { t: "" }; if (typeof c === "string") return { t: str(c) };
-    const o = { t: str(c.t) }; if (c.img) o.img = str(c.img); if (c.imgM) o.imgM = true; if (c.aud) o.aud = str(c.aud); if (c.voz) o.voz = true; if (str(c.pista)) o.pista = str(c.pista);
+    if (c == null) return { m: "t", t: "" }; if (typeof c === "string") return { m: "t", t: str(c) };
+    const m = medio(c), o = { m, t: str(c.t) };
+    if (m === "img" && c.img) { o.img = str(c.img); if (c.imgM) o.imgM = true; }
+    if (m === "aud" && c.aud) o.aud = str(c.aud);
+    if (m === "vid") { const v = vidOf(c.vid); if (v) o.vid = v; }
+    if (str(c.pista)) o.pista = str(c.pista);
     return o;
   }
-  const vacia = c => !c || (!str(c.t) && !c.img && !c.aud);
+  const vacia = c => { if (!c) return true; const m = medio(c); return m === "img" ? !c.img : m === "aud" ? !c.aud : m === "vid" ? !vidOf(c.vid) : !str(c.t); };
   /* firma de una tarjeta: dos tarjetas con el mismo contenido valen lo mismo (como LearningApps) */
-  const sig = c => c ? (nrm(c.t) || "") + "|" + (c.img || "") + "|" + (c.aud || "") : "";
+  const sig = c => { if (!c) return ""; const m = medio(c); if (m === "img") return "i|" + c.img; if (m === "aud") return "a|" + c.aud; if (m === "vid") { const v = vidOf(c.vid) || {}; return "v|" + v.u + "|" + (v.ini || 0) + "|" + (v.fin || 0); } return "t|" + nrm(c.t); };
+  /* vídeo: YouTube, Vimeo o enlace a un archivo (.mp4, .webm…) */
+  function vidInfo(u) {
+    u = str(u); let m; if (!u) return null;
+    if ((m = u.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/)) || (m = u.match(/^([\w-]{11})$/))) return { type: "yt", id: m[1], thumb: "https://img.youtube.com/vi/" + m[1] + "/mqdefault.jpg" };
+    if ((m = u.match(/vimeo\.com\/(?:video\/|channels\/[\w-]+\/|groups\/[\w-]+\/videos\/)?(\d{6,})/))) return { type: "vimeo", id: m[1] };
+    if (/^https?:\/\/\S+\.(mp4|webm|ogv|ogg|mov|m4v)(\?\S*)?$/i.test(u)) return { type: "mp4", url: u };
+    return null;
+  }
   function norm(tipo, x) {
     x = x || {}; const o = {
       tarea: str(x.tarea), tarea_et: str(x.tarea_et), lados: [str((x.lados || [])[0]) || "es", str((x.lados || [])[1]) || "et"],
-      corr: x.corr === "final" ? "final" : "momento", colores: !!x.colores, orient: x.orient === "h" ? "h" : "v", tam: TAM[x.tam] ? x.tam : "M",
+      corr: x.corr === "final" ? "final" : "momento", ocultarOk: x.ocultarOk != null ? !!x.ocultarOk : x.ocultar != null ? !!x.ocultar : tipo === "relaciona", colores: !!x.colores, orient: x.orient === "h" ? "h" : "v", tam: TAM[x.tam] ? x.tam : "M",
       feedback: str(x.feedback), sonido: x.sonido !== false
     };
     if (tipo === "relaciona" || tipo === "memory") o.pares = vals(x.pares).map(p => ({ a: carta(p && p.a), b: carta(p && p.b) })).filter(p => !vacia(p.a) || !vacia(p.b));
     if (tipo === "relaciona") o.extra = vals(x.extra).map(carta).filter(c => !vacia(c)).slice(0, 3);
-    if (tipo === "memory") o.ocultar = !!x.ocultar;
     if (tipo === "clasifica") { o.grupos = vals(x.grupos).map(g => ({ fondo: carta(g && g.fondo), items: vals(g && g.items).map(carta).filter(c => !vacia(c)) })).filter(g => !vacia(g.fondo) || g.items.length);
       o.mostrar = x.mostrar === "todas" ? "todas" : "una"; o.orden = x.orden === "turnos" ? "turnos" : "azar"; }
     if (tipo === "ordena") { o.items = vals(x.items).map(carta).filter(c => !vacia(c)); o.modo = ["libre", "horizontal"].includes(x.modo) ? x.modo : "vertical"; o.numeros = x.numeros !== false; }
@@ -161,6 +178,7 @@
 
   function montar(el, act, o) {
     o = o || {}; const tipo = act.tipo, X = norm(tipo, act.x), seed0 = o.semilla || (Date.now() % 100000) + 1;
+    if (o.ocultarOk != null) X.ocultarOk = !!o.ocultarOk;
     const corr = o.corr || X.corr, tam = o.tam || X.tam, sonido = o.sonido != null ? o.sonido : X.sonido;
     const libre = tipo === "ordena" && X.modo === "libre", momento = corr === "momento" && !libre && tipo !== "memory";
     const S = { F: [], W: 0, H: 0, sz: null, z: 10, t0: Date.now(), fallos: 0, intentos: 0, porPareja: {}, fin: false, seed: seed0, cur: -1, mem: [], memBad: null, fr: [], tray: null, slots: [] };
@@ -178,20 +196,34 @@
     const terminar = () => { if (S.fin) return; S.fin = true; snd("win"); el.classList.add("tb-fin"); if (o.onFin) setTimeout(() => o.onFin(res()), 600); };
 
     /* --- tarjetas --- */
+    /* cada tarjeta enseña una sola cosa (§2.45): texto · imagen · 🔊 (texto para leer o audio: se oye al tocarla) · vídeo (miniatura con ▶: se abre en grande) */
     function cardHTML(f) {
-      const c = f.c, sp = c.aud || c.voz ? `<button class="tb-sp" data-sp="1" aria-label="🔊">🔊</button>` : "", pin = tipo === "relaciona" ? `<span class="tb-pin ${f.side}"></span>` : "";
-      const im = c.img ? `<div class="tb-im"><img alt="${esc(c.t)}" data-tbimg="${esc(c.img)}"></div>` : "";
-      const tx = c.t ? `<div class="tb-tx">${esc(c.t)}</div>` : "";
+      const c = f.c, m = c.m || "t", pin = tipo === "relaciona" ? `<span class="tb-pin ${f.side}"></span>` : "";
+      let face = "";
+      if (m === "img") face = `<div class="tb-im"><img alt="${esc(c.t)}" data-tbimg="${esc(c.img)}"></div>`;
+      else if (m === "tts" || m === "aud") face = `<div class="tb-snd" aria-label="${esc(m === "tts" ? "🔊" : "🎵")}">${m === "tts" ? "🔊" : "🎵"}</div>`;
+      else if (m === "vid") { const vi = vidInfo(c.vid && c.vid.u) || {}; face = `<div class="tb-vid">${vi.thumb ? `<img alt="" src="${esc(vi.thumb)}">` : `<span>🎬</span>`}<b>▶</b></div>`; }
+      else face = `<div class="tb-tx">${esc(c.t)}</div>`;
+      const hint = c.pista ? `<button class="tb-hint" data-hint="1" aria-label="💡">💡</button>` : "";
       const back = tipo === "memory" ? `<div class="tb-back">?</div>` : "";
-      return `${pin}${back}<div class="tb-face">${im}${tx}</div>${sp}<span class="tb-mk"></span>`;
+      return `${pin}${back}<div class="tb-face">${face}</div>${hint}<span class="tb-mk"></span>`;
     }
     function make(f) {
-      const d = document.createElement("div"); d.className = "tb-c side-" + f.side + (f.c.img ? " has-img" : "") + (f.c.img && !f.c.t ? " only-img" : ""); d.dataset.f = f.id; d.innerHTML = cardHTML(f);
+      const m = f.c.m || "t", d = document.createElement("div"); d.className = "tb-c side-" + f.side + " m-" + m + (m === "img" ? " has-img only-img" : ""); d.dataset.f = f.id; d.innerHTML = cardHTML(f);
       if (tipo === "memory") d.classList.add("down");
       area.append(d); f.el = d; f.st = ""; f.j = null;
       d.querySelectorAll("img[data-tbimg]").forEach(async im => { try { const s = o.img ? await o.img(im.dataset.tbimg) : null; if (s) im.src = s; } catch (e) {} });
     }
-    const say = (f, lado) => { const c = f.c; if (c.aud && o.aud) { o.aud(c.aud).then(s => { if (s) try { new Audio(s).play(); } catch (e) {} }); return; } if (o.say && c.t) o.say(c.t, lado); };
+    const say = (f, lado) => { const c = f.c; if (c.m === "aud" && c.aud && o.aud) { o.aud(c.aud).then(s => { if (s) try { new Audio(s).play(); } catch (e) {} }); return; } if (c.m === "tts" && o.say && c.t) o.say(c.t, lado); };
+    /* tocar sin arrastrar: 🔊 se oye · la imagen se amplía · el vídeo se abre en grande con su extracto */
+    const tocar = f => { const m = f.c.m; if (m === "tts" || m === "aud") return say(f, ladoOf(f)); if (m === "img") return ampliar(f); if (m === "vid") return verVideo(f); };
+    function verVideo(f) {
+      const v = f.c.vid; if (!v) return; zoom.innerHTML = `<div class="tb-vbox"></div><button class="tb-vx" aria-label="✕">✕</button>`; zoom.hidden = false; zoom.classList.add("vid");
+      const box = zoom.querySelector(".tb-vbox"); let stop = null;
+      const close = () => { if (stop) try { stop(); } catch (e) {} zoom.hidden = true; zoom.innerHTML = ""; zoom.classList.remove("vid"); zoom.onclick = null; };
+      zoom.querySelector(".tb-vx").onclick = e => { e.stopPropagation(); close(); }; zoom.onclick = e => { if (e.target === zoom) close(); };
+      if (o.video) Promise.resolve(o.video(box, v, close)).then(s => { stop = s; }).catch(() => {});
+    }
     const ladoOf = f => tipo === "relaciona" || tipo === "memory" ? (f.side === "a" ? X.lados[0] : X.lados[1]) : X.lados[0];
 
     /* --- medidas y posiciones --- */
@@ -201,7 +233,8 @@
       S.sz = escala(S.W, S.H, tam, Math.max(1, nf), tipo === "clasifica" ? .25 : .62);
       el.style.setProperty("--tbf", S.sz.font + "px"); el.style.setProperty("--tbw", S.sz.w + "px");
     }
-    const dimOf = f => tipo === "memory" ? { w: S.mw, h: S.mh } : { w: f.mini ? Math.round(S.sz.w * .72) : S.sz.w, h: Math.round((f.c.img ? S.sz.hi : S.sz.h) * (f.mini ? .72 : 1)) };
+    const tall = f => f.c.m === "img" || f.c.m === "vid";
+    const dimOf = f => tipo === "memory" ? { w: S.mw, h: S.mh } : { w: f.mini ? Math.round(S.sz.w * .72) : S.sz.w, h: Math.round((tall(f) ? S.sz.hi : S.sz.h) * (f.mini ? .72 : 1)) };
     function put(f, x, y, anim) {
       const d = dimOf(f); f.w = d.w; f.h = d.h; f.x = x; f.y = y; f.px = x / S.W; f.py = y / S.H;
       const s = f.el.style; s.width = d.w + "px"; s.height = d.h + "px"; s.left = (x - d.w / 2) + "px"; s.top = (y - d.h / 2) + "px";
@@ -226,14 +259,14 @@
         d.querySelectorAll("img[data-tbimg]").forEach(async im => { try { const s = o.img ? await o.img(im.dataset.tbimg) : null; if (s) im.src = s; } catch (e) {} }); });
     }
     function colocarFranja(g) {
-      const z = S.fr[g]; if (!z) return; const L = S.F.filter(f => f.zone === g), w = Math.round(S.sz.w * .72) + 8, h0 = Math.round(S.sz.hi * .72) + 8, lh = Math.min(z.h * .3, S.sz.font * 2.6);
+      const z = S.fr[g]; if (!z) return; const L = S.F.filter(f => f.zone === g && !f.gone), w = Math.round(S.sz.w * .72) + 8, h0 = Math.round(S.sz.hi * .72) + 8, lh = Math.min(z.h * .3, S.sz.font * 2.6);
       const cols = Math.max(1, Math.floor((z.w - 8) / w)); L.forEach((f, i) => { const c = i % cols, r = Math.floor(i / cols); f.mini = true; put(f, z.x + 6 + w / 2 + c * w, z.y + lh + 6 + h0 / 2 + r * h0 * .82, true); });
     }
     const zonaDe = (x, y) => { if (y < S.tray.h) return -1; const z = S.fr.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); return z ? z.g : -1; };
 
     /* --- huecos de Ordena (vertical: por columnas; horizontal: por filas) --- */
     function huecos() {
-      const n = S.F.length, w = S.sz.w + 14, h = (S.F.some(f => f.c.img) ? S.sz.hi : S.sz.h) + 12, vert = X.modo === "vertical";
+      const n = S.F.length, w = S.sz.w + 14, h = (S.F.some(tall) ? S.sz.hi : S.sz.h) + 12, vert = X.modo === "vertical";
       let cols, rows; if (vert) { rows = Math.max(1, Math.min(n, Math.floor((S.H - 10) / h))); cols = Math.ceil(n / rows); } else { cols = Math.max(1, Math.min(n, Math.floor((S.W - 10) / w))); rows = Math.ceil(n / cols); }
       const ox = (S.W - cols * w) / 2 + w / 2, oy = (S.H - rows * h) / 2 + h / 2;
       S.slots = Array.from({ length: n }, (_, i) => vert ? { x: ox + Math.floor(i / rows) * w, y: oy + (i % rows) * h } : { x: ox + (i % cols) * w, y: oy + Math.floor(i / cols) * h });
@@ -273,12 +306,14 @@
       const ok = okPar(tipo, X, A, Bf);
       if (momento) {
         if (ok) [A, Bf].forEach(f => { f.st = "ok"; }); jugada(ok, A);
-        if (ok) { [A, Bf].forEach(f => { f.st = "ok"; f.el.classList.add("ok"); }); cambio(); setTimeout(() => { [A, Bf].forEach(f => { f.gone = true; f.el.classList.add("gone"); }); if (A.tape) A.tape.remove(); A.tape = null; cambio(); comprobarFin(); }, 650); }
-        else { [A, Bf].forEach(f => f.el.classList.add("bad")); setTimeout(() => { if (A.j === Bf.id) separar(A, true); }, 1000); }
+        if (ok) { [A, Bf].forEach(f => { f.st = "ok"; f.lock = true; f.el.classList.add("ok"); }); cambio();
+          if (X.ocultarOk) setTimeout(() => { [A, Bf].forEach(f => { f.gone = true; f.el.classList.add("gone"); }); if (A.tape) A.tape.remove(); A.tape = null; cambio(); comprobarFin(); }, 650);
+          else { if (A.tape) A.tape.disabled = true; comprobarFin(); } }
+        else [A, Bf].forEach(f => f.el.classList.add("bad"));               // §2.45: la pareja equivocada se queda unida en rojo hasta que alguien toca la cinta
       } else { S.intentos++; cambio(); }
     }
     function separar(A, quiet) {
-      if (!A) return; const Bf = byId(A.j); if (!Bf) return; if (!A.lead) return separar(Bf, quiet);
+      if (!A) return; const Bf = byId(A.j); if (!Bf) return; if (!A.lead) return separar(Bf, quiet); if (A.lock) return;
       A.j = null; Bf.j = null; A.lead = false; [A, Bf].forEach(f => { f.st = ""; f.el.classList.remove("ok", "bad"); }); if (A.tape) { A.tape.remove(); A.tape = null; }
       const vert = X.orient === "v", dx = vert ? Bf.w * .35 : 16, dy = vert ? 16 : Bf.h * .35;
       put(Bf, Math.min(S.W - Bf.w / 2, Bf.x + dx), Math.min(S.H - Bf.h / 2, Bf.y + dy), true); put(A, A.x, A.y); if (!quiet) cambio();
@@ -293,8 +328,9 @@
       const g = zonaDe(f.x, f.y); f.el.classList.remove("ok", "bad"); f.st = "";
       if (g < 0) { f.zone = null; f.mini = false; put(f, f.x, Math.min(f.y, S.tray.h - dimOf(f).h / 2 - 4)); S.fr.forEach(z => colocarFranja(z.g)); cambio(); return; }
       if (momento) { const ok = okGrupo(X, f, g); if (ok) f.st = "ok"; jugada(ok, f);
-        if (ok) { f.zone = g; f.lock = true; f.el.classList.add("ok"); colocarFranja(g); siguiente(); comprobarFin(); }
-        else { f.el.classList.add("bad"); f.zone = null; f.mini = false; setTimeout(() => { f.el.classList.remove("bad"); put(f, X.mostrar === "una" ? S.W / 2 : f.x, S.tray.h / 2, true); }, 650); }
+        const prev = f.zone; f.zone = g; colocarFranja(g); if (prev != null && prev !== g) colocarFranja(prev);
+        if (ok) { f.lock = true; f.el.classList.add("ok"); if (X.ocultarOk) setTimeout(() => { f.gone = true; f.el.classList.add("gone"); }, 650); siguiente(); comprobarFin(); }
+        else { f.el.classList.add("bad"); siguiente(); }                   // §2.45: mal colocada = en rojo en ese grupo hasta que alguien la mueve
         return; }
       const prev = f.zone; f.zone = g; colocarFranja(g); if (prev != null && prev !== g) colocarFranja(prev); S.intentos++; siguiente(); cambio();
     }
@@ -312,9 +348,9 @@
     function tocarMemory(f) {
       if (S.memBad) { S.memBad.forEach(q => { q.el.classList.add("down"); q.el.classList.remove("bad", "up"); }); S.memBad = null; }      // la pareja fallada se tapa con el siguiente toque, que además gira la tocada
       if (f.st === "ok" || f.el.classList.contains("up")) return;
-      f.el.classList.remove("down"); f.el.classList.add("up"); S.mem.push(f); if (f.c.voz || f.c.aud) say(f, ladoOf(f));
+      f.el.classList.remove("down"); f.el.classList.add("up"); S.mem.push(f); if (f.c.m === "tts" || f.c.m === "aud") say(f, ladoOf(f));
       if (S.mem.length < 2) return; const [a, b] = S.mem; S.mem = []; const ok = okPar("memory", X, a, b); if (ok) [a, b].forEach(q => { q.st = "ok"; }); jugada(ok, a.side === "a" ? a : b);
-      if (ok) { [a, b].forEach(q => { q.el.classList.add("ok"); q.el.classList.remove("up"); }); if (X.ocultar) setTimeout(() => [a, b].forEach(q => q.el.classList.add("gone")), 800); comprobarFin(); }
+      if (ok) { [a, b].forEach(q => { q.el.classList.add("ok"); q.el.classList.remove("up"); }); if (X.ocultarOk) setTimeout(() => [a, b].forEach(q => { q.gone = true; q.el.classList.add("gone"); }), 800); comprobarFin(); }
       else { [a, b].forEach(q => q.el.classList.add("bad")); S.memBad = [a, b]; }
     }
     function comprobarFin() {
@@ -336,6 +372,7 @@
     function down(e) {
       if (S.fin) return; const sp = e.target.closest("[data-sp]"); const d = e.target.closest(".tb-c"); if (!d) return; const f = byId(d.dataset.f); if (!f || f.gone) return;
       el.classList.add("tb-used"); if (o.onToque) o.onToque();
+      const hn = e.target.closest("[data-hint]"); if (hn) { e.stopPropagation(); pista(f); return; }
       if (sp) { e.stopPropagation(); say(f, ladoOf(f)); return; }
       if (tipo === "memory") { tocarMemory(f); return; }
       if (f.lock) return;
@@ -357,7 +394,7 @@
     }
     function up(e) {
       if (!drag || e.pointerId !== drag.id) return; const { f, by, moved } = drag; drag = null; f.el.classList.remove("drag"); area.querySelectorAll(".tb-c.hov").forEach(q => q.classList.remove("hov"));
-      if (!moved) { if (by.c.img && tipo !== "memory") ampliar(by); return; }
+      if (!moved) { if (tipo !== "memory") tocar(by); return; }
       if (tipo === "relaciona") {
         if (f.j) { if (!momento) [f, byId(f.j)].forEach(q => { q.el.classList.remove("ok", "bad"); q.st = ""; }); return; }
         const c = candidato(f); if (!c) { f.el.classList.remove("ok", "bad"); f.st = ""; return; }
@@ -366,8 +403,13 @@
       if (tipo === "clasifica") return soltarClasifica(f);
       if (tipo === "ordena") return soltarOrdena(f);
     }
+    function pista(f) {
+      area.querySelectorAll(".tb-pbub").forEach(b => b.remove()); const b = document.createElement("div"); b.className = "tb-pbub"; b.textContent = "💡 " + f.c.pista;
+      Object.assign(b.style, { left: Math.max(4, Math.min(S.W - 260, f.x - 120)) + "px", top: Math.max(4, f.y - f.h / 2 - S.sz.font * 2.6) + "px", zIndex: ++S.z + 5 }); area.append(b);
+      setTimeout(() => b.remove(), 3500); if (o.say) o.say(f.c.pista, ladoOf(f));
+    }
     function ampliar(f) {
-      const im = f.el.querySelector("img"); if (!im || !im.src) return;
+      const im = f.el.querySelector(".tb-im img"); if (!im || !im.src) return;
       zoom.innerHTML = `<img alt="" src="${im.src}"><div>${esc(f.c.t)}</div>`; zoom.hidden = false; zoom.onclick = () => { zoom.hidden = true; zoom.innerHTML = ""; };
     }
     area.addEventListener("pointerdown", down); area.addEventListener("pointermove", move); area.addEventListener("pointerup", up); area.addEventListener("pointercancel", up);
@@ -401,6 +443,6 @@
     };
   }
 
-  const api = { TIPOS, ICO, MIN, TAM, norm, carta, sig, cuenta, valida, fichas, okPar, okGrupo, okOrden, ordenLectura, escala, reparto, solape, rejilla, turnos, equipos, rng, barajar, montar: isNode ? null : montar, beep };
+  const api = { MEDIOS, medio, vidOf, vidInfo, TIPOS, ICO, MIN, TAM, norm, carta, sig, cuenta, valida, fichas, okPar, okGrupo, okOrden, ordenLectura, escala, reparto, solape, rejilla, turnos, equipos, rng, barajar, montar: isNode ? null : montar, beep };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.TABLERO = api;
 })(typeof window !== "undefined" ? window : globalThis);

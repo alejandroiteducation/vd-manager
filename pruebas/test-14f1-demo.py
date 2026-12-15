@@ -70,6 +70,12 @@ def drag_to(p, a, x, y):
     pa = grab(p, a);
     if not pa: return False
     p.mouse.move(pa["x"], pa["y"]); p.mouse.down(); p.mouse.move(pa["x"] + 12, pa["y"] + 12, steps=2); p.mouse.move(x, y, steps=6); p.mouse.up(); p.wait_for_timeout(120); return True
+def as_text(p, row, i, v):            # casilla i de la fila como «Texto» (la fila nueva hereda el tipo de la de arriba)
+    c = row.locator("[data-cas]").nth(i)
+    if not c.locator(".clmi").count() or c.locator("[data-casplay]").count():
+        if c.locator("[data-casx]").count(): c.locator("[data-casx]").click(); p.wait_for_timeout(150); c = row.locator("[data-cas]").nth(i)
+        c.locator("[data-casm=t]").click(); p.wait_for_timeout(150); c = row.locator("[data-cas]").nth(i)
+    c.locator("[data-castx]").fill(v)
 def cnt(p): return p.inner_text("#clpCnt")
 def fin(p): return vis(p, "#clpOver .clfin")
 def close_play(p): p.evaluate("CL.cerrar()"); p.wait_for_function("!document.fullscreenElement"); p.wait_for_timeout(200)
@@ -82,7 +88,7 @@ def run():
         p.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:300]))
         p.on("console", lambda m: errs.append("console " + m.text) if m.type == "error" and "net::" not in m.text and "Failed to load" not in m.text and "ERR_" not in m.text else None)
         p.on("dialog", lambda d: d.accept())
-        p.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
+        p.route("**/example.com/**", lambda r: r.abort()); p.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
         p.add_init_script("window.__fs = 0; Element.prototype.requestFullscreen = function () { window.__fs++; return Promise.resolve(); };")
         p.add_init_script("window.__spk = []; try { const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__spk.push({ t: u.text, l: u.lang }); }; } catch (e) {}")
         p.goto(URL); p.wait_for_selector("#goTeacher"); p.click("#goTeacher"); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(600)
@@ -105,10 +111,10 @@ def run():
         # ---------- B. editor ----------
         t0 = time.time()
         p.click("#clImpF"); p.wait_for_selector("#clPkS"); p.select_option("#clPkS", "vb"); p.click("#clPkOk"); p.wait_for_selector("#clLq")
-        p.select_option("#clLp", "es"); p.select_option("#clLq", "img"); p.click("#clLOk"); p.wait_for_timeout(1200)
+        lp0 = (p.input_value("#clLp"), p.input_value("#clLq")); p.click("#clLOk"); p.wait_for_timeout(1200)
         x = db(p, f"teachers/{u}/setx/{cid}") or {}; P = x.get("pares") or []
         P2 = [q for q in (P if isinstance(P, list) else list(P.values())) if q and (q.get("a", {}).get("t") or q.get("a", {}).get("img"))]
-        ok("B1 importar de Flashcards con «Pareja en 🖼»: 20 parejas imagen ↔ palabra (las filas vacías se van)", len(P2) == 20 and all(q["b"].get("img") and q["a"].get("t") for q in P2) and "Lista para jugar: 20" in p.inner_text("#clMiss"), (len(P2), P2[:2]))
+        ok("B1 importar de Flashcards: por defecto palabra en español y pareja 🖼 (el set tiene imágenes); una tarjeta palabra + una tarjeta imagen; 20 parejas", lp0 == ("es", "img") and len(P2) == 20 and all(q["b"].get("m") == "img" and q["b"].get("img") and q["a"].get("m") == "t" and q["a"].get("t") and not q["a"].get("img") for q in P2) and "Lista para jugar: 20" in p.inner_text("#clMiss"), (lp0, len(P2), P2[:2]))
         p.click("#clPlay"); p.wait_for_selector("#clpBoard .tb-c"); p.wait_for_timeout(700); dt = time.time() - t0
         ok("B2 ACEPTACIÓN: «Partes del cuerpo» (20 parejas imagen–palabra) desde Flashcards hasta la pizarra en < 2 min", dt < 120 and p.locator("#clpBoard .tb-c").count() == 40, round(dt, 1))
         # C1 · jugada a 1920 px con ocultar correctas (corrección al momento)
@@ -119,8 +125,10 @@ def run():
         v_play = axe(p, ".clhud")
         imgs = {bare(es): "im_" + bare(es) for es, et in BODY}
         drag_onto(p, tile(p, "la cabeza"), tile_img(p, imgs["brazo"])); p.wait_for_timeout(300)
-        bad = p.locator("#clpBoard .tb-c.bad").count(); p.wait_for_timeout(1200)
-        ok("C2 pareja equivocada: las dos en rojo, cuenta un fallo y se separan solas", bad == 2 and "✘ 1" in cnt(p) and not p.locator("#clpBoard .tb-c.bad").count(), (bad, cnt(p)))
+        bad = p.locator("#clpBoard .tb-c.bad").count(); p.wait_for_timeout(1200); bad2 = p.locator("#clpBoard .tb-c.bad").count(); tp = p.locator("#clpBoard .tb-tape:not([disabled])").count()
+        ok("C2 pareja equivocada (al momento): las dos en rojo, cuenta un fallo y siguen unidas", bad == 2 and bad2 == 2 and tp == 1 and "✘ 1" in cnt(p), (bad, bad2, tp, cnt(p)))
+        p.locator("#clpBoard .tb-tape:not([disabled])").first.click(); p.wait_for_timeout(300)
+        ok("C2b la cinta las separa a mano (y dejan de estar en rojo)", not p.locator("#clpBoard .tb-c.bad").count() and "✘ 1" in cnt(p), cnt(p))
         for es, et in BODY: drag_onto(p, tile(p, es), tile_img(p, imgs[bare(es)])); p.wait_for_timeout(250)
         p.wait_for_timeout(1300)
         ok("C3 al unir cada pareja bien, se va (ocultar correctas): 20/20 y la retroalimentación final", fin(p) and "20/20" in p.inner_text("#clpOver") and p.locator("#clpBoard .tb-c.gone").count() == 40, (cnt(p), fin(p)))
@@ -130,39 +138,51 @@ def run():
         close_play(p)
         # B · más editor
         p.click("#clBack"); p.wait_for_timeout(400); p.click("#clNew"); p.locator("[data-clt=relaciona]").click(); p.wait_for_selector("#clEdT")
-        p.fill("#clEdT", "Colores"); p.locator('[data-cas="pares.0.a"] [data-castx]').focus()
+        p.fill("#clEdT", "Colores"); p.locator('[data-cas="pares.0.a"] [data-casm=t]').click(); p.wait_for_timeout(200); p.locator('[data-cas="pares.0.a"] [data-castx]').focus()
         p.evaluate("""() => { const i = document.querySelector('[data-cas="pares.0.a"] [data-castx]'); const dt = new DataTransfer(); dt.setData('text/plain', 'rojo\\tpunane\\nazul\\tsinine\\nverde\\troheline\\namarillo\\tkollane'); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""")
         p.wait_for_timeout(1200); cid2 = [k for k, v in cls(p, u).items() if v["titulo"] == "Colores"]
         x2 = db(p, f"teachers/{u}/setx/{cid2[0]}") if cid2 else {}
         P = x2.get("pares") or []; P = P if isinstance(P, list) else list(P.values())
         ok("B3 pegar 4 líneas (dos columnas de Excel) en una casilla = 4 parejas", [q["a"]["t"] for q in P[:4]] == ["rojo", "azul", "verde", "amarillo"] and P[3]["b"]["t"] == "kollane", P[:4])
-        p.locator('[data-cas="pares.0.a"] [data-casimg]').click(); p.wait_for_selector("#kQ"); p.fill("#kQ", "perro"); p.wait_for_timeout(300); p.locator("#kAll [data-id=im_perro]").click(); p.wait_for_timeout(1200)
+        p.locator('[data-cas="pares.0.a"] [data-casx]').click(); p.wait_for_timeout(200)
+        mb = p.eval_on_selector_all('[data-cas="pares.0.a"] [data-casm]', "bs => bs.map(b => b.dataset.casm)")
+        ok("B3b ✕ vuelve a elegir el tipo: Texto · Imagen · Texto para leer · Audio · Vídeo", mb == ["t", "img", "tts", "aud", "vid"], mb)
+        p.locator('[data-cas="pares.0.a"] [data-casm=img]').click(); p.wait_for_selector("#kQ"); p.fill("#kQ", "perro"); p.wait_for_timeout(300); p.locator("#kAll [data-id=im_perro]").click(); p.wait_for_timeout(1200)
         x2 = db(p, f"teachers/{u}/setx/{cid2[0]}"); P = x2["pares"]; P = P if isinstance(P, list) else list(P.values())
-        ok("B4 🖼 imagen de la biblioteca en una casilla", P[0]["a"].get("img") == "im_perro" and p.locator('[data-cas="pares.0.a"] .clim img').count() == 1)
-        p.locator('[data-cas="pares.1.b"] [data-cassnd]').click(); p.wait_for_timeout(200); menu_item(p, "Grabar"); p.wait_for_selector("#clRecOk"); p.wait_for_timeout(1500); p.click("#clRecOk"); p.wait_for_timeout(1500)
+        ok("B4 🖼 Imagen: de la biblioteca; la tarjeta es solo imagen", P[0]["a"].get("img") == "im_perro" and P[0]["a"].get("m") == "img" and p.locator('[data-cas="pares.0.a"] .clim img').count() == 1, P[0])
+        p.locator('[data-cas="pares.1.b"] [data-casx]').click(); p.wait_for_timeout(200); p.locator('[data-cas="pares.1.b"] [data-casm=aud]').click(); p.wait_for_timeout(200)
+        p.locator('[data-cas="pares.1.b"] [data-casrec]').click(); p.wait_for_selector("#clRecOk"); p.wait_for_timeout(1500); p.click("#clRecOk"); p.wait_for_timeout(1500)
         x2 = db(p, f"teachers/{u}/setx/{cid2[0]}"); P = x2["pares"]; P = P if isinstance(P, list) else list(P.values()); aid = P[1]["b"].get("aud")
         ok("B5 🎙 audio grabado en la tarjeta (micrófono de prueba): auds/ y auddata/ del profesor", aid and db(p, f"teachers/{u}/auds/{aid}") and db(p, f"teachers/{u}/auddata/{aid}"), P[1])
-        p.locator('[data-cas="pares.2.b"] [data-cassnd]').click(); p.wait_for_timeout(200); menu_item(p, "Voz automática"); p.wait_for_timeout(900)
+        p.locator('[data-cas="pares.2.a"] [data-cashint]').click(); p.wait_for_timeout(200); p.locator('[data-cas="pares.2.a"] [data-caspista]').fill("es el color del césped"); p.wait_for_timeout(1200)
+        x2 = db(p, f"teachers/{u}/setx/{cid2[0]}"); P = x2["pares"]; P = P if isinstance(P, list) else list(P.values())
+        ok("B5b 💡 Sugerencia en la tarjeta", P[2]["a"].get("pista") == "es el color del césped" and P[1]["b"].get("m") == "aud", P[1:3])
+        p.locator('[data-cas="pares.3.a"] [data-casx]').click(); p.wait_for_timeout(200); p.locator('[data-cas="pares.3.a"] [data-casm=vid]').click(); p.wait_for_selector("#clVU")
+        p.fill("#clVU", "no es un vídeo"); p.click("#clVOk"); p.wait_for_timeout(200); badv = vis(p, "#clVE")
+        p.fill("#clVU", "https://example.com/clip.mp4"); p.click("#clVOk"); p.wait_for_selector("#clVI"); p.fill("#clVI", "0:05"); p.fill("#clVF", "0:12"); p.click("#clVCOk"); p.wait_for_timeout(1200)
+        x2 = db(p, f"teachers/{u}/setx/{cid2[0]}"); P = x2["pares"]; P = P if isinstance(P, list) else list(P.values())
+        ok("B5c 🎬 Vídeo: «Elegir vídeo» rechaza lo que no es vídeo; «Corte» guarda desde 0:05 hasta 0:12; queda en «usados recientemente»", badv and P[3]["a"].get("m") == "vid" and P[3]["a"].get("vid") == {"u": "https://example.com/clip.mp4", "ini": 5, "fin": 12} and "0:05 – 0:12" in p.inner_text('[data-cas="pares.3.a"]') and "clip.mp4" in p.evaluate("localStorage.getItem('vdmClVids')"), P[3])
         for i in range(3): p.locator("#clRows [data-del]").last.click(); p.wait_for_timeout(150)
         p.wait_for_timeout(300)
         ok("B6 mínimo para jugar: con 1 pareja ▶ no se puede y dice qué falta", p.locator("#clPlay[disabled]").count() == 1 and "mínimo 3" in p.inner_text("#clMiss"), p.inner_text("#clMiss"))
-        for w, e in [("blanco", "valge"), ("negro", "must")]: p.click("#clAdd"); p.wait_for_timeout(150); rows = p.locator("#clRows [data-row]"); r = rows.nth(rows.count() - 1); r.locator("[data-castx]").nth(0).fill(w); r.locator("[data-castx]").nth(1).fill(e)
+        for w, e in [("blanco", "valge"), ("negro", "must")]: p.click("#clAdd"); p.wait_for_timeout(150); rows = p.locator("#clRows [data-row]"); r = rows.nth(rows.count() - 1); as_text(p, r, 0, w); as_text(p, r, 1, e)
         p.wait_for_timeout(300); p.click("#clSwap"); p.wait_for_timeout(1200)
         h2 = db(p, f"teachers/{u}/sets/{cid2[0]}")
         ok("B7 ⇄ Memory con los mismos datos (3 parejas)", h2["tipo"] == "memory" and h2["n"] == 3 and "Memory" in p.inner_text(".cltp"), h2)
         p.select_option("#clLB", "et"); p.click("#clVozB"); p.wait_for_timeout(900)
         # C · Memory con voz estonia en un lado
         p.click("#clPlay"); p.wait_for_selector("#clpBoard .tb-c"); p.wait_for_timeout(500); p.evaluate("window.__spk = []")
-        tl = p.locator("#clpBoard .tb-c"); tx = p.eval_on_selector_all("#clpBoard .tb-c", "es => es.map(e => (e.querySelector('.tb-tx')||{}).textContent || '')")
-        tl.nth(tx.index("valge")).click(); p.wait_for_timeout(300); spk = p.evaluate("window.__spk")
-        ok("C6 Memory: al girar una ficha del lado B se lee con voz estonia (et-EE)", any(s["l"] == "et-EE" and s["t"] == "valge" for s in spk), spk)
+        tl = p.locator("#clpBoard .tb-c"); K = ["", "punane", "blanco", "valge", "negro", "must"]          # fichas f0…f5 en el orden de las parejas
+        tx = [K[int(v[1:])] for v in p.eval_on_selector_all("#clpBoard .tb-c", "es => es.map(e => e.dataset.f)")]
+        snd = p.locator("#clpBoard .tb-c .tb-snd").count(); tl.nth(tx.index("valge")).click(); p.wait_for_timeout(300); spk = p.evaluate("window.__spk")
+        ok("C6 Memory con el lado B «texto para leer»: la ficha muestra solo 🔊 y se lee con voz estonia (et-EE)", snd == 3 and any(s["l"] == "et-EE" and s["t"] == "valge" for s in spk), (snd, spk))
         tl.nth(tx.index("negro")).click(); p.wait_for_timeout(300)
         bad = p.locator("#clpBoard .tb-c.bad").count(); tl.nth(tx.index("blanco")).click(); p.wait_for_timeout(250)
         down_after = p.locator("#clpBoard .tb-c.bad").count()
         ok("C7 Memory: la pareja fallada sigue visible hasta el siguiente toque, que la tapa y gira la tocada", bad == 2 and down_after == 0 and "✘ 1" in cnt(p), (bad, down_after, cnt(p)))
         tl.nth(tx.index("valge")).click(); p.wait_for_timeout(400)
         for a, e in [("negro", "must")]: tl.nth(tx.index(a)).click(); p.wait_for_timeout(150); tl.nth(tx.index(e)).click(); p.wait_for_timeout(400)
-        ia = [i for i, s in enumerate(tx) if s == "rojo"] or [i for i, s in enumerate(tx) if s == ""]; tl.nth(ia[0]).click(); p.wait_for_timeout(150); tl.nth(tx.index("punane")).click(); p.wait_for_timeout(1300)
+        tl.nth(tx.index("")).click(); p.wait_for_timeout(150); tl.nth(tx.index("punane")).click(); p.wait_for_timeout(1300)
         ok("C8 Memory completo: «Intentos» y final", fin(p) and "3/3" in p.inner_text("#clpOver"), (cnt(p), tx))
         close_play(p); p.click("#clBack"); p.wait_for_timeout(300)
         # C9 · Relaciona de 40 parejas con 🔀
@@ -188,6 +208,12 @@ def run():
         ok("C11 «✔ al final»: las parejas quedan unidas con cinta; ✔ marca 2 mal (rojo) y 1 bien (verde)", tape == 3 and p.locator("#clpBoard .tb-c.bad").count() == 4 and p.locator("#clpBoard .tb-c.ok").count() == 2 and "1/3" in cnt(p), (tape, cnt(p)))
         p.locator("#clpBoard .tb-tape").first.click(); p.wait_for_timeout(300); tape2 = p.locator("#clpBoard .tb-tape").count()
         ok("C12 tocar la cinta separa la pareja", tape2 == 2, tape2); close_play(p)
+        add_cl(p, u, "rv", "relaciona", "Verdes", {"ocultarOk": False, "pares": [{"a": {"t": a}, "b": {"t": e}} for a, e in [("uno", "üks"), ("dos", "kaks"), ("tres", "kolm")]]}, 3)
+        p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900); p.evaluate("CL.play('rv')"); p.wait_for_selector("#clpBoard .tb-c"); p.wait_for_timeout(500)
+        drag_onto(p, tile(p, "uno"), tile(p, "üks")); p.wait_for_timeout(1200)
+        ok("C12b sin «Ocultar parejas correctas»: la pareja bien unida se queda en verde, fija (no se puede separar)", p.locator("#clpBoard .tb-c.ok:not(.gone)").count() == 2 and p.locator("#clpBoard .tb-tape[disabled]").count() == 1 and "1/3" in cnt(p), cnt(p))
+        close_play(p); p.evaluate("CL.edit('rv')"); p.wait_for_selector("#clEdT"); p.select_option('[data-opts=corr]', "final"); p.wait_for_timeout(400)
+        ok("C12c «✔ al final» desactiva «Ocultar parejas correctas»", p.locator('[data-opt=ocultarOk][disabled]').count() == 1); p.click("#clBack"); p.wait_for_timeout(300)
 
         # C13 · «Pillide»: Clasifica tarjeta a tarjeta con 3 grupos (desde «Lista pegada»)
         go_cl(p); p.click("#clNew"); p.locator("[data-clt=clasifica]").click(); p.wait_for_selector("#clEdT"); p.fill("#clEdT", "Pillide")
@@ -201,12 +227,13 @@ def run():
         def franja(name): return p.locator("#clpBoard .tb-fr", has=p.locator(".tb-frl span", has_text=re.compile("^" + name + "$"))).first.bounding_box()
         wrong = True; seen = 0
         for k in range(14):
-            vt = p.eval_on_selector_all("#clpBoard .tb-c:not([hidden]):not(.mini) .tb-tx", "es => es.map(e => e.textContent)")
+            vt = p.eval_on_selector_all("#clpBoard .tb-c.bad:not(.gone) .tb-tx", "es => es.map(e => e.textContent)") or p.eval_on_selector_all("#clpBoard .tb-c:not([hidden]):not(.mini) .tb-tx", "es => es.map(e => e.textContent)")
+            if seen == 1: badin = p.locator("#clpBoard .tb-c.bad").count()
             if not vt: break
             w = vt[0]; g = grp[w]
             if wrong: g = "Keelpillid" if g != "Keelpillid" else "Puhkpillid"; wrong = False
             r = franja(g); drag_to(p, tile(p, w), r["x"] + r["width"] / 2, r["y"] + r["height"] * .62); p.wait_for_timeout(900); seen += 1
-        ok("C14 cada acierto se queda en su franja (ordenada) y sale la siguiente; el fallo vuelve a la bandeja; final 9/9", fin(p) and "9/9" in p.inner_text("#clpOver") and "✘ 1" in p.inner_text("#clpOver") and p.locator("#clpBoard .tb-c.mini.ok").count() == 9, (cnt(p), seen))
+        ok("C14 cada acierto se queda en su franja (ordenada) y sale la siguiente; el fallo se queda en rojo dentro del grupo hasta moverla; final 9/9", badin == 1 and fin(p) and "9/9" in p.inner_text("#clpOver") and "✘ 1" in p.inner_text("#clpOver") and p.locator("#clpBoard .tb-c.mini.ok").count() == 9, (cnt(p), seen))
         close_play(p); p.click("#clBack"); p.wait_for_timeout(300)
 
         # C15 · Ordena con 20 (en columna, al momento) y libre con ✔
@@ -253,6 +280,7 @@ def run():
         sc = p.eval_on_selector_all("#clpTurn .cleq b", "es => es.map(e => e.textContent)")
         ok("D2 equipos: +1 al acierto (Rojos) y −1 al fallo (Azules); el turno rota", sc == ["1", "-1"], sc)
         ok("D3 los 3 alumnos salen sin repetir", sorted(who) == ["Ana", "Bea", "Cris"], who)
+        p.locator("#clpBoard .tb-tape:not([disabled])").first.click(); p.wait_for_timeout(300)
         drag_onto(p, tile(p, "dos"), tile(p, "kaks")); p.wait_for_timeout(1300); drag_onto(p, tile(p, "tres"), tile(p, "kolm")); p.wait_for_timeout(1500)
         ok("D4 final con podio de los equipos", fin(p) and p.locator("#clpOver .clpodi").count() == 2 and "Rojos" in p.inner_text("#clpOver .clpod"), p.inner_text("#clpOver")[:200])
         close_play(p)

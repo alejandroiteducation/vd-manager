@@ -7,6 +7,14 @@ const T = require(path.join(APP, "js/tablero.js"));
 const res = []; const ok = (n, c, x) => { res.push([n, !!c]); console.log((c ? "OK   " : "FAIL ") + n + (c ? "" : "  " + JSON.stringify(x === undefined ? "" : x).slice(0, 300))); };
 const P = n => Array.from({ length: n }, (_, i) => ({ a: { t: "palabra" + i }, b: { t: "sõna" + i } }));
 
+/* M · b1.1: una cosa por tarjeta (§2.45) */
+ok("M1 medios: Texto · Imagen · Texto para leer · Audio · Vídeo", T.MEDIOS.join() === "t,img,tts,aud,vid", T.MEDIOS);
+ok("M2 tarjeta antigua texto + imagen → imagen (el texto se guarda para la lista de fallos)", (c => c.m === "img" && c.t === "perro")(T.carta({ t: "perro", img: "im1" })));
+ok("M3 vídeo: YouTube, Vimeo y .mp4 sí; otra cosa no", T.vidInfo("https://youtu.be/dQw4w9WgXcQ").type === "yt" && T.vidInfo("https://vimeo.com/76979871").type === "vimeo" && T.vidInfo("https://example.com/a.mp4").type === "mp4" && !T.vidInfo("hola"), [T.vidInfo("https://youtu.be/dQw4w9WgXcQ"), T.vidInfo("https://vimeo.com/76979871")]);
+ok("M4 corte del vídeo: desde < hasta; «hasta» 0 = hasta el final", (v => v.ini === 5 && v.fin === 12)(T.vidOf({ u: "https://example.com/a.mp4", ini: 5, fin: 12 })) && !T.vidOf({ u: "https://example.com/a.mp4", ini: 9, fin: 3 }).fin);
+ok("M5 «Ocultar parejas correctas» marcada por defecto en Relaciona; se respeta si se desmarca", T.norm("relaciona", {}).ocultarOk === true && T.norm("relaciona", { ocultarOk: false }).ocultarOk === false);
+ok("M6 una tarjeta de audio sin audio o de vídeo sin enlace está vacía", T.medio({ m: "aud", t: "x" }) === "aud" && T.fichas("relaciona", { pares: [{ a: { m: "aud", t: "x" }, b: { t: "y" } }, { a: { m: "vid", vid: {} }, b: { t: "z" } }, { a: { t: "a" }, b: { t: "b" } }] }).length === 2);
+
 /* N · datos */
 const n0 = T.norm("relaciona", {});
 ok("N1 valores por defecto (corrección al momento, M, ES/ET, sonido, vertical)", n0.corr === "momento" && n0.tam === "M" && n0.lados.join() === "es,et" && n0.sonido && n0.orient === "v" && Array.isArray(n0.pares));
