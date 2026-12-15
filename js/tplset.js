@@ -61,7 +61,7 @@ window.VDTplSet = function (V) {
     const sets = (V.sets && V.sets()) || {}, qs = [], grupos = [];
     for (const id of ids) { const h = sets[id] || {}; vals(h.grupos).forEach(g => { if (!grupos.includes(g)) grupos.push(g); });
       const q = (await B.get(P("setq/" + id))) || {}; Object.values(q).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)).forEach(x => qs.push(window.QM ? QM.normalizar(x) : x)); }
-    const h = sets[ids[0]] || {}; return { src: { qs, grupos }, titulo: ids.length === 1 ? (h.titulo || h.name || "") : "", idioma: h.idioma || "" };
+    const h = sets[ids[0]] || {}; return { src: { qs, grupos }, titulo: ids.length === 1 ? (h.titulo || h.name || "") : "", idioma: h.idioma || "", portada: ids.length === 1 ? (h.portada || "") : "" };      // 14F-2: la portada = imagen del 🖼 Puzle
   }
   async function srcOfFlash(ids) {
     const words = window.VL ? await VL.wordCards(ids) : [], rows = window.VL ? VL.setRows() : [];

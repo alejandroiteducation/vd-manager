@@ -49,7 +49,28 @@ const es = {
   clRowNo: "{n} actividades no se pueden hacer con este set: por qué",
   clFromT: "Crear actividad de clase", clFromH: "Se copian las palabras (no queda enlazada al set). Elige el tipo; después la puedes cambiar en el editor.",
   clFromDone: "Actividad creada con {n}", clToSet: "Crear set", clToSetNone: "No hay nada que pasar a preguntas", clToSetDone: "Set creado con {n} preguntas",
-  clToSetOpen: "Set «{name}» creado. ¿Abrirlo ahora?", clCopyAs: "Copiar como…", loadError: "No se ha podido cargar"
+  clToSetOpen: "Set «{name}» creado. ¿Abrirlo ahora?", clCopyAs: "Copiar como…", loadError: "No se ha podido cargar",
+  /* 14F-2 «Imagen» (v0.39-b2) */
+  clT_marcas: "Marcas en imagen", clT_puzle: "Puzle de preguntas",
+  clD_marcas: "Pon nombre a cada marca de la imagen, o busca dónde está cada cosa.", clD_puzle: "Cada acierto destapa un trozo de la imagen. ¿Qué es?",
+  clNMarcas: "{n} marcas", clNPreg: "{n} preguntas",
+  clMiss_imagen: "falta la imagen de fondo", clMiss_sitio: "hay marcas sin colocar en la imagen", clMiss_vacias: "hay marcas sin tarjeta",
+  clFalta_imagen: "hay que poner las marcas en una imagen (créala desde ⋯ «🧲 Crear actividad de clase»)", clFalta_portada: "necesita una portada en el set (será la imagen)",
+  clFalta_marcas: "necesita 3 palabras o más", clFalta_preguntas: "necesita 4 preguntas o más",
+  clFondo: "Imagen de fondo", clFondoPick: "Elegir la imagen de fondo", clFondoChange: "Cambiar la imagen", clFondoUp: "Subir una imagen (sin recortar)", clFondoLib: "De la biblioteca",
+  clFondoH: "Un mapa, una escena, una lámina… Se guarda sin recortar, hasta 1600 px, y en la pizarra se ajusta a la pantalla.",
+  clMarkH: "Toca la imagen para poner una marca; arrástrala para moverla.", clMarks: "Marcas", clMark: "Marca", clAddMark: "Añadir marca", clUnplaced: "sin colocar: toca la imagen",
+  clColor: "Color (toca para cambiar)", clDiag: "📍 Diagrama", clNoDiag: "No hay plantillas 📍 Diagrama con imagen",
+  clO_mmodo: "Modo", clModeEt: "Etiqueta (tocar la marca y elegir)", clModeDonde: "¿Dónde está? (tocar el sitio)", clHideOkM: "Ocultar las marcas correctas",
+  clO_zona: "Zona de acierto", clZonaS: "pequeña", clZonaM: "mediana", clZonaL: "grande", clO_opciones: "Opciones", clOpTodas: "todas las tarjetas", clOpColor: "solo las de su color",
+  clAyuda: "Mostrar los círculos de ayuda", clOrdFijo: "en el orden de la lista", clWhere: "¿Dónde está?",
+  clO_rej: "Casillas", clRejAuto: "automático ({f} × {c})", clO_fallo: "Si fallan", clFalloRep: "la casilla vuelve a salir", clFalloTap: "la casilla se queda tapada ✘",
+  clQs: "Preguntas", clQ: "Pregunta", clAddQ: "Añadir pregunta", clQText: "Enunciado", clQOk: "correcta", clQBad: "incorrectas (separadas por |; vacío = automáticas)",
+  clQVal: "respuestas válidas (separadas por |)", clVTrue: "Verdadero", clVFalse: "Falso", clQRO: "importada: se cambia en su set", clQBadN: "{n} preguntas incompletas: no saldrán",
+  clListH_marcas: "Una tarjeta por línea; después pon cada marca en la imagen.", clListH_puzle: "Una pregunta por línea: «pregunta ; correcta ; incorrecta ; incorrecta» (sin incorrectas = automáticas) · «V: frase» o «F: frase» = verdadero o falso.",
+  clGuess: "¿Qué es?", clGuessH: "Respuesta final «¿Qué es?» (opcional; acertarla vale +3 y termina; varias con |)", clGuessPh: "la Sagrada Familia | Sagrada Familia",
+  clGuessAsk: "¿Qué es la imagen?", clGuessOk: "¡Adivinado! +3", clGuessBad: "No es eso", clGuessSaid: "o, si lo han dicho en voz alta:", clGuessYes: "Lo han adivinado", clGuessNo: "No",
+  clSol: "Solución", clMarkOk: "Bien", clMarkBad: "Mal"
 };
 const et = {
   clCorrNow: "kohe", clHideOk: "Peida õiged paarid", clHideOkC: "Peida õiged kaardid",
@@ -99,7 +120,28 @@ const et = {
   clRowNo: "{n} tegevust ei saa selle komplektiga teha: miks",
   clFromT: "Loo klassitegevus", clFromH: "Sõnad kopeeritakse (komplektiga ei jää seotuks). Vali tüüp; hiljem saad seda redaktoris muuta.",
   clFromDone: "Tegevus loodud: {n}", clToSet: "Loo komplekt", clToSetNone: "Pole midagi, mida küsimusteks teha", clToSetDone: "Komplekt loodud, {n} küsimust",
-  clToSetOpen: "Komplekt «{name}» on loodud. Kas avada kohe?", clCopyAs: "Kopeeri kui…", loadError: "Laadimine ebaõnnestus"
+  clToSetOpen: "Komplekt «{name}» on loodud. Kas avada kohe?", clCopyAs: "Kopeeri kui…", loadError: "Laadimine ebaõnnestus",
+  /* 14F-2 «Pilt» (v0.39-b2) */
+  clT_marcas: "Märgid pildil", clT_puzle: "Küsimuste pusle",
+  clD_marcas: "Nimeta pildil iga märk või leia, kus miski asub.", clD_puzle: "Iga õige vastus avab tüki pildist. Mis see on?",
+  clNMarcas: "{n} märki", clNPreg: "{n} küsimust",
+  clMiss_imagen: "taustapilt puudub", clMiss_sitio: "mõni märk pole pildile paigutatud", clMiss_vacias: "mõnel märgil pole kaarti",
+  clFalta_imagen: "märgid tuleb pildile panna (loo see menüüst ⋯ «🧲 Loo klassitegevus»)", clFalta_portada: "komplekt vajab kaanepilti (see on pilt)",
+  clFalta_marcas: "vajab vähemalt 3 sõna", clFalta_preguntas: "vajab vähemalt 4 küsimust",
+  clFondo: "Taustapilt", clFondoPick: "Vali taustapilt", clFondoChange: "Muuda pilti", clFondoUp: "Laadi pilt üles (lõikamata)", clFondoLib: "Kogust",
+  clFondoH: "Kaart, stseen, plakat… Salvestatakse lõikamata, kuni 1600 px, ja tahvlil sobitub ekraaniga.",
+  clMarkH: "Puuduta pilti, et märk panna; lohista seda liigutamiseks.", clMarks: "Märgid", clMark: "Märk", clAddMark: "Lisa märk", clUnplaced: "paigutamata: puuduta pilti",
+  clColor: "Värv (puuduta muutmiseks)", clDiag: "📍 Diagramm", clNoDiag: "Pildiga 📍 Diagrammi malle pole",
+  clO_mmodo: "Režiim", clModeEt: "Silt (puuduta märki ja vali)", clModeDonde: "Kus see on? (puuduta kohta)", clHideOkM: "Peida õiged märgid",
+  clO_zona: "Tabamusala", clZonaS: "väike", clZonaM: "keskmine", clZonaL: "suur", clO_opciones: "Valikud", clOpTodas: "kõik kaardid", clOpColor: "ainult sama värvi",
+  clAyuda: "Näita abiringe", clOrdFijo: "loendi järjekorras", clWhere: "Kus see on?",
+  clO_rej: "Ruudud", clRejAuto: "automaatne ({f} × {c})", clO_fallo: "Kui eksitakse", clFalloRep: "ruut tuleb uuesti", clFalloTap: "ruut jääb kinni ✘",
+  clQs: "Küsimused", clQ: "Küsimus", clAddQ: "Lisa küsimus", clQText: "Küsimus", clQOk: "õige", clQBad: "valed (| abil; tühi = automaatsed)",
+  clQVal: "õiged vastused (| abil)", clVTrue: "Õige", clVFalse: "Vale", clQRO: "imporditud: muudetakse oma komplektis", clQBadN: "{n} küsimust on poolikud: neid ei tule",
+  clListH_marcas: "Üks kaart rea kohta; seejärel pane iga märk pildile.", clListH_puzle: "Üks küsimus rea kohta: «küsimus ; õige ; vale ; vale» (ilma valedeta = automaatsed) · «V: lause» või «F: lause» = õige või vale.",
+  clGuess: "Mis see on?", clGuessH: "Lõppvastus «Mis see on?» (valikuline; õige vastus annab +3 ja lõpetab; mitu | abil)", clGuessPh: "Sagrada Familia | Püha Perekonna kirik",
+  clGuessAsk: "Mis on pildil?", clGuessOk: "Arvatud! +3", clGuessBad: "See pole see", clGuessSaid: "või kui nad ütlesid selle valjusti:", clGuessYes: "Arvasid ära", clGuessNo: "Ei",
+  clSol: "Lahendus", clMarkOk: "Õige", clMarkBad: "Vale"
 };
 Object.keys(es).forEach(k => { if (I18N.es[k] == null || k.startsWith("cl") || k === "nv_cl") I18N.es[k] = es[k]; });
 Object.keys(et).forEach(k => { if (I18N.et[k] == null || k.startsWith("cl") || k === "nv_cl") I18N.et[k] = et[k]; });

@@ -548,7 +548,8 @@ window.VDGame = function (V) {
     /* 14F (P1): fila «🧲 Actividades de clase» (en memoria, sin guardar nada) */
     if (window.CL && window.LEERSET && window.TABLERO) { SU._clSt = SU._clSt || { pal: "", par: null };
       CL.section($("clRowBox"), () => { const ids = selBanks(), bk = V.banks(), grupos = []; ids.forEach(id => ((bk[id] || {}).grupos || []).forEach(g => { if (!grupos.includes(g)) grupos.push(g); }));
-        return { src: { qs: ids.flatMap(id => SETQ[id] || []), grupos }, titulo: ids.length === 1 ? ((bk[ids[0]] || {}).name || "") : "", idioma: ((V.sets && V.sets()[ids[0]]) || {}).idioma || "" }; }, { state: SU._clSt }); }
+        return { src: { qs: ids.flatMap(id => SETQ[id] || []), grupos }, titulo: ids.length === 1 ? ((bk[ids[0]] || {}).name || "") : "", idioma: ((V.sets && V.sets()[ids[0]]) || {}).idioma || "",
+          portada: ids.length === 1 ? ((V.sets && V.sets()[ids[0]]) || {}).portada || "" : "" }; }, { state: SU._clSt }); }          // 14F-2: la portada = la imagen del 🖼 Puzle
   }
   /* elegir juego: sus últimos ajustes (o sus predeterminados); el Tenis y la Flota, «Mezcla» la primera vez */
   function pickGame(k) {

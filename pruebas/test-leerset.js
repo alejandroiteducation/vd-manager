@@ -121,6 +121,15 @@ check("F6", back.x && S(back.x.pares.map(p => [p.a.t, p.b.t]).sort()) === S(A1.x
 const Q2 = LS.aPreguntas("clasifica", A2.x);
 check("F7", Q2.qs.length === 6 && Q2.grupos.length === 2 && Q2.qs.every(q => q.tipo === "clasifica" && Q2.grupos.includes(q.grupo)), "actividad Clasifica → 🗂 preguntas con los grupos del set");
 check("F8", LS.aPreguntas("ordena", A4.x).qs[0].texto === "Yo tengo dolor_de_cabeza hoy", "actividad Ordena → 🔀 la misma frase");
+/* 14F-2: 📍 Marcas (las palabras, sin colocar) y 🖼 Puzle (las preguntas; desde Flashcards, Elección múltiple con la pareja de enunciado) */
+const AM = LS.aActividad(W, "marcas", { pal: "es", par: "et", fondo: "fx" });
+check("F9", AM.x && AM.x.marcas.length === AM.n && AM.n >= 3 && AM.x.marcas.every(m => m.x === null && m.c.m === "t" && m.c.t) && AM.x.fondo === "fx" && AM.x.modo === "etiqueta", "Flashcards → 📍 Marcas: una marca por palabra, sin colocar, con la portada de imagen");
+const AP = LS.aActividad(W, "puzle", { pal: "es", par: "et" });
+check("F10", AP.x && AP.n >= 4 && AP.x.preguntas.every(q => q.tipo === "elegir" && q.correcta && q.correcta.length && q.auto_incorrectas) && AP.x.fallo === "repite", "Flashcards → 🖼 Puzle: Elección múltiple (enunciado = la pareja), incorrectas automáticas");
+const QS = [0, 1, 2, 3, 4].map(i => QM.normalizar({ tipo: "vf", texto: "frase " + i, vf: i % 2 === 0, id: "q" + i, pos: i })).concat([QM.normalizar({ tipo: "elegir" })]);
+const AQ = LS.aActividad({ qs: QS, grupos: [] }, "puzle", { fondo: "p1" });
+check("F11", AQ.n === 5 && AQ.x.fondo === "p1" && AQ.x.preguntas.every(q => q.id == null && q.pos == null), "set → 🖼 Puzle: sus preguntas completas (copia, sin id ni pos) y la portada");
+check("F12", LS.aActividad({ qs: QS.slice(0, 3), grupos: [] }, "puzle", {}).falta === "preguntas" && LS.aPreguntas("puzle", AQ.x).qs.length === 5, "🖼 con menos de 4 preguntas no se puede · 🖼 → 🎮 set con sus preguntas");
 }
 
 console.log(`\n${ok}/${ok + bad} correctas`);

@@ -287,6 +287,20 @@ Crear set desde Flashcards, editor del set, Sets · Partidas › Guardadas · V�
 Biblioteca · Actividades · Ejercicios, pestañas de Actividades), al final con OLD_FMT (apartado O). 11b: 98 + 83 · 11c: 50 + 50.
 js/ex-core.js: 🔗 Une, 🐑 Oveja, 🎈 Globos y ⚖️ Sí/no aceptan parejas palabra ↔ imagen (ya las dibujaban; la comprobación pedía texto en los dos lados).
 
+v0.39-b2 (14F-2 · «Imagen»: 📍 Marcas en imagen + ¿Dónde está?, 🖼 Puzle de preguntas; zip de seguridad, sin reglas nuevas; fase14.md §2.46, §4o):
+test-14f2-demo.py (NUEVA, ACEPTACIÓN; python3 test-14f2-demo.py [a|b|all]; ~8 min):
+  A arreglo previo de 🎬 Vídeos: la fila de escribir (casilla + ✔) cabe en móviles de 390 y 320 px (directo y tarea, q3 y q10 de «A mi burro»);
+    en el ordenador, el ✔ va pegado a la casilla y a su altura · B imagen de fondo sin recortar (2400 × 1350 → 1600 × 900, ≤ 350 KB; foto con mucho
+    detalle ≤ 350 KB; la automática no la elige) · C editor de 📍 (lista pegada sin colocar, 10 toques = 10 marcas sin mover la página, arrastrar, color,
+    añadir, borrar) · D 📍 Etiqueta a 1920 × 1080 y 1280 × 800 (imagen ajustada a la pantalla, zona ampliada con la marca en el centro, mal = roja,
+    bien = verde con su nombre, fallos por marca, «✔ al final», «solo las de su color») · E ¿Dónde está? (círculos de ayuda, voz del «texto para
+    leer», tocar lejos = ✘, «✔ al final» y las mal vuelven a salir) · F 🖼 Puzle (12 preguntas pegadas, rejilla automática, 2 equipos, acertar destapa
+    y suma, fallar no, ✕ no cuenta, ⌨ la marca el profesor, «💡 ¿Qué es?» = +3 y podio, «se queda tapada ✘», Historia con «destapadas») ·
+    G 👤 Individual en un móvil de 390 px (📍 y 🖼; nada guardado byte a byte) · H P1 (fila 🧲 con la portada del set; ⋯ «Crear actividad» → 📍 sin
+    colocar; «📍 Diagrama»; ⋯ «🎮 Crear set» de un Puzle) · I estonio, axe, sin errores. Necesita Pillow (crea las imágenes de prueba en /tmp).
+test-tablero.js +14 (I1–I14: 📍 datos, lo que falta, zona S/M/L, repetidos, opciones por color; 🖼 rejilla, reparto de preguntas, «¿Qué es?», +3).
+test-leerset.js +4 (F9–F12: Flashcards → 📍 y 🖼, set → 🖼 con portada, 🖼 → 🎮 set). test-14f1-demo.py A3: 6 tipos en «Nueva actividad».
+
 v0.39-b1.1 (parche de la b1, §2.45; sin reglas nuevas):
   test-tablero.js +6 (M1–M6: los 5 tipos de tarjeta, tarjeta antigua texto+imagen → imagen, vídeo YouTube/Vimeo/.mp4 y su corte,
     «Ocultar parejas correctas» por defecto, tarjetas de audio/vídeo vacías). test-14f1-demo.py: C2 la pareja mal unida se queda en rojo

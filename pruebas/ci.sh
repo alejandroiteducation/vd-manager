@@ -84,7 +84,7 @@ run "14C · pieza común de preguntas (los 14 tipos + 🎲, corrección con la c
 run "v0.37.1/14D · respuestas con género (coherente con varias barras)" node test-genero.js "$APP"
 run "14D · motor común (tipo, tiempo y puntos por pregunta; deberes con la clave)" node test-motor.js "$APP"
 run "14D · 3A: pieza «leer de un set» (palabras, parejas, grupos, frases; plantillas)" node test-leerset.js "$APP"
-run "14F-1 · motor de las actividades de clase (reparto, escala, unión, corrección, turnos, equipos)" node test-tablero.js "$APP"
+run "14F-1/14F-2 · motor de las actividades de clase (reparto, escala, unión, corrección, turnos, equipos; 📍 zona y repetidos, 🖼 rejilla y «¿Qué es?»)" node test-tablero.js "$APP"
 runb "14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil)" "$PY" test-14-0-demo.py all
 runb "14A · editor de Flashcards tipo Quizlet (escritorio + móvil)" "$PY" test-14a-demo.py all
 runb "14B · Sets: lista única y Crear set (escritorio + móvil)" "$PY" test-14b-demo.py all
@@ -95,6 +95,7 @@ runb "14D · bloque 2: sello, AUD-026, QR en la sala, Tenis, Flota, Pizarra y de
 runb "14D · bloque 3A-0: ⌨ Respuesta, imágenes a mano, idiomas y tiempo libre" "$PY" test-14d3a0-demo.py
 runb "14D · bloque 3A: plantillas que leen sets (🧩), 👤 Individual de los sets manuales, vídeo de la sala" "$PY" test-14d3a-demo.py
 runb "14F-1 · 🧲 Actividades de clase: pestaña, editor, jugar (Relaciona, Clasifica, Ordena, Memory), turnos, equipos, 👤 Individual, P1" "$PY" test-14f1-demo.py
+runb "14F-2 · Imagen: 📍 Marcas (Etiqueta y ¿Dónde está?), 🖼 Puzle de preguntas, fondo, 👤 Individual, P1 (+ arreglo de la fila de escribir de 🎬 Vídeos)" "$PY" test-14f2-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

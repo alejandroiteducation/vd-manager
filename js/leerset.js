@@ -180,7 +180,7 @@
        relaciona / memory: las parejas (a = la palabra, b = su pareja; imagen en cada lado) · clasifica: los grupos (≥ 2) · ordena: la primera frase
        (en trozos) o, si no hay frases, las palabras en su orden. lados = [«Palabra en», «Pareja en»] (si la pareja es 🖼, el 2.º es el de la palabra).
      aPreguntas(tipo, x) → {qs, grupos}: preguntas de un set a partir de una actividad (🔗 Relaciona de 3–6 parejas · 🗂 Clasifica · 🔀 Ordena la frase). */
-  const MINA = { relaciona: 3, memory: 3, clasifica: 2, ordena: 3 };
+  const MINA = { relaciona: 3, memory: 3, clasifica: 2, ordena: 3, marcas: 3, puzle: 4 };
   const card = (t, img) => { const c = { t: str(t) }; if (img) c.img = img; return c; };
   function aActividad(src, tipo, o) {
     o = o || {}; const R = leer(src, o), pal = o.pal || o.idioma || "es", par = o.par && o.par !== "img" ? o.par : pal === "es" ? "et" : "es";
@@ -203,6 +203,19 @@
       else items = R.palabras.filter(w => w.t || w.img).map(w => card(w.t, w.img));
       return out(Object.assign(base, { items, modo: "vertical", numeros: true }), items.length, "lista");
     }
+    /* 14F-2 · 📍 Marcas: las palabras como tarjetas, sin colocar (el profesor las pone en la imagen) · 🖼 Puzle: las preguntas del set
+       (o, desde Flashcards, «Elección múltiple» con la pareja de enunciado); o.fondo = la imagen (portada del set), si la hay */
+    if (tipo === "marcas") {
+      const marcas = R.palabras.filter(w => w.t).map(w => ({ x: null, y: null, col: 0, c: { m: "t", t: str(w.t) } }));
+      return out(Object.assign(base, { marcas, modo: "etiqueta", fondo: o.fondo || "" }), marcas.length, "marcas");
+    }
+    if (tipo === "puzle") {
+      const QM = QMx(); let qs = [];
+      if (Array.isArray(src)) qs = desdeFlashcards(src, "elegir", { pal, par: o.par == null ? par : o.par, setIdioma: o.idioma }).qs;
+      else qs = ((src && src.qs) || []).filter(q => q && q.tipo);
+      qs = qs.filter(q => !QM || !QM.validar(QM.normalizar(q)).filter(e => e !== "tiempo").length).map(q => { const c = JSON.parse(JSON.stringify(q)); delete c.id; delete c.pos; return c; });
+      return out(Object.assign(base, { preguntas: qs, fondo: o.fondo || "", fallo: "repite" }), qs.length, "preguntas");
+    }
     return { x: null, n: 0, falta: "no" };
   }
   function aPreguntas(tipo, x) {
@@ -217,7 +230,7 @@
         L(g.items).forEach(c => { if (!str(c.t) && !c.img) return; qs.push(QM.normalizar(Object.assign({ tipo: "clasifica", texto: str(c.t), grupo: name }, c.img ? { media: { img: c.img, imgM: true } } : {}))); }); });
     } else if (tipo === "ordena") {
       const T = L(x.items).map(c => str(c.t)).filter(Boolean); if (T.length >= 2) qs.push(QM.normalizar({ tipo: "ordena", texto: T.map(s => s.replace(/\s+/g, "_")).join(" ") }));
-    }
+    } else if (tipo === "puzle") L(x.preguntas).forEach(q => { if (q && q.tipo) qs.push(QM.normalizar(q)); });          // 14F-2: el Puzle → sus preguntas
     return { qs: qs.filter(q => !QM.validar(q).filter(e => e !== "tiempo").length), grupos };
   }
 

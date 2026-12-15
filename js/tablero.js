@@ -9,12 +9,24 @@
      ordena {items (en el orden correcto), modo: "libre"|"vertical"|"horizontal", numeros} · memory {pares: [{a, b}], ocultar}
    MONTAR (para la pantalla de jugar y, más adelante, la Historia): TABLERO.montar(el, {tipo, x}, o) → {repartir, reintentar, comprobar, destruir, estado}
      o = {semilla, img(id) → dataURL, aud(id) → dataURL, say(texto, idioma), onJugada({ok, key}), onCambio(res), onFin(res), sonido, tam, corr, modo}
-     res = {aciertos, total, fallos, intentos, ms, porPareja: {clave: fallos}} */
+     res = {aciertos, total, fallos, intentos, ms, porPareja: {clave: fallos}}
+   14F-2 «Imagen» (v0.39-b2, fase14.md §2.46): dos tipos sobre una imagen de fondo (id de la biblioteca; posiciones en %, como las chinchetas de 📍 Diagrama):
+     marcas {fondo, marcas: [{x, y, col: 0–3, c: tarjeta (texto, imagen, texto para leer o audio)}], modo: "etiqueta" | "donde", zona: "S"|"M"|"L",
+             opciones: "todas" | "color", ayuda, orden: "azar" | "fijo"}
+       · Etiqueta: se toca una marca → zona ampliada + las tarjetas en botones grandes → se elige (como «Identificar elementos» de LearningApps)
+       · ¿Dónde está?: sale una tarjeta → se toca su sitio en la imagen (acierto dentro de la zona: S/M/L = 5/8/12 % del lado menor)
+     puzle  {fondo, preguntas: [preguntas del modelo único], rej: {f, c} | null (automática), fallo: "repite" | "tapada", adivina: "respuesta | otra"}
+       · la imagen tapada por casillas numeradas; cada casilla lleva una pregunta (o.preguntar la enseña: js/vq.js); acertar la destapa
+       · siempre «al momento»; «💡 ¿Qué es?» (o.adivinar) = +3 y fin · Historia: o.destapadas (casillas ya abiertas) y res.destapadas */
 (function (root) {
   "use strict";
-  const TIPOS = ["relaciona", "clasifica", "ordena", "memory"];
-  const ICO = { relaciona: "🔗", clasifica: "🗂", ordena: "🔢", memory: "🃏" };
-  const MIN = { relaciona: 3, clasifica: 2, ordena: 3, memory: 3 };
+  const TIPOS = ["relaciona", "clasifica", "ordena", "memory", "marcas", "puzle"];
+  const IMAGEN = ["marcas", "puzle"];                                     // 14F-2: necesitan imagen de fondo
+  const ICO = { relaciona: "🔗", clasifica: "🗂", ordena: "🔢", memory: "🃏", marcas: "📍", puzle: "🖼" };
+  const MIN = { relaciona: 3, clasifica: 2, ordena: 3, memory: 3, marcas: 3, puzle: 4 };
+  const ZONA = { S: 5, M: 8, L: 12 };                                     // radio de acierto de una marca, en % del lado menor de la imagen
+  const PZMAX = 36;                                                       // casillas del Puzle de preguntas (6 × 6)
+  const QMx = () => root.QM || (typeof require !== "undefined" ? (() => { try { return require("./preguntas.js"); } catch (e) { return null; } })() : null);
   const TAM = { S: .8, M: 1, L: 1.22 };
   const str = v => v == null ? "" : String(v).trim();
   const vals = o => Array.isArray(o) ? o.filter(x => x != null) : o && typeof o === "object" ? Object.keys(o).sort((a, b) => (+a) - (+b)).map(k => o[k]).filter(x => x != null) : [];
@@ -58,13 +70,29 @@
     if (tipo === "clasifica") { o.grupos = vals(x.grupos).map(g => ({ fondo: carta(g && g.fondo), items: vals(g && g.items).map(carta).filter(c => !vacia(c)) })).filter(g => !vacia(g.fondo) || g.items.length);
       o.mostrar = x.mostrar === "todas" ? "todas" : "una"; o.orden = x.orden === "turnos" ? "turnos" : "azar"; }
     if (tipo === "ordena") { o.items = vals(x.items).map(carta).filter(c => !vacia(c)); o.modo = ["libre", "horizontal"].includes(x.modo) ? x.modo : "vertical"; o.numeros = x.numeros !== false; }
+    if (tipo === "marcas") {
+      o.fondo = str(x.fondo); o.modo = x.modo === "donde" ? "donde" : "etiqueta"; o.zona = ZONA[x.zona] ? x.zona : "M"; o.opciones = x.opciones === "color" ? "color" : "todas";
+      o.ayuda = !!x.ayuda; o.orden = x.orden === "fijo" ? "fijo" : "azar";
+      o.marcas = vals(x.marcas).map(m => { const c = carta(m && m.c); if (c.m === "vid") c.m = "t"; const q = { x: pct(m && m.x), y: pct(m && m.y), col: Math.max(0, Math.min(3, Math.round(+(m && m.col) || 0))), c }; return q; })
+        .filter(m => !vacia(m.c) || m.x != null);
+    }
+    if (tipo === "puzle") {
+      o.fondo = str(x.fondo); o.corr = "momento"; o.fallo = x.fallo === "tapada" ? "tapada" : "repite"; o.adivina = str(x.adivina);
+      const f = Math.round(+(x.rej && x.rej.f) || 0), c = Math.round(+(x.rej && x.rej.c) || 0); o.rej = f >= 1 && c >= 1 && f * c >= 2 && f <= 6 && c <= 6 ? { f, c } : null;
+      o.preguntas = vals(x.preguntas).filter(q => q && typeof q === "object" && q.tipo);
+    }
     return o;
   }
+  const pct = v => { if (v == null || v === "" || isNaN(+v)) return null; return Math.round(Math.max(0, Math.min(100, +v)) * 10) / 10; };
+  /* 14F-2 · preguntas del Puzle que se pueden jugar (modelo único: QM.validar; sin QM, las que tienen tipo) */
+  function pzValidas(L) { const QM = QMx(); return vals(L).filter(q => q && q.tipo && (!QM || !QM.validar(QM.normalizar(q)).filter(e => e !== "tiempo").length)); }
   /* cuántos elementos tiene (lo que sale en la tarjeta: «20 parejas») */
   function cuenta(tipo, x) {
     if (!x) return 0; if (tipo === "relaciona" || tipo === "memory") return vals(x.pares).length;
     if (tipo === "clasifica") return vals(x.grupos).reduce((a, g) => a + vals(g && g.items).length, 0);
-    if (tipo === "ordena") return vals(x.items).length; return 0;
+    if (tipo === "ordena") return vals(x.items).length;
+    if (tipo === "marcas") return vals(x.marcas).length;
+    if (tipo === "puzle") return vals(x.preguntas).length; return 0;
   }
   /* qué falta para jugar (fase14f.md G5): [] = se puede jugar */
   function valida(tipo, x) {
@@ -76,6 +104,15 @@
       const G = o.grupos.filter(g => g.items.length); if (G.length < 2 || G.some(g => g.items.length < 2)) out.push("min");
       if (o.grupos.some(g => vacia(g.fondo))) out.push("fondo");
     } else if (tipo === "ordena") { if (o.items.length < MIN.ordena) out.push("min"); }
+    else if (tipo === "marcas") {
+      if (!o.fondo) out.push("imagen");
+      if (o.marcas.filter(m => m.x != null && !vacia(m.c)).length < MIN.marcas) out.push("min");
+      if (o.marcas.some(m => m.x == null)) out.push("sitio");
+      if (o.marcas.some(m => m.x != null && vacia(m.c))) out.push("vacias");
+    } else if (tipo === "puzle") {
+      if (!o.fondo) out.push("imagen");
+      if (pzValidas(o.preguntas).length < MIN.puzle) out.push("min");                    // las incompletas no bloquean: no salen (el editor avisa)
+    }
     else out.push("tipo");
     return out;
   }
@@ -162,8 +199,43 @@
   /* ---------- equipos: +1 por acierto; fallo 0 o −1; el turno rota entre equipos ---------- */
   function equipos(names, penal) {
     const E = vals(names).map((n, i) => ({ n: str(n) || "Equipo " + (i + 1), p: 0 })); let cur = 0;
-    return { E, penal: !!penal, cur: () => cur, jugada(ok) { if (!E.length) return; if (ok) E[cur].p += 1; else if (this.penal) E[cur].p -= 1; cur = (cur + 1) % E.length; return E; },
+    return { E, penal: !!penal, cur: () => cur, jugada(ok, pts) { if (!E.length) return; if (ok) E[cur].p += pts > 0 ? pts : 1; else if (this.penal) E[cur].p -= 1; cur = (cur + 1) % E.length; return E; },
       podio: () => E.map((e, i) => Object.assign({ i }, e)).sort((a, b) => b.p - a.p) };
+  }
+
+  /* ---------- 14F-2 · 📍 Marcas: acierto dentro de la zona (px, py en % de la imagen; w, h = tamaño de la imagen) ---------- */
+  function dentro(m, px, py, w, h, zona) {
+    if (!m || m.x == null) return false; w = w || 100; h = h || 100;
+    const d = Math.hypot((px - m.x) / 100 * w, (py - m.y) / 100 * h), r = (ZONA[zona] || ZONA.M) / 100 * Math.min(w, h); return d <= r;
+  }
+  /* la marca que se ha tocado: una sin resolver, con la misma tarjeta que la buscada (lo repetido vale en cualquiera de sus sitios), la más cercana */
+  function marcaEn(X, px, py, w, h, s, hechas) {
+    let best = -1, bd = 1e9; hechas = hechas || new Set();
+    X.marcas.forEach((m, i) => { if (hechas.has(i) || m.x == null || (s && sig(m.c) !== s) || !dentro(m, px, py, w, h, X.zona)) return; const d = Math.hypot(px - m.x, py - m.y); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  /* Etiqueta: las tarjetas que se ofrecen al tocar la marca i (sin repetir; las de su color si «opciones: color»); la correcta siempre está */
+  function opcionesDe(X, i, hechas) {
+    const m = X.marcas[i]; if (!m) return []; hechas = hechas || new Set(); const out = [], seen = new Set();
+    X.marcas.forEach((q, k) => { if (vacia(q.c) || (X.opciones === "color" && q.col !== m.col) || (hechas.has(k) && k !== i)) return; const s = sig(q.c); if (!seen.has(s)) { seen.add(s); out.push(q.c); } });
+    if (!seen.has(sig(m.c))) out.push(m.c);
+    return out;
+  }
+  /* ---------- 14F-2 · 🖼 Puzle de preguntas: rejilla (f filas × c columnas) según el nº de preguntas y la forma de la imagen ---------- */
+  function rejillaPuzle(n, asp) {
+    n = Math.max(MIN.puzle, Math.min(PZMAX, n || 0)); asp = asp > 0 ? asp : 4 / 3; let best = { f: 2, c: 2 }, bs = 1e9;
+    for (let f = 1; f <= 6; f++) for (let c = 1; c <= 6; c++) { const k = f * c; if (k < n || k < MIN.puzle) continue; const sc = (k - n) * 2 + Math.abs(Math.log((c / f) / asp)) * 3; if (sc < bs) { bs = sc; best = { f, c }; } }
+    return best;
+  }
+  /* qué pregunta lleva cada casilla (-1 = casilla sin pregunta: sale abierta). Con más preguntas que casillas, se eligen al azar. */
+  function asignaPuzle(n, f, c, seed) {
+    const r = rng(seed || 5), k = f * c, Q = barajar(Array.from({ length: n }, (_, i) => i), r).slice(0, k), T = barajar(Array.from({ length: k }, (_, i) => i), r), out = Array(k).fill(-1);
+    Q.forEach((q, j) => { out[T[j]] = q; }); return out;
+  }
+  /* «¿Qué es?»: varias válidas con «|»; sin mayúsculas, signos ni tildes; el artículo no cuenta */
+  function adivinaOk(resp, a) {
+    const sinArt = s => nrm(s).replace(/^(el|la|los|las|un|una|unos|unas)\s+/, ""), R = sinArt(resp); if (!R) return false;
+    return str(a).split("|").map(sinArt).filter(Boolean).some(v => v === R);
   }
 
   /* ======================= DIBUJO ======================= */
@@ -177,6 +249,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   function montar(el, act, o) {
+    if (act && IMAGEN.includes(act.tipo)) return montarImagen(el, act, o || {});
     o = o || {}; const tipo = act.tipo, X = norm(tipo, act.x), seed0 = o.semilla || (Date.now() % 100000) + 1;
     if (o.ocultarOk != null) X.ocultarOk = !!o.ocultarOk;
     const corr = o.corr || X.corr, tam = o.tam || X.tam, sonido = o.sonido != null ? o.sonido : X.sonido;
@@ -443,6 +516,179 @@
     };
   }
 
-  const api = { MEDIOS, medio, vidOf, vidInfo, TIPOS, ICO, MIN, TAM, norm, carta, sig, cuenta, valida, fichas, okPar, okGrupo, okOrden, ordenLectura, escala, reparto, solape, rejilla, turnos, equipos, rng, barajar, montar: isNode ? null : montar, beep };
+  /* ======================= 14F-2 · 📍 MARCAS y 🖼 PUZLE DE PREGUNTAS (sobre una imagen de fondo) =======================
+     La imagen se ajusta a la pantalla (contain; lo que falla en LearningApps) y todo lo de encima va en % de la imagen. */
+  function montarImagen(el, act, o) {
+    const tipo = act.tipo, X = norm(tipo, act.x), seed0 = o.semilla || (Date.now() % 100000) + 1;
+    if (o.ocultarOk != null) X.ocultarOk = !!o.ocultarOk;
+    const corr = tipo === "puzle" ? "momento" : (o.corr || X.corr), tam = o.tam || X.tam, sonido = o.sonido != null ? o.sonido : X.sonido, momento = corr === "momento";
+    const S = { t0: Date.now(), fallos: 0, intentos: 0, porPareja: {}, fin: false, seed: seed0, W: 0, H: 0, iw: 4, ih: 3, ok: new Set(), z: 10 };
+    el.classList.add("tb", "tb-" + tipo, "tb-imgact"); el.innerHTML = `<div class="tb-area"><div class="tb-pic"><img class="tb-bg" alt=""><div class="tb-lay"></div></div></div><div class="tb-zoom" hidden></div>`;
+    const area = el.querySelector(".tb-area"), pic = el.querySelector(".tb-pic"), bg = el.querySelector(".tb-bg"), lay = el.querySelector(".tb-lay"), zoom = el.querySelector(".tb-zoom");
+    const snd = k => { if (sonido) beep(k); };
+    const total = () => tipo === "marcas" ? X.marcas.filter(m => m.x != null && !vacia(m.c)).length : S.T ? S.T.filter(q => q >= 0).length : 0;
+    const res = () => ({ aciertos: S.ok.size, total: total(), fallos: S.fallos, intentos: S.intentos, ms: Date.now() - S.t0, porPareja: Object.assign({}, S.porPareja),
+      destapadas: tipo === "puzle" ? [...(S.open || [])].sort((a, b) => a - b) : undefined, adivinada: tipo === "puzle" ? !!S.adivinada : undefined });
+    const cambio = () => { if (o.onCambio) o.onCambio(res()); };
+    const bump = k => { S.porPareja[k] = (S.porPareja[k] || 0) + 1; };
+    const jugada = (ok, key, pts) => { S.intentos++; if (!ok) { S.fallos++; if (key) bump(key); } snd(ok ? "ok" : "bad"); if (o.onJugada) o.onJugada({ ok, key: key || "", pts }); cambio(); };
+    const terminar = () => { if (S.fin) return; S.fin = true; snd("win"); el.classList.add("tb-fin"); if (o.onFin) setTimeout(() => o.onFin(res()), 700); };
+    const imgInto = async (im, id) => { try { const d = id && o.img ? await o.img(id) : null; if (d) im.src = d; } catch (e) {} };
+    const say = (c, lang) => { if (!c) return; if (c.m === "aud" && c.aud && o.aud) { o.aud(c.aud).then(d => { if (d) try { new Audio(d).play(); } catch (e) {} }); return; } if (o.say && c.t) o.say(c.t, lang || X.lados[0]); };
+    /* cara de una tarjeta pequeña (etiqueta de una marca, botón de opción, tarjeta buscada) */
+    const face = c => c.m === "img" ? `<img alt="${esc(c.t)}" data-tbimg="${esc(c.img)}">` : c.m === "tts" || c.m === "aud" ? `<span class="tb-snd">${c.m === "tts" ? "🔊" : "🎵"}</span>` : `<span>${esc(c.t)}</span>`;
+    const hydr = root => root.querySelectorAll("img[data-tbimg]").forEach(im => { if (!im.src) imgInto(im, im.dataset.tbimg); });
+    /* --- encajar la imagen (contain) --- */
+    function medir() {
+      const r = area.getBoundingClientRect(); S.W = Math.max(200, r.width); S.H = Math.max(160, r.height);
+      const k = Math.min(S.W / S.iw, S.H / S.ih), w = Math.round(S.iw * k), h = Math.round(S.ih * k);
+      Object.assign(pic.style, { width: w + "px", height: h + "px", left: Math.round((S.W - w) / 2) + "px", top: Math.round((S.H - h) / 2) + "px" }); S.pw = w; S.ph = h;
+      const sz = escala(S.W, S.H, tam, tipo === "marcas" ? Math.max(4, X.marcas.length) : 8); S.sz = sz;
+      el.style.setProperty("--tbf", sz.font + "px"); el.style.setProperty("--tbpin", Math.max(sz.font * 1.9, 30) + "px");
+      el.style.setProperty("--tbzona", ((ZONA[X.zona] || 8) / 100 * Math.min(w, h) * 2) + "px");
+    }
+    const at = e => { const r = pic.getBoundingClientRect(); return { px: (e.clientX - r.left) / r.width * 100, py: (e.clientY - r.top) / r.height * 100, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }; };
+    const posPct = (d, x, y) => { d.style.left = x + "%"; d.style.top = y + "%"; };
+
+    /* ======================= 📍 MARCAS ======================= */
+    const M = X.marcas, OK = () => M.map((m, i) => i).filter(i => M[i].x != null && !vacia(M[i].c));
+    function pinesEtiqueta() {
+      lay.innerHTML = ""; S.ans = S.ans || {};
+      OK().forEach(i => { const m = M[i], d = document.createElement("button"); d.type = "button"; d.className = "tb-mp c" + m.col; d.dataset.m = i; posPct(d, m.x, m.y); lay.append(d); pinTxt(i); });
+    }
+    function pinTxt(i) {
+      const d = lay.querySelector(`[data-m="${i}"]`); if (!d) return; const m = M[i], st = S.ok.has(i) ? "ok" : S.bad && S.bad.has(i) ? "bad" : "";
+      const shown = S.ok.has(i) ? (X.ocultarOk ? null : m.c) : S.ans[i] != null ? S.ans[i] : null;
+      d.classList.toggle("ok", st === "ok"); d.classList.toggle("bad", st === "bad"); d.classList.toggle("lab", !!shown); d.classList.toggle("hid", S.ok.has(i) && X.ocultarOk);
+      d.innerHTML = shown ? face(shown) : S.ok.has(i) ? "✔" : String(OK().indexOf(i) + 1); d.setAttribute("aria-label", shown ? (shown.t || "🔊") : String(OK().indexOf(i) + 1)); hydr(d);
+    }
+    function panelEtiqueta(i) {
+      if (S.fin) return; const m = M[i]; if (momento && S.ok.has(i)) return say(m.c);
+      const ops = barajar(opcionesDe(X, i, momento ? S.ok : new Set()), rng(S.seed + i * 7 + S.intentos)); if (S.bad) S.bad.delete(i); pinTxt(i);
+      const z = 3, bx = S.pw * z, by = S.ph * z, cx = m.x / 100 * bx, cy = m.y / 100 * by;
+      zoom.innerHTML = `<div class="tb-mpanel"><div class="tb-mzoom" style="background-image:url('${bg.src}');background-size:${bx}px ${by}px"><i class="c${m.col}"></i></div>
+        <div class="tb-mops">${ops.map((c, k) => `<div class="tb-mop"><button type="button" class="tb-mob m-${c.m}" data-o="${k}">${face(c, true)}</button>${c.m === "tts" || c.m === "aud" ? `<button type="button" class="tb-mos" data-s="${k}" aria-label="🔊">▶</button>` : ""}</div>`).join("")}</div>
+        <button type="button" class="tb-vx" data-x aria-label="✕">✕</button></div>`;
+      zoom.hidden = false; zoom.classList.add("mk"); hydr(zoom);
+      const zb = zoom.querySelector(".tb-mzoom"), zr = zb.getBoundingClientRect(); zb.style.backgroundPosition = `${zr.width / 2 - cx}px ${zr.height / 2 - cy}px`;       // la marca en el centro de la zona ampliada
+      const close = () => { zoom.hidden = true; zoom.innerHTML = ""; zoom.classList.remove("mk"); };
+      zoom.querySelector("[data-x]").onclick = close; zoom.onclick = e => { if (e.target === zoom) close(); };
+      zoom.querySelectorAll("[data-s]").forEach(b => b.onclick = e => { e.stopPropagation(); say(ops[+b.dataset.s]); });
+      zoom.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const c = ops[+b.dataset.o], ok = sig(c) === sig(m.c); close(); elegir(i, c, ok); });
+      if (o.onToque) o.onToque();
+    }
+    function elegir(i, c, ok) {
+      if (momento) {
+        if (ok) { S.ok.add(i); jugada(true, "m" + i); pinTxt(i); if (OK().every(k => S.ok.has(k))) terminar(); }
+        else { S.bad = S.bad || new Set(); S.bad.add(i); jugada(false, "m" + i); pinTxt(i); const d = lay.querySelector(`[data-m="${i}"]`); if (d) { d.classList.remove("shk"); void d.offsetWidth; d.classList.add("shk"); } }
+      } else { S.ans[i] = c; if (S.bad) S.bad.delete(i); S.ok.delete(i); S.intentos++; pinTxt(i); cambio(); }
+    }
+    /* ¿Dónde está?: una tarjeta cada vez; se toca su sitio */
+    function colaDonde(seed) {
+      const L = OK(); return X.orden === "fijo" ? L : barajar(L, rng(seed + 3));
+    }
+    function pintarDonde() {
+      lay.innerHTML = "";
+      OK().forEach(i => { const m = M[i], hecho = S.ok.has(i); if (!hecho && !X.ayuda) return;
+        const d = document.createElement("div"); d.className = "tb-mc c" + m.col + (hecho ? " ok" : " help") + (hecho && X.ocultarOk ? " hid" : ""); d.dataset.m = i; posPct(d, m.x, m.y);
+        d.innerHTML = hecho ? (X.ocultarOk ? "✔" : `<b>${face(m.c)}</b>`) : ""; lay.append(d); });
+      (S.guess || []).forEach((g, k) => { const d = document.createElement("div"); d.className = "tb-mg" + (g.st ? " " + g.st : ""); posPct(d, g.px, g.py); d.textContent = g.st === "bad" ? "✘" : String(k + 1); lay.append(d); });
+      hydr(lay); pintarBusca();
+    }
+    function pintarBusca() {
+      let b = el.querySelector(".tb-busca"); const i = S.q[0];
+      if (i == null) { if (b) b.remove(); if (!momento && (S.guess || []).length) el.classList.add("tb-listo"); return; }
+      el.classList.remove("tb-listo");
+      if (!b) { b = document.createElement("div"); b.className = "tb-busca"; el.append(b); }
+      const c = M[i].c, n = OK().length; b.innerHTML = `<span class="tb-bq">${esc(o.tx ? o.tx("clWhere") : "¿Dónde está?")}</span><div class="tb-bc m-${c.m}">${face(c, true)}</div>${c.m === "tts" || c.m === "aud" ? `<button type="button" class="tb-mos" data-s="1" aria-label="🔊">▶</button>` : ""}<span class="tb-bn">${S.ok.size + (S.guess || []).length + 1}/${n}</span>`;
+      hydr(b); const sp = b.querySelector("[data-s]"); if (sp) sp.onclick = () => say(c);
+      if ((c.m === "tts" || c.m === "aud") && S.saidFor !== i + ":" + S.q.length) { S.saidFor = i + ":" + S.q.length; setTimeout(() => say(c), 250); }
+    }
+    function tocarDonde(p) {
+      if (S.fin || !p.inside) return; const i = S.q[0]; if (i == null) return; const s = sig(M[i].c);
+      if (momento) {
+        const k = marcaEn(X, p.px, p.py, S.pw, S.ph, s, S.ok);
+        if (k >= 0) { S.ok.add(k); S.q.shift(); if (k !== i) { const j = S.q.indexOf(k); if (j >= 0) S.q[j] = i; } jugada(true, "m" + k); pintarDonde(); if (!S.q.length) terminar(); }
+        else { jugada(false, "m" + i); const d = document.createElement("div"); d.className = "tb-mg bad"; d.textContent = "✘"; posPct(d, p.px, p.py); lay.append(d); setTimeout(() => d.remove(), 1300); }
+      } else { S.guess = S.guess || []; S.guess.push({ i, px: p.px, py: p.py }); S.q.shift(); S.intentos++; pintarDonde(); cambio(); }
+    }
+    /* ✔ al final */
+    function comprobarMarcas() {
+      if (S.fin) return res(); let todo = true;
+      if (X.modo === "etiqueta") { S.bad = new Set(); OK().forEach(i => { const a = S.ans[i]; if (S.ok.has(i)) return; if (a && sig(a) === sig(M[i].c)) S.ok.add(i); else { todo = false; if (a) { S.bad.add(i); bump("m" + i); } } pinTxt(i); }); }
+      else {
+        const G = S.guess || [], usados = new Set(S.ok), vuelven = [];
+        G.forEach(g => { const k = marcaEn(X, g.px, g.py, S.pw, S.ph, sig(M[g.i].c), usados); if (k >= 0) { usados.add(k); S.ok.add(k); g.st = "ok"; } else { g.st = "bad"; todo = false; bump("m" + g.i); vuelven.push(g.i); } });
+        if (OK().some(i => !S.ok.has(i)) && !vuelven.length && S.q.length) todo = false;
+        pintarDonde(); lay.querySelectorAll(".tb-mg.ok").forEach(d => d.remove());
+        if (vuelven.length) setTimeout(() => { if (S.fin) return; S.guess = []; S.q = S.q.concat(vuelven); pintarDonde(); }, 1600); else S.guess = [];
+      }
+      S.checks = (S.checks || 0) + 1; if (!todo) { S.fallos++; snd("bad"); } cambio(); if (todo && OK().every(i => S.ok.has(i))) terminar(); return res();
+    }
+
+    /* ======================= 🖼 PUZLE DE PREGUNTAS ======================= */
+    function pintarPuzle() {
+      lay.innerHTML = ""; const { f, c } = S.rj;
+      S.T.forEach((q, k) => { if (S.open.has(k) && !S.anim) return;
+        const d = document.createElement("button"); d.type = "button"; d.className = "tb-pz c" + (k % 6) + (S.open.has(k) ? " open" : "") + (S.lost.has(k) ? " lost" : "") + (S.cur === k ? " cur" : "");
+        d.dataset.k = k; Object.assign(d.style, { left: (k % c) * 100 / c + "%", top: Math.floor(k / c) * 100 / f + "%", width: 100 / c + "%", height: 100 / f + "%" });
+        d.innerHTML = `<span>${S.lost.has(k) ? "✘" : k + 1}</span>`; d.setAttribute("aria-label", (S.lost.has(k) ? "✘ " : "") + (k + 1)); lay.append(d); });
+      S.anim = false;
+      let g = el.querySelector(".tb-guess"); if (X.adivina && !S.fin) { if (!g) { g = document.createElement("button"); g.type = "button"; g.className = "tb-guess"; el.append(g); g.onclick = () => adivinar(); } g.textContent = "💡 " + (o.tx ? o.tx("clGuess") : "¿Qué es?"); } else if (g) g.remove();
+    }
+    function abrir(k, anim) {
+      S.open.add(k); S.lost.delete(k); const d = lay.querySelector(`[data-k="${k}"]`); if (d) { if (anim) { d.classList.add("open"); setTimeout(() => d.remove(), 700); } else d.remove(); }
+    }
+    function finPuzle() { if (S.T.every((q, k) => S.open.has(k) || S.lost.has(k))) { setTimeout(() => { S.T.forEach((q, k) => abrir(k, true)); }, 900); terminar(); } }
+    function tocarCasilla(k) {
+      if (S.fin || S.busy || S.open.has(k) || S.lost.has(k)) return; const qi = S.T[k]; if (qi < 0) return;
+      S.cur = k; pintarPuzle(); if (o.onToque) o.onToque();
+      if (!o.preguntar) return; S.busy = true;
+      o.preguntar(X.preguntas[qi], ok => { S.busy = false; S.cur = -1; if (S.fin) return; if (ok == null) return pintarPuzle();          // ✕ sin contestar: no cuenta
+        if (ok) { S.ok.add(k); jugada(true, "q" + qi); abrir(k, true); pintarPuzle(); finPuzle(); }
+        else { jugada(false, "q" + qi); if (X.fallo === "tapada") S.lost.add(k); pintarPuzle(); const d = lay.querySelector(`[data-k="${k}"]`); if (d) { d.classList.add("bad", "shk"); setTimeout(() => d.classList.remove("bad", "shk"), 900); } finPuzle(); } }, { casilla: k + 1 });
+    }
+    function adivinar() {
+      if (S.fin || S.busy || !X.adivina || !o.adivinar) return; S.busy = true;
+      o.adivinar(resp => { S.busy = false; if (S.fin || resp == null) return; const ok = adivinaOk(resp, X.adivina);
+        if (ok) { S.adivinada = true; jugada(true, "", 3); S.T.forEach((q, k) => abrir(k, true)); pintarPuzle(); terminar(); }
+        else { jugada(false, "adivina"); const g = el.querySelector(".tb-guess"); if (g) { g.classList.remove("shk"); void g.offsetWidth; g.classList.add("shk"); } } });
+    }
+
+    /* --- toques --- */
+    function down(e) {
+      if (S.fin) return; el.classList.add("tb-used");
+      if (tipo === "puzle") { const d = e.target.closest(".tb-pz"); if (d) { e.preventDefault(); tocarCasilla(+d.dataset.k); } return; }
+      if (X.modo === "etiqueta") { const d = e.target.closest(".tb-mp"); if (d) { e.preventDefault(); panelEtiqueta(+d.dataset.m); } return; }
+      if (e.target.closest(".tb-busca")) return; e.preventDefault(); if (o.onToque) o.onToque(); tocarDonde(at(e));
+    }
+    area.addEventListener("pointerdown", down);
+    /* --- empezar / reintentar --- */
+    function empezar(seed) {
+      S.seed = seed; Object.assign(S, { t0: Date.now(), fallos: 0, intentos: 0, porPareja: {}, fin: false, ok: new Set(), bad: new Set(), ans: {}, guess: [], checks: 0, busy: false, cur: -1, adivinada: false });
+      el.classList.remove("tb-fin", "tb-listo"); zoom.hidden = true; zoom.innerHTML = "";
+      el.querySelectorAll(".tb-busca,.tb-guess").forEach(b => b.remove());
+      if (tipo === "marcas") { medir(); if (X.modo === "etiqueta") pinesEtiqueta(); else { S.q = colaDonde(seed); pintarDonde(); } }
+      else {
+        X.preguntas = pzValidas(X.preguntas); const P = X.preguntas, n = Math.min(P.length, PZMAX); S.rj = X.rej || rejillaPuzle(n, S.iw / S.ih);
+        S.T = asignaPuzle(P.length, S.rj.f, S.rj.c, seed); S.open = new Set(); S.lost = new Set();
+        S.T.forEach((q, k) => { if (q < 0) S.open.add(k); }); vals(o.destapadas).forEach(k => { if (k >= 0 && k < S.T.length) S.open.add(+k); });
+        medir(); pintarPuzle(); if (S.T.every((q, k) => S.open.has(k))) terminar();
+      }
+      cambio();
+    }
+    let ro = null, started = false;
+    const go = () => { if (started) return; started = true; S.iw = bg.naturalWidth || 4; S.ih = bg.naturalHeight || 3; empezar(seed0);
+      if (typeof ResizeObserver !== "undefined") { ro = new ResizeObserver(() => { const r = area.getBoundingClientRect(); if (Math.abs(r.width - S.W) > 2 || Math.abs(r.height - S.H) > 2) medir(); }); ro.observe(area); } };
+    bg.onload = go; bg.onerror = go;
+    (async () => { const d = X.fondo && o.img ? await o.img(X.fondo).catch(() => null) : null; if (d) bg.src = d; else go(); })();
+    return {
+      repartir: () => {}, comprobar: () => tipo === "marcas" ? comprobarMarcas() : res(), reintentar: () => empezar(seed0 + 101 + Math.floor(Math.random() * 1000)), estado: () => res(),
+      momento: () => momento, fichas: () => [], listo: () => started,
+      destruir: () => { if (ro) ro.disconnect(); area.removeEventListener("pointerdown", down); el.innerHTML = ""; el.classList.remove("tb", "tb-" + tipo, "tb-imgact", "tb-fin", "tb-used", "tb-listo"); }
+    };
+  }
+
+  const api = { MEDIOS, medio, vidOf, vidInfo, TIPOS, IMAGEN, ICO, MIN, TAM, ZONA, PZMAX, norm, pzValidas, dentro, marcaEn, opcionesDe, rejillaPuzle, asignaPuzle, adivinaOk, carta, sig, cuenta, valida, fichas, okPar, okGrupo, okOrden, ordenLectura, escala, reparto, solape, rejilla, turnos, equipos, rng, barajar, montar: isNode ? null : montar, beep };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.TABLERO = api;
 })(typeof window !== "undefined" ? window : globalThis);

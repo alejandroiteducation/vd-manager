@@ -675,8 +675,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.39-b1.1";
-const APP_BUILD = "bc6edc2";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.39-b2";
+const APP_BUILD = "88f22d6";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -2103,7 +2103,7 @@ function hydrate(root, lazy = false) {
   imgObserver = imgObserver || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { imgObserver.unobserve(e.target); load(e.target); } }), { rootMargin: "200px" });
   els.forEach(e => imgObserver.observe(e));
 }
-const imgsByKey = key => Object.entries(imgs || {}).filter(([, m]) => m.key === key)
+const imgsByKey = key => Object.entries(imgs || {}).filter(([, m]) => m.key === key && !m.fondo)          // 14F-2: las imágenes de fondo no son «la imagen de una palabra»
   .sort((a, b) => (imgKey(a[1].name) === norm(a[1].name) ? -1 : 0) - (imgKey(b[1].name) === norm(b[1].name) ? -1 : 0) || (a[1].createdAt || 0) - (b[1].createdAt || 0)).map(([id]) => id);
 const uniqueImgName = (name, taken) => { const has = n => taken.has(norm(n)); if (!has(name)) return name;
   const base = name.replace(/[-_ ]\d+$/, ""); for (let i = 2; ; i++) if (!has(base + "-" + i)) return base + "-" + i; };
@@ -2119,7 +2119,7 @@ function drawSquare(src, off, side, white) {
   if (white) { x.fillStyle = "#fff"; x.fillRect(0, 0, side, side); }
   x.imageSmoothingQuality = "high"; const r = cropRect(src, off); x.drawImage(src, r.sx, r.sy, r.s, r.s, 0, 0, side, side); return c;
 }
-const IMG_SIZES = { 320: 25000, 640: 70000, 1024: 150000 };          // 11B: tamaño elegible (lado en px → tope de bytes)
+const IMG_SIZES = { 320: 25000, 640: 70000, 1024: 150000, 1600: 350000 };          // 11B: tamaño elegible (lado en px → tope de bytes) · 14F-2: 1600 = imagen de fondo (no sale en los selectores)
 const imgSizePref = () => { const v = +LSget("vdmImgSize", 640); return IMG_SIZES[v] ? v : 640; };
 function compressImg(src, off, want) {
   want = IMG_SIZES[want] ? want : 0;
@@ -2138,6 +2138,8 @@ function compressFr(src, fr, want) {
   const webp = c.toDataURL("image/webp", .8).startsWith("data:image/webp");
   if (!webp) c = FRAME.render(src, fr, side, true);                    // navegador sin WebP (Safari): JPEG con fondo blanco
   for (const q of [.8, .7, .6, .5, .4, .3]) { d = c.toDataURL(webp ? "image/webp" : "image/jpeg", q); if (d.length * .75 <= maxB) break; }
+  if (want === 1600) for (const sd of [1400, 1200, 1000, 800]) { if (d.length * .75 <= maxB) break;          // 14F-2: el fondo nunca pasa de 350 KB (fotos con mucho detalle: un poco más pequeño)
+    c = FRAME.render(src, fr, sd, !webp); for (const q of [.6, .45, .3]) { d = c.toDataURL(webp ? "image/webp" : "image/jpeg", q); if (d.length * .75 <= maxB) break; } }
   return { data: d, w: c.width, h: c.height, size: Math.round(d.length * .75) };
 }
 /* 13.0: el original (hasta 1024 px) se guarda aparte para poder reencuadrar sin perder nada: teachers/{uid}/imgorig/{id} */
@@ -2176,6 +2178,7 @@ async function readFiles(files) {
 async function saveImage(it, folder, size) {
   const px = size || imgSizePref(), c = compressFr(it.src, it.fr, px), id = rid();
   const meta = { name: it.name.trim(), key: imgKey(it.name), w: c.w, h: c.h, size: c.size, createdAt: B.now(), fr: it.fr, ow: it.w, oh: it.h, px };
+  if (px === 1600) meta.fondo = 1;                                                // 14F-2: imagen de fondo (📍 Marcas, 🖼 Puzle de preguntas)
   if (folder && ifolders[folder]) meta.folder = folder;
   try { const o = origOf(it.src); await B.set(P("imgorig/" + id), o); meta.osz = Math.round(o.length * .75); } catch (e) { console.error(e); }   // 13.0: original para reencuadrar
   await B.set(P("imgdata/" + id), c.data);
@@ -2235,6 +2238,14 @@ async function uploadFlow(files, { forName, folderId = "", newFolder = "" } = {}
     } });
   if (ids && ids.length) { toast(t("imgsSaved", { n: ids.length })); renderImgs(); if (ED) { autoAssignAll(); } }
   return ids || [];
+}
+/* 14F-2 · imagen de fondo (📍 Marcas, 🖼 Puzle de preguntas): sin recortar, hasta 1600 px por el lado largo y ≤ 350 KB (WebP). Sin reglas nuevas:
+   se guarda como las demás (images/{id} con fondo: 1, imgdata/{id}, imgorig/{id}). Devuelve el id o "". */
+async function uploadFondo(file, name) {
+  const items = await readFiles([file]); if (!items.length) { toast(t("imgNone"), true); return ""; }
+  const it = items[0], taken = new Set(Object.values(imgs).map(m => norm(m.name)));
+  it.name = uniqueImgName(name || it.raw || "fondo", taken); it.fr = { ar: "orig" };
+  try { const id = await saveImage(it, "", 1600); renderImgs(); return id; } catch (e) { console.error(e); toast(t("imgSaveFail", { name: it.name }), true); return ""; }
 }
 // Recorte dentro de la ventana de revisión (panel superpuesto, sin cerrar la revisión)
 function cropModalInline(it) {
@@ -4445,7 +4456,7 @@ const VDM = {
   deleteImgs: ids => deleteImgs(ids),                                                             // 14.0: 🗑 Borrar imagen desde la ficha
   /* 14C · editor del set (js/seteditor.js) */
   sets: () => SETS || {}, qName, tipoOpts, tiempoOpts, tiempoInput, leerTiempo, fcLang: () => FCL, wireFcLang, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
-  pickImg: o => imgPickModal(o), pickCover: (cur, name) => coverModal(cur, name), saveAud, audUp, audKeep: (id, d) => audMem.set(id, d), getAud,
+  pickImg: o => imgPickModal(o), uploadFondo, imgMeta: id => (imgs || {})[id] || null, pickCover: (cur, name) => coverModal(cur, name), saveAud, audUp, audKeep: (id, d) => audMem.set(id, d), getAud,
   setPlay: id => setPlay(id), setAssign: id => setAssign(id), setMenu: (a, id) => setMenu(a, id),
   /* 14D · jugar: formato de los datos, ⋯ de cada alumno (sala de espera y partida) */
   v14: () => !!UI.v14, playerMenu: (a, uid, extra) => playerMenu(a, uid, extra), playerAct: (uid, a) => playerAct(uid, a),

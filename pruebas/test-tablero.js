@@ -1,6 +1,7 @@
 /* VD Manager · 14F-1 · motor de las actividades de clase (js/tablero.js), sin navegador.   node test-tablero.js [carpeta de la app]
    Reparto (dentro, determinista, sin solapes si caben), escala y mínimo legible, unión con ≥ 25 % de solape, corrección de los 4 tipos con repetidos,
-   orden de lectura con banda de fila, turnos sin repetir, puntos de equipos, cuadrícula de Memory y lo que falta para jugar. */
+   orden de lectura con banda de fila, turnos sin repetir, puntos de equipos, cuadrícula de Memory y lo que falta para jugar.
+   14F-2 (I): 📍 Marcas (zona de acierto, repetidos, opciones por color) y 🖼 Puzle (rejilla, reparto de preguntas, «¿Qué es?», +3). */
 const path = require("path");
 const APP = path.resolve(process.argv[2] || path.join(__dirname, "../vdmanager"));
 const T = require(path.join(APP, "js/tablero.js"));
@@ -101,5 +102,30 @@ const eq = T.equipos(["Rojos", "Azules", "Verdes"], false); eq.jugada(true); eq.
 ok("Q4 +1 por acierto, fallo 0; el turno rota", eq.E.map(e => e.p).join() === "2,0,1" && eq.cur() === 1, eq.E);
 const eq2 = T.equipos(["A", "B"], true); eq2.jugada(false); eq2.jugada(true);
 ok("Q5 con «fallo −1»", eq2.E[0].p === -1 && eq2.E[1].p === 1 && eq2.podio()[0].n === "B");
+
+/* I · 14F-2 «Imagen»: 📍 Marcas y 🖼 Puzle de preguntas (fase14.md §2.46) */
+ok("I1 tipos nuevos: 📍 marcas y 🖼 puzle (con imagen de fondo), mínimos 3 y 4", T.TIPOS.includes("marcas") && T.TIPOS.includes("puzle") && T.IMAGEN.join() === "marcas,puzle" && T.MIN.marcas === 3 && T.MIN.puzle === 4 && T.ICO.marcas === "📍" && T.ICO.puzle === "🖼");
+const MK = n => Array.from({ length: n }, (_, i) => ({ x: 10 + i * 8, y: 20 + i * 5, col: i % 2, c: { t: "sitio" + i } }));
+const nm = T.norm("marcas", { fondo: "f1", marcas: [...MK(3), { x: null, y: null, c: { t: "sin sitio" } }, { x: 50, y: 50, c: { m: "vid", vid: { u: "x" } } }] });
+ok("I2 marcas: valores por defecto (etiqueta, zona M, todas las opciones, al azar, sin ocultar), posiciones en % (también sin colocar)", nm.modo === "etiqueta" && nm.zona === "M" && nm.opciones === "todas" && nm.orden === "azar" && nm.ocultarOk === false && nm.marcas.length === 5 && nm.marcas[3].x === null && nm.marcas[0].x === 10, nm);
+ok("I3 marcas: sin vídeo (pasa a texto)", nm.marcas[4].c.m === "t");
+ok("I4 lo que falta: imagen · mínimo 3 colocadas · marcas sin colocar · marcas sin tarjeta", T.valida("marcas", { marcas: MK(3) }).join() === "imagen" && T.valida("marcas", { fondo: "f", marcas: MK(2) }).join() === "min"
+  && T.valida("marcas", { fondo: "f", marcas: [...MK(3), { x: null, c: { t: "a" } }] }).join() === "sitio" && T.valida("marcas", { fondo: "f", marcas: [...MK(3), { x: 5, y: 5, c: { t: "" } }] }).join() === "vacias" && !T.valida("marcas", { fondo: "f", marcas: MK(3) }).length);
+const m0 = { x: 50, y: 50 };
+ok("I5 zona de acierto: S/M/L = 5/8/12 % del lado menor (imagen 1600 × 900: 45/72/108 px)", T.dentro(m0, 50 + 44 / 16, 50, 1600, 900, "S") && !T.dentro(m0, 50 + 46 / 16, 50, 1600, 900, "S") && T.dentro(m0, 50 + 71 / 16, 50, 1600, 900, "M") && !T.dentro(m0, 50 + 73 / 16, 50, 1600, 900, "M") && T.dentro(m0, 50, 50 + 107 / 9, 1600, 900, "L") && !T.dentro(m0, 50, 50 + 110 / 9, 1600, 900, "L"));
+const XD = T.norm("marcas", { fondo: "f", marcas: [{ x: 20, y: 20, c: { t: "río" } }, { x: 80, y: 80, c: { t: "río" } }, { x: 50, y: 50, c: { t: "monte" } }] });
+ok("I6 ¿Dónde está?: lo repetido vale en cualquiera de sus sitios; la ya encontrada no cuenta otra vez", T.marcaEn(XD, 80, 80, 100, 100, "t|rio") === 1 && T.marcaEn(XD, 20, 21, 100, 100, "t|rio") === 0 && T.marcaEn(XD, 20, 21, 100, 100, "t|rio", new Set([0])) === -1 && T.marcaEn(XD, 50, 50, 100, 100, "t|rio") === -1);
+const XO = T.norm("marcas", { fondo: "f", opciones: "color", marcas: [{ x: 1, y: 1, col: 0, c: { t: "a" } }, { x: 2, y: 2, col: 1, c: { t: "b" } }, { x: 3, y: 3, col: 1, c: { t: "c" } }, { x: 4, y: 4, col: 1, c: { t: "c" } }] });
+ok("I7 Etiqueta: las opciones sin repetir; «solo su color»; la ya resuelta no sale (salvo la suya)", T.opcionesDe(XO, 1).map(c => c.t).sort().join() === "b,c" && T.opcionesDe(Object.assign({}, XO, { opciones: "todas" }), 0).length === 3 && T.opcionesDe(XO, 2, new Set([1])).map(c => c.t).join() === "c");
+const pq = T.norm("puzle", { fondo: "f", preguntas: [{ tipo: "elegir", texto: "a", correcta: ["x"], auto_incorrectas: true }, { tipo: "vf", texto: "b", vf: true }, { tipo: "elegir" }], rej: { f: 9, c: 2 } });
+ok("I8 puzle: siempre al momento, fallo «la casilla vuelve a salir», rejilla mal = automática; las incompletas no cuentan", pq.corr === "momento" && pq.fallo === "repite" && pq.rej === null && T.pzValidas(pq.preguntas).length === 2);
+ok("I9 puzle: lo que falta (imagen · 4 preguntas completas)", T.valida("puzle", { preguntas: [] }).join() === "imagen,min" && !T.valida("puzle", { fondo: "f", preguntas: Array.from({ length: 4 }, () => ({ tipo: "vf", texto: "s", vf: true })) }).length);
+ok("I10 rejilla automática: 12 preguntas en una imagen 4:3 → 3 × 4; 16:9 con 6 → 2 × 3; 7 → 8 casillas (1 sin pregunta); 40 → 6 × 6", (r => r.f === 3 && r.c === 4)(T.rejillaPuzle(12, 4 / 3)) && (r => r.f === 2 && r.c === 3)(T.rejillaPuzle(6, 16 / 9)) && (r => r.f * r.c === 8)(T.rejillaPuzle(7, 1.5)) && (r => r.f === 6 && r.c === 6)(T.rejillaPuzle(40, 1)));
+const as = T.asignaPuzle(7, 2, 4, 9), as2 = T.asignaPuzle(7, 2, 4, 9), bigP = T.asignaPuzle(50, 6, 6, 3);
+ok("I11 cada pregunta en una casilla (al azar con semilla, repetible); casillas de sobra = -1; con más preguntas que casillas se eligen 36 distintas", as.filter(q => q >= 0).sort().join() === "0,1,2,3,4,5,6" && as.filter(q => q < 0).length === 1 && as.join() === as2.join() && bigP.length === 36 && new Set(bigP).size === 36 && !bigP.includes(-1));
+ok("I12 «¿Qué es?»: varias con |, sin mayúsculas, tildes, signos ni artículo", T.adivinaOk("La Sagrada Familia!", "sagrada familia|templo") && T.adivinaOk("TEMPLO", "sagrada familia|templo") && T.adivinaOk("el arbol", "árbol") && !T.adivinaOk("casa", "sagrada familia") && !T.adivinaOk("", "x"));
+const eq3 = T.equipos(["A", "B"], false); eq3.jugada(true, 3); eq3.jugada(true);
+ok("I13 equipos: «¿Qué es?» suma 3", eq3.E[0].p === 3 && eq3.E[1].p === 1);
+ok("I14 cuenta: marcas y preguntas", T.cuenta("marcas", { marcas: MK(4) }) === 4 && T.cuenta("puzle", { preguntas: [{ tipo: "vf" }, { tipo: "vf" }] }) === 2);
 
 const n = res.filter(r => r[1]).length; console.log(`\n${n}/${res.length} correctas`); process.exit(n === res.length ? 0 : 1);
