@@ -22,7 +22,7 @@
   const TIME = [7, 10, 13, 16, 20];                       // segundos por golpe según el nivel D1–D5 (el golpe de otros sets, 20)
   const FAT = { rate: 0.08, every: 2, keep: 0.5, floor: 0.2, maxBase: 3, cap: 3.5 };   // cansancio: +rate por golpe contestado; cada `every` juegos se queda en `keep` (nunca por debajo de `floor`)
   const BOTP = { easy: [0.90, 0.75, 0.55, 0.35, 0.20], med: [0.95, 0.85, 0.70, 0.55, 0.40], hard: [0.98, 0.93, 0.87, 0.80, 0.70] };   // % de acierto de la máquina por D
-  const PAUSE = 1500;                                      // ms entre un golpe y el siguiente (para ver el resultado)
+  const PAUSE = 1500, PAUSE_BAD = 3000;                                      // ms entre un golpe y el siguiente (para ver el resultado)
   const LONG = 7;                                          // a partir de este golpe, preguntas de otros sets
   const GOLD = 3;                                          // tras 3 «iguales», punto de oro
   const POOL_N = 40;                                       // preguntas por nivel en la reserva de cada partido
@@ -35,7 +35,7 @@
   function init(fmt, first) {
     const f = FMT[fmt] ? fmt : "g1";
     return { f, first: first ? 1 : 0, sets: [0, 0], g: [0, 0], setsLog: [], p: [0, 0], tb: false, tbN: 0, gameNo: 0, deuces: 0, golden: false,
-      srv: first ? 1 : 0, j: 1, sv: 1, rl: 0, np: 0, fat: [0, 0], ptr: {}, win: null, n: 0, st: [mkStats(), mkStats()], last: null };
+      srv: first ? 1 : 0, j: 1, sv: 1, rl: 0, np: 0, fat: [0, 0], ptr: {}, rq: [], pq: [], win: null, n: 0, st: [mkStats(), mkStats()], last: null };
   }
   const baseOf = (s, who) => clamp(1 + Math.floor(s.fat[who] + 1e-9), 1, FAT.maxBase);
   /* el golpe que toca: quién, nivel, tiempo, si es de «otros sets» */
@@ -46,7 +46,24 @@
     return { who, j, serve: s.sv, level, x, time: x ? TIME[4] : TIME[level - 1], key: x ? "dx" : "d" + level };
   }
   /* índice de la pregunta (en game.qs) de ese golpe, sacándola de la reserva del partido; pool = {d1:[…],…,d5:[…],dx:[…]} */
-  function qIndex(pool, s, nx) { const L = (pool && pool[nx.key]) || []; if (!L.length) return -1; return L[(s.ptr[nx.key] || 0) % L.length]; }
+  /* v0.39-b3 (Tenis variado): antes salía siempre L[ptr]; como cada nivel tiene su propia copia barajada de las mismas preguntas (si el set tiene pocos
+     niveles, todos sacan de la misma lista), la misma pregunta podía salir en golpes seguidos y el punto no acababa. Ahora se salta la que ya ha salido
+     en este punto (pq) o en los últimos N golpes (rq; N ≤ 12 y menor que las preguntas distintas). Determinista: lo calcula igual cada navegador.
+     qIndex deja anotada la elección en s._pk para que apply avance la reserva hasta ella. */
+  const RQ = 12;
+  function qIndex(pool, s, nx) {
+    const L = (pool && pool[nx.key]) || []; if (!L.length) return -1;
+    const p0 = s.ptr[nx.key] || 0, nd = new Set(L).size, w = Math.min(RQ, nd - 1), rq = (s.rq || []).slice(Math.max(0, (s.rq || []).length - w)), pq = s.pq || [];
+    let pos = p0;
+    if (nd > 1) {
+      const avoid = new Set(pq.concat(rq)), soft = new Set(pq);
+      let hit = -1; for (let d = 0; d < L.length; d++) if (!avoid.has(L[(p0 + d) % L.length])) { hit = p0 + d; break; }
+      if (hit < 0) for (let d = 0; d < L.length; d++) if (!soft.has(L[(p0 + d) % L.length])) { hit = p0 + d; break; }
+      if (hit >= 0) pos = hit;
+    }
+    s._pk = { key: nx.key, p0, pos, qi: L[pos % L.length] };
+    return s._pk.qi;
+  }
 
   function recover(s) { if (s.gameNo % FAT.every === 0) for (let i = 0; i < 2; i++) if (s.fat[i] > FAT.floor) s.fat[i] = Math.max(FAT.floor, s.fat[i] * FAT.keep); }
   function setServer(s) {
@@ -69,7 +86,7 @@
     const o = other(w), r = other(s.srv);
     if (isBP(s)) { s.st[r].bpc++; if (w === r) s.st[r].bpw++; }
     s.np++; s.st[w].pts++; s.st[0].long = Math.max(s.st[0].long, s.rl); s.st[1].long = Math.max(s.st[1].long, s.rl);
-    s.j = 1; s.sv = 1; s.rl = 0; s.last = { w, rl: s.st[0].long };
+    s.j = 1; s.sv = 1; s.rl = 0; s.last = { w, rl: s.st[0].long }; s.pq = [];
     s.p[w]++;
     if (s.tb) { if (s.p[w] >= 7 && s.p[w] - s.p[o] >= 2) return gameWon(s, w); s.tbN++; return setServer(s); }
     if (s.golden) return gameWon(s, w);
@@ -81,7 +98,10 @@
     const p = nx.who, o = other(p), st = s.st[p];
     st.sh++; if (ok) st.hit++; else st.fail++; st.ms += ms || 0;
     if (nx.level >= 4) { st.hi++; if (ok) st.hih++; }
-    s.ptr[nx.key] = (s.ptr[nx.key] || 0) + 1; s.fat[p] = Math.min(FAT.cap, s.fat[p] + FAT.rate); s.n++;
+    const pk = s._pk && s._pk.key === nx.key && s._pk.p0 === (s.ptr[nx.key] || 0) ? s._pk : null; s._pk = null;
+    s.ptr[nx.key] = pk ? pk.pos + 1 : (s.ptr[nx.key] || 0) + 1;
+    if (pk) { (s.rq = s.rq || []).push(pk.qi); if (s.rq.length > RQ) s.rq.shift(); (s.pq = s.pq || []).push(pk.qi); }
+    s.fat[p] = Math.min(FAT.cap, s.fat[p] + FAT.rate); s.n++;
     const wasFault = nx.j === 1 && nx.serve === 1 && !ok;
     if (!wasFault) s.rl++;
     if (ok) { s.j++; return; }
@@ -121,6 +141,13 @@
     return nx;
   }
 
+  /* v0.39-b3: la máquina sigue por un jugador desde «from» hasta «to» (sin «to» = todavía); si vuelve a jugar él y se duerme otra vez, los tramos
+     anteriores quedan en «prev» [[from, to]…] para que la repetición del partido salga igual en todos los navegadores */
+  function tkOn(tk, i) {
+    if (!tk) return false; if (i >= tk.from && (tk.to == null || i < tk.to)) return true;
+    const P = Array.isArray(tk.prev) ? tk.prev : tk.prev && typeof tk.prev === "object" ? Object.values(tk.prev) : [];
+    return P.some(p => p && i >= p[0] && i < p[1]);
+  }
   /* ---------- reproducir un partido ---------- */
   /* m = {a, b, at, tn:{f, first, pool, ...}, bot?:{lv, u, v}}; md = md[id] (respuestas de los jugadores). Devuelve {s, nx, i, avail, wait}
      avail = hora en que quedó disponible el golpe siguiente; wait = {who, eta} si falta la respuesta de la máquina. */
@@ -129,7 +156,7 @@
     const uids = [m.a, m.b], hist = [], TR = trList(m), used = new Set();
     for (let guard = 0; guard < 4000 && s.win === null; guard++) {
       const used0 = new Set(used), nx = withFx(next(s), TR, used, i), uid = uids[nx.who]; let r;
-      const bd = uid === "bot" ? m.bot : (m.tk && m.tk[uid] && i >= m.tk[uid].from ? m.tk[uid] : null);   // máquina de verdad, o la máquina que sigue por alguien desconectado (m.tk, 8B)
+      const bd = uid === "bot" ? m.bot : (tkOn(m.tk && m.tk[uid], i) ? m.tk[uid] : null);   // máquina de verdad, o la máquina que sigue por alguien desconectado (m.tk, 8B)
       if (bd) {
         const ms = botMs(bd, i), eta = avail + ms;
         if (now < eta) { wait = { who: nx.who, eta }; used.clear(); used0.forEach(x => used.add(x)); break; }
@@ -144,7 +171,7 @@
       }
       let ev = ""; if (s.win !== null) ev = "match"; else if (s.sets[0] + s.sets[1] !== st0) ev = "set"; else if (s.gameNo !== g0) ev = "game"; else if (s.np !== np0) ev = "point";
       hist.push({ nx, qi, r, ev, pw: s.np !== np0 ? s.last.w : null, fault: wasFault, ace: s.np !== np0 && nx.j === 2 && !r.ok, df: s.np !== np0 && nx.j === 1 && !r.ok });
-      avail = (r.at || avail) + PAUSE; i++;
+      avail = (r.at || avail) + (r.ok ? PAUSE : PAUSE_BAD); i++;                  // v0.39-b3: tras un fallo, 3 s para ver la respuesta correcta
     }
     const nx = withFx(next(s), TR, used, i);
     return { s, nx, qi: nx ? qIndex(pool, s, nx) : -1, i, avail, wait, hist };
@@ -200,6 +227,6 @@
   }
   const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 
-  const TN = { TROLLS, trList, FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
+  const TN = { tkOn, PAUSE_BAD, TROLLS, trList, FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
   if (typeof module !== "undefined" && module.exports) module.exports = TN; else root.TN = TN;
 })(typeof window !== "undefined" ? window : globalThis);

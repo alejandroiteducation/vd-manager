@@ -43,7 +43,7 @@ window.VDClase = function (V) {
       <div class="row"><input class="field" id="clQ" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(ST.q)}" style="flex:1;min-width:160px">
         <select class="field" id="clSort">${[["updated", "sortUpdated"], ["created", "sortCreated"], ["az", "sortAZ"], ["za", "sortZA"]].map(([k, l]) => `<option value="${k}"${ST.sort === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div>
       ${q ? "" : `<div class="crumbs">${`<button class="crumb${cur ? "" : " on"}" data-clcrumb="">${esc(t("nv_cl"))}</button>` + path.map((p, i) => `<span class="sep">›</span><button class="crumb${i === path.length - 1 ? " on" : ""}" data-clcrumb="${p.id}">${esc(p.name)}</button>`).join("")}</div>`}
-      <div class="blist grid" id="clFolders">${fl.map(f => `<div class="bcard bfold"><div class="bcov" data-clf="${f.id}">📁</div><div class="bbody"><div class="bname" data-clf="${f.id}" style="cursor:pointer">${esc(f.name)}</div><div class="bmeta">${esc(t("clInF", { n: inF(f.id) }))}</div></div></div>`).join("")}</div>
+      <div class="blist grid" id="clFolders">${fl.map(f => `<div class="bcard bfold"><div class="bcov" data-clf="${f.id}">📁<button class="btn icon" data-clfmore="${f.id}" aria-label="${esc(t("actions"))}">⋯</button></div><div class="bbody"><div class="bname" data-clf="${f.id}" style="cursor:pointer">${esc(f.name)}</div><div class="bmeta">${esc(t("clInF", { n: inF(f.id) }))}</div></div></div>`).join("")}</div>
       <div class="blist grid" id="clList">${arr.map(h => V.setCardHTML(h, false, "cl")).join("") || `<div class="empty muted" style="grid-column:1/-1">${esc(t(all.length ? (q ? "noMatchesBanks" : "bfEmpty") : "clEmpty"))}</div>`}</div>`;
     V.hydrate(el);
     $("clNew").onclick = () => newModal();
@@ -54,6 +54,7 @@ window.VDClase = function (V) {
   document.addEventListener("click", e => {
     if (!e.target.closest("#pCl")) return;
     const cr = e.target.closest("[data-clcrumb]"); if (cr) { ST.cur = cr.dataset.clcrumb; V.LSset("vdmClFolder", ST.cur); return render(); }
+    const fm = e.target.closest("[data-clfmore]"); if (fm) { e.stopPropagation(); return V.folderMenu(fm, fm.dataset.clfmore); }      // v0.39-b3: ⋯ de la carpeta, como en Sets
     const fo = e.target.closest("[data-clf]"); if (fo) { ST.cur = fo.dataset.clf; V.LSset("vdmClFolder", ST.cur); return render(); }
     if (e.target.closest("#clList")) V.sets14Click(e);
   });
@@ -839,6 +840,8 @@ window.VDClase = function (V) {
   async function navRestore(s) { if (!s || !s.cled) { if (ST.ed) await leave(); return render(); } if (s.cled !== "new" && (!ST.ed || ST.ed.id !== s.cled)) return edit(s.cled); render(); }
   function editing() { return !!ST.ed; }
 
-  return { render, create, edit, play, leave, cerrar, editing, playing: () => !!ST.pl, navState, navRestore, indModal, indPublish, indRevoke, openInd, section, fromSet, fromFlash, toSet, copyAs, menuExtra, compatibles,
+  /* v0.39-b3: si se borra la carpeta abierta en 🧲, se vuelve a la de arriba */
+  function folderGone(id, par) { if (ST.cur === id) { ST.cur = par || ""; V.LSset("vdmClFolder", ST.cur); } if (V.MAIN() === "cl" && !ST.ed) render(); }
+  return { render, create, edit, play, leave, cerrar, editing, folderGone, playing: () => !!ST.pl, navState, navRestore, indModal, indPublish, indRevoke, openInd, section, fromSet, fromFlash, toSet, copyAs, menuExtra, compatibles,
     _ST: ST, label, isCl };
 };

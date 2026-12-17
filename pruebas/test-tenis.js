@@ -117,7 +117,7 @@ function play(s, seq) {            // seq: lista de "gana punto el jugador X": 0
   const m = { a: "u1", b: "u2", at: 1000, tn: { f: "g1", first: 0 } };
   const md = { u1: { 0: { ok: true, ms: 900, at: 3000 } }, u2: { 1: { ok: false, ms: 900, at: 5000 } } };
   const r = TN.replay(m, md, 9e9);
-  T(r.i === 2 && r.s.st[0].ace === 1 && r.s.p[0] === 1 && r.nx.who === 0 && r.avail === 5000 + TN.PAUSE, "replay: ace y siguiente golpe (i=" + r.i + ")");
+  T(r.i === 2 && r.s.st[0].ace === 1 && r.s.p[0] === 1 && r.nx.who === 0 && r.avail === 5000 + TN.PAUSE_BAD, "replay: ace y siguiente golpe (i=" + r.i + ")");
   const r2 = TN.replay(m, { u1: {} }, 9e9); T(r2.i === 0 && r2.nx.who === 0, "replay: sin respuestas, espera al que saca");
   const mb = { a: "u1", b: "bot", at: 1000, tn: { f: "g1", first: 1 }, bot: TN.mkBot("hard") };   // saca la máquina
   const r3 = TN.replay(mb, {}, 1000 + 500); T(r3.i === 0 && r3.wait && r3.wait.who === 1, "la máquina aún no ha contestado: wait");
@@ -218,6 +218,34 @@ for (const f of TN.FMT_ORDER) {
   const mb = { a: "A", b: "bot", at: 0, tn: { f: "g1", first: 1, pool: P }, bot: TN.mkBot("med") };
   const frozen = TN.replay(mb, { A: {} }, 500), later = TN.replay(mb, { A: {} }, 50000);
   T(frozen.i === 0 && frozen.wait && later.i >= 1, "b2: con el reloj efectivo parado (pausa) la máquina espera; al seguir, contesta");
+}
+
+/* ---- v0.39-b3: Tenis variado (la misma pregunta no sale dos veces en el mismo punto ni en los últimos golpes) ---- */
+{
+  const run = (nq, lv) => {                                    // un set de nq preguntas, todas del mismo nivel (p. ej. todo Elección múltiple) → todos los niveles sacan de la misma lista
+    const qs = Array.from({ length: nq }, () => ({ t: "vq", dl: lv })), pool = TN.buildPool(qs), s = TN.init("s1", 0);
+    let rep = 0, recent = 0, pts = 0, cur = [], last = [], seenAll = new Set();
+    for (let h = 0; h < 3000 && s.win === null; h++) {
+      const nx = TN.next(s), qi = TN.qIndex(pool, s, nx), np = s.np; seenAll.add(qi);
+      if (cur.includes(qi)) rep++; if (last.slice(-Math.min(12, nq - 1)).includes(qi)) recent++;
+      cur.push(qi); last.push(qi);
+      TN.apply(s, nx, (h % 9) !== 8, 1000);                     // peloteos largos: falla uno de cada 9 golpes
+      if (s.np !== np) { cur = []; pts++; }
+    }
+    return { rep, recent, pts, all: seenAll.size };
+  };
+  const a = run(10, 2), b = run(30, 3), c = run(3, 2);
+  T(a.rep === 0 && a.recent === 0 && a.all === 10, "b3: 10 preguntas del mismo nivel: ninguna se repite en el mismo punto ni en los últimos 9 golpes " + JSON.stringify(a));
+  T(b.rep === 0 && b.recent === 0 && b.all >= 25, "b3: 30 preguntas: ninguna se repite en los últimos 12 golpes y salen casi todas " + JSON.stringify(b));
+  T(c.pts > 5, "b3: con solo 3 preguntas el partido sigue (se repiten cuando no queda otra) " + JSON.stringify(c));
+  // determinista: la repetición (replay) da las mismas preguntas que el juego en directo
+  const qs = Array.from({ length: 8 }, () => ({ t: "vq", dl: 2 })), pool = TN.buildPool(qs), m = { a: "u1", b: "bot", at: 0, tn: { f: "s1", first: 0, pool }, bot: TN.mkBot("med") };
+  const md = { u1: {} }; let r = TN.replay(m, md, 0), seq = [];
+  for (let k = 0; k < 300 && r.s.win === null; k++) { if (r.nx.who === 0 && !md.u1[r.i]) { md.u1[r.i] = { ok: true, ms: 900, at: r.avail + 900 }; seq.push(r.qi); } r = TN.replay(m, md, r.avail + 5000); }
+  const again = TN.replay(m, md, Infinity).hist.filter(h => h.nx.who === 0).map(h => h.qi);
+  T(seq.length > 10 && JSON.stringify(again.slice(0, seq.length)) === JSON.stringify(seq), "b3: la repetición del partido da las mismas preguntas (todos los navegadores igual)");
+  // relevo de la máquina con tramos: from/to y prev
+  T(TN.tkOn({ from: 4, to: 7 }, 5) && !TN.tkOn({ from: 4, to: 7 }, 7) && TN.tkOn({ from: 9, prev: [[4, 7]] }, 5) && TN.tkOn({ from: 9, prev: [[4, 7]] }, 12) && !TN.tkOn({ from: 9, prev: [[4, 7]] }, 8), "b3: relevo de la máquina por tramos (from–to, prev)");
 }
 
 console.log(`\n${ok} correctas, ${bad} fallos`);

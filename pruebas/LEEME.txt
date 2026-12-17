@@ -320,3 +320,12 @@ imagen–palabra desde Flashcards en < 2 min con ocultar correctas; Relaciona de
 en columna y libre con ✔; Memory con voz estonia en un lado; «✔ al final» y cinta; S/M/L; tamaño de ventana) · D turnos y equipos · E 👤 Individual en un
 móvil de 390 px (nada guardado, byte a byte; retirar) · F P1 (fila 🧲 en ▶ Jugar y en Flashcards, set → actividad, actividad → set) · G «Atrás», estonio,
 axe, sin errores. Los arrastres son con el ratón (pointer events), como con el dedo en la pizarra. requestFullscreen se simula (Chromium sin ventana).
+
+v0.39-b3 («Arreglos», parte A de fase14.md §2.48; zip de seguridad, sin reglas nuevas; §4p):
+test-14f-b3-demo.py (NUEVA, ACEPTACIÓN; ~6 min): A 🧲 carpetas (⋯ editar/mover/borrar; el aviso cuenta «N sets, M actividades de clase»; suben a la
+  carpeta de arriba) · B portadas automáticas (sets: la primera pregunta con imagen, pa/paAt en la cabecera y recálculo al cambiar; 🧲: el fondo;
+  Flashcards: la primera tarjeta con imagen; «🖼 Portada» en el editor de Flashcards) · C «NOMBRE» · D al fallar, la correcta a la vista con
+  «Continuar ▶» (Intro también; sola a los 12 s) · E «➕ Unirse» en la partida (QR, PIN, quién entra; con «unirse tarde» apagado, ✅ Dejar entrar) ·
+  F Fleet Hunter (nombre; foco de la casilla de escribir en 390 px; relevo de la máquina y «✋ Vuelvo a jugar yo»).
+test-tenis.js 67 (+5: Tenis variado —sin repetir en el punto ni en los últimos golpes, repetición determinista—, tramos del relevo; pausa de 3 s tras
+  un fallo) · test-flota.js 112 (pausa de 3 s tras un fallo).

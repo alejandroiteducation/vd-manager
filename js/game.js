@@ -303,7 +303,7 @@ window.VDGame = function (V) {
   function verdictHTML(q, ok, given, pts, extra, nosol) {
     const slip = q.t === "vq" ? vqSlip(q, given) : !ok && QG.accentSlip(q, given);
     return `<div class="verdict ${ok ? "ok" : "bad"}">${ok ? "✔ " + esc(t("right")) + (pts ? " +" + pts : "") : "✘ " + esc(t("wrong")) + (pts < 0 ? " " + pts : "")}
-      <small>${ok ? (extra || "") : esc(t("youPut")) + ": <b>" + esc(gText(q, given)) + "</b>"}${slip ? " · ⚠ " + esc(t("accentSlip")) : ""}</small></div>${nosol ? "" : solutionHTML(q)}`;
+      <small>${ok ? (extra || "") : esc(t("youPut")) + ": <b><s>" + esc(gText(q, given)) + "</s></b>"}${slip ? " · ⚠ " + esc(t("accentSlip")) : ""}</small></div>${nosol ? "" : solutionHTML(q)}`;
   }
   /* 14D · «Mostrar si acierta»: all = ✔/✘ y solución (como siempre) · ok = solo ✔/✘ · none = «respuesta guardada» (los puntos, al final) */
   const showOf = g => (g && g.show) || "all";
@@ -1424,10 +1424,13 @@ window.VDGame = function (V) {
       const f = $("gFlash"); f.innerHTML = `✔ ${g.rit === "race" || g.wheel ? "" : "+" + pts}${pw === "x2" ? " ✖️2" : ""}<small>${dmg && !g.wheel ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) : esc(t("right")))}</small>`; f.classList.add("on");
       setTimeout(async () => { f.classList.remove("on"); if (!PS || PS.over) return;
         if (g.wheel) { await spinWheelP(wm, `+${pts}${dmg ? " · 💥 −" + dmg : ""}`); if (!PS || PS.over) return; }
-        after(); }, 650);
+        after(); }, 1200);                                                         // v0.39-b3: el acierto se ve un poco más (antes 0,65 s)
     } else {
       const sol = sh === "all";
-      if (sol) showWrong(q, given, pts, (dr.shield ? `<div class="verdict wait" style="font-size:17px">🛡 ${esc(t("powShieldUsed"))}</div>` : "") + `<div class="lockbar"><div id="lockFill"></div></div>`);
+      if (sol) {                                                                   // v0.39-b3: la correcta se queda a la vista hasta «Continuar ▶» (mín. 1,5 s; sigue sola a los 12 s)
+        showWrong(q, given, pts, (dr.shield ? `<div class="verdict wait" style="font-size:17px">🛡 ${esc(t("powShieldUsed"))}</div>` : "") + `<div class="row c b3nx"><button class="btn acc" id="qNext" title="${esc(t("b3NextH"))}">${esc(t("b3Next"))}</button></div><div class="lockbar"><div id="lockFill"></div></div>`);
+        return contWait(PS.k, 12, 1.5);
+      }
       else { renderQ($("qBox"), q, PS.st, { interactive: false }); $("qFeedback").className = "on"; $("qFeedback").innerHTML = verdictHTML(q, false, given, pts, "", true) + `<div class="lockbar"><div id="lockFill"></div></div>`; }
       const lk = sol ? 3 : 1.5, lf = $("lockFill"); lf.style.transition = "none"; lf.style.width = "100%"; requestAnimationFrame(() => requestAnimationFrame(() => { lf.style.transition = `width ${lk}s linear`; lf.style.width = "0%"; }));
       setTimeout(() => { if (PS && !PS.over) nextQ(); }, lk * 1000);
@@ -1452,6 +1455,17 @@ window.VDGame = function (V) {
       }
       $("gSpin").onclick = go;
     });
+  }
+  /* v0.39-b3: tras un fallo con solución, sigue con «Continuar ▶», Intro o espacio (no antes de minS) o sola a los maxS segundos */
+  function contWait(k, maxS, minS) {
+    const t0 = Date.now(), lf = $("lockFill"), b = $("qNext"); let done = false;
+    if (lf) { lf.style.transition = "none"; lf.style.width = "100%"; requestAnimationFrame(() => requestAnimationFrame(() => { lf.style.transition = `width ${maxS}s linear`; lf.style.width = "0%"; })); }
+    const go = force => { if (done || !PS || PS.over || PS.k !== k) return off(); if (!force && Date.now() - t0 < minS * 1000) return; done = true; off(); nextQ(); };
+    const key = e => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("input,textarea")) { e.preventDefault(); go(); } };
+    const off = () => { document.removeEventListener("keydown", key); clearTimeout(tm); };
+    const tm = setTimeout(() => go(true), maxS * 1000);
+    if (b) { b.onclick = () => go(); setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 60); }
+    setTimeout(() => document.addEventListener("keydown", key), 50);
   }
   function showWrong(q, given, pts, extra) {
     renderQ($("qBox"), q, PS.st, { interactive: false, reveal: true });
@@ -2176,7 +2190,13 @@ window.VDGame = function (V) {
   const flCell = (c, size) => FLC[c % size] + (Math.floor(c / size) + 1);
   const frList = o => { const a = []; if (!o) return a; for (let i = 0; i < 2000; i++) { const e = o[i] !== undefined ? o[i] : o[String(i)]; if (!e) break; a.push(e); } return a; };
   const flShips = f => (f && Array.isArray(f.s) ? f.s : f && f.s ? Object.values(f.s) : []).filter(Boolean).map(s => ({ x: +s.x, y: +s.y, l: +s.l, h: s.h ? 1 : 0 }));
-  const flTk = (m, u, n) => !!(m.tk && m.tk[u] && n >= m.tk[u].from);
+  const flTk = (m, u, n) => TN.tkOn(m.tk && m.tk[u], n);
+  /* v0.39-b3: la máquina juega por quien dejó de contestar (relevo, amistosos); el alumno puede volver con «✋ Vuelvo a jugar yo»: escribe md/{partido}/{uid}/back
+     y el árbitro cierra el tramo de la máquina (tk/{uid}/to). Si se duerme otra vez, el tramo anterior pasa a tk/{uid}/prev. */
+  const tkNew = (old, from, bot, now) => Object.assign({ from, at: now }, bot, old && old.to != null ? { prev: [].concat(Array.isArray(old.prev) ? old.prev : old.prev ? Object.values(old.prev) : [], [[old.from, old.to]]) } : {});
+  const tkBack = (tk, mdU) => !!(tk && tk.to == null && mdU && mdU.back && mdU.back > (tk.at || 0));
+  const backBtn = () => `<button class="btn acc" id="tkBack" style="margin-top:8px">✋ ${esc(t("b3Back"))}</button>`;
+  function wireBack() { const b = $("tkBack"); if (b) b.onclick = () => { if (!MS) return; b.disabled = true; b.textContent = "⏳ " + t("b3BackWait"); B.set(`rooms/${MS.pin}/md/${MS.mid}/${MS.uid}/back`, B.now()); }; }
   const flPwIco = { r: "📡", m: "💣", d: "✌️" };
   /* rejilla: cell(c) → {k: clase, x: texto, b: se puede tocar} */
   function flGrid(size, cell, cls) {
@@ -2259,6 +2279,7 @@ window.VDGame = function (V) {
       if (r.sunk[1 - who].length + res.sk.length >= FL.lensOf(size).length) e.win = who;
       put(e);
     };
+    if (u !== "bot" && tkBack((m.tk || {})[u], (mdM || {})[u])) { upd[`mt/${id}/tk/${u}/to`] = n; return; }      // v0.39-b3: vuelve a jugar él (desde este turno)
     const bd = u === "bot" ? m.bot : flTk(m, u, n) ? m.tk[u] : null;
     if (bd) {                                                   // la máquina (o la que sigue por alguien desconectado)
       const eta = r.avail + FL.botMs(bd, nx.k); if (now < eta) return;
@@ -2271,7 +2292,7 @@ window.VDGame = function (V) {
       let c = 0; for (let h = fr.length - 1; h >= 0; h--) { const x = fr[h]; if ((x.by === 1 ? 1 : 0) !== who) continue; if (x.to) c++; else break; }
       const gg = G(), tourney = gg && (gg.mod === "ko" || gg.lg);
       if (c >= 2 && tourney) { H.flW[wk] = 1; upd[`mt/${id}/w`] = opp; upd[`mt/${id}/why`] = "dc"; upd[`mt/${id}/end`] = now; flReveal(id, m); return; }
-      if (c >= 2) { if (!H.flW[wk + ":tk"]) { H.flW[wk + ":tk"] = 1; upd[`mt/${id}/tk/${u}`] = Object.assign({ from: n }, FL.mkBot("med")); } return; }   // la máquina juega este mismo turno en cuanto llegue tk
+      if (c >= 2) { if (!H.flW[wk + ":tk"]) { H.flW[wk + ":tk"] = 1; upd[`mt/${id}/tk/${u}`] = tkNew((m.tk || {})[u], n, FL.mkBot("med"), now); } return; }   // la máquina juega este mismo turno en cuanto llegue tk
       return put({ ok: 0, to: 1 });
     }
     if (!a.ok) return put({ ok: 0 });
@@ -2369,7 +2390,7 @@ window.VDGame = function (V) {
     }
     /* juego */
     setH($("mHead"), flHead(m, r, me));
-    if (MS.shown !== "fl:" + MS.mid) { MS.shown = "fl:" + MS.mid; $("qFeedback").innerHTML = ""; $("qBox").innerHTML = `<div id="flStat"></div><div id="flPw"></div><div id="flQ"></div><div class="flboards"><div id="flRiv"></div><div id="flMine"></div></div>`; MS.flQk = null; }
+    if (MS.shown !== "fl:" + MS.mid) { MS.shown = "fl:" + MS.mid; $("qFeedback").innerHTML = ""; $("qBox").innerHTML = `<div id="flTkB"></div><div id="flStat"></div><div id="flPw"></div><div id="flQ"></div><div class="flboards"><div id="flRiv"></div><div id="flMine"></div></div>`; MS.flQk = null; }
     { const fogOn = (r.fog || []).some(f => f.to === me && now >= f.at && now - f.at < 5000), fm = $("flMine"); if (fm) fm.classList.toggle("flfog", fogOn); }   // 14D·b2: 🌫 niebla (5 s sin ver su tablero)
     const nx = r.nx, mineT = nx && nx.who === me && !flTk(m, uids[me], nx.n), last = r.last, a = mineT ? (MS.flAns[nx.k] || ((MS.md || {})[MS.uid] || {})[nx.k]) : null;
     const reveal = last && now < r.avail;
@@ -2384,6 +2405,8 @@ window.VDGame = function (V) {
     } else if (nx) stat = mineT ? "" : `<div class="verdict wait">${uids[nx.who] === "bot" || flTk(m, uids[nx.who], nx.n) ? "🤖 " + esc(t("tnBotThinks")) : "⏳ " + esc(t("tnWaitName", { name: pNameP(uids[nx.who]) }))} · D${nx.level}</div>`;
     if (nx && nx.who === me && flTk(m, uids[me], nx.n)) stat = `<div class="verdict wait">🤖 ${esc(t("tnTakeover"))}</div>`;
     setH($("flStat"), stat);
+    { const tk = (m.tk || {})[uids[me]], on = !!(tk && tk.to == null && nx && flTk(m, uids[me], nx.n));      // v0.39-b3: el botón para volver se ve todo el rato (no solo en su turno)
+      if (setH($("flTkB"), on ? `<div class="verdict wait">🤖 ${esc(t("tnTakeover"))}<br>${backBtn()}</div>` : "")) wireBack(); }
     /* potenciador: elegir (8 s; si no, al azar) */
     const held = flPwHeld(r), choice = flPwChoice(r);
     if (held && !choice) {
@@ -2447,7 +2470,7 @@ window.VDGame = function (V) {
     if (MS.g.sfx) sfx(ok ? "ok" : "bad");
     renderQ($("flQq") || $("flQ"), q, MS.st, { interactive: false, reveal: true });
     $("qFeedback").innerHTML = ok ? "" : `<div class="verdict bad">${timeout ? "⏰ " + esc(t("timeUp")) : "✘ " + esc(t("wrong"))}<small>${!timeout ? esc(t("youPut")) + ": <b>" + esc(gText(q, ans)) + "</b>" : ""} · ${esc(t("flLoseTurn"))}</small></div>${showOf(MS.g) === "ok" ? "" : solutionHTML(q)}`;
-    if (ok) setTimeout(() => { if (MS) { MS.flQk = null; duelView(); } }, 700); else setTimeout(() => { if (MS) $("qFeedback").innerHTML = ""; }, 3500);
+    if (ok) setTimeout(() => { if (MS) { MS.flQk = null; duelView(); } }, 700); else setTimeout(() => { if (MS) $("qFeedback").innerHTML = ""; }, 4000);
   }
   function flTick(m, now) {
     duelView();
@@ -2521,6 +2544,7 @@ window.VDGame = function (V) {
     if (r.s.win !== null) { upd[`mt/${id}/w`] = uids[r.s.win]; upd[`mt/${id}/why`] = r.s.lim ? "limit" : "score"; upd[`mt/${id}/end`] = now; return; }
     if (now > m.lim) { const l = TN.leader(r.s); upd[`mt/${id}/w`] = uids[l === null ? 0 : l]; upd[`mt/${id}/why`] = "time"; upd[`mt/${id}/end`] = now; return; }
     const nx = r.nx, u = uids[nx.who]; H.tnTo = H.tnTo || {};
+    if (u !== "bot" && !r.wait && tkBack((m.tk || {})[u], (md || {})[u])) { upd[`mt/${id}/tk/${u}/to`] = r.i; return; }      // v0.39-b3: vuelve a jugar él
     const sec = shotSec(G(), nx, tnQ(G(), r.qi));
     if (u !== "bot" && !r.wait && now > r.avail + sec * 1000 + 9000) {
       const k = id + ":" + r.i;
@@ -2528,7 +2552,7 @@ window.VDGame = function (V) {
         let c = 0; for (let h = r.hist.length - 1; h >= 0; h--) { const x = r.hist[h]; if (x.nx.who !== nx.who) continue; if (x.r.rf) c++; else break; }     // silencios seguidos del árbitro
         const gg = G(), tourney = gg && (gg.mod === "ko" || gg.lg);
         if (c >= 2 && tourney) { upd[`mt/${id}/w`] = uids[1 - nx.who]; upd[`mt/${id}/why`] = "dc"; upd[`mt/${id}/end`] = now; }                 // ≈ 1 min sin contestar en un torneo o liga: pierde
-        else if (c >= 2) upd[`mt/${id}/tk/${u}`] = Object.assign({ from: r.i }, TN.mkBot("med"));                                              // amistoso: la máquina sigue por él
+        else if (c >= 2) upd[`mt/${id}/tk/${u}`] = tkNew((m.tk || {})[u], r.i, TN.mkBot("med"), now);                                              // amistoso: la máquina sigue por él
         else B.set(`rooms/${PIN()}/md/${id}/${u}/${r.i}`, { ok: false, ms: sec * 1000, g: "⏰", at: now, rf: 1 });
       }
     }
@@ -2575,7 +2599,7 @@ window.VDGame = function (V) {
     if (win) { head(); return tnFinal(m, r, win); }
     const nx = r.nx, q = tnQ(g, r.qi);
     if (!nx || !q) { head(); return waitCard(t("waitOpp")); }
-    const tkOf = u => m.tk && m.tk[u] && r.i >= m.tk[u].from, mine = nx.who === me && !tkOf(uids[me]), key = (mine ? "q:" : "o:") + MS.mid + ":" + r.i + (r.wait ? ":w" : "");
+    const tkOf = u => TN.tkOn(m.tk && m.tk[u], r.i), mine = nx.who === me && !tkOf(uids[me]), key = (mine ? "q:" : "o:") + MS.mid + ":" + r.i + (r.wait ? ":w" : "");
     head(`<div class="tnlbl">${esc(tnShotLbl(nx))} · ${tnLvl(nx)}${nx.x ? " · " + esc(t("tnLongShot")) : ""}</div>`);
     if (MS.shown === key) return;
     MS.shown = key; $("qFeedback").innerHTML = "";
@@ -2586,7 +2610,7 @@ window.VDGame = function (V) {
     } else {
       MS.q = null;
       renderQ($("qBox"), q, { ans: null }, { interactive: false });
-      $("qFeedback").innerHTML = `<div class="verdict wait">${nx.who === me && tkOf(uids[me]) ? "🤖 " + esc(t("tnTakeover")) : uids[nx.who] === "bot" || tkOf(uids[nx.who]) ? "🤖 " + esc(t("tnBotThinks")) : "⏳ " + esc(t("tnWaitName", { name: pNameP(uids[nx.who]) }))}</div>`;
+      $("qFeedback").innerHTML = `<div class="verdict wait">${nx.who === me && tkOf(uids[me]) ? "🤖 " + esc(t("tnTakeover")) : uids[nx.who] === "bot" || tkOf(uids[nx.who]) ? "🤖 " + esc(t("tnBotThinks")) : "⏳ " + esc(t("tnWaitName", { name: pNameP(uids[nx.who]) }))}</div>${tkOf(uids[me]) && m.tk[uids[me]].to == null ? `<div class="verdict wait">🤖 ${esc(t("tnTakeover"))}<br>${backBtn()}</div>` : ""}`; wireBack();
     }
   }
   function tnReveal(m, r) {

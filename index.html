@@ -34,6 +34,7 @@
 <script src="i18n/s3a0.js"></script>
 <script src="i18n/s3a.js"></script>
 <script src="i18n/s14f.js"></script>
+<script src="i18n/s39b3.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -675,8 +676,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.39-b2";
-const APP_BUILD = "88f22d6";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.39-b3";
+const APP_BUILD = "f240ac9";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -955,7 +956,7 @@ async function openDash() {
   try { trash = await B.get(P("trash")) || {}; const n = await purgeTrash(); if (n) toast(t("trashPurged", { n })); } catch (e) { console.error(e); }
   const pend = sessionStorage.getItem("vdmShare"); if (pend) { sessionStorage.removeItem("vdmShare"); history.replaceState(null, "", location.pathname); setTimeout(() => receiveShare(pend), 600); }
   subs.push(B.on(P("imgfolders"), v => { ifolders = v || {}; renderImgs(); }));
-  subs.push(B.on(P("images"), v => { imgs = v || {}; renderImgs(); renderLib(); renderBanks(); if (ED) { autoAssignAll(); refreshImgCells(); } }));
+  subs.push(B.on(P("images"), v => { imgs = v || {}; IMGS_OK = true; renderImgs(); renderLib(); renderBanks(); if (ED) { autoAssignAll(); refreshImgCells(); } }));
   subs.push(B.on(P("sets"), v => { SETS = v || {}; if (UI.v14) { if (window.SE && SE.cur()) SE.onHead(); if (MAIN === "banks" && !ED && !NS.open) renderSets14(); if (MAIN === "fav") renderFav14(); if (MAIN === "cl" && window.CL && !CL.editing()) CL.render(); } }));      // 14B · 14C: cabecera del set abierto
   subs.push(B.on(P("banks"), v => { banks = v || {}; bfLoad.banks = true; for (const id of [...LS.sel]) if (!banks[id]) LS.sel.delete(id); renderBanks(); if (ED) { if (!banks[ED.id]) showList(); else renderEdMeta(); } syncCatFolders(); if (window.VL && MAIN === "vlib") VL.render(); if (MAIN === "fav") renderFav(); }));
 }
@@ -1218,7 +1219,8 @@ function visibleSets() {
 }
 function setCardHTML(h, fav, mode) {                                            // 14F: mode "cl" = pestaña 🧲 (sin casilla de selección; 📝 → 👤)
   const id = h.id, k = setK(h), cl = h.motor === "cl";
-  const cov = h.portada && imgs[h.portada] ? `<img data-img="${h.portada}" alt="">` : isTplSet(h) ? `<span class="s14ico">${tplIco(h)}</span>` : esc(setTitle(h).trim().charAt(0).toUpperCase());
+  paCheck(id, h); const pa = !(h.portada && imgs[h.portada]) && h.pa && imgs[h.pa] ? h.pa : "";      // v0.39-b3: sin portada, la primera imagen
+  const cov = h.portada && imgs[h.portada] ? `<img data-img="${h.portada}" alt="">` : pa ? `<img data-img="${pa}" alt="">` : isTplSet(h) ? `<span class="s14ico">${tplIco(h)}</span>` : esc(setTitle(h).trim().charAt(0).toUpperCase());
   const plays = h.motor === "q" && window.GM && GM.plays ? GM.plays(setTitle(h)) : 0;
   const meta = [fav && setFolder(h) ? "📁 " + bfPath(setFolder(h)).map(x => x.name).join(" › ") : "", h.desc ? (h.desc.length > 70 ? h.desc.slice(0, 70) + "…" : h.desc) : "", plays ? t("bpPlays", { n: plays }) : "", h.vis === "pub" ? "🌐" : "", h.share || h.pub ? "🔗" : "", h.ind ? "👤" : ""].filter(Boolean).join(" · ");
   return `<div class="bcard s14card${!fav && LS.sel.has(id) ? " sel" : ""}${SL.hi === id ? " s14hi" : ""}" data-sid="${esc(id)}" data-sk="${k}">
@@ -1865,19 +1867,20 @@ async function folderMoveModal(id) {
     <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="mOk">${esc(t("move"))}</button></div>`,
     { onOpen: (m, done) => { m.querySelector("#mOk").onclick = () => done({ p: m.querySelector("#mF").value }); } });
   if (!r) return;
-  await B.update(P("bankfolders/" + id), { parent: r.p }); bfolders[id].parent = r.p; renderBanks(); toast(t("movedOk"));
+  await B.update(P("bankfolders/" + id), { parent: r.p }); bfolders[id].parent = r.p; renderBanks(); if (MAIN === "cl" && window.CL) CL.render(); toast(t("movedOk"));
 }
 async function deleteFolder(id) {
   const f = bfolders[id]; if (!f) return;
   const nb = UI.v14 ? setsList().filter(h => setFolder(h) === id).length : Object.values(banks || {}).filter(b => bankFolder(b) === id).length, nf = bfSorted(id).length;
-  if (!await confirmBox(nb || nf ? t("bfConfirmDelFull", { name: f.name, b: nb, f: nf }) : t("bfConfirmDel", { name: f.name }), t("delete"))) return;
+  const nc = UI.v14 ? Object.values(SETS || {}).filter(h => h && h.motor === "cl" && h.carpeta === id).length : 0;      // v0.39-b3: también las actividades de clase
+  if (!await confirmBox(nc ? t("bfConfirmDelCl", { name: f.name, b: nb, c: nc, f: nf }) : nb || nf ? t("bfConfirmDelFull", { name: f.name, b: nb, f: nf }) : t("bfConfirmDel", { name: f.name }), t("delete"))) return;
   const par = f.parent || "";
   for (const [sid, h] of Object.entries(SETS || {})) if (h && h.motor !== "q" && h.carpeta === id) await B.update(P("sets/" + sid), { carpeta: par });      // 14B: plantillas en carpetas
   for (const [bid, b] of Object.entries(banks || {})) if (bankFolder(b) === id) { await B.update(P("banks/" + bid), { folder: par }); b.folder = par; }
   for (const c of bfSorted(id)) { await B.update(P("bankfolders/" + c.id), { parent: par }); bfolders[c.id].parent = par; }
   await B.remove(P("bankfolders/" + id)); delete bfolders[id];
   if (BF.cur === id) BF.cur = par;
-  renderBanks();
+  renderBanks(); if (window.CL) CL.folderGone(id, par);
 }
 
 function bankMenu(anchor, id) {
@@ -4439,11 +4442,40 @@ $("jBack").onclick = () => { history.replaceState(null, "", location.pathname); 
 function backToDash(tab) {
   if (tab === "live" && !ED) { MAIN = "games"; LSset("vdmMain", MAIN); LV.sub = "room"; NAVS.games = "room"; }
   show("sDash"); applyMain(); renderCurrent(); try { history.replaceState(navState(), ""); } catch (e) {} }
+let IMGS_OK = false;      // v0.39-b3: ya ha llegado la biblioteca de imágenes (para calcular las portadas automáticas sin equivocarse)
+/* v0.39-b3 · portada automática: sin portada elegida, la tarjeta enseña la primera imagen (sets: la de la primera pregunta con imagen; 🧲: el fondo o
+   la primera imagen; plantillas: la primera que lleven). Se guarda en la cabecera (pa + paAt = updatedAt con el que se calculó) y se recalcula cuando
+   el set cambia (updatedAt distinto). Cada set se lee una sola vez por cambio. */
+const PA = { q: [], run: false, seen: {} };
+function firstImgDeep(o, d) {
+  d = d || 0; if (!o || typeof o !== "object" || d > 7) return "";
+  if (Array.isArray(o)) { for (const x of o) { const r = firstImgDeep(x, d + 1); if (r) return r; } return ""; }
+  const ok = v => typeof v === "string" && v && imgs && imgs[v] ? v : "";
+  for (const k of ["fondo", "media", "img", "ia", "ib"]) { const v = o[k]; if (k === "media") { const r = v && typeof v === "object" ? ok(v.img) : ""; if (r) return r; } else if (ok(v)) return v; }
+  for (const k of ["imgc", "imgi"]) { const v = o[k]; if (v && typeof v === "object") for (const x of Object.values(v)) if (ok(x)) return x; }
+  for (const v of Object.values(o)) if (v && typeof v === "object") { const r = firstImgDeep(v, d + 1); if (r) return r; }
+  return "";
+}
+function paCheck(id, h) {
+  if (!h || (h.portada && imgs[h.portada]) || !IMGS_OK || !user || user.anon) return;
+  const at = h.updatedAt || 0; if (h.pa !== undefined && (h.paAt || 0) === at) return; if (PA.seen[id] === at) return;
+  PA.seen[id] = at; PA.q.push(id); if (!PA.run) setTimeout(paRun, 400);
+}
+async function paRun() {
+  if (PA.run) return; PA.run = true;
+  while (PA.q.length) { const id = PA.q.shift(), h = (SETS || {})[id]; if (!h) continue;
+    try { let pa = "";
+      if (h.motor === "q") { const L = Object.values((await B.get(P("setq/" + id))) || {}).filter(Boolean).sort((a, b) => (a.pos || 0) - (b.pos || 0)); for (const q of L) { pa = firstImgDeep(q); if (pa) break; } }
+      else pa = firstImgDeep((await B.get(P("setx/" + id))) || {});
+      if (!(SETS || {})[id]) continue; await B.update(P("sets/" + id), { pa, paAt: h.updatedAt || 0 });
+    } catch (e) { console.warn("portada automática", e); } }
+  PA.run = false;
+}
 const VDM = {
   get B() { return B; }, get user() { return user; },
   $, esc, t, toast, openModal, confirmBox, openMenu, show, rid, norm, LSget, LSset, avImg, avSrc, fmtPin, copyText, showQR, IDB, banHit,
   navPush: x => navPush(x), bankPath: b => { const p = bfPath(bankFolder(b)).map(x => x.name).join(" › "); return p || catName(b.cat); },
-  getImg, hasImg: id => !!(imgs && imgs[id]), autoImg: es => imgsByKey(wordKey(es))[0] || "",
+  getImg, hasImg: id => !!(imgs && imgs[id]), imgsReady: () => IMGS_OK, autoImg: es => imgsByKey(wordKey(es))[0] || "",
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
   lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */
@@ -4465,7 +4497,7 @@ const VDM = {
   goEditor: () => { closeMenu(); NS.open = false; if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); },
   leftEditor: o => { applyMain(); renderBanks(); if (!(o && o.silent)) navPush(); window.scrollTo(0, 0); },
   /* 14F · 🧲 actividades de clase (js/clase.js) */
-  setMain: k => setMain(k), setCardHTML: (h, fav, mode) => setCardHTML(h, fav, mode), sets14Click: e => sets14Click(e), bfolders: () => bfolders, bfSorted: p => bfSorted(p), bfPath: id => bfPath(id), bfDesc: id => bfDesc(id),
+  setMain: k => setMain(k), setCardHTML: (h, fav, mode) => setCardHTML(h, fav, mode), sets14Click: e => sets14Click(e), bfolders: () => bfolders, bfSorted: p => bfSorted(p), bfPath: id => bfPath(id), bfDesc: id => bfDesc(id), folderMenu: (a, id) => folderMenu(a, id),
   bfModal: (id, parent) => bfModal(id, parent), qCount: qs => qCount(qs), setEdit: id => setEdit(id), sayQ: (x, slow, lang) => sayQ(x, slow, lang), students: () => window.STUD && STUD.list ? Object.entries(STUD.list() || {}).map(([sid, s]) => ({ sid, ...s })) : []
 };
 
@@ -4534,7 +4566,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
     if (window.STUD) STUD.teacherOff();
     if (window.HW) HW.teacherOff();
     if (window.VL) VL.teacherOff(); if (window.PREFS) PREFS.teacherOff(); if (window.VID) VID.teacherOff(); if (window.EX) EX.teacherOff(); if (window.STORY) STORY.teacherOff();
-    unsubAll(); if (window.VDSets) VDSets.reset(); ED = null; if (window.SE) SE.leave(); BF.cur = ""; bfolders = {}; cats = {}; banks = {}; imgs = {}; trash = {}; lib = {}; ifolders = {}; IS.folder = "all"; LB.cur = null; LB.q = ""; LS.sel.clear(); IS.sel.clear(); imgMem.clear();
+    unsubAll(); if (window.VDSets) VDSets.reset(); ED = null; if (window.SE) SE.leave(); BF.cur = ""; bfolders = {}; cats = {}; banks = {}; imgs = {}; IMGS_OK = false; trash = {}; lib = {}; ifolders = {}; IS.folder = "all"; LB.cur = null; LB.q = ""; LS.sel.clear(); IS.sel.clear(); imgMem.clear();
     groups = {}; banned = {}; attachRoom("");
     if (!u || !u.stu) { if (window.STUD) STUD.stuOff(); }
     if (u && u.stu) {                                        // alumno con perfil (Fase 5A)

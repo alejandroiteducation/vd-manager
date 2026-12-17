@@ -96,6 +96,7 @@ runb "14D · bloque 3A-0: ⌨ Respuesta, imágenes a mano, idiomas y tiempo libr
 runb "14D · bloque 3A: plantillas que leen sets (🧩), 👤 Individual de los sets manuales, vídeo de la sala" "$PY" test-14d3a-demo.py
 runb "14F-1 · 🧲 Actividades de clase: pestaña, editor, jugar (Relaciona, Clasifica, Ordena, Memory), turnos, equipos, 👤 Individual, P1" "$PY" test-14f1-demo.py
 runb "14F-2 · Imagen: 📍 Marcas (Etiqueta y ¿Dónde está?), 🖼 Puzle de preguntas, fondo, 👤 Individual, P1 (+ arreglo de la fila de escribir de 🎬 Vídeos)" "$PY" test-14f2-demo.py
+runb "v0.39-b3 · Arreglos: 🧲 carpetas, portadas (primera imagen), NOMBRE, ver la respuesta correcta, ➕ Unirse, Fleet Hunter (foco y «Vuelvo a jugar yo»)" "$PY" test-14f-b3-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

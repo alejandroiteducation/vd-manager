@@ -189,12 +189,32 @@ window.VDMando = function (V, A) {
     if (V.playerMenu) V.playerMenu(anchor, uid, extra, after);
   }
 
+  /* ---------- v0.39-b3 · «➕ Unirse» durante la partida: QR grande, PIN, enlace y quién entra, sin parar el juego ----------
+     No en Partido ni Eliminatorias (Classic, Tenis, Fleet Hunter): los emparejamientos ya están hechos. Con «unirse tarde» apagado, avisa y deja entrar desde aquí. */
+  const canJoin = g => !!g && g.st === "play" && !DUEL(g) && g.gm !== "video" && !!V.roomLobby;
+  function joinRight() {
+    const pl = A.curPlayers(), w = A.waitingPlayers();
+    return `<div class="mdjoin"><h3>👥 ${esc(t("b3JoinIn"))} · ${pl.length}</h3><div class="mdjl">${pl.map(p => `<span class="mdjp">${A.avImg(p.av)} ${esc(p.name)}</span>`).join("")}</div>
+      ${w.length ? `<h3>⏳ ${esc(t("b3JoinWait"))} · ${w.length}</h3>${w.map(p => `<div class="mdpl"><span>${A.avImg(p.av)} ${esc(p.name)}</span><button class="btn small acc" data-jin="${esc(p.uid)}">✅ ${esc(t("mdLetIn"))}</button></div>`).join("")}` : ""}</div>`;
+  }
+  function joinPanel() {
+    const g = A.G(); if (!canJoin(g)) return;
+    openModal(`<h2>➕ ${esc(t("b3JoinT"))}</h2>${g.late === false ? `<p class="msg" style="display:block">${esc(t("b3JoinLate"))}</p>` : ""}
+      <div class="mdjwrap">${V.roomLobby(A.PIN(), `<div id="mdJoinR">${joinRight()}</div>`)}</div>
+      <div class="mbtns"><button class="btn acc" data-close>${esc(t("b3JoinBack"))}</button></div>`, { wide: true, onOpen: m => {
+      let sig = "";
+      const draw = () => { const r = m.querySelector("#mdJoinR"); if (!r) return; const h = joinRight(); if (h === sig) return; sig = h; r.innerHTML = h;
+        r.querySelectorAll("[data-jin]").forEach(b => b.onclick = async () => { b.disabled = true; await letIn(b.dataset.jin); setTimeout(draw, 200); }); };
+      draw(); const iv = setInterval(() => { if (!m.isConnected || !A.G() || A.G().st !== "play") { clearInterval(iv); return; } draw(); }, 1000);
+    } });
+  }
+
   /* ---------- barra de la pantalla del profesor (⏸ ⚙ 🎭) ---------- */
   function toolsHTML(g) {
     if (!g || g.gm === "video" || g.st === "end") return "";
     const b = (k, txt, title) => `<button class="btn small" data-mdtool="${k}" title="${esc(title || "")}">${txt}</button>`;
-    return (canPause(g) ? b("pz", g.pz ? "▶" : "⏸", t(g.pz ? "mdResume" : "mdPause")) : "") + b("gear", "⚙", t("mdGearT")) + (canTroll(g) ? b("troll", "🎭", t("mdTrollT")) : "");
+    return (canPause(g) ? b("pz", g.pz ? "▶" : "⏸", t(g.pz ? "mdResume" : "mdPause")) : "") + (canJoin(g) ? b("join", esc(t("b3Join")), t("b3JoinT")) : "") + b("gear", "⚙", t("mdGearT")) + (canTroll(g) ? b("troll", "🎭", t("mdTrollT")) : "");
   }
-  function bindTools(el) { el.querySelectorAll("[data-mdtool]").forEach(x => x.onclick = () => { const k = x.dataset.mdtool; if (k === "pz") togglePause(); else if (k === "gear") gear(); else if (k === "troll") troll(); }); }
-  return { pause, resume, togglePause, gear, troll, playerMenu, toolsHTML, bindTools, canPause, canTroll, fullscreen };
+  function bindTools(el) { el.querySelectorAll("[data-mdtool]").forEach(x => x.onclick = () => { const k = x.dataset.mdtool; if (k === "pz") togglePause(); else if (k === "gear") gear(); else if (k === "troll") troll(); else if (k === "join") joinPanel(); }); }
+  return { joinPanel, canJoin, pause, resume, togglePause, gear, troll, playerMenu, toolsHTML, bindTools, canPause, canTroll, fullscreen };
 };

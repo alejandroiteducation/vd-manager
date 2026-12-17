@@ -53,7 +53,7 @@ m = mk({ rep: true }); chk("con repetir: sigue tras tocar", FL.replay(m, fr1, 1e
 chk("con repetir: agua pasa el turno", FL.replay(m, [{ by: 0, k: 0, ok: 1, c: [30], r: [0], sk: [], at: 2000 }], 1e12).nx.who === 1);
 chk("fallo de pregunta pasa el turno y vacía la racha", FL.replay(m, [{ by: 0, k: 0, ok: 0, at: 2000 }], 1e12).nx.who === 1);
 chk("pregunta k del jugador 1 es su k=0", FL.replay(mk(), [{ by: 0, k: 0, ok: 0, at: 2000 }], 1e12).nx.k === 0);
-chk("avail = at + pausa", FL.replay(mk(), [{ by: 0, k: 0, ok: 0, at: 2000 }], 1e12).avail === 2000 + FL.PAUSE);
+chk("avail = at + pausa (tras un fallo, la larga: v0.39-b3)", FL.replay(mk(), [{ by: 0, k: 0, ok: 0, at: 2000 }], 1e12).avail === 2000 + FL.PAUSE_BAD);
 // racha → potenciador cada 3 impactos seguidos; el agua o el fallo vacían
 m = mk({ rep: true }); let fr = []; for (let i = 0; i < 3; i++) fr.push({ by: 0, k: i, ok: 1, c: [i], r: [1], sk: [], at: 2000 + i * 3000 });
 let sx = FL.replay(m, fr, 1e12); chk("3 impactos seguidos = 1 potenciador", sx.pu[0].earned === 1 && sx.st[0].maxStreak === 3);

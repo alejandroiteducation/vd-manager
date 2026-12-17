@@ -11,7 +11,7 @@
 (function (root) {
   "use strict";
   const SIZES = { 6: { lens: [3, 2, 2, 1] }, 8: { lens: [4, 3, 3, 2, 2] }, 10: { lens: [5, 4, 3, 3, 2] } };
-  const PAUSE = 2200;                 // ms entre el resultado de un turno y la pregunta siguiente
+  const PAUSE = 2200, PAUSE_BAD = 3000;                 // ms entre el resultado de un turno y la pregunta siguiente
   const PLACE_MS = 60000;             // tiempo para colocar la flota
   const STREAK = 3;                   // impactos seguidos para ganar un potenciador
   const PW = ["r", "m", "d"];         // radar, misil, doble disparo
@@ -169,7 +169,7 @@
       last = { n, by: w, e, hit };
       if (e.win !== undefined && e.win !== null) win = e.win === 1 ? 1 : 0;
       else if (sunk[o].length === lensOf(size).length) win = w;
-      avail = (e.at || avail) + PAUSE;
+      avail = (e.at || avail) + (e.ok ? PAUSE : PAUSE_BAD);                   // v0.39-b3: tras un fallo, 3 s para ver la respuesta correcta
       if (win === null && f.dl && (e.at || 0) >= f.dl) {          // límite de tiempo: gana quien lleva más casillas alcanzadas; si empatan, el siguiente impacto decide
         if (sdn) { if (hit) { win = w; lim = 2; } }
         else if (S[0].hit !== S[1].hit) { win = S[0].hit > S[1].hit ? 0 : 1; lim = 1; }
@@ -211,6 +211,6 @@
     return pickR(free);
   }
 
-  const FL = { TROLLS, trList, qIndexL, LATE, lateWinner, SIZES, PAUSE, PLACE_MS, STREAK, PW, TIME, BOTP, lensOf, xy, idx, shipCells, validate, validPartial, randomFleet, fixFleet, complete, resolve, radarCount, cellsFor, outline, mkLevels, levelAt, qIndex, replay, leader, botMs, botOk, mkBot, botShot, mkSt, pct, shuffle };
+  const FL = { PAUSE_BAD, TROLLS, trList, qIndexL, LATE, lateWinner, SIZES, PAUSE, PLACE_MS, STREAK, PW, TIME, BOTP, lensOf, xy, idx, shipCells, validate, validPartial, randomFleet, fixFleet, complete, resolve, radarCount, cellsFor, outline, mkLevels, levelAt, qIndex, replay, leader, botMs, botOk, mkBot, botShot, mkSt, pct, shuffle };
   if (typeof module !== "undefined" && module.exports) module.exports = FL; else root.FL = FL;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -199,3 +199,4 @@ table.vltab tr.vldet td{border-top:none;background:rgba(255,255,255,.03)}
   .nscover{max-width:260px}
 }
 @media(max-width:600px){.s14card .bcov{aspect-ratio:auto;height:110px}.s14card .bcov .s14ico{font-size:42px}}
+.vlcovi{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:4px;vertical-align:middle;margin-left:4px}      /* v0.39-b3: portada en el editor */
