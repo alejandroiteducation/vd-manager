@@ -338,3 +338,11 @@ test-14f-b4-demo.py (NUEVA, ACEPTACIÓN; ~2 min): A Classic dirigido con 3 móvi
   (colores, gris, más falladas, casilla, pregunta), ficha, ⬇ Excel (se abre con openpyxl), axe, Esc · B gamesx/{id} aparte de games/{id} (sum, gx),
   Historial, partida anterior solo con el resumen, borrar = también el detalle · C contrarreloj: una columna por pregunta y «×N» · D estonio.
   ⬇ Excel usa SheetJS del CDN, como el resto de la app; la prueba sirve una copia local si la hay (pruebas/node_modules/xlsx o /tmp/xl) o deja pasar el CDN.
+
+v0.39-b4.1 (feedback de Alejandro del 18/12, fase14.md §2.49; zip de seguridad, sin reglas nuevas; §4q2):
+test-bolsa.js (NUEVA, node, 10): «bolsa» de QG.picker: rondas completas sin repetir, nada de los últimos 10 al cambiar de ronda, fallado tras
+  otros 10 (con pocos ítems, en la ronda siguiente), mismo ítem con otro tipo = uno, carrera, replay tras recargar.
+test-14f-b41-demo.py (NUEVA, ACEPTACIÓN; ~2 min): F1 🎲 cuatro casillas combinables · F3 cofres (37 % robar a un compañero elegido; extra +
+  doble 7 %) · F4 «👁 Jugar yo también» (otra pestaña, sesión aparte, «Profe», empezar con uno) · F2 contrarreloj de 26 preguntas con 12 ítems
+  (lo que sale de verdad: GM._ps().pk.hist).
+Adaptadas a las casillas combinables (sin «Mezcla»): test-6b-demo.py y test-7b-demo.py (completas).

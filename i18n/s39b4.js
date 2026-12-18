@@ -13,7 +13,11 @@ const es = {
   infAntigua: "Partida anterior a la v0.39-b4: solo hay el resumen (sin tabla ni fichas).",
   infSinTablaJ: "Partido, Eliminatorias, Tenis y Fleet Hunter: solo el resumen (sin tabla alumnos × preguntas).",
   infLoadFail: "No se ha podido cargar el detalle de la partida: se ve solo el resumen.", infXlsFail: "No se ha podido crear el Excel (¿sin conexión?): se ha descargado en CSV.",
-  infHoja_Resumen: "Resumen", infHoja_Tabla: "Tabla", infHoja_Respuestas: "Respuestas"
+  infHoja_Resumen: "Resumen", infHoja_Tabla: "Tabla", infHoja_Respuestas: "Respuestas",
+  /* b4.1 (§2.49) */
+  amh_touch: "Elegir, verdadero/falso, relacionar…", amh_write: "Escribir la respuesta", amNone: "Marca al menos una (Tocar, Escribir, Oral o Tildes) que tenga preguntas en los sets elegidos.",
+  rqrPrev: "Jugar yo también", rqrPrevH: "Abre la pantalla del alumno en otra pestaña para probar la partida tú mismo (cuentas como un jugador más).",
+  prevName: "Profe", prevBanner: "Vista previa del profesor: entras como un alumno más. Cierra esta pestaña al terminar."
 };
 const et = {
   infVer: "Vaata aruannet", infTitle: "Mängu aruanne", infResumen: "Kokkuvõte", infTabla: "Tabel", infExcel: "Laadi alla (Excel)",
@@ -27,7 +31,10 @@ const et = {
   infAntigua: "Mäng enne versiooni v0.39-b4: ainult kokkuvõte (tabelit ega kaarte pole).",
   infSinTablaJ: "Matš, väljalangemine, tennis ja Fleet Hunter: ainult kokkuvõte (tabelit õpilased × küsimused pole).",
   infLoadFail: "Mängu üksikasju ei õnnestunud laadida: näha on ainult kokkuvõte.", infXlsFail: "Exceli faili ei õnnestunud luua (võrguühendus puudub?): laaditi alla CSV.",
-  infHoja_Resumen: "Kokkuvõte", infHoja_Tabla: "Tabel", infHoja_Respuestas: "Vastused"
+  infHoja_Resumen: "Kokkuvõte", infHoja_Tabla: "Tabel", infHoja_Respuestas: "Vastused",
+  amh_touch: "Valik, õige/vale, ühendamine…", amh_write: "Kirjuta vastus", amNone: "Märgi vähemalt üks (Puuduta, Kirjuta, Suuline või Rõhumärgid), millele valitud setides on küsimusi.",
+  rqrPrev: "Mängin ka ise", rqrPrevH: "Avab õpilase vaate uuel vahelehel, et saaksid mängu ise proovida (oled üks mängija rohkem).",
+  prevName: "Õpetaja", prevBanner: "Õpetaja eelvaade: sisened nagu õpilane. Sulge see vaheleht, kui oled lõpetanud."
 };
 Object.assign(I18N.es, es);
 Object.assign(I18N.et, et);

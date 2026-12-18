@@ -457,21 +457,21 @@ window.VDGame = function (V) {
   const kindOfT = ty => (QG.TYPES[ty] || {}).k;
   const isTG = ty => (QG.TYPES[ty] || {}).g === "t" && kindOfT(ty) !== "vo";         // tipos de tildes (sin los orales)
   function usableTypes() { const ctx = suCtx(); return QG.ORDER.filter(ty => QG.usable(ty, ctx)); }
-  /* 7B: atajos combinables sobre los 21 tipos: Tocar / Mezcla / Escribir (uno) + 🔊 Oral + á Tildes (se suman) */
+  /* 7B: atajos sobre los 21 tipos. b4.1 (§2.49 F1): cuatro casillas que se combinan como se quiera —👆 Tocar · ⌨ Escribir · 🔊 Oral · á Tildes—
+     (al menos una); «🔀 Mezcla» ya no existe: es Tocar + Escribir */
   function ansState() {
     const ts = SU.types.filter(x => QG.TYPES[x]), base = ts.filter(x => !isTG(x) && kindOfT(x) !== "vo");
-    const tc = base.some(x => TOUCH_K.includes(kindOfT(x))), wr = base.some(x => WRITE_K.includes(kindOfT(x)));
-    return { am: !base.length ? "" : tc && wr ? "mix" : wr ? "write" : "touch", oral: ts.some(x => kindOfT(x) === "vo"), tildes: ts.some(isTG) };
+    return { touch: base.some(x => TOUCH_K.includes(kindOfT(x))), write: base.some(x => WRITE_K.includes(kindOfT(x))), oral: ts.some(x => kindOfT(x) === "vo"), tildes: ts.some(isTG) };
   }
-  const ansModeOf = () => ansState().am;
   function setAns(patch) {
-    const st = Object.assign(ansState(), patch), ks = st.am === "touch" ? TOUCH_K : st.am === "write" ? WRITE_K : st.am === "mix" ? [...TOUCH_K, ...WRITE_K] : [];
+    const st = Object.assign(ansState(), patch), ks = [...(st.touch ? TOUCH_K : []), ...(st.write ? WRITE_K : [])];
     const all = usableTypes();
     const list = all.filter(ty => (ks.includes(kindOfT(ty)) && !isTG(ty)) || (st.oral && kindOfT(ty) === "vo") || (st.tildes && isTG(ty)));
     if (!list.length) { const e = $("suErr"); if (e) e.textContent = t("amNone"); return; }
     SU.types = list; renderSetup();
   }
-  const setAnsMode = m => setAns({ am: ansState().am === m ? "" : m });
+  const ansButtons = AS => `<div class="seg2 amgrid" role="group" aria-label="${esc(t("ansMode"))}">${[["touch", "👆", "am"], ["write", "⌨", "am"], ["oral", "🔊", "aox"], ["tildes", "á", "aox"]].map(([m, ic, at]) =>
+    `<button class="tgl big${AS[m] ? " on" : ""}" data-${at}="${m}" aria-pressed="${!!AS[m]}">${ic} ${esc(t("am_" + m))}<small>${esc(t("amh_" + m))}</small></button>`).join("")}</div>`;
   /* ---- pantallas ---- */
   function renderSetup() {
     const s = SU._step || "set";
@@ -567,7 +567,7 @@ window.VDGame = function (V) {
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = SU.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-ty="${ty}" ${n || on ? "" : "disabled"} title="${esc(t("qth_" + ty))}">${esc(qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
     const grp = (g, title) => { const L = QG.ORDER.filter(x => QG.TYPES[x].g === g); return L.length ? `<div class="tgroup"><div class="tgh">${esc(t(title))}</div>${L.map(typeChip).join("")}</div>` : ""; };
     const anyTilde = SU.types.some(x => QG.TYPES[x] && QG.TYPES[x].g === "t");
-    const AS = ansState(), am = AS.am, G = GAMES[SU.game], wheel = !!G.wheel;
+    const AS = ansState(), G = GAMES[SU.game], wheel = !!G.wheel;
     const chips = selBanks().map(id => `<span class="chip2">${esc(V.banks()[id].name)}</span>`).join("");
     const rits = SU.mod === "boss" || wheel ? ["dir", "time"] : RITS; if (!rits.includes(SU.rit)) SU.rit = "dir";
     const mg = MG(SU.game);                                                   // 14D·b2: Tenis y Flota con la pantalla común (partido, eliminatorias, liga)
@@ -590,8 +590,7 @@ window.VDGame = function (V) {
       <div class="row">${mg ? "" : `<label><input type="checkbox" id="suLate" ${SU.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label>`}<label><input type="checkbox" id="suPistas" ${SU.pistas !== false ? "checked" : ""}> 💡 ${esc(t("jgPistas"))}</label></div>
       ${wheel ? `<p class="muted" style="font-size:14px">🎡 ${esc(t("jgWheelH"))}</p>` : ""}
       ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3><p class="muted" style="font-size:14px;margin:2px 0">${esc(t("jgAutoH"))}</p>
-      <div class="seg2">${["touch", "mix", "write"].map(m => `<button class="tgl big${am === m ? " on" : ""}" data-am="${m}">${{ touch: "👆", mix: "🔀", write: "⌨" }[m]} ${esc(t("am_" + m))}<small>${esc(t("amh_" + m))}</small></button>`).join("")}</div>
-      <div class="seg2" style="margin-top:6px"><button class="tgl big${AS.oral ? " on" : ""}" data-aox="oral">🔊 ${esc(t("am_oral"))}<small>${esc(t("amh_oral"))}</small></button><button class="tgl big${AS.tildes ? " on" : ""}" data-aox="tildes">á ${esc(t("am_tildes"))}<small>${esc(t("amh_tildes"))}</small></button></div>` : ""}
+      ${ansButtons(AS)}` : ""}
       ${sk.length ? `<p class="msg bad" style="font-size:14px">⚠ ${esc(skipText(rsm.salta, rsm.por))}</p>` : ""}
       ${room ? `<p class="muted">📡 ${esc(t("setupRoom", { pin: fmtPin(V.roomPin()) }))}${room.group && room.group.name ? " · " + esc(room.group.name) : ""}</p>`
         : `<div class="row"><span>📡 ${esc(t("setupOpenRoom"))}</span><select class="field" id="suGroup" aria-label="${esc(t("setupOpenRoom"))}"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${g.id === LSget("vdmGroup", "") ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>`}
@@ -620,7 +619,7 @@ window.VDGame = function (V) {
     const grp = (g, title) => { const L = QG.ORDER.filter(x => QG.TYPES[x].g === g);
       return L.length ? `<div class="tgroup"><div class="tgh">${esc(t(title))}</div>${L.map(typeChip).join("")}</div>` : ""; };
     const anyTilde = SU.types.some(x => QG.TYPES[x] && QG.TYPES[x].g === "t");
-    const AS = ansState(), am = AS.am;
+    const AS = ansState();
     const chips = selBanks().map(id => `<span class="chip2">${esc(V.banks()[id].name)}</span>`).join("");
     const rits = SU.mod === "boss" ? ["dir", "time"] : RITS; if (!rits.includes(SU.rit)) SU.rit = "dir";
     const showRit = !["duel", "ko"].includes(SU.mod) && !(MG(SU.game) && SU.mod === "league");
@@ -630,8 +629,7 @@ window.VDGame = function (V) {
       <div class="seg2">${GAMES[SU.game].mods.map(m => `<button class="tgl big${SU.mod === m ? " on" : ""}" data-mod="${m}">${esc(modName(m))}<small>${esc(t("modh_" + m))}</small></button>`).join("")}</div>
       ${modOptions()}
       <h3>${esc(t("ansMode"))}</h3>
-      <div class="seg2">${["touch", "mix", "write"].map(m => `<button class="tgl big${am === m ? " on" : ""}" data-am="${m}">${{ touch: "👆", mix: "🔀", write: "⌨" }[m]} ${esc(t("am_" + m))}<small>${esc(t("amh_" + m))}</small></button>`).join("")}</div>
-      <div class="seg2" style="margin-top:6px"><button class="tgl big${AS.oral ? " on" : ""}" data-aox="oral">🔊 ${esc(t("am_oral"))}<small>${esc(t("amh_oral"))}</small></button><button class="tgl big${AS.tildes ? " on" : ""}" data-aox="tildes">á ${esc(t("am_tildes"))}<small>${esc(t("amh_tildes"))}</small></button></div>
+      ${ansButtons(AS)}
       <h3>${esc(t("setupExtras"))}</h3>
       ${extraToggles()}
       <h3>${esc(t("wzHowMany"))}</h3>
@@ -755,7 +753,7 @@ window.VDGame = function (V) {
   function bindSetup() {
     const el = $("hBody"), rer = () => { readSetupInputs(); renderSetup(); }; if (V.ariaTgl) V.ariaTgl(el);
     el.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { readSetupInputs(); SU.mod = b.dataset.mod; renderSetup(); });
-    el.querySelectorAll("[data-am]").forEach(b => b.onclick = () => { readSetupInputs(); setAnsMode(b.dataset.am); });
+    el.querySelectorAll("[data-am]").forEach(b => b.onclick = () => { readSetupInputs(); const k = b.dataset.am; setAns({ [k]: !ansState()[k] }); });
     el.querySelectorAll("[data-aox]").forEach(b => b.onclick = () => { readSetupInputs(); const k = b.dataset.aox; setAns({ [k]: !ansState()[k] }); });
     el.querySelectorAll("[data-tmo]").forEach(b => b.onclick = () => { readSetupInputs(); SU.tmode = b.dataset.tmo; renderSetup(); });
     el.querySelectorAll("[data-ord]").forEach(b => b.onclick = () => { readSetupInputs(); SU.ord = b.dataset.ord; renderSetup(); });
@@ -1541,7 +1539,9 @@ window.VDGame = function (V) {
   const parseGv = (q, v) => { const k = KIND(q); if ((k === "vo" || k === "mt" || k === "vq") && typeof v === "string") { try { return JSON.parse(v); } catch (e) {} } return v; };
   const packGv = (q, given) => given === undefined ? null : KIND(q) === "vq" ? JSON.stringify(given) : (typeof given === "object" && given !== null ? JSON.stringify(given) : given);
   /* ===================== MODO TROLEO: cofres, robos, interferencias y eventos (de Tildes en juego) ===================== */
-  const CHEST = [["nada", 30], ["robaLider20", 12], ["robaLider50", 4], ["cambio", 12], ["extra", 10], ["roba15", 6], ["roba30", 3], ["jam", 9], ["doble", 7], ["pierde25", 5], ["pierde50", 2]];
+  /* b4.1 (§2.49 F3): robar a un compañero ELEGIDO es lo principal (roba15 + roba30: 9 → 37 %; todos los robos 19 → 48 %); menos premio sin robar
+     (extra 10 → 4 · doble 7 → 3) y menos cofres vacíos (30 → 20). Antes: nada 30 · robaLider20 12 · robaLider50 4 · cambio 12 · extra 10 · roba15 6 · roba30 3 · jam 9 · doble 7 · pierde25 5 · pierde50 2 */
+  const CHEST = [["nada", 20], ["robaLider20", 8], ["robaLider50", 3], ["cambio", 10], ["extra", 4], ["roba15", 24], ["roba30", 13], ["jam", 9], ["doble", 3], ["pierde25", 4], ["pierde50", 2]];
   const COOLDOWN = 10000;
   const rollChest = () => { let r = Math.random() * 100; for (const [k, w] of CHEST) { if ((r -= w) < 0) return k; } return "nada"; };
   const mates = uid => PS.g.mod === "teams" && (PS.g.tm || {})[uid] && (PS.g.tm || {})[uid] === (PS.g.tm || {})[PS.uid];   // en equipos no se roba a los compañeros
@@ -3335,7 +3335,7 @@ window.VDGame = function (V) {
     statCell, statKey, statsFromHw, realDiff, mode: () => H.mode, dropCards: id => { delete CARDS[id]; delete SETQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar
     plays: name => Object.values(HIST || {}).filter(g => (g.banks || []).includes(name)).length,
     onRoom, studentGame, stopAll, lobbyExtra, bindLobby, renderLeagues, renderHistory, teacherOn, teacherOff,
-    ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS, _ms: () => MS, _bd: () => BD, EN: g => EN(g || G()),
+    ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS, _ms: () => MS, _chest: () => CHEST.map(x => x.slice()), _bd: () => BD, EN: g => EN(g || G()),
     _bdAt: k => { if (!BD) return; BD.i = k; BD.res = null; BD.rev = false; BD.st = {}; BD.applied = null; BD.spun = true; renderBoard(); },          // pruebas: ir a una pregunta de la Pizarra
     /* Fase 5C/5D: piezas que usan los deberes y el álbum (js/hw.js) */
     kit: { renderQ, isRight, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,

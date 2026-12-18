@@ -202,8 +202,8 @@
   /* ===================== Sorteo (Fase 4) =====================
      Unidad = ficha (palabra o pregunta), sea cual sea el tipo: q.ck = clave de la ficha.
      · makeList: lista común (dirigido, partidos, pizarra): rota los tipos y no repite ficha antes de GAP preguntas.
-     · picker: sorteo por alumno (contrarreloj, carrera, entrenamiento, afición): pesos 1 / fallada 2,5 + separación GAP. */
-  const GAP = 6, FAIL_W = 2.5;
+     · picker: sorteo por alumno (contrarreloj, carrera, entrenamiento, afición): b4.1 «bolsa» sin repetir ítem hasta acabar los demás; fallado tras otros 10 (FAIL_GAP). */
+  const GAP = 6, FAIL_W = 2.5, FAIL_GAP = 10;
   const cardKey = c => c.type === "q" ? "q:" + plain(c.q) : "w:" + plain(c.es);
   function makeList(ctx, types, n, gap) {
     const ok = types.filter(t => usable(t, ctx)); if (!ok.length) return [];
@@ -232,25 +232,33 @@
       out[k] = { w: isQ(c) ? String(c.a || "") : withArt(c), b: c._b }; if (c.img) out[k].im = c.img; if (isQ(c) && c.q) out[k].q = String(c.q).slice(0, 80); });
     return out;
   }
-  /* picker(qs): next(saltar) → índice de qs · result(i, ok) · replay(i, ok) para reconstruir tras recargar */
-  function picker(qs, gap) {
+  /* picker(qs): next(saltar) → índice de qs · result(i, ok) · replay(i, ok) para reconstruir tras recargar
+     b4.1 (§2.49 F2): «bolsa» por partida. Ningún ítem (la misma ficha 🎲 o la misma pregunta del set, aunque cambie de tipo: q.ck) vuelve a salir
+     hasta que hayan salido todos los demás. Excepción: un ítem FALLADO puede volver cuando hayan salido otros 10 (failGap); con pocos ítems,
+     en la ronda siguiente. Al empezar una ronda no sale ninguno de los últimos (hasta 10). Dentro de la bolsa, al azar con el peso de dificultad (dw). */
+  function picker(qs, failGap) {
     const kOf = i => (qs[i] && qs[i].ck) || "#" + i, byKey = {};
     qs.forEach((q, i) => (byKey[kOf(i)] = byKey[kOf(i)] || []).push(i));
-    const P = { w: {}, hist: [], used: {}, n: 0 }, base = {};
+    const FG = failGap ?? FAIL_GAP, P = { hist: [], used: {}, n: 0, bag: null, fail: {} }, base = {};
     qs.forEach((q, i) => { const k = kOf(i); if (q && q.dw && !base[k]) base[k] = q.dw; });      // 10C: dificultad real (q.dw = peso base de la ficha)
-    const wOf = k => P.w[k] || base[k] || 1;
+    const wOf = k => base[k] || 1, newBag = () => new Set(Object.keys(byKey));
     P.next = skip => {
       const left = i => !skip || !skip.has(i);
       const keys = Object.keys(byKey).filter(k => byKey[k].some(left)); if (!keys.length) return null;
-      const G = Math.max(0, Math.min(gap ?? GAP, keys.length - 1)), recent = G ? P.hist.slice(-G) : [];
-      let el = keys.filter(k => !recent.includes(k)); if (!el.length) el = keys;
+      if (!P.bag) P.bag = newBag();
+      const due = keys.filter(k => P.fail[k] != null && P.n - P.fail[k] >= FG && !P.bag.has(k));
+      let el = keys.filter(k => P.bag.has(k)).concat(due);
+      if (!el.length) { P.bag = newBag(); el = keys.slice(); }                // ronda nueva
+      const G = Math.min(FG, keys.length - 1), recent = G > 0 ? P.hist.slice(-G) : [];
+      const el2 = el.filter(k => !recent.includes(k)); if (el2.length) el = el2;
       let r = Math.random() * el.reduce((a, k) => a + wOf(k), 0), k = el[el.length - 1];
       for (const x of el) { r -= wOf(x); if (r < 0) { k = x; break; } }
       const idx = byKey[k].filter(left), lu = i => P.used[i] ?? -1, m = Math.min(...idx.map(lu));
       const i = pick(idx.filter(j => lu(j) === m)); P.mark(i); return i;
     };
-    P.mark = i => { P.used[i] = P.n++; P.hist.push(kOf(i)); if (P.hist.length > 40) P.hist.shift(); };
-    P.result = (i, ok) => { const b = base[kOf(i)] || 1; P.w[kOf(i)] = ok ? b : FAIL_W * b; };
+    P.mark = i => { const k = kOf(i); if (!P.bag) P.bag = newBag(); P.bag.delete(k); delete P.fail[k];
+      P.used[i] = P.n++; P.hist.push(k); if (P.hist.length > 40) P.hist.shift(); };
+    P.result = (i, ok) => { const k = kOf(i); if (ok) delete P.fail[k]; else P.fail[k] = P.n; };
     P.replay = (i, ok) => { P.mark(i); P.result(i, ok); };
     P.key = kOf;
     return P;

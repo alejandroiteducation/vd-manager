@@ -678,8 +678,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.39-b4";
-const APP_BUILD = "3c4c07c";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.39-b4.1";
+const APP_BUILD = "3cd013e";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -727,7 +727,9 @@ function toast(msg, bad) { const d = document.createElement("div"); d.className 
 async function makeFirebase(cfg){
   const V="10.14.1", base=`https://www.gstatic.com/firebasejs/${V}/`;
   const A=await import(base+"firebase-app.js"), AU=await import(base+"firebase-auth.js"), D=await import(base+"firebase-database.js");
-  const app=A.initializeApp(cfg), auth=AU.getAuth(app), db=D.getDatabase(app);
+  /* b4.1 (§2.49 F4) · «👁 Jugar yo también» (?prueba=1): sesión de alumno solo en memoria, aparte de la del profesor (que sigue en su pestaña) */
+  const PRUEBA=new URLSearchParams(location.search).get("prueba")==="1";
+  const app=A.initializeApp(cfg), auth=PRUEBA?AU.initializeAuth(app,{persistence:AU.inMemoryPersistence}):AU.getAuth(app), db=D.getDatabase(app);
   let offset=0; D.onValue(D.ref(db,".info/serverTimeOffset"),s=>offset=s.val()||0);
   const R=p=>p?D.ref(db,p):D.ref(db);                                   // "" = raíz (escrituras en varias rutas a la vez)
   return {
@@ -766,6 +768,7 @@ function makeDemo(){
   const commit=t=>{ localStorage.setItem(K,JSON.stringify(t)); bc&&bc.postMessage(1); setTimeout(fire,0); };
   if(bc) bc.onmessage=fire; window.addEventListener("storage",e=>{ if(e.key===K) fire(); });
   let user=null; try{ user=JSON.parse(sessionStorage.getItem("vdmDemoUser")); }catch(e){}
+  if(new URLSearchParams(location.search).get("prueba")==="1"&&user&&!user.anon) user=null;      // b4.1: la vista previa nunca entra como profesor
   let authCb=null; const setUser=u=>{ user=u; sessionStorage.setItem("vdmDemoUser",JSON.stringify(u)); authCb&&authCb(u); };
   const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const mutate=fn=>{ const run=()=>{ const t=load(); const r=fn(t); if(r!==false) commit(t); return r; };
@@ -3933,7 +3936,7 @@ function roomLobby(pin, right, o) {
       <button class="rqrimg" data-rqr="toggle" data-pin="${esc(pin)}" aria-label="${esc(rqrLbl(big, pin))}" title="${esc(rqrLbl(big, pin))}"><span class="rqrsvg" data-rqrsvg="${esc(url)}" role="img" aria-label="${esc(t("rqrAlt", { pin: fmtPin(pin) }))}">${svg}</span></button>
       <div class="rqrinfo"><div class="muted rqrjoin">${esc(t("roomEnter", { host: siteName() }))}</div><div class="pin">${esc(fmtPin(pin))}</div>
         <div class="rqrurl">${esc(url)}</div><p class="qhelp rqrhelp">${esc(t("qrHelp"))}</p>
-        <div class="row c rqrbtns"><button class="btn small rqrtg" data-rqr="toggle" data-pin="${esc(pin)}" aria-pressed="${big}">${esc(t(big ? "rqrSmall" : "rqrBig"))}</button><button class="btn small" data-rqr="copy" data-url="${esc(url)}">📋 ${esc(t("copyLink"))}</button>${o.extra || ""}</div>
+        <div class="row c rqrbtns"><button class="btn small rqrtg" data-rqr="toggle" data-pin="${esc(pin)}" aria-pressed="${big}">${esc(t(big ? "rqrSmall" : "rqrBig"))}</button><button class="btn small" data-rqr="prev" data-url="${esc(url + "&prueba=1")}" title="${esc(t("rqrPrevH"))}">👁 ${esc(t("rqrPrev"))}</button><button class="btn small" data-rqr="copy" data-url="${esc(url)}">📋 ${esc(t("copyLink"))}</button>${o.extra || ""}</div>
         ${o.note || ""}</div>
     </div></div>
     <div class="rlobR">${right}</div></div>`;
@@ -3945,7 +3948,9 @@ function rqrToggle() {
   document.querySelectorAll(".rqrimg").forEach(x => { const l = rqrLbl(big, x.dataset.pin); x.setAttribute("aria-label", l); x.title = l; });
   document.dispatchEvent(new CustomEvent("vdm:qrbig", { detail: big }));                       // el vídeo en directo amplía su columna
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-rqr]"); if (!b) return; e.preventDefault(); if (b.dataset.rqr === "copy") return copyText(b.dataset.url); rqrToggle(); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-rqr]"); if (!b) return; e.preventDefault(); if (b.dataset.rqr === "copy") return copyText(b.dataset.url);
+  if (b.dataset.rqr === "prev") { window.open(b.dataset.url, "_blank", "noopener"); return; }      // b4.1 (§2.49 F4): otra pestaña con su propia sesión de alumno (noopener: no copia la sesión del profe)
+  rqrToggle(); });
 
 /* ===================== COPIAR FICHAS A OTRO BANCO (Fase 2A) ===================== */
 function cardOf(r) {                                   // misma forma que la que guarda saveNow (sin pos)
@@ -4551,7 +4556,8 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
   const shareParam = (params.get("share") || "").trim().toUpperCase();
   if (shareParam) { sessionStorage.setItem("vdmShare", shareParam); $("homeErr").className = "msg ok"; $("homeErr").textContent = t("shareLoginFirst", { code: shareParam }); }
   const pinParam = params.get("pin");
-  if (pinParam) { $("jPin").value = pinParam; show("sJoin"); $("jName").focus(); }
+  if (pinParam) { $("jPin").value = pinParam; show("sJoin"); $("jName").focus();
+    if (params.get("prueba") === "1") { if (!$("jName").value) $("jName").value = t("prevName"); const n = document.createElement("p"); n.className = "msg ok"; n.id = "jPrev"; n.textContent = "👁 " + t("prevBanner"); $("jGo").before(n); } }
   const altaParam = params.get("alta"), fcParam = params.get("fc"), hwParam = params.get("hw");          // Fase 5: crear cuenta / flashcards publicadas / deberes
   if (hwParam) { try { sessionStorage.setItem("vdmHw", hwParam); history.replaceState(null, "", location.pathname); } catch (e) {} }
   let first = true;

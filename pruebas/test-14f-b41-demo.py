@@ -1,0 +1,99 @@
+"""VD Manager · v0.39-b4.1 (feedback de Alejandro del 18/12, fase14.md §2.49) · ACEPTACIÓN en el modo demo.   python3 test-14f-b41-demo.py
+   F1 🎲 Preguntas automáticas: cuatro casillas combinables (👆 Tocar · ⌨ Escribir · 🔊 Oral · á Tildes), sin «Mezcla».
+   F2 Sin repetir: en contrarreloj, ningún ítem vuelve hasta que han salido todos; un fallado no vuelve antes de otros 10.
+   F3 Cofres del troleo: robar a un compañero elegido es lo principal (37 %), menos «extra» y «doble» (7 %).
+   F4 «👁 Jugar yo también»: el profe abre la vista del alumno en otra pestaña (sesión aparte, nombre «Profe») y la partida empieza con él solo.
+   Necesita la copia con FIREBASE_CONFIG = null en http://localhost:8765/ (como las demás)."""
+import sys, json, os, re, time, types, traceback
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
+from playwright.sync_api import sync_playwright
+HERE = os.path.dirname(os.path.abspath(__file__))
+_src = open(os.path.join(HERE, "test-14d2-demo.py"), encoding="utf-8").read(); _src = _src[:_src.index("\ndef run():")]
+M = types.ModuleType("m14d2"); M.__file__ = os.path.join(HERE, "test-14d2-demo.py"); exec(compile(_src, M.__file__, "exec"), M.__dict__)
+H = M.H; T = H.T
+URL, vis, gdb, join, uidOf, answer, room = H.URL, H.vis, H.gdb, H.join, H.uidOf, H.answer, H.room
+res = []; errs = H.errs
+def ok(name, cond, extra=""):
+    res.append((name, bool(cond))); print(("PASS " if cond else "FAIL ") + name + ("" if cond or extra == "" else "  · " + str(extra)[:300]))
+def write_db(p, fn):
+    d = p.evaluate(T.DB); fn(d); p.evaluate("(d) => localStorage.setItem('vdmDemoDB', JSON.stringify(d))", d)
+WORDS = [("perro", "koer"), ("gato", "kass"), ("vaca", "lehm"), ("caballo", "hobune"), ("cerdo", "siga"), ("oveja", "lammas"), ("pato", "part"),
+         ("gallina", "kana"), ("ratón", "hiir"), ("conejo", "jänes"), ("pez", "kala"), ("pájaro", "lind")]
+QS12 = {f"e{i}": {"tipo": "elegir", "texto": f"¿Cómo se dice «{es}»?", "correcta": [et], "incorrectas": [x[1] for x in WORDS if x[1] != et][:3], "pos": i} for i, (es, et) in enumerate(WORDS)}
+AUTO = {"a1": {"tipo": "auto", "palabra": {"es": "perro", "art": "el", "et": "koer"}, "pos": 20}, "a2": {"tipo": "auto", "palabra": {"es": "gato", "art": "el", "et": "kass"}, "pos": 21},
+        "a3": {"tipo": "auto", "palabra": {"es": "casa", "art": "la", "et": "maja", "syl": "ca-sa"}, "pos": 22}}
+def ready(s): s.wait_for_selector("#qBox .vqbox, #qBox .opt", timeout=8000)
+def on(p, sel): return "on" in (p.get_attribute(sel, "class") or "").split()
+def run():
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(args=["--no-sandbox"])
+        ctx = b.new_context()
+        p, u = M.teacher(ctx)
+        def seedx(d, auto=True):
+            Tt = d["teachers"][u]; q = dict(QS12); q.update(AUTO if auto else {})
+            Tt["sets"]["s1"].update({"titulo": "Animales", "n": len(q), "nx": len(q), "nw": 0, "nq": 0}); Tt["setq"]["s1"] = q
+        write_db(p, seedx); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900)
+        # ---------- F1 ----------
+        M.pick_game(p, "classic"); p.wait_for_timeout(300)
+        p.click("#suAdv"); p.wait_for_timeout(200)
+        kinds = lambda: p.evaluate("[...document.querySelectorAll('[data-ty].on')].map(b=>b.dataset.ty)")
+        btns = ["[data-am=touch]", "[data-am=write]", "[data-aox=oral]", "[data-aox=tildes]"]
+        ok("F1a cuatro casillas (Tocar, Escribir, Oral, Tildes) y sin «Mezcla»", all(p.locator(x).count() == 1 for x in btns) and p.locator("[data-am=mix]").count() == 0)
+        ok("F1b por defecto: Tocar y Escribir marcadas, con aria-pressed", on(p, btns[0]) and on(p, btns[1]) and not on(p, btns[2]) and not on(p, btns[3]) and p.get_attribute(btns[0], "aria-pressed") == "true")
+        WR = ("etes", "iwrite", "gap", "dict", "qwrite", "huecos")
+        p.click(btns[1]); p.wait_for_timeout(200); k1 = kinds()
+        ok("F1c quitar Escribir → solo las de tocar", k1 and not any(x in WR for x in k1) and on(p, btns[0]) and not on(p, btns[1]), k1)
+        p.click(btns[2]); p.wait_for_timeout(200); k2 = kinds()
+        ok("F1d Tocar + Oral (sin Escribir ni Tildes)", "leer" in k2 and not any(x in WR for x in k2) and any(x in k2 for x in ("pick", "ipick", "mean")) and "tilde" not in k2 and on(p, btns[0]) and on(p, btns[2]), k2)
+        p.click(btns[1]); p.click(btns[0]); p.wait_for_timeout(200); k3 = kinds()
+        ok("F1e Escribir + Oral (sin Tocar)", any(x in WR for x in k3) and "leer" in k3 and not any(x in k3 for x in ("pick", "ipick", "mean")) and not on(p, btns[0]) and on(p, btns[1]), k3)
+        p.click(btns[1]); p.click(btns[2]); p.wait_for_timeout(200)
+        ok("F1f sin ninguna marcada: aviso y no se queda vacío", p.locator("#suErr").inner_text() != "" and len(kinds()) >= 1, p.locator("#suErr").inner_text())
+        # ---------- F3 ----------
+        ch = dict((k, w) for k, w in p.evaluate("GM._chest()"))
+        ok("F3 cofres: suman 100; robar a un compañero elegido 37 % (antes 9); extra + doble 7 % (antes 17); vacío 20 %", sum(ch.values()) == 100 and ch["roba15"] + ch["roba30"] == 37 and ch["extra"] + ch["doble"] == 7 and ch["nada"] == 20
+           and ch["roba15"] + ch["roba30"] + ch["robaLider20"] + ch["robaLider50"] == 48, ch)
+        p.click("#hBack") if vis(p, "#hBack") else None; p.wait_for_timeout(300)
+        write_db(p, lambda d: seedx(d, False)); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900)
+        # ---------- F4 + F2 ----------
+        M.pick_game(p, "classic"); p.wait_for_timeout(300)
+        p.click("[data-rit=time]"); p.wait_for_timeout(200); p.fill("#suMin", "5")
+        for c in ("#suSpeed", "#suCombo", "#suTroll"):
+            if p.locator(c).count() and p.locator(c).is_checked(): p.locator(c).uncheck()
+        p.locator("#suGo").click(); p.wait_for_timeout(1500); pin = room(p); g = gdb(p, f"rooms/{pin}/game") or {}; qs = g.get("qs") or []
+        ok("F4a sala: botón «👁 Jugar yo también»", vis(p, "[data-rqr=prev]") and "Jugar yo también" in p.inner_text("[data-rqr=prev]"))
+        with ctx.expect_page(timeout=8000) as np: p.click("[data-rqr=prev]")
+        s = np.value; s.set_viewport_size({"width": 390, "height": 800}); s.on("pageerror", lambda e: errs.append("S " + str(e))); s.wait_for_selector("#jPin"); s.wait_for_timeout(600)
+        ok("F4b se abre otra pestaña con la entrada del alumno: PIN puesto, nombre «Profe» y aviso de vista previa", "prueba=1" in s.url and s.input_value("#jPin") == pin and s.input_value("#jName") == "Profe" and vis(s, "#jPrev") and vis(s, "#sJoin"), (s.url, s.input_value("#jPin"), s.input_value("#jName")))
+        s.click("#jGo"); s.wait_for_timeout(700); s.locator("#avGrid > *").first.click(); s.click("#avGo"); s.wait_for_timeout(1200)
+        pl = gdb(p, f"rooms/{pin}/players") or {}; su = s.evaluate("JSON.parse(sessionStorage.getItem('vdmDemoUser')||'null')") or {}
+        ok("F4c entra como un alumno más (sesión propia, no la del profe) y el profe sigue en su panel", any(x.get("name") == "Profe" for x in pl.values()) and su.get("anon") and su.get("uid") != u and vis(p, "#hStart"), (list(pl.values()), su))
+        ok("F4d con un solo jugador se puede empezar", p.locator("#hStart").is_enabled())
+        p.click("#hStart"); s.wait_for_timeout(4500)
+        seq = []; t0 = time.time()
+        fk = None
+        while len(s.evaluate("GM._ps().pk.hist")) < 26 and time.time() - t0 < 150:
+            try:
+                ready(s); k = s.evaluate("GM._ps().k"); ck = qs[k].get("ck") or qs[k].get("qid"); seq.append(ck)
+                fail = fk is None and len(s.evaluate("GM._ps().pk.hist")) == 13            # se falla la 13.ª que sale (la 1.ª de la 2.ª ronda)
+                if fail: fk = ck
+                answer(s, qs[k], not fail); s.wait_for_timeout(500)
+                if vis(s, "#qNext"): s.wait_for_timeout(1600); s.click("#qNext")
+                for _ in range(40):                                                   # espera a la pregunta siguiente (nunca la misma seguida)
+                    if s.evaluate("GM._ps().k") != k and not vis(s, "#qNext"): break
+                    s.wait_for_timeout(150)
+                s.wait_for_timeout(200)
+            except Exception as e: print("   (contrarreloj)", str(e)[:140]); s.wait_for_timeout(500)
+        hist = s.evaluate("GM._ps().pk.hist")                      # lo que ha salido de verdad en el móvil, en orden
+        fpos = 12 if fk is not None and len(hist) > 12 and hist[12] == fk else None
+        ok("F2a las 12 primeras: los 12 ítems, sin repetir ninguno", len(hist) >= 12 and len(set(hist[:12])) == 12, hist[:12])
+        r2 = [x for x in hist[12:24] if x != fk]
+        ok("F2b la segunda ronda tampoco repite hasta acabar (salvo el fallado)", len(hist) >= 24 and len(set(r2)) == len(r2) and len(set(hist[12:24]) | {fk}) >= 11, hist[12:24])
+        nxt = hist[fpos + 1: fpos + 11] if fpos is not None else []
+        ok("F2c el ítem fallado no vuelve en los 10 siguientes", fpos is not None and len(nxt) == 10 and fk not in nxt, (fk, fpos, hist))
+        bad = [e for e in errs if "favicon" not in e]
+        ok("G sin errores de página", not bad, bad[:5])
+        b.close()
+try: run()
+except Exception: traceback.print_exc(); res.append(("excepción", False))
+n = sum(1 for _, c in res if c); print(f"\n{n}/{len(res)} correctas"); sys.exit(0 if n == len(res) else 1)
