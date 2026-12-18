@@ -85,6 +85,7 @@ run "v0.37.1/14D · respuestas con género (coherente con varias barras)" node t
 run "14D · motor común (tipo, tiempo y puntos por pregunta; deberes con la clave)" node test-motor.js "$APP"
 run "14D · 3A: pieza «leer de un set» (palabras, parejas, grupos, frases; plantillas)" node test-leerset.js "$APP"
 run "14F-1/14F-2 · motor de las actividades de clase (reparto, escala, unión, corrección, turnos, equipos; 📍 zona y repetidos, 🖼 rejilla y «¿Qué es?»)" node test-tablero.js "$APP"
+run "v0.39-b4 · informe de la partida (resumen, % por pregunta y colores, casillas, primer intento y ×N, ficha, Excel)" node test-informe.js "$APP"
 runb "14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil)" "$PY" test-14-0-demo.py all
 runb "14A · editor de Flashcards tipo Quizlet (escritorio + móvil)" "$PY" test-14a-demo.py all
 runb "14B · Sets: lista única y Crear set (escritorio + móvil)" "$PY" test-14b-demo.py all
@@ -97,6 +98,7 @@ runb "14D · bloque 3A: plantillas que leen sets (🧩), 👤 Individual de los 
 runb "14F-1 · 🧲 Actividades de clase: pestaña, editor, jugar (Relaciona, Clasifica, Ordena, Memory), turnos, equipos, 👤 Individual, P1" "$PY" test-14f1-demo.py
 runb "14F-2 · Imagen: 📍 Marcas (Etiqueta y ¿Dónde está?), 🖼 Puzle de preguntas, fondo, 👤 Individual, P1 (+ arreglo de la fila de escribir de 🎬 Vídeos)" "$PY" test-14f2-demo.py
 runb "v0.39-b3 · Arreglos: 🧲 carpetas, portadas (primera imagen), NOMBRE, ver la respuesta correcta, ➕ Unirse, Fleet Hunter (foco y «Vuelvo a jugar yo»)" "$PY" test-14f-b3-demo.py
+runb "v0.39-b4 · 📊 Informe y revisión de partidas: resumen, tabla alumnos × preguntas, ficha, Excel, gamesx/, Historial (escritorio + móviles)" "$PY" test-14f-b4-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

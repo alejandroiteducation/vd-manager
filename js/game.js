@@ -1325,10 +1325,10 @@ window.VDGame = function (V) {
     if (PS.g.mod === "boss" && pts > 0) { const b = PS.g.boss || {}, d = Math.round(pts * (b.shU && B.now() < b.shU ? .5 : 1)); PS.dmg += d; return d; }
     return 0;
   }
-  function logAnswer(q, given, ok, ms, k) {
-    const gt = givenOf(q, given, PS.st); PS.log.push({ q, given, gt, ok, ms }); PS.ms += ms; PS.na++;
+  function logAnswer(q, given, ok, ms, k, nr) {                                  // b4: nr = no contestó (ritmo dirigido) → casilla gris del informe
+    const gt = nr ? "" : givenOf(q, given, PS.st); PS.log.push({ q, given, gt, ok, ms }); PS.ms += ms; PS.na++;
     const gv = packGv(q, given);
-    B.push(`rooms/${PS.pin}/ans/${PS.uid}`, { k: k ?? null, l: q.lbl || q.t, ok, g: gt, ms, gv, ...(PS.wh && PS.wh[k] > 1 ? { w: PS.wh[k] } : {}) });
+    B.push(`rooms/${PS.pin}/ans/${PS.uid}`, { k: k ?? null, l: q.lbl || q.t, ok, g: gt, ms, gv, ...(nr ? { nr: true } : {}), ...(PS.wh && PS.wh[k] > 1 ? { w: PS.wh[k] } : {}) });
   }
   function afterStreaks(ok) {
     if (ok) { PS.wrongStreak = 0; if (isTroll() && PS.str > 0 && PS.str % 5 === 0) grantToken(t("tokStreak", { n: PS.str })); }
@@ -1507,7 +1507,7 @@ window.VDGame = function (V) {
     const cro = ok && PS.dp && PS.str > 0 && PS.str % 3 === 0 ? cromoGain(g, q, PS.sid) : null;
     if (q.t === "clasif") PS.bins[q.a].push({ w: q.w, x: !ok });
     PS.best = Math.max(PS.best, PS.str);
-    logAnswer(q, pend ? pend.given : undefined, ok, ms, k); saveMe(); afterStreaks(ok); hud();
+    logAnswer(q, pend ? pend.given : undefined, ok, ms, k, !pend); saveMe(); afterStreaks(ok); hud();
     if (cro) cro.then(c => { if (PS && showIt) setTimeout(() => showCromo(c, !PS.sid, 2400), 700); });
     if (dr.fill && !isTroll()) setTimeout(() => { if (PS && !PS.over && PS.g.cur && PS.g.cur.k === k && PS.g.cur.st === "closed") dopaPick(PS.dp, hud); else if (PS && PS.dp && !PS.dp.pend) { PS.dp.pend = pick(POWS); hud(); } }, cro ? 3300 : 900);
     if (!showIt) return;
@@ -2721,7 +2721,7 @@ window.VDGame = function (V) {
     } else main = podium(D.list.map(p => ({ name: p.name, sub: scoreTxt(p) }))) + rankTable(g, D.list, scoreTxt);
     const grid = (g.rit === "dir" || g.rit === "race") && g.mod !== "duel" && g.mod !== "ko";
     el.innerHTML = `<div class="card"><div class="row"><h2 style="margin:0">🏁 ${esc(t("results"))} · ${esc(gTitle(g))}</h2><span class="sp"></span>
-        <button class="btn small" id="rCopy">📋 ${esc(t("copy"))}</button><button class="btn small" id="rCsv">⬇ CSV</button></div>
+        <button class="btn small acc" id="rInf">📊 ${esc(t("infVer"))}</button><button class="btn small" id="rCopy">📋 ${esc(t("copy"))}</button><button class="btn small" id="rCsv">⬇ CSV</button></div>
       <div class="row"><button class="btn acc" id="rAgain">🔁 ${esc(t("playAgain"))}</button><button class="btn" id="rNew">⚙ ${esc(t("newGame"))}</button><span class="sp"></span><button class="btn" id="rLobby">🚪 ${esc(t("toVestibule"))}</button></div></div>
       <div class="card">${main}</div>
       ${g.mod === "duel" || g.mod === "ko" ? "" : `<div class="card"><div class="subtabs"><button class="tab on" data-rt="hard">${esc(t("hardest"))}</button>${grid ? `<button class="tab" data-rt="grid">${esc(t("byQuestion"))}</button>` : ""}</div>
@@ -2732,8 +2732,9 @@ window.VDGame = function (V) {
     $("rLobby").onclick = () => toVestibule(false);
     $("rCopy").onclick = () => copyText(reportText(g, D));
     $("rCsv").onclick = () => downloadCSV(g, D);
+    const REP = repOf(g, D); $("rInf").onclick = () => openReport(REP.rec, REP.gx, g.id);
     el.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-rt]").forEach(x => x.classList.toggle("on", x === b)); ["hard", "grid"].forEach(k => { const d = $("rt_" + k); if (d) d.style.display = k === b.dataset.rt ? "" : "none"; }); });
-    if (!g.saved) saveOutcome(g, D);
+    if (!g.saved) saveOutcome(g, D, REP);
     if (g.mod === "ffa" || g.mod === "league") { if (D.list.length) confetti(); if (g.sfx) sfx("win"); }
   }
   function podium(arr) {
@@ -2834,19 +2835,64 @@ window.VDGame = function (V) {
     if (!Object.keys(d).length) return; await addStats(d); await B.set(TP("statsrc/" + id), led);
   }
   /* historial + liga (una sola vez por partida) */
-  async function saveOutcome(g, D) {
+  /* ---------- v0.39-b4 · 📊 informe: detalle de la partida (gamesx/{id}) y resumen (games/{id}.sum); js/informe.js ---------- */
+  const noTabla = g => g.mod === "duel" || g.mod === "ko" || MG(g.gm);       // Partido, Eliminatorias, Tenis y Fleet Hunter: sin tabla
+  const keySort = o => Object.keys(o || {}).sort().map(k => o[k]).filter(Boolean);
+  function tildeOf(q, gv, ok) {
+    try { const v = parseGv(q, gv); return q.t === "vq" ? (window.VQ && VQ.corregir(q.I, v).aviso === "tilde") : (!ok && !!QG.accentSlip(q, v)); } catch (e) { return false; }
+  }
+  function gxOf(g, D) {
+    if (noTabla(g)) return null;
+    /* una columna por pregunta del set: en contrarreloj (y con «Todas» en varias rondas) la misma pregunta sale varias veces en g.qs → se juntan
+       (misma pregunta = mismo qid o la misma ficha 🎲 con el mismo tipo); cada vez que la contesta es un intento más */
+    const idOf = (x, k) => x.qid ? "q:" + x.qid : x.ck ? "c:" + x.ck + "|" + x.t : "k:" + k, col = {}, q = [];
+    g.qs.forEach((x, k) => { const id = idOf(x, k); if (id in col) { col[k] = col[id]; return; }
+      let sol = ""; try { sol = rText(x); } catch (e) {}
+      col[id] = col[k] = q.length; q.push({ k: q.length, l: String(x.lbl || x.t || "").trim(), s: String(sol ?? ""), ...(g.skip && g.skip[k] ? { x: true } : {}) }); });
+    const a = {};
+    D.list.forEach((p, i) => {
+      const n = {}, r = keySort((D.answers || {})[p.uid]).filter(x => x.k != null && g.qs[x.k]).map(x => {
+        const k = col[+x.k]; n[k] = (n[k] || 0) + (x.nr ? 0 : 1);
+        return x.nr ? { k, nr: true, i: 0 } : { k, g: x.g == null ? "" : String(x.g), ok: !!x.ok, ms: Math.max(0, Math.round(+x.ms || 0)), i: n[k], ...(tildeOf(g.qs[+x.k], x.gv, x.ok) ? { tl: true } : {}) };
+      });
+      a[p.uid] = { n: p.name || "?", p: i + 1, s: p.score || 0, r };
+    });
+    return { v: 1, tabla: true, rit: g.rit || "", mod: g.mod, gm: g.gm || "", q, a };
+  }
+  function repOf(g, D) {
+    const room = R(), now = B.now(), gx = gxOf(g, D);
+    const rec = { at: g.at, end: now, title: g.title || "", mod: g.mod, rit: g.rit, gm: g.gm || "", group: (room.group && room.group.name) || "", banks: g.banks || [], nq: g.qs.length };
+    if (g.mod === "ko") { const rk = g.ko.rank || {}; rec.rank = Object.keys(rk).map(u => ({ n: pName(u), pos: rk[u] })).sort((a, b) => parseInt(a.pos) - parseInt(b.pos)); }
+    else if (g.mod === "duel") rec.rank = ents(g.mt).map(([id, m]) => ({ n: pName(m.a) + " – " + pName(m.b), pos: m.w ? pName(m.w) : "", ...(m.tn ? { s: TN.finalStr(TN.replay(m, (R().md || {})[id], Infinity).s) } : m.fl ? { s: flScoreTxt(id, m) } : {}) }));
+    else rec.rank = D.list.map((p, i) => ({ n: p.name, pos: i + 1, s: p.score || 0, c: p.cor || 0, w: p.wr || 0, ...(g.mod === "teams" && (g.tm || {})[p.uid] ? { t: teamName(g.teams[g.tm[p.uid]].i) } : {}), ...(g.mod === "boss" ? { d: p.dmg || 0 } : {}) }));
+    if (g.mod === "boss") rec.boss = { name: g.boss.name, win: g.boss.res === "win" || bossHP(g) <= 0 };
+    if (g.mod === "teams") rec.teams = teamRank(g).map(x => ({ n: teamName(x.i), avg: x.avg }));
+    rec.hard = D.hard.slice(0, 10).map(x => ({ w: x.w, f: x.fails, t: x.tries }));
+    if (gx) { const S = INFL.construir(gx).clase; rec.sum = S; rec.gx = 1; }
+    else if (noTabla(g)) { const rows = duelRows(g), c = rows.filter(x => x.ok).length; rec.sum = { pct: INFL.pct(c, rows.length), c, w: rows.length - c, np: D.list.length, na: rows.length, ms: null }; }
+    return { rec, gx };
+  }
+  function openReport(rec, gx, id) {
+    if (!window.INF) return;
+    const r = rec || {}, duel = r.mod === "duel" || r.mod === "ko";
+    let extra = "";
+    if (r.teams) extra += `<p class="infextra">👥 ${r.teams.map((x, i) => `${i + 1}.º ${esc(x.n)} (${x.avg})`).join(" · ")}</p>`;
+    if (r.boss) extra += `<p class="infextra">${r.boss.win ? "🏆 " + esc(t("bossWinT", { name: r.boss.name })) : "👹 " + esc(t("bossLoseT", { name: r.boss.name }))}</p>`;
+    if (r.mod === "duel") extra += `<h3>${esc(t("tnMatches"))}</h3><table class="rtab">${(r.rank || []).map(x => `<tr><td>${esc(x.n)}</td><td>${x.pos ? "🏆 " + esc(String(x.pos)) : "—"}</td><td>${esc(x.s || "")}</td></tr>`).join("")}</table>`;
+    if (!gx && (r.hard || []).length) extra += `<h3>${esc(t("hardest"))}</h3>${r.hard.map(x => `<div class="muted">${esc(x.w)}: ${x.f}/${x.t}</div>`).join("")}`;
+    const text = `${r.title || t("mod_" + r.mod)} · ${new Date(r.at).toLocaleString(V.locale())}\n` + (r.rank || []).map(x => `${x.pos} ${x.n} ${x.s ?? ""}`).join("\n");
+    INF.abrir({ gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
+      title: (MOD_ICO[r.mod] || "🎮") + " " + (r.title || t("mod_" + r.mod)), sub: [new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" }), r.group, (r.banks || []).join(", ")].filter(Boolean).join(" · "),
+      file: new Date(r.at || Date.now()).toISOString().slice(0, 10) + "-" + (r.title || r.mod || id || ""), copy: text });
+  }
+  async function saveOutcome(g, D, REP) {
     if (g.gm === "video" || g.mod === "video") return;                       // 12A: las partidas de vídeo guardan su historial en video-live.js
     if (H.saved === g.id) return; H.saved = g.id;
     try {
       await B.update(`rooms/${PIN()}/game`, { saved: true });
-      const room = R(), now = B.now();
-      const rec = { at: g.at, end: now, title: g.title || "", mod: g.mod, rit: g.rit, group: (room.group && room.group.name) || "", banks: g.banks || [], nq: g.qs.length };
-      if (g.mod === "ko") { const rk = g.ko.rank || {}; rec.rank = Object.keys(rk).map(u => ({ n: pName(u), pos: rk[u] })).sort((a, b) => parseInt(a.pos) - parseInt(b.pos)); }
-      else if (g.mod === "duel") rec.rank = ents(g.mt).map(([id, m]) => ({ n: pName(m.a) + " – " + pName(m.b), pos: m.w ? pName(m.w) : "", ...(m.tn ? { s: TN.finalStr(TN.replay(m, (R().md || {})[id], Infinity).s) } : m.fl ? { s: flScoreTxt(id, m) } : {}) }));
-      else rec.rank = D.list.map((p, i) => ({ n: p.name, pos: i + 1, s: p.score || 0, c: p.cor || 0, w: p.wr || 0, ...(g.mod === "teams" && (g.tm || {})[p.uid] ? { t: teamName(g.teams[g.tm[p.uid]].i) } : {}), ...(g.mod === "boss" ? { d: p.dmg || 0 } : {}) }));
-      if (g.mod === "boss") rec.boss = { name: g.boss.name, win: g.boss.res === "win" || bossHP(g) <= 0 };
-      if (g.mod === "teams") rec.teams = teamRank(g).map(x => ({ n: teamName(x.i), avg: x.avg }));
-      rec.hard = D.hard.slice(0, 10).map(x => ({ w: x.w, f: x.fails, t: x.tries }));
+      REP = REP || repOf(g, D);
+      const rec = REP.rec;
+      if (REP.gx) { try { await B.set(TP("gamesx/" + g.id), REP.gx); } catch (e) { console.error(e); delete rec.gx; } }     // b4: detalle aparte (el Historial solo lee games/)
       await B.set(TP("games/" + g.id), rec);
       if (g.bkIds && !(await B.get(TP("statsrc/" + g.id)))) {      // 10C: estadística por ficha · 14D·b2: también Partido, Eliminatorias, Tenis y Flota (las respuestas de la máquina no cuentan)
         const rows = (g.mod === "duel" || g.mod === "ko") ? duelRows(g) : []; if (g.mod !== "duel" && g.mod !== "ko") ents(D.answers || {}).forEach(([u, A]) => vals(A).forEach(x => { if (x.k != null) rows.push({ k: x.k, ok: !!x.ok }); }));
@@ -3022,18 +3068,13 @@ window.VDGame = function (V) {
         <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""} · ${esc(t("nPlayers", { n: (r.rank || []).length }))}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
         <button class="btn icon" data-hdel="${id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t("historyEmpty"))}</p>`}</div>`;
     el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => historyView(b.dataset.hg));
-    el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) await B.remove(TP("games/" + b.dataset.hdel)); });
+    el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) { const id = b.dataset.hdel; await B.remove(TP("gamesx/" + id)); await B.remove(TP("games/" + id)); } });     // b4: el detalle se borra con la partida
   }
-  function historyView(id) {
+  async function historyView(id) {                                   // b4: el informe (resumen, tabla y ficha); el detalle se lee al abrir (gamesx/{id})
     const r = HIST[id]; if (!r) return;
-    const rows = (r.rank || []).map(x => `<tr><td>${esc(String(x.pos))}${typeof x.pos === "number" ? ".º" : ""}</td><td>${esc(x.n)}</td><td>${x.s ?? ""}</td><td>${x.c ?? ""}</td><td>${x.w ?? ""}</td><td>${esc(x.t || (x.d != null ? "💥" + x.d : ""))}</td></tr>`).join("");
-    const text = `${r.title || t("mod_" + r.mod)} · ${new Date(r.at).toLocaleString(V.locale())}\n` + (r.rank || []).map(x => `${x.pos} ${x.n} ${x.s ?? ""}`).join("\n");
-    openModal(`<h2>${esc(MOD_ICO[r.mod] || "🎮")} ${esc(r.title || t("mod_" + r.mod))}</h2><p class="muted">${new Date(r.at).toLocaleString(V.locale())}${r.group ? " · " + esc(r.group) : ""} · ${esc((r.banks || []).join(", "))}</p>
-      ${r.teams ? `<p>${r.teams.map((x, i) => `${i + 1}.º ${esc(x.n)} (${x.avg})`).join(" · ")}</p>` : ""}${r.boss ? `<p>${r.boss.win ? "🏆 " + esc(t("bossWinT", { name: r.boss.name })) : "👹 " + esc(t("bossLoseT", { name: r.boss.name }))}</p>` : ""}
-      <table class="rtab"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(t("pts"))}</th><th>✔</th><th>✘</th><th></th></tr>${rows}</table>
-      ${(r.hard || []).length ? `<h3>${esc(t("hardest"))}</h3>${r.hard.map(x => `<div class="muted">${esc(x.w)}: ${x.f}/${x.t}</div>`).join("")}` : ""}
-      <div class="mbtns"><button class="btn small" id="hCopyR">📋 ${esc(t("copy"))}</button><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
-      { wide: true, onOpen: m => { m.querySelector("#hCopyR").onclick = () => copyText(text); } });
+    let gx = null;
+    if (r.gx) { try { gx = await B.get(TP("gamesx/" + id)); } catch (e) { console.error(e); toast(t("infLoadFail"), true); } }
+    openReport(r, gx || null, id);
   }
 
   /* ===================== PIZARRA (sin conexión): equipos con ruleta o Clase vs Jefe ===================== */

@@ -35,6 +35,7 @@
 <script src="i18n/s3a.js"></script>
 <script src="i18n/s14f.js"></script>
 <script src="i18n/s39b3.js"></script>
+<script src="i18n/s39b4.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -63,6 +64,7 @@
 <script src="js/tplset.js"></script>
 <script src="js/tablero.js"></script>
 <script src="js/clase.js"></script>
+<script src="js/informe.js"></script>
 <script src="js/story-core.js"></script>
 <script src="js/story-lesson.js"></script>
 <script src="js/story.js"></script>
@@ -676,8 +678,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.39-b3";
-const APP_BUILD = "f240ac9";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.39-b4";
+const APP_BUILD = "3c4c07c";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -4543,7 +4545,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
   window.VL = window.VDVlib ? window.VDVlib(VDM) : null;
   window.PREFS = window.VDPrefs ? window.VDPrefs(VDM) : null;
   window.VID = window.VDVideo ? window.VDVideo(VDM) : null; if (window.VID && window.VDVideoLive) window.VDVideoLive(VDM, VID);
-  window.EX = window.VDEx ? window.VDEx(VDM) : null; window.PLTS = window.VDTplSet ? window.VDTplSet(VDM) : null; window.CL = window.VDClase ? window.VDClase(VDM) : null; window.STORY = window.VDStory ? window.VDStory(VDM) : null; if (window.VDStoryStudent) window.SSTORY = VDStoryStudent(VDM);
+  window.EX = window.VDEx ? window.VDEx(VDM) : null; window.PLTS = window.VDTplSet ? window.VDTplSet(VDM) : null; window.CL = window.VDClase ? window.VDClase(VDM) : null; window.INF = window.VDInforme ? window.VDInforme(VDM) : null; window.STORY = window.VDStory ? window.VDStory(VDM) : null; if (window.VDStoryStudent) window.SSTORY = VDStoryStudent(VDM);
   window.SE = window.VDSetEd ? window.VDSetEd(VDM) : null;                                         // 14C: editor del set
   if (window.VQ) VQ.setEnv({ t, hydrate, say: sayQ, audio: getAud, imgOf: w => imgsByKey(wordKey(w))[0] || "" });      // 14C: pieza común de preguntas
   const shareParam = (params.get("share") || "").trim().toUpperCase();

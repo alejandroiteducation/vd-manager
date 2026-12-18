@@ -329,3 +329,12 @@ test-14f-b3-demo.py (NUEVA, ACEPTACIÓN; ~6 min): A 🧲 carpetas (⋯ editar/mo
   F Fleet Hunter (nombre; foco de la casilla de escribir en 390 px; relevo de la máquina y «✋ Vuelvo a jugar yo»).
 test-tenis.js 67 (+5: Tenis variado —sin repetir en el punto ni en los últimos golpes, repetición determinista—, tramos del relevo; pausa de 3 s tras
   un fallo) · test-flota.js 112 (pausa de 3 s tras un fallo).
+
+v0.39-b4 («📊 Informe y revisión de partidas», parte B de fase14.md §2.48; zip de seguridad, sin reglas nuevas; §4q):
+test-informe.js (NUEVA, node, 35): resumen de la clase · % por pregunta y colores (≥ 80 verde, 60–79 amarillo, < 60 rojo) · casillas verde/rojo/gris
+  · incorrectas agrupadas · «las más falladas primero» · ficha (todas / solo falladas; por nº o % de fallos) · contrarreloj: primer intento y ×N ·
+  partidas anteriores (solo games/) · filas del Excel.
+test-14f-b4-demo.py (NUEVA, ACEPTACIÓN; ~2 min): A Classic dirigido con 3 móviles de 390 px → «📊 Ver informe»: resumen, clasificación, tabla
+  (colores, gris, más falladas, casilla, pregunta), ficha, ⬇ Excel (se abre con openpyxl), axe, Esc · B gamesx/{id} aparte de games/{id} (sum, gx),
+  Historial, partida anterior solo con el resumen, borrar = también el detalle · C contrarreloj: una columna por pregunta y «×N» · D estonio.
+  ⬇ Excel usa SheetJS del CDN, como el resto de la app; la prueba sirve una copia local si la hay (pruebas/node_modules/xlsx o /tmp/xl) o deja pasar el CDN.
