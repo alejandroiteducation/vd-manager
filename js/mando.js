@@ -63,6 +63,7 @@ window.VDMando = function (V, A) {
       ${!duel ? `<div class="row">${trollOK ? `<label><input type="checkbox" data-mdk="troll" ${g.troll ? "checked" : ""}> 🎮 ${esc(t("optTroll"))}</label>` : ""}
         <label><input type="checkbox" data-mdk="late" ${g.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label></div>
       ${motor ? `<div class="row">👁 ${esc(t("jgShow"))}: ${shows.map(x => `<button class="tgl${sh === x ? " on" : ""}" data-mds="${x}">${esc(t("jgShow_" + x))}</button>`).join("")}</div>` : ""}` : ""}
+      ${motor ? `<div class="row"><label title="${esc(t("b5TcH"))}"><input type="checkbox" data-mdk="tc" ${g.tc === true ? "checked" : ""}> á ${esc(t("b5Tc"))}</label>${play ? ` <small class="muted">${esc(t("mdFromNext"))}</small>` : ""}</div>` : ""}
       <h3>🔊 ${esc(t("mdSound"))}</h3>
       <div class="row"><button class="btn small" data-md="snd">${A.SND.on ? "🔊 " + esc(t("mdSndOn")) : "🔇 " + esc(t("mdSndOff"))}</button>
         <label>${esc(t("mdVol"))} <input type="range" id="mdVol" min="0" max="100" value="${Math.round((A.SND.vol ?? 1) * 100)}"></label>

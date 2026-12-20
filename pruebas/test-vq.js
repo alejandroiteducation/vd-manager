@@ -66,9 +66,10 @@ check("B13", VQ.preparar(CASOS.dictado[0], ctx).media.aud === "tts" && VQ.vozDe(
 
 /* C · reglas: tildes, varias válidas, mayúsculas y signos */
 const H = (t, extra) => VQ.preparar(Object.assign({ tipo: "dictado", texto: "está cansado" }, extra || {}), ctx);
-{ const r = VQ.corregir(H(), "esta cansado"); check("C1", r.ok === false && r.aviso === "tilde", "tildes «exigir» (por defecto): sin tilde = ✘ con aviso"); }
-{ const r = VQ.corregir(H(0, { tildes: "avisar" }), "esta cansado"); check("C2", r.ok === true && r.aviso === "tilde", "tildes «avisar»: sin tilde = ✔ con aviso"); }
-{ const r = VQ.corregir(H(0, { tildes: "no" }), "esta cansado"); check("C3", r.ok === true && !r.aviso, "tildes «no importa»: ✔ sin aviso"); }
+/* b5 (fase14-b6.md §3.7): las tildes las decide la partida (o.tc), no la pregunta */
+{ const r = VQ.corregir(H(), "esta cansado", { tc: true }); check("C1", r.ok === false && r.aviso === "tilde", "b5 «Las tildes cuentan» marcada: sin tilde = ✘ con aviso"); }
+{ const r = VQ.corregir(H(), "esta cansado"); check("C2", r.ok === true && r.aviso === "tilde", "b5 sin la casilla (por defecto): sin tilde = ✔ con aviso"); }
+{ const r = VQ.corregir(H(0, { tildes: "exigir" }), "esta cansado"); check("C3", r.ok === true && r.aviso === "tilde", "b5 el campo tildes de la pregunta ya no manda (exigir guardado → ✔ con aviso)"); }
 check("C4", VQ.corregir(H(), "¡ESTÁ cansado!").ok && VQ.corregir(H(), "  Está   cansado. ").ok, "mayúsculas, signos y espacios se ignoran siempre");
 check("C5", !VQ.corregir(VQ.preparar({ tipo: "dictado", texto: "año" }, ctx), "ano").ok && VQ.corregir(VQ.preparar({ tipo: "dictado", texto: "año" }, ctx), "ano").aviso === null, "la ñ no es una tilde: «ano» ≠ «año» (sin aviso)");
 check("C6", VQ.corregir(VQ.preparar({ tipo: "hueco", texto: "Yo [tengo/tenía] fiebre", tildes: "exigir" }, ctx), ["tenia"]).aviso === "tilde", "Hueco: [a/b] = varias válidas, también con la regla de tildes");
@@ -112,7 +113,8 @@ check("E2", VQ.textoDado(VQ.preparar(CASOS.ordena[0], ctx), ["tengo", "Yo", "dol
   check("G4", cr({ tipo: "hueco", texto: "Tengo un [coche]", otras: ["carro"] }, ["carro"]).ok && !cr({ tipo: "hueco", texto: "Tengo un [coche] y una [moto]", otras: ["carro"] }, ["carro", "moto"]).ok, "Hueco: otras válidas solo con un hueco (con varios, [a/b])");
   const ex = { tipo: "dictado", texto: "el perro" }, ct = Object.assign({}, ex, { compara: "contiene" });
   check("G5", !cr(ex, "es el perro").ok && cr(ct, "es el perro").ok && cr(ct, "el perro").ok && !cr(ct, "el perrito").ok, "«Contiene»: vale si contiene la válida como palabras enteras (no partes de palabra)");
-  check("G6", cr(Object.assign({}, ct, { texto: "el árbol" }), "es el arbol").aviso === "tilde" && !cr(Object.assign({}, ct, { texto: "el árbol" }), "es el arbol").ok, "«Contiene» respeta las reglas de tildes");
+  const crT = (q, r) => VQ.corregir(VQ.preparar(q, { seed: "g" }), r, { tc: true });
+  check("G6", crT(Object.assign({}, ct, { texto: "el árbol" }), "es el arbol").aviso === "tilde" && !crT(Object.assign({}, ct, { texto: "el árbol" }), "es el arbol").ok && cr(Object.assign({}, ct, { texto: "el árbol" }), "es el arbol").ok, "«Contiene» respeta la regla de tildes de la partida");
   const vz = { tipo: "voz", texto: "me duele la cabeza" };
   check("G7", cr(vz, { heard: "hoy me duele la cabeza" }).ok && !cr(Object.assign({}, vz, { compara: "exacta" }), { heard: "hoy me duele la cabeza" }).ok && cr(Object.assign({}, vz, { compara: "exacta" }), { heard: "me duele la cabeza" }).ok, "Voz: contiene por defecto (como siempre); «Es exactamente» = solo eso");
   const hc = { tipo: "hueco", texto: "Yo [tengo] fiebre", compara: "contiene" };
@@ -132,7 +134,8 @@ check("E2", VQ.textoDado(VQ.preparar(CASOS.ordena[0], ctx), ["tengo", "Yo", "dol
   check("H1", QM.validar(es).length === 0 && QM.validar({ tipo: "escribe", texto: "¿Qué es?" }).includes("correcta") && QM.validar({ tipo: "escribe", contiene: ["x"] }).length === 0, "⌨ Escribe: enunciado opcional; hace falta al menos una respuesta válida (exacta o contiene)");
   check("H2", cr(es, "El perro.").ok && cr(es, "es un perro").ok && !cr(es, "un gato").ok && !cr({ tipo: "escribe", correcta: ["el perro"] }, "es el perro").ok, "⌨ Escribe: cada respuesta con su modo (= exacta, ↔ contiene)");
   const ac = { tipo: "escribe", correcta: ["el árbol"], contiene: ["camión"] };
-  check("H3", cr(ac, "el arbol").aviso === "tilde" && !cr(ac, "el arbol").ok && cr(Object.assign({}, ac, { tildes: "avisar" }), "un camion rojo").ok && cr(Object.assign({}, ac, { tildes: "avisar" }), "un camion rojo").aviso === "tilde" && cr({ tipo: "escribe", correcta: ["cansado/a"] }, "cansada").ok, "⌨ Escribe: tildes y género como siempre");
+  const crT = (q, r) => VQ.corregir(VQ.preparar(q, { seed: "h" }), r, { tc: true });
+  check("H3", crT(ac, "el arbol").aviso === "tilde" && !crT(ac, "el arbol").ok && cr(ac, "un camion rojo").ok && cr(ac, "un camion rojo").aviso === "tilde" && cr({ tipo: "escribe", correcta: ["cansado/a"] }, "cansada").ok, "⌨ Escribe: tildes y género como siempre");
   const I = VQ.preparar(es, {});
   check("H4", I.sol === "el perro" && VQ.ESCRIBE(I) && VQ.textoDado(I, "perro") === "perro", "⌨ Escribe: solución, se escribe (la Pizarra la marca el profe) y respuesta dada");
   const c1 = QM.cambiarTipo({ tipo: "auto", palabra: { es: "perro", art: "el" }, media: { img: "x" } }, "escribe"), c2 = QM.cambiarTipo({ tipo: "dictado", texto: "estoy cansado", otras: ["estoy cansada"], compara: "contiene" }, "escribe"), c3 = QM.cambiarTipo(es, "dictado");

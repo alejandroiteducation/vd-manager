@@ -446,7 +446,7 @@ window.VDExCore = (() => {
   }
   const need = ex => { ex = normEx(ex); const tp = T[ex.tpl]; return tp ? tp.need(ex) : "?"; };
   const compat = ex => { ex = normEx(ex); return ORDER.filter(k => !T[k].generator && !T[k].need(Object.assign({}, ex, { tpl: k, groups: ex.groups.length ? ex.groups : (T[k].defGroups || []) }))); };
-  function say(text, lang) { try { if (!window.speechSynthesis || !text) return; const u = new SpeechSynthesisUtterance(String(text)); u.lang = { es: "es-ES", et: "et-EE", en: "en-GB", ru: "ru-RU" }[lang || "es"] || lang || "es-ES"; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  function say(text, lang) { try { if (!window.speechSynthesis || !text) return; const u = new SpeechSynthesisUtterance(String(text).replace(/[\[\]]/g, "")); u.lang = { es: "es-ES", et: "et-EE", en: "en-GB", ru: "ru-RU" }[lang || "es"] || lang || "es-ES"; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
   function play(root, exIn, o = {}) {
     if (o.lang) LANG = o.lang;
     const ex = normEx(exIn), tp = T[ex.tpl] || T.cuestionario, imgs = o.imgs || ex.imgs || {}, offs = [], keys = [];

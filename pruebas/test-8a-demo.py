@@ -87,7 +87,7 @@ def setup_checks(page, tag):
     ok(tag + " Ajustes: rival (2) y nivel de la máquina (3)", page.locator("[data-tnm]").count() == 2 and page.locator("[data-tnb]").count() == 3)
     ok(tag + " Ajustes: modalidades Partido/Eliminatorias/Liga, sin nº de preguntas ni rapidez/combos", page.locator("[data-mod]").count() == 3 and page.locator("#suDn").count() == 0 and page.locator("#suSpeed").count() == 0)
     ok(tag + " por defecto 1 juego y rival alumno", page.locator("[data-tnf=g1].on").count() == 1 and page.locator("[data-tnm=pairs].on").count() == 1)
-    ok(tag + " tipo de respuesta = Mezcla por defecto", page.locator("[data-am=mix].on").count() == 1)
+    ok(tag + " tipo de respuesta por defecto = Elegir + Escribir (b5: grupos; antes «Mezcla»)", page.locator("[data-am=elegir].on").count() == 1 and page.locator("[data-am=escribir].on").count() == 1 and page.locator("[data-am=hablar].on").count() == 0)
     page.click("#suAdv"); page.wait_for_timeout(200)
     ok(tag + " Avanzadas: sets para golpes largos (auto/elegir/ninguno)", page.locator("[data-xbm]").count() == 3 and "Países y Capitales" in page.inner_text("#hBody"))
     page.click("[data-xbm=pick]"); page.wait_for_timeout(150); ok(tag + " «Elegir sets» muestra la lista", page.locator("[data-xb]").count() >= 1)

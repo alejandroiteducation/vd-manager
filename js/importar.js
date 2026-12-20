@@ -203,7 +203,8 @@
     grupo: "grupo", group: "grupo", vf: "vf", "verdadero/falso": "vf", pista: "pista", hint: "pista", pares: "pares", pareja: "pares", idioma: "idioma", tiempo: "tiempo", time: "tiempo",
     imagen: "imagen", image: "imagen", expl: "expl", explicacion: "expl", "explicación": "expl", puntos: "puntos", tildes: "tildes", barajar: "barajar", traduccion: "correcta", "traducción": "correcta",
     auto_incorrectas: "auto_incorrectas", opciones: "opciones", modo: "modo", idioma_o: "idioma_o", voz: "voz", audio: "audio", et: "et", en: "en", ru: "ru", art: "art", "artículo": "art", articulo: "art", syl: "syl", "sílabas": "syl", silabas: "syl", gap: "gap",
-    otras: "otras", "otras válidas": "otras", "otras validas": "otras", compara: "compara", comparar: "compara", contiene: "contiene" };      // 14D: otras respuestas válidas y «Es exactamente / Contiene»      // 14C: lo que exporta la app
+    otras: "otras", "otras válidas": "otras", "otras validas": "otras", compara: "compara", comparar: "compara", contiene: "contiene",
+    formas: "formas", nletras: "nletras", preg: "preg", pregunta_en: "preg", vf_modo: "vf_modo", falsas_de: "falsas_de", pista_letras: "pista_letras", grupos_q: "grupos_q" };      // b5      // 14D: otras respuestas válidas y «Es exactamente / Contiene»      // 14C: lo que exporta la app
   const keyQ = h => { const k = str(h).toLowerCase().replace(/\s*\d+$/, ""); return KQ[k] || null; };
   function preguntasDeFilas(filas, tipo, opc) {
     opc = opc || {}; filas = (filas || []).map(r => (r || []).map(str)).filter(r => r.some(Boolean));
@@ -223,6 +224,15 @@
     q.tipo = tipo === "eleccion" || tipo === "opcion" ? "elegir" : tipo === "verdaderofalso" || tipo === "v/f" ? "vf" : tipo;
     ["texto", "texto_et", "grupo", "pista", "expl", "idioma", "idioma_o", "tildes", "opciones", "modo"].forEach(k => { if (o[k] != null && o[k] !== "") q[k] = str(o[k]); });
     if (o.otras != null && o.otras !== "") q.otras = lista(o.otras);                                    // 14D
+    /* b5 (fase14-b6.md §3): formas del 🎲, «mostrar cuántas letras», pregunta en texto/imagen/audio, V/F con la palabra, Clasifica con grupos, Escucha y repite */
+    if (q.tipo === "voz_repite" || q.tipo === "escucha_repite") { q.tipo = "voz"; q.modo = "repite"; }
+    if (q.tipo === "escucha_elige") q.tipo = "elegir_audio"; if (q.tipo === "escucha_escribe") q.tipo = "dictado"; if (q.tipo === "serpiente") q.tipo = "letras";
+    if (o.formas != null && o.formas !== "") q.formas = lista(o.formas);
+    ["preg", "vf_modo", "falsas_de"].forEach(k => { if (o[k] != null && o[k] !== "") q[k] = str(o[k]); });
+    ["nletras", "pista_letras"].forEach(k => { if (o[k] != null && o[k] !== "") q[k] = !(o[k] === false || o[k] === "false" || o[k] === "no" || o[k] === 0 || o[k] === "0"); });
+    if (o.grupos_q != null) { let G = o.grupos_q; if (typeof G === "string") { try { G = JSON.parse(G); } catch (e) { G = null; } }
+      if (Array.isArray(G)) q.grupos_q = G.map(g => isObj(g) ? { g: str(g.g || g.grupo || g.nombre), items: (Array.isArray(g.items || g.elementos) ? (g.items || g.elementos) : lista(g.items || g.elementos || "")).map(x => isObj(x) ? { t: str(x.t || x.texto) } : { t: str(x) }) } : null).filter(Boolean); }
+    else if (isObj(o.grupos) && q.tipo === "clasifica") q.grupos_q = Object.entries(o.grupos).map(([g, L]) => ({ g: str(g), items: lista(L).map(x => ({ t: x })) }));
     if (o.contiene != null && o.contiene !== "") q.contiene = lista(o.contiene);                        // 3A-0: ⌨ Escribe
     if (o.compara != null && o.compara !== "") { const c = str(o.compara).toLowerCase(); q.compara = /^cont/.test(c) ? "contiene" : /^exac/.test(c) ? "exacta" : undefined; if (!q.compara) delete q.compara; }
     if (o.correcta != null) q.correcta = lista(o.correcta); if (o.correctas != null) q.correcta = (q.correcta || []).concat(lista(o.correctas));
@@ -322,7 +332,11 @@
     { "tipo": "voz", "texto": "Me duele la cabeza", "compara": "contiene" },
     { "tipo": "escribe", "texto": "", "imagen": "perro", "correcta": ["el perro"], "contiene": ["perro"] },
     { "tipo": "elegir_audio", "texto": "el perro", "correcta": "el perro", "incorrectas": ["el gato", "la vaca"] },
-    { "tipo": "auto", "texto": "el perro", "et": "koer" }
+    { "tipo": "auto", "texto": "el perro", "et": "koer" },
+    { "tipo": "auto", "texto": "la estantería [de libros]", "et": "raamaturiiul", "formas": ["ipick", "iwrite"] },
+    { "tipo": "vf", "vf_modo": "palabra", "imagen": "gato", "correcta": "el gato" },
+    { "tipo": "clasifica", "texto": "¿Tener o estar?", "grupos_q": [ {"g": "TENER", "items": ["fiebre", "tos"]}, {"g": "ESTAR", "items": ["cansado", "enfermo"]} ] },
+    { "tipo": "voz", "modo": "repite", "texto": "me duele la garganta" }
   ]
 }`;
     if (lang === "et") return `Koosta mulle hispaania keele õppimiseks küsimuste komplekt (VD Manager, JSON-vorming).
@@ -330,13 +344,15 @@ Teema: [TEEMA] · Tase: [nt A2] · Küsimuste arv: [nt 30] · Küsimuste tüübi
 Vasta AINULT kehtiva JSON-iga (topeltjutumärgid, ilma kommentaarideta), täpselt selle näite võtmetega:
 ${ej}
 Tüübid (võti "tipo"): elegir · vf · intrusa · hueco · ordena · letras · anagrama · traduce · dictado · ahorcado · clasifica · relaciona · voz · elegir_audio · escribe · auto.
-Reeglid: "correcta" võib olla mitu õiget vastust massiivina · "hueco": tühik nurksulgudes [nii] (mitu õiget: [tengo/tenía]) · "ordena": alakriips hoiab sõnad koos (dolor_de_cabeza) · "clasifica": iga element koos rühmaga, rühmad ka "grupos" all · "relaciona": 3–6 paari · "tiempo" sekundites (3–600, valikuline) · "imagen": pildi nimi hispaania keeles (valikuline) · "hueco" + "modo": "elegir" = õpilane valib lünga ja "incorrectas" vahel · "opciones": "imagen" (iga valik pildina) või "audio" (kuulatakse) · "voz": mida automaatne hääl ütleb (valikuline) · "otras": muud õiged vastused (dictado, anagrama, voz, traduce, hueco ühe lüngaga, auto) · "compara": "contiene" = õige, kui vastus sisaldab õiget vastust (vaikimisi täpselt sama; voz: sisaldab) · "escribe": õpilane kirjutab vastuse; "texto" võib olla tühi; "correcta" = täpselt sama, "contiene" = sisaldab · "relaciona": paaril võib olla pilt "imagen_a" / "imagen_b".`;
+Reeglid: "correcta" võib olla mitu õiget vastust massiivina · "hueco": tühik nurksulgudes [nii] (mitu õiget: [tengo/tenía]) · "ordena": alakriips hoiab sõnad koos (dolor_de_cabeza) · "clasifica": iga element koos rühmaga, rühmad ka "grupos" all · "relaciona": 3–6 paari · "tiempo" sekundites (3–600, valikuline) · "imagen": pildi nimi hispaania keeles (valikuline) · "hueco" + "modo": "elegir" = õpilane valib lünga ja "incorrectas" vahel · "opciones": "imagen" (iga valik pildina) või "audio" (kuulatakse) · "voz": mida automaatne hääl ütleb (valikuline) · "otras": muud õiged vastused (dictado, anagrama, voz, traduce, hueco ühe lüngaga, auto) · "compara": "contiene" = õige, kui vastus sisaldab õiget vastust (vaikimisi täpselt sama; voz: sisaldab) · "escribe": õpilane kirjutab vastuse; "texto" võib olla tühi; "correcta" = täpselt sama, "contiene" = sisaldab · "relaciona": paaril võib olla pilt "imagen_a" / "imagen_b".
+Uut: [nurksulgudes] = osa, mida ei pea kirjutama ("la estantería [de libros]") · "formas" küsimuses "auto": 🎲 vormid (ipick, iwrite, etes, gap, dict, match, odd, anagrama, serpiente, escucha…) · "vf_modo": "palabra" = juhuslikult õige või vale sõnaga "correcta" · "clasifica" koos "grupos_q": rühmad oma elementidega · "voz" koos "modo": "repite" = kuula ja korda.`;
     return `Crea un set de preguntas para aprender español (VD Manager, formato JSON).
 Tema: [TEMA] · Nivel: [p. ej. A2] · Número de preguntas: [p. ej. 30] · Tipos de pregunta: [p. ej. clasifica, elegir]
 Responde SOLO con un JSON válido (comillas dobles, sin comentarios), con exactamente las claves de este ejemplo:
 ${ej}
 Tipos (clave "tipo"): elegir · vf · intrusa · hueco · ordena · letras · anagrama · traduce · dictado · ahorcado · clasifica · relaciona · voz · elegir_audio · escribe · auto.
 Reglas: "correcta" puede ser una lista con varias respuestas válidas · "hueco": el hueco entre corchetes [así] (varias válidas: [tengo/tenía]) · "ordena": el guion bajo une palabras en un solo trozo (dolor_de_cabeza) · "clasifica": cada elemento con su grupo; los grupos, también en "grupos" · "relaciona": de 3 a 6 parejas · "tiempo" en segundos (3–600, opcional) · "imagen": nombre de la imagen en español (opcional) · "hueco" con "modo": "elegir" = el alumno elige entre el hueco y las "incorrectas" · "opciones": "imagen" (cada opción se ve con su imagen) o "audio" (se escucha) · "voz": lo que dice la voz automática (opcional). · "otras": otras respuestas válidas (dictado, anagrama, voz, traduce, hueco de un solo hueco, auto) · "compara": "contiene" = vale si la respuesta contiene una válida (por defecto, exacta; en voz, contiene) · "escribe": el alumno escribe la respuesta; "texto" puede ir vacío; "correcta" = es exactamente, "contiene" = la contiene · "relaciona": cada pareja puede llevar imagen en "imagen_a" / "imagen_b"
+Novedades: [entre corchetes] = parte que no hace falta escribir ("la estantería [de libros]") · "formas" en "auto": las formas del 🎲 (ipick, iwrite, etes, gap, dict, match, odd, anagrama, serpiente, escucha…) · "vf_modo": "palabra" = V o F al azar con la palabra de "correcta" · "clasifica" con "grupos_q": grupos con sus elementos · "voz" con "modo": "repite" = escucha y repite.
 Para una plantilla (sopa de letras, crucigrama…): "creacion": "sopa" y "palabras": ["perro", "gato", …].`;
   }
 

@@ -120,7 +120,7 @@ def run(mobile):
         ok(tag + " libre: pantalla con Classic, Ruleta, Tenis y Flota [v0.19]", page.locator("[data-pg]").count() == 4)
         page.screenshot(path=f"/tmp/hw8c_free_{tag}.png")
         page.click("[data-pg=classic]"); page.wait_for_selector("#hwBox", timeout=8000); page.wait_for_timeout(400)
-        ok(tag + " libre → Classic: juega sin marcador de tenis", not page.locator("#hwTn .tnbar").count() and page.locator("#hwBox .opt, #hwBox #gIn").count() > 0)
+        ok(tag + " libre → Classic: juega sin marcador de tenis", not page.locator("#hwTn .tnbar").count() and page.locator("#hwBox .opt, #hwBox #gIn, #hwBox .vqbox").count() > 0)      # b5: también las formas nuevas del 🎲 (pieza común)
         ok(tag + " libre → Classic: potenciadores (dopa) activos", page.evaluate("!!HW._test.play().dp"))
         page.evaluate("(id)=>{HW.openPlay(id)}", kF); page.wait_for_selector("[data-pg]", timeout=8000)
         page.click("[data-pg=tenis]"); page.wait_for_selector("#hwTn .tnbar", timeout=8000)

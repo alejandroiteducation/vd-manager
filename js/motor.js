@@ -112,6 +112,9 @@
     const list0 = entries.filter(e => {
       if (!e.auto) return true;
       const c = byQ[e.q.id]; e.card = c;
+      /* b5 (H12): las formas elegidas al crear la pregunta (q.formas) mandan sobre las casillas de la partida; en los duelos, sin las de voz */
+      const fq = (e.q.formas || []).filter(t => QG.TYPES[t] && QG.TYPES[t].g !== "q" && !((esDuelo(game) || game === "boardtenis") && QG.TYPES[t].k === "vo"));
+      if (fq.length) { e.propias = true; e.comp = c ? fq.filter(t => (t === "intrusa" || t === "odd") ? QG.usable(t, ctx) : QG.compat(t, c, ctx)) : []; if (!e.comp.length) { sinTipo++; return false; } return true; }
       e.comp = c ? types.filter(t => t !== "intrusa" && t !== "odd" && QG.compat(t, c, ctx)).concat(libres) : [];
       if (!e.comp.length) { sinTipo++; return false; }
       return true;
@@ -123,6 +126,13 @@
       if (e.q.texto && ["letras", "anagrama", "ahorcado", "dictado", "voz", "clasifica"].includes(e.q.tipo)) pool.push(e.q.texto); } });
     (o.sets || []).forEach(S => (S.grupos || []).forEach(g => grupos.push(g)));
     const POOL = [...new Set(pool.filter(Boolean))], GRUPOS = [...new Set(grupos.filter(Boolean))];
+    /* b5 (H1/H2): imagen de cada palabra del set (para las falsas e incorrectas automáticas con imagen) y bancos de otros sets («Falsas de») */
+    const imgMap = {}; const nk = s => String(s || "").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+    ctx.all.forEach(c => { if (c.type !== "q" && c.es && c.img) { imgMap[nk(((c.art ? c.art + " " : "") + c.es).trim())] = c.img; imgMap[nk(c.es)] = c.img; } });
+    entries.forEach(e => { const q = e.q; if (e.auto) return; (q.correcta || []).forEach((v, i) => { const im = (q.imgc || [])[i] || (i === 0 && q.media && q.media.img && ["elegir", "vf", "escribe", "traduce"].includes(q.tipo) ? q.media.img : ""); if (im && !imgMap[nk(v)]) imgMap[nk(v)] = im; });
+      (q.incorrectas || []).forEach((v, i) => { const im = (q.imgi || [])[i]; if (im && !imgMap[nk(v)]) imgMap[nk(v)] = im; }); });
+    const imgOf2 = v => imgMap[nk(v)] || (o.imgOf ? o.imgOf(v) : "");
+    const POOLS = {}; Object.entries(o.pools || {}).forEach(([id, P]) => { POOLS[id] = [...new Set((P.words || []).filter(Boolean))]; Object.assign(imgMap, Object.fromEntries(Object.entries(P.imgs || {}).map(([k, v]) => [nk(k), v]))); });
     let cycle = [];
     const pickType = comp => {                                                // rota los tipos (como hacía la lista de siempre) entre los que encajan
       for (let k = 0; k < 2; k++) { if (!cycle.length) cycle = shuffle(types, R); const i = cycle.findIndex(t => comp.includes(t)); if (i >= 0) return cycle.splice(i, 1)[0]; cycle = []; }
@@ -134,6 +144,10 @@
         const tried = new Set();
         while (!it && tried.size < e.comp.length) {
           const t = pickType(e.comp.filter(x => !tried.has(x))); if (!t) break; tried.add(t);
+          if (QG.TYPES[t] && QG.TYPES[t].k === "vq") {                       // b5: formas del 🎲 con la pieza común (anagrama, serpiente, escucha y elige)
+            const cq = QG.vqForma(t, e.card, ctx); if (cq) { const I = VQ.preparar(Object.assign(cq, { tiempo: q.tiempo, puntos: q.puntos }), { pool: POOL, tiempo: e.set.tiempo, idioma: "es", imgOf: imgOf2, seed: (o.seed || "") + ":" + q.id + ":" + round + ":" + t });
+              it = { t: "vq", I, auto: t, lbl: (QG.TYPES[t].ico || "") + " " + String(I.texto || I.sol || "").slice(0, 80) }; }
+          } else
           it = t === "intrusa" ? QG.buildIntrusa(ctx) : t === "odd" ? QG.buildOdd(ctx) : QG.build(t, e.card, ctx);
           if (it && t !== "intrusa" && t !== "odd") { it.ck = QG.cardKey(e.card); it.bk = e.bi; }
         }
@@ -141,7 +155,7 @@
         if ((q.otras || []).length && QG.TYPES[it.t] && ["wr", "hu"].includes(QG.TYPES[it.t].k)) it.al = [...(it.al || []), ...q.otras];
         if (q.compara === "contiene") it.cm = "c";
       } else {
-        const I = VQ.preparar(q, { pool: POOL, grupos: GRUPOS, tiempo: e.set.tiempo, idioma: e.set.idioma || undefined, imgOf: o.imgOf, seed: (o.seed || "") + ":" + q.id + ":" + round });
+        const I = VQ.preparar(q, { pool: q.falsas_de && POOLS[q.falsas_de] && POOLS[q.falsas_de].length ? POOLS[q.falsas_de] : POOL, grupos: GRUPOS, tiempo: e.set.tiempo, idioma: e.set.idioma || undefined, imgOf: imgOf2, seed: (o.seed || "") + ":" + q.id + ":" + round });
         it = { t: "vq", I, ck: ckOf[q.id] || "x:" + q.id, bk: e.bi, lbl: (QM.ICO[I.tipo] || "") + " " + String(I.texto || I.sol || "").slice(0, 80) };
       }
       it.qid = q.id;
@@ -166,7 +180,7 @@
     out.forEach(q => {
       if (q.im) ids.add(q.im); (q.pr || []).forEach(p => p.l && p.l.im && ids.add(p.l.im));
       if (q.t === "vq") { const I = q.I, m = I.media || {}; if (m.img) ids.add(m.img); (I.opts || []).forEach(x => x.img && ids.add(x.img)); (I.pares || []).forEach(x => { if (x.img) ids.add(x.img); if (x.imgB) ids.add(x.imgB); });      // 3A-0: imágenes de las dos columnas
-        if (m.aud && m.aud !== "tts") auds.add(m.aud); }
+        if (m.aud && m.aud !== "tts") auds.add(m.aud); (I.opts || []).forEach(x => { if (x.aud && x.aud !== "tts") auds.add(x.aud); }); }      // b5 (H7): audios de las respuestas
     });
     const cr = QG.cromoInfo(ctx, out);
     const tipos = [...new Set(out.map(q => q.t === "vq" ? q.I.tipo : q.t))];

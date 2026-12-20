@@ -346,3 +346,14 @@ test-14f-b41-demo.py (NUEVA, ACEPTACIÓN; ~2 min): F1 🎲 cuatro casillas combi
   doble 7 %) · F4 «👁 Jugar yo también» (otra pestaña, sesión aparte, «Profe», empezar con uno) · F2 contrarreloj de 26 preguntas con 12 ítems
   (lo que sale de verdad: GM._ps().pk.hist).
 Adaptadas a las casillas combinables (sin «Mezcla»): test-6b-demo.py y test-7b-demo.py (completas).
+
+v0.39-b5 «Tipos de pregunta» (fase14-b6.md, H1–H12; zip de seguridad, sin reglas nuevas; fase14.md §4r):
+test-formas.js (NUEVA, node): catálogo común js/formas.js (6 grupos, cada forma del 🎲 en uno, por defecto Elegir · Escribir · Ordenar · Escuchar),
+  textos ES/ET y «Las tildes cuentan» en los dos motores (QG.check y VQ.corregir; la ñ no es tilde; el grupo Tildes siempre las exige).
+test-14f-b5-demo.py (NUEVA, ACEPTACIÓN; ~5 min): A desplegable agrupado y casillas de los 6 grupos · B «☐ Las tildes cuentan» (partida, informe) ·
+  C artículo y [parte opcional], «mostrar cuántas letras» · D Elección múltiple única (pregunta en audio, respuesta con audio subido), V/F con la
+  palabra · E 🐍 serpiente, 🗂 tablero, 👂 escucha y repite (vista previa) · F ⧉ Más preguntas de esta palabra y Crear set desde Flashcards con
+  formas («una de cada») · G formas nuevas del 🎲 en un móvil de 390 px, puntos proporcionales del tablero, estonio, axe.
+Adaptadas: test-vq.js y test-genero.js (las tildes las decide la partida: o.tc) · test-14d1-demo.py (answer: serpiente y tablero) ·
+  test-14c-demo.py (sin tildes por pregunta) · test-14d3a0-demo.py (nombres y orden del desplegable) · test-14f-b41-demo.py, test-6b-demo.py,
+  test-7b-demo.py y test-8a-demo.py (casillas = grupos).

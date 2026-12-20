@@ -56,7 +56,7 @@ window.VDGame = function (V) {
   if ("speechSynthesis" in window) { pickVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {} }
   function say(text, slow) {
     if (!text || !("speechSynthesis" in window)) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).replace(/_{2,}/g, " … ")); u.lang = "es-ES"; if (esVoice) u.voice = esVoice; u.rate = slow ? .7 : .95; u.volume = SND.vol ?? 1; speechSynthesis.speak(u); } catch (e) {}
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).replace(/_{2,}/g, " … ").replace(/[\[\]]/g, "")); u.lang = "es-ES"; if (esVoice) u.voice = esVoice; u.rate = slow ? .7 : .95; u.volume = SND.vol ?? 1; speechSynthesis.speak(u); } catch (e) {}
   }
   const unlockAudio = () => { try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {} };
   const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -232,7 +232,7 @@ window.VDGame = function (V) {
         let got = false; const target = QG.normW(QG.stripAcute(q.it.word));
         const nv = s => QG.stripAcute(String(s || "").toLowerCase()).replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim();
         rec.onresult = ev => { got = true; const alts = [...ev.results[0]].map(a => a.transcript);
-          const hit = alts.find(a => { const n = nv(a); return n === nv(target) || n.split(" ").includes(nv(target)); });
+          const hit = alts.find(a => { const n = nv(a); return n === nv(target) || n.split(" ").includes(nv(target)) || !!(window.VQ && VQ.parecido && VQ.parecido(a, target, true)); });      // b5 (G5): también «como suena»
           if (hit) { st.ans = { ok: true, heard: hit }; msg("✔ " + t("micHeard", { w: hit })); pickNow(st.ans); return; }
           st.tries = (st.tries || 0) + 1; const heard = alts[0] || "";
           if (st.tries >= 3) { st.ans = { ok: false, heard: heard || "—" }; msg(t("micHeard", { w: heard })); pickNow(st.ans); return; }
@@ -272,11 +272,13 @@ window.VDGame = function (V) {
     }
   }
   /* comprobar una respuesta (con la pista del dictado, que cuenta como fallo) */
-  const isRight = (q, given, st) => q.t === "vq" ? !!(window.VQ && VQ.corregir(q.I, given).ok) : QG.check(q, given) && !(q.t === "dict" && st && st.hint > 0);
+  /* v0.39-b5 (fase14-b6.md §3.7): «☐ Las tildes cuentan» es de la partida (g.tc; deberes: hw.tc; Pizarra: su ajuste). TC = la regla de la pantalla actual */
+  let TC = false; const setTC = v => { TC = !!v; };
+  const isRight = (q, given, st) => q.t === "vq" ? !!(window.VQ && VQ.corregir(q.I, given, { tc: TC }).ok) : QG.check(q, given, { tc: TC }) && !(q.t === "dict" && st && st.hint > 0);
   const tfWord = (q, s) => QG.isTF(q.t) && (s === "V" || s === "F") ? (s === "V" ? t("tfTrue") : t("tfFalse")) : s;
   const gText = (q, given) => q.t === "vq" ? VQ.textoDado(q.I, given) : tfWord(q, QG.givenText(q, given));      // 14D: tipos nuevos con la pieza común
   const rText = q => q.t === "vq" ? q.I.sol : tfWord(q, QG.rightText(q));
-  const vqSlip = (q, given) => q.t === "vq" && VQ.corregir(q.I, given).aviso === "tilde";
+  const vqSlip = (q, given) => q.t === "vq" && VQ.corregir(q.I, given, { tc: TC }).aviso === "tilde";
   const givenOf = (q, given, st) => gText(q, given) + (st && st.hint ? " 💡×" + st.hint : "");
 
   /* solución que se enseña después de responder */
@@ -301,9 +303,10 @@ window.VDGame = function (V) {
   }
   /* veredicto (acierto / fallo) + solución */
   function verdictHTML(q, ok, given, pts, extra, nosol) {
-    const slip = q.t === "vq" ? vqSlip(q, given) : !ok && QG.accentSlip(q, given);
+    const slip = q.t === "vq" ? vqSlip(q, given) : QG.accentSlip(q, given);          // b5: también en un acierto (tildes que no cuentan)
+    const aslip = !ok && (q.t === "vq" ? VQ.corregir(q.I, given, { tc: TC }).aviso === "articulo" : !!(QG.artSlip && QG.artSlip(q, given)));     // b5: artículo equivocado
     return `<div class="verdict ${ok ? "ok" : "bad"}">${ok ? "✔ " + esc(t("right")) + (pts ? " +" + pts : "") : "✘ " + esc(t("wrong")) + (pts < 0 ? " " + pts : "")}
-      <small>${ok ? (extra || "") : esc(t("youPut")) + ": <b><s>" + esc(gText(q, given)) + "</s></b>"}${slip ? " · ⚠ " + esc(t("accentSlip")) : ""}</small></div>${nosol ? "" : solutionHTML(q)}`;
+      <small>${ok ? (extra || "") : esc(t("youPut")) + ": <b><s>" + esc(gText(q, given)) + "</s></b>"}${slip ? " · ⚠ " + esc(t("accentSlip")) : ""}${aslip ? " · ⚠ " + esc(t("b5ArtSlip")) : ""}</small></div>${nosol ? "" : solutionHTML(q)}`;
   }
   /* 14D · «Mostrar si acierta»: all = ✔/✘ y solución (como siempre) · ok = solo ✔/✘ · none = «respuesta guardada» (los puntos, al final) */
   const showOf = g => (g && g.show) || "all";
@@ -326,9 +329,9 @@ window.VDGame = function (V) {
   $("hBack").onclick = () => { closeChest(); if (H.mode === "setup" && SU && SU._steps) return suBack(); V.backToDash(); };
 
   /* ===================== CONFIGURAR UNA PARTIDA (profesor) ===================== */
-  const DEF = { game: "classic", mod: "ffa", banks: [], types: ["ipick", "etes", "qpick", "tf"], cats: { aguda: true, llana: true, esdrujula: true, especial: false },
+  const DEF = { game: "classic", mod: "ffa", banks: [], types: window.FORMAS ? FORMAS.porDefecto(f => !!QG.TYPES[f]) : ["ipick", "etes", "qpick", "tf"],  /* b5: grupos por defecto */  cats: { aguda: true, llana: true, esdrujula: true, especial: false },
     rit: "dir", n: 15, timer: 20, tmode: "card", min: 3, speed: true, combo: true, troll: false, sfx: true, voice: false, nTeams: 2,
-    ord: "rand", nAll: false, show: "all", late: true, pistas: true,                 // 14D: orden, «todas», mostrar si acierta, unirse tarde, pistas
+    ord: "rand", nAll: false, show: "all", late: true, pistas: true, tc: false,      // b5: tc = «Las tildes cuentan» · 14D: orden, «todas», mostrar si acierta, unirse tarde, pistas
     dtm: "nivel",                                                                    // 14D·b2: tiempo en Tenis y Flota (nivel = el del nivel, con mínimo por tamaño · q = el de cada pregunta)
     boss: { emo: "👹", name: "", diff: "med", ctrl: "cpu" }, duel: { n: 7, timer: 20 }, ko: { type: "A", fanTroll: true, fanInt: "med" }, tn: { f: "g1", bot: "med", mode: "pairs", xm: "auto", xb: [], lim: 4 }, fl: { size: 8, bot: "med", mode: "pairs", rep: false, pw: true, nt: false, auto: false, lim: 4, limD: 0 }, league: "", title: "" };
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -352,6 +355,16 @@ window.VDGame = function (V) {
       else { const raw = await B.get(TP("cards/" + id)); L = ents(raw).filter(([, c]) => c).map(([cid, c]) => Object.assign(QM.deLegacy(c), { id: cid })); }
     } catch (e) { console.error(e); }
     return (SETQ[id] = L.sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)));
+  }
+  /* b5 (H1/H2): «Falsas de» otro set: las palabras (y sus imágenes) de los sets que nombran las preguntas, para el motor (o.pools) */
+  async function poolsFor(ids) {
+    const want = new Set(); ids.forEach(id => (SETQ[id] || []).forEach(q => { if (q.falsas_de) want.add(q.falsas_de); }));
+    const P = {};
+    for (const id of want) { let L = []; try { L = await loadSetQ(id); } catch (e) { console.error(e); } const W = { words: [], imgs: {} };
+      L.forEach(q => { const w = q.tipo === "auto" ? (((q.palabra || {}).art ? q.palabra.art + " " : "") + ((q.palabra || {}).es || "")).trim() : ((q.correcta || [])[0] || "");
+        if (!w) return; W.words.push(w); const im = (q.media && q.media.img) || (q.tipo === "auto" && !(q.media && q.media.imgM) ? V.autoImg((q.palabra || {}).es || "") : "") || ((q.imgc || [])[0] || ""); if (im) W.imgs[w] = im; });
+      P[id] = W; }
+    return P;
   }
   const setsFor = ids => ids.filter(id => V.banks()[id]).map(id => { const b = V.banks()[id]; return { id, name: b.name, tiempo: b.tiempo, grupos: b.grupos || [], idioma: b.idioma || (V.sets && (V.sets()[id] || {}).idioma) || "", qs: SETQ[id] || [] }; });
   /* 14D·b2 (riesgo 17): si no se pueden guardar los últimos ajustes, la partida sigue y sale un aviso discreto; se vuelve a intentar en la
@@ -452,26 +465,30 @@ window.VDGame = function (V) {
     const n = SU._steps.length, i = stepIdx();
     return `<div class="wzhead"><div class="wzdots">${SU._steps.map((s, k) => `<span class="${k === i ? "on" : k < i ? "done" : ""}"></span>`).join("")}</div><h2 style="margin:0">${esc(t(titleKey))}</h2>${n > 1 ? `<span class="muted" style="font-size:14px">${i + 1}/${n}</span>` : ""}</div>`;
   }
-  /* ---- tipo de respuesta: atajo sobre los 21 tipos ---- */
-  const TOUCH_K = ["ch", "tf", "mt", "tl", "cl"], WRITE_K = ["wr", "hu"];
+  /* ---- tipo de respuesta: atajo sobre las formas del 🎲 ---- */
   const kindOfT = ty => (QG.TYPES[ty] || {}).k;
   const isTG = ty => (QG.TYPES[ty] || {}).g === "t" && kindOfT(ty) !== "vo";         // tipos de tildes (sin los orales)
   function usableTypes() { const ctx = suCtx(); return QG.ORDER.filter(ty => QG.usable(ty, ctx)); }
-  /* 7B: atajos sobre los 21 tipos. b4.1 (§2.49 F1): cuatro casillas que se combinan como se quiera —👆 Tocar · ⌨ Escribir · 🔊 Oral · á Tildes—
-     (al menos una); «🔀 Mezcla» ya no existe: es Tocar + Escribir */
-  function ansState() {
-    const ts = SU.types.filter(x => QG.TYPES[x]), base = ts.filter(x => !isTG(x) && kindOfT(x) !== "vo");
-    return { touch: base.some(x => TOUCH_K.includes(kindOfT(x))), write: base.some(x => WRITE_K.includes(kindOfT(x))), oral: ts.some(x => kindOfT(x) === "vo"), tildes: ts.some(isTG) };
-  }
-  function setAns(patch) {
-    const st = Object.assign(ansState(), patch), ks = [...(st.touch ? TOUCH_K : []), ...(st.write ? WRITE_K : [])];
-    const all = usableTypes();
-    const list = all.filter(ty => (ks.includes(kindOfT(ty)) && !isTG(ty)) || (st.oral && kindOfT(ty) === "vo") || (st.tildes && isTG(ty)));
-    if (!list.length) { const e = $("suErr"); if (e) e.textContent = t("amNone"); return; }
+  /* v0.39-b5 (fase14-b6.md §2): las casillas son los 6 grupos del catálogo común (js/formas.js), los mismos del desplegable del editor:
+     👆 Elegir · ⌨ Escribir · 🔀 Ordenar y relacionar · 👂 Escuchar · 🗣 Hablar · á Tildes. Un grupo está marcado si tiene alguna forma marcada;
+     tocarlo marca o quita todas sus formas (las que tengan preguntas). Las formas sueltas, en «Avanzadas» (agrupadas igual). */
+  const GRPS = () => window.FORMAS ? FORMAS.GRUPOS : [];
+  const formasG = id => (FORMAS.G(id) || { formas: [] }).formas.filter(f => QG.TYPES[f]);
+  function ansState() { const st = {}; GRPS().forEach(g => { st[g.id] = SU.types.some(x => formasG(g.id).includes(x)); }); return st; }
+  function setAns(gid, on) {
+    const all = usableTypes(), mine = formasG(gid);
+    const list = on ? [...new Set([...SU.types, ...mine.filter(f => all.includes(f))])] : SU.types.filter(x => !mine.includes(x));
+    if (!list.filter(x => all.includes(x)).length) { const e = $("suErr"); if (e) e.textContent = t("amNone"); return; }
+    if (on && !mine.some(f => all.includes(f))) { const e = $("suErr"); if (e) e.textContent = t("amNone"); return; }
     SU.types = list; renderSetup();
   }
-  const ansButtons = AS => `<div class="seg2 amgrid" role="group" aria-label="${esc(t("ansMode"))}">${[["touch", "👆", "am"], ["write", "⌨", "am"], ["oral", "🔊", "aox"], ["tildes", "á", "aox"]].map(([m, ic, at]) =>
-    `<button class="tgl big${AS[m] ? " on" : ""}" data-${at}="${m}" aria-pressed="${!!AS[m]}">${ic} ${esc(t("am_" + m))}<small>${esc(t("amh_" + m))}</small></button>`).join("")}</div>`;
+  /* Tenis y Fleet Hunter, la primera vez: los grupos por defecto sin las de voz (en un duelo no valen) */
+  const duelDefTypes = () => { const u = usableTypes(), d = window.FORMAS ? FORMAS.porDefecto(f => !!QG.TYPES[f]) : u; return u.filter(ty => d.includes(ty) && kindOfT(ty) !== "vo" && !isTG(ty)); };
+  const ansButtons = AS => `<div class="seg2 amgrid" role="group" aria-label="${esc(t("ansMode"))}">${GRPS().map(g =>
+    `<button class="tgl big${AS[g.id] ? " on" : ""}" data-am="${g.id}" aria-pressed="${!!AS[g.id]}">${g.ico} ${esc(t("b5G_" + g.id))}<small>${esc(t("b5Gh_" + g.id))}</small></button>`).join("")}</div>`;
+  /* chips de las formas sueltas, agrupadas como las casillas (Avanzadas, deberes y Pizarra) */
+  const formChipsHTML = (typeChip, filtro) => GRPS().map(g => { const L = formasG(g.id).filter(f => !filtro || filtro(f));
+    return L.length ? `<div class="tgroup"><div class="tgh">${g.ico} ${esc(t("b5G_" + g.id))}</div>${L.map(typeChip).join("")}</div>` : ""; }).join("");
   /* ---- pantallas ---- */
   function renderSetup() {
     const s = SU._step || "set";
@@ -554,7 +571,7 @@ window.VDGame = function (V) {
   /* elegir juego: sus últimos ajustes (o sus predeterminados); el Tenis y la Flota, «Mezcla» la primera vez */
   function pickGame(k) {
     applyLast(k);
-    if (!LAST[k] && MG(k)) { const ks = [...TOUCH_K, ...WRITE_K], l = usableTypes().filter(ty => ks.includes(kindOfT(ty)) && !isTG(ty)); if (l.length) SU.types = l; }
+    if (!LAST[k] && MG(k)) { const l = duelDefTypes(); if (l.length) SU.types = l; }
   }
   /* 14D · pie de Ajustes: ↺ Volver a los predeterminados · 🍳 recetas de serie y propias (sustituye a ⭐ «Mis predeterminados» en las partidas) */
   const footBar = () => `<div class="pfbar jgfoot"><button type="button" class="btn small" id="suReset">↺ ${esc(t("jgReset"))}</button>${window.PREFS ? `<label>🍳 <select class="field" id="suRec"><option value="">${esc(t("pfRecPick"))}</option>${PREFS.recipes("game").map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select></label>` : ""}
@@ -587,7 +604,7 @@ window.VDGame = function (V) {
       <h3>${esc(t("setupExtras"))}</h3>
       ${extraToggles()}
       <div class="row">👁 ${esc(t("jgShow"))}: ${shows.map(x => `<button class="tgl${SU.show === x ? " on" : ""}" data-show="${x}" title="${esc(t("jgShowH_" + x))}">${esc(t("jgShow_" + x))}</button>`).join("")}</div>
-      <div class="row">${mg ? "" : `<label><input type="checkbox" id="suLate" ${SU.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label>`}<label><input type="checkbox" id="suPistas" ${SU.pistas !== false ? "checked" : ""}> 💡 ${esc(t("jgPistas"))}</label></div>
+      <div class="row">${mg ? "" : `<label><input type="checkbox" id="suLate" ${SU.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label>`}<label><input type="checkbox" id="suPistas" ${SU.pistas !== false ? "checked" : ""}> 💡 ${esc(t("jgPistas"))}</label><label title="${esc(t("b5TcH"))}"><input type="checkbox" id="suTc" ${SU.tc === true ? "checked" : ""}> á ${esc(t("b5Tc"))}</label></div>
       ${wheel ? `<p class="muted" style="font-size:14px">🎡 ${esc(t("jgWheelH"))}</p>` : ""}
       ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3><p class="muted" style="font-size:14px;margin:2px 0">${esc(t("jgAutoH"))}</p>
       ${ansButtons(AS)}` : ""}
@@ -599,7 +616,7 @@ window.VDGame = function (V) {
         <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" aria-label="${esc(t("setupNamePh"))}" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
         ${commonToggles()}
         ${nAuto ? `<h3>🎲 ${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:14px">${esc(t("setupTypesHelp"))}</span></h3>
-        ${grp("w", "tgWords")}${grp("t", "tgTildes")}
+        ${formChipsHTML(typeChip, f => QG.TYPES[f].g !== "q")}
         ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}` : ""}
         <h3>${esc(t("setupBanks"))}</h3>
         <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
@@ -643,7 +660,7 @@ window.VDGame = function (V) {
         ${showRit ? `<h3>${esc(t("setupRules"))}</h3><div class="seg2">${rits.map(r => `<button class="tgl big${SU.rit === r ? " on" : ""}" data-rit="${r}">${esc(ritName(r))}<small>${esc(t("rith_" + r))}</small></button>`).join("")}</div>` : ""}
         ${commonToggles()}
         <h3>${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:14px">${esc(t("setupTypesHelp"))}</span></h3>
-        ${grp("w", "tgWords")}${grp("q", "tgQs")}${grp("t", "tgTildes")}
+        ${formChipsHTML(typeChip)}
         ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}
         <p class="muted" style="font-size:13px">${esc(t("setupTypesNote"))}</p>
         <h3>${esc(t("setupBanks"))}</h3>
@@ -747,14 +764,13 @@ window.VDGame = function (V) {
     if ($("suFlRep")) SU.fl.rep = c("suFlRep"); if ($("suFlPw")) SU.fl.pw = c("suFlPw"); if ($("suFlNt")) SU.fl.nt = c("suFlNt"); if ($("suFlAuto")) SU.fl.auto = c("suFlAuto");
     if ($("suDn")) SU.duel.n = clamp(num(v("suDn"), 7), 3, 20); if ($("suDt")) SU.duel.timer = clamp(num(v("suDt"), 20), 5, 120); if ($("suDt")) SU.duel.tq = !!($("suTq") && $("suTq").checked);
     if ($("suMin")) SU.min = clamp(num(v("suMin"), 3), 1, 30); if ($("suN")) SU.n = clamp(num(v("suN"), 15), 3, 100); if ($("suT")) SU.timer = clamp(num(v("suT"), 20), 5, 300);
-    ["Speed", "Combo", "Troll", "Sfx", "Voice", "Late", "Pistas"].forEach(k => { if ($("su" + k)) SU[k.toLowerCase()] = c("su" + k); });
+    ["Speed", "Combo", "Troll", "Sfx", "Voice", "Late", "Pistas", "Tc"].forEach(k => { if ($("su" + k)) SU[k.toLowerCase()] = c("su" + k); });
     if ($("suAll")) SU.nAll = c("suAll");
   }
   function bindSetup() {
     const el = $("hBody"), rer = () => { readSetupInputs(); renderSetup(); }; if (V.ariaTgl) V.ariaTgl(el);
     el.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { readSetupInputs(); SU.mod = b.dataset.mod; renderSetup(); });
-    el.querySelectorAll("[data-am]").forEach(b => b.onclick = () => { readSetupInputs(); const k = b.dataset.am; setAns({ [k]: !ansState()[k] }); });
-    el.querySelectorAll("[data-aox]").forEach(b => b.onclick = () => { readSetupInputs(); const k = b.dataset.aox; setAns({ [k]: !ansState()[k] }); });
+    el.querySelectorAll("[data-am]").forEach(b => b.onclick = () => { readSetupInputs(); const k = b.dataset.am; setAns(k, !ansState()[k]); });
     el.querySelectorAll("[data-tmo]").forEach(b => b.onclick = () => { readSetupInputs(); SU.tmode = b.dataset.tmo; renderSetup(); });
     el.querySelectorAll("[data-ord]").forEach(b => b.onclick = () => { readSetupInputs(); SU.ord = b.dataset.ord; renderSetup(); });
     el.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { readSetupInputs(); SU.show = b.dataset.show; renderSetup(); });
@@ -787,7 +803,7 @@ window.VDGame = function (V) {
     const was = SU.game; SU.game = GAMES[k] ? k : "classic"; const G = GAMES[SU.game];
     if (!G.mods.includes(SU.mod)) SU.mod = G.mods[0];
     if (MG(SU.game) && !MG(was)) {           // el Tenis necesita preguntas de varios niveles D1–D5: por defecto, «Mezcla» (tocar + escribir)
-      const ks = [...TOUCH_K, ...WRITE_K], l = usableTypes().filter(ty => ks.includes(kindOfT(ty)) && !isTG(ty)); if (l.length) SU.types = l;
+      const l = duelDefTypes(); if (l.length) SU.types = l;
     }
   }
   const cfgOut = () => { const o = clone(SU); Object.keys(o).forEach(k => { if (k[0] === "_") delete o[k]; }); return o; };      // la configuración guardada (cfg) no cambia: lo de _ es solo de la pantalla
@@ -817,7 +833,8 @@ window.VDGame = function (V) {
     if (motor) {
       const nQ0 = MG(SU.game) ? 120 : SU.rit === "time" ? 150 : (SU.mod === "duel" || SU.mod === "ko") ? Math.max(60, (SU.duel.n + 6) * 4) : SU.nAll ? 0 : SU.n;
       let audM = {}; if (MG(SU.game)) { try { audM = (await B.get(TP("auds"))) || {}; } catch (e) {} }        // 14D·b2: duración de los audios grabados (tiempo mínimo del dictado)
-      MC = MOTOR.construir({ sets: setsFor(selBanks()), game: SU.game, types, cats: SU.cats, n: nQ0, ord: MG(SU.game) ? "rand" : SU.ord, imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(),
+      const pools = await poolsFor(selBanks());
+      MC = MOTOR.construir({ sets: setsFor(selBanks()), game: SU.game, types, cats: SU.cats, n: nQ0, ord: MG(SU.game) ? "rand" : SU.ord, imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(), pools,
         statOf: (sid, ck) => statKey(sid, ck), audDur: id => (audM[id] || {}).dur || 0 });
       if (!MC.qs.length) return err(t(MC.sinTipo ? "jgNoQsAuto" : "jgNoQs"));
     }
@@ -853,7 +870,7 @@ window.VDGame = function (V) {
     const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed, combo: !!S.combo,
       troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids], ...(Object.keys(iv).length ? { iv } : {}),
       banks: selBanks().map(id => V.banks()[id].name),
-      ...(motor ? { motor: 1, ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}),
+      ...(motor ? { motor: 1, ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tc: S.tc === true, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}),
         ...((tenis || flota) ? { dtm: S.dtm === "q" ? "q" : "nivel", show: S.show === "ok" ? "ok" : "all" } : {}) } : {}) };
     if (cr && Object.keys(cr).length) { game.cr = cr; game.bk = selBanks().map(id => ({ id, name: V.banks()[id].name, n: (CARDS[id] || []).length })); }
     if (S.mod === "teams") { game.teams = {}; for (let i = 0; i < S.nTeams; i++) game.teams["t" + i] = { i }; game.tm = {}; }
@@ -1260,7 +1277,7 @@ window.VDGame = function (V) {
   }
   /* cada cambio de rooms/{pin}/game llega aquí */
   function onGameUpdate(g) {
-    if (!PS) return; const prevCur = PS.g.cur; PS.g = g;
+    if (!PS) return; const prevCur = PS.g.cur; PS.g = g; setTC(g.tc);
     if (g.st === "end") return finalScreen();
     pauseUI(g);
     if (g.ev) handleEvent(g.ev);
@@ -1307,7 +1324,10 @@ window.VDGame = function (V) {
   /* ---------- puntos ---------- */
   const boost = () => B.now() < PS.lluviaUntil ? 2 : 1;
   const tmOf = q => PS && PS.g && PS.g.tov != null ? PS.g.tov : q.tm;               // 14D: tiempo cambiado en ⚙ (g.tov)
-  function ptsFor(q, ok, ms, x2) {
+  /* b5 (H6): 🗂 Clasifica con tablero: si no está todo bien, puntos proporcionales (Classic y Ruleta; en los duelos, todo o nada) */
+  const fracOf = (q, given) => { try { return q && q.t === "vq" && q.I.tipo === "clasifica" && q.I.tab && given ? (VQ.corregir(q.I, given, { tc: TC }).frac || 0) : 0; } catch (e) { return 0; } };
+  function ptsFor(q, ok, ms, x2, given) {
+    if (!ok) { const fr = fracOf(q, given); if (fr > 0) { const g = PS.g, xx = (x2 ? 2 : 1) * (g.rit !== "race" && q.pt > 1 ? q.pt : 1), base = g.rit === "dir" ? 1000 : 100; return Math.round(base * fr * xx); } }
     const g = PS.g, tf = QG.isTF(q.t) || (q.t === "vq" && q.I.tipo === "vf"), xx = (x2 ? 2 : 1) * (g.rit !== "race" && q.pt > 1 ? q.pt : 1);     // 14D: ×2 / 👑 ×3 de la pregunta
     if (g.rit === "dir") {
       const lim = (tmOf(q) || g.timer || 20) * 1000, base = g.speed ? Math.round(500 + 500 * Math.max(0, 1 - ms / lim)) : 1000;
@@ -1398,7 +1418,7 @@ window.VDGame = function (V) {
     else { if (pw !== "shield") PS.str = 0; PS.wr++; }
     PS.pk.result(PS.k, ok);
     const wm = ok && g.wheel ? wheelPick() : 1;                                  // 14D · Ruleta: el sector sale ya; la ruleta solo lo enseña
-    const p0 = ptsFor(q, ok, ms, pw === "x2"), pts = p0 > 0 ? p0 * wm : p0, dmg = applyPts(pts);
+    const p0 = ptsFor(q, ok, ms, pw === "x2", given), pts = p0 > 0 ? p0 * wm : p0, dmg = applyPts(pts);
     if (wm > 1) PS.wh[PS.k] = wm;
     const dr = PS.dp ? dopaAfter(PS.dp, ok, PS.k) : {};
     const cro = ok && PS.dp && PS.str > 0 && PS.str % 3 === 0 ? cromoGain(g, q, PS.sid) : null;
@@ -1419,10 +1439,11 @@ window.VDGame = function (V) {
       setTimeout(() => { if (PS && !PS.over) after(); }, 1100); return;
     }
     if (ok) {
-      const f = $("gFlash"); f.innerHTML = `✔ ${g.rit === "race" || g.wheel ? "" : "+" + pts}${pw === "x2" ? " ✖️2" : ""}<small>${dmg && !g.wheel ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) : esc(t("right")))}</small>`; f.classList.add("on");
+      const slipOk = q.t === "vq" ? vqSlip(q, given) : QG.accentSlip(q, given);       // b5: acierto con la tilde mal (las tildes no cuentan): se avisa
+      const f = $("gFlash"); f.innerHTML = `✔ ${g.rit === "race" || g.wheel ? "" : "+" + pts}${pw === "x2" ? " ✖️2" : ""}<small>${slipOk ? "⚠ " + esc(t("accentSlip")) : dmg && !g.wheel ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) : esc(t("right")))}</small>`; f.classList.add("on");
       setTimeout(async () => { f.classList.remove("on"); if (!PS || PS.over) return;
         if (g.wheel) { await spinWheelP(wm, `+${pts}${dmg ? " · 💥 −" + dmg : ""}`); if (!PS || PS.over) return; }
-        after(); }, 1200);                                                         // v0.39-b3: el acierto se ve un poco más (antes 0,65 s)
+        after(); }, slipOk ? 2000 : 1200);                                         // v0.39-b3: el acierto se ve un poco más (antes 0,65 s) · b5: con el aviso de la tilde, 2 s
     } else {
       const sol = sh === "all";
       if (sol) {                                                                   // v0.39-b3: la correcta se queda a la vista hasta «Continuar ▶» (mín. 1,5 s; sigue sola a los 12 s)
@@ -1500,7 +1521,7 @@ window.VDGame = function (V) {
     const ok = !!(pend && pend.ok), ms = pend ? pend.ms || 0 : (tmOf(q) || g.timer || 20) * 1000, pw = powOf(PS.dp, k);
     if (ok) { PS.str++; PS.cor++; } else { if (pw !== "shield") PS.str = 0; PS.wr++; }
     const wm = ok && g.wheel ? (PS.wh[k] || 1) : 1;                                  // 14D · Ruleta: el sector se decidió al responder
-    const p0 = pend ? ptsFor(q, ok, ms, pw === "x2") : 0, pts = p0 > 0 ? p0 * wm : p0, dmg = applyPts(pts);
+    const p0 = pend ? ptsFor(q, ok, ms, pw === "x2", pend.given) : 0, pts = p0 > 0 ? p0 * wm : p0, dmg = applyPts(pts);
     const dr = PS.dp ? dopaAfter(PS.dp, ok, k) : {};
     const cro = ok && PS.dp && PS.str > 0 && PS.str % 3 === 0 ? cromoGain(g, q, PS.sid) : null;
     if (q.t === "clasif") PS.bins[q.a].push({ w: q.w, x: !ok });
@@ -1735,7 +1756,8 @@ window.VDGame = function (V) {
       const ctx0 = QG.context(banks.map(id => ({ id, name: V.banks()[id].name, cards: CARDS[id] || [] })), o.cats);
       const types0 = (o.types || []).filter(ty => QG.usable(ty, ctx0));
       let audM = {}; if (MOTOR.esDuelo(o.game) || o.game === "free") { try { audM = (await B.get(TP("auds"))) || {}; } catch (e) {} }
-      const MC = MOTOR.construir({ sets: setsFor(banks), game: o.game, types: types0, cats: o.cats, n: o.n || 120, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(),
+      const pools = await poolsFor(banks);
+      const MC = MOTOR.construir({ sets: setsFor(banks), game: o.game, types: types0, cats: o.cats, n: o.n || 120, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(), pools,
         statOf: (sid, ck) => statKey(sid, ck), audDur: id => (audM[id] || {}).dur || 0 });
       applyDw(MC.qs, banks);
       const cr = dopaFor(o.game === "free" ? "classic" : o.game) ? crKeyed(MC.cr) : null, ids = new Set(MC.ids); if (cr) vals(cr).forEach(x => x.im && ids.add(x.im));
@@ -2007,7 +2029,7 @@ window.VDGame = function (V) {
     else ov.classList.remove("on");
   }
   function onDuelUpdate(g) {
-    if (!MS) return; MS.g = g; duelPauseUI(g);
+    if (!MS) return; MS.g = g; setTC(g.tc); duelPauseUI(g);
     { const mm0 = myMatch(g, MS.uid), m0 = mm0 && mm0[1];                         // 14D·b2: aviso de las troleadas del profe a este jugador (las nuevas, no las que ya había al entrar)
       if (m0) { const meI = m0.a === MS.uid ? 0 : 1;
         if (MS.trMid !== mm0[0]) { MS.trMid = mm0[0]; MS.trSeen = new Set(Object.keys(m0.tr || {})); }
@@ -2839,7 +2861,7 @@ window.VDGame = function (V) {
   const noTabla = g => g.mod === "duel" || g.mod === "ko" || MG(g.gm);       // Partido, Eliminatorias, Tenis y Fleet Hunter: sin tabla
   const keySort = o => Object.keys(o || {}).sort().map(k => o[k]).filter(Boolean);
   function tildeOf(q, gv, ok) {
-    try { const v = parseGv(q, gv); return q.t === "vq" ? (window.VQ && VQ.corregir(q.I, v).aviso === "tilde") : (!ok && !!QG.accentSlip(q, v)); } catch (e) { return false; }
+    try { const v = parseGv(q, gv); return q.t === "vq" ? (window.VQ && VQ.corregir(q.I, v).aviso === "tilde") : !!QG.accentSlip(q, v); } catch (e) { return false; }
   }
   function gxOf(g, D) {
     if (noTabla(g)) return null;
@@ -2861,7 +2883,7 @@ window.VDGame = function (V) {
   }
   function repOf(g, D) {
     const room = R(), now = B.now(), gx = gxOf(g, D);
-    const rec = { at: g.at, end: now, title: g.title || "", mod: g.mod, rit: g.rit, gm: g.gm || "", group: (room.group && room.group.name) || "", banks: g.banks || [], nq: g.qs.length };
+    const rec = { at: g.at, end: now, title: g.title || "", mod: g.mod, rit: g.rit, gm: g.gm || "", group: (room.group && room.group.name) || "", banks: g.banks || [], nq: g.qs.length, ...(g.motor ? { tc: g.tc === true } : {}) };      // b5: con qué regla de tildes se jugó
     if (g.mod === "ko") { const rk = g.ko.rank || {}; rec.rank = Object.keys(rk).map(u => ({ n: pName(u), pos: rk[u] })).sort((a, b) => parseInt(a.pos) - parseInt(b.pos)); }
     else if (g.mod === "duel") rec.rank = ents(g.mt).map(([id, m]) => ({ n: pName(m.a) + " – " + pName(m.b), pos: m.w ? pName(m.w) : "", ...(m.tn ? { s: TN.finalStr(TN.replay(m, (R().md || {})[id], Infinity).s) } : m.fl ? { s: flScoreTxt(id, m) } : {}) }));
     else rec.rank = D.list.map((p, i) => ({ n: p.name, pos: i + 1, s: p.score || 0, c: p.cor || 0, w: p.wr || 0, ...(g.mod === "teams" && (g.tm || {})[p.uid] ? { t: teamName(g.teams[g.tm[p.uid]].i) } : {}), ...(g.mod === "boss" ? { d: p.dmg || 0 } : {}) }));
@@ -2879,6 +2901,7 @@ window.VDGame = function (V) {
     if (r.teams) extra += `<p class="infextra">👥 ${r.teams.map((x, i) => `${i + 1}.º ${esc(x.n)} (${x.avg})`).join(" · ")}</p>`;
     if (r.boss) extra += `<p class="infextra">${r.boss.win ? "🏆 " + esc(t("bossWinT", { name: r.boss.name })) : "👹 " + esc(t("bossLoseT", { name: r.boss.name }))}</p>`;
     if (r.mod === "duel") extra += `<h3>${esc(t("tnMatches"))}</h3><table class="rtab">${(r.rank || []).map(x => `<tr><td>${esc(x.n)}</td><td>${x.pos ? "🏆 " + esc(String(x.pos)) : "—"}</td><td>${esc(x.s || "")}</td></tr>`).join("")}</table>`;
+    if (r.tc != null) extra += `<p class="infextra">á ${esc(t(r.tc ? "b5TcYes" : "b5TcNo"))}</p>`;            // b5
     if (!gx && (r.hard || []).length) extra += `<h3>${esc(t("hardest"))}</h3>${r.hard.map(x => `<div class="muted">${esc(x.w)}: ${x.f}/${x.t}</div>`).join("")}`;
     const text = `${r.title || t("mod_" + r.mod)} · ${new Date(r.at).toLocaleString(V.locale())}\n` + (r.rank || []).map(x => `${x.pos} ${x.n} ${x.s ?? ""}`).join("\n");
     INF.abrir({ gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
@@ -3100,7 +3123,7 @@ window.VDGame = function (V) {
     const qs = SU.banks.flatMap(id => SETQ[id] || []), nAuto = qs.filter(q => q.tipo === "auto").length, game = c.mode === "tenis" ? "boardtenis" : "board";
     const r = window.MOTOR ? MOTOR.resumen(qs, game) : { usa: qs.length, salta: {}, por: {} }, sk = ents(r.salta);
     return `<h3>3. ${esc(t("bdQsT"))}</h3><p class="${sk.length ? "msg bad" : "muted"}" style="font-size:14px;margin:2px 0">${sk.length ? "⚠ " + esc(skipText(r.salta, r.por)) : "✔ " + esc(t(r.usa === 1 ? "jgUsesAll1" : "jgUsesAll", { n: r.usa }))}</p>
-      ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3>${["w", "t"].map(g => `<div class="tgroup"><div class="tgh">${esc(t({ w: "tgWords", t: "tgTildes" }[g]))}</div>${QG.ORDER.filter(x => QG.TYPES[x].g === g && boardTouchOK(x)).map(typeChip).join("")}</div>`).join("")}
+      ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3>${formChipsHTML(typeChip, x => QG.TYPES[x].g !== "q" && boardTouchOK(x))}
         <p class="muted" style="font-size:13px">${esc(t("bdOnlyTouch"))}</p>` : ""}`;
   }
   function renderBoardSetup() {
@@ -3120,9 +3143,10 @@ window.VDGame = function (V) {
         ${c.tmode === "fixed" ? `<input class="field num" type="number" id="bdT" min="5" max="300" value="${c.timer > 0 ? c.timer : 20}"> s` : ""}</div><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("bdTmNote"))}</p>`}
       <h3>2. ${esc(t("setupBanks"))}</h3><div class="bpick">${banks.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b><small>${b.nw || 0} ${esc(t("wordsShort"))} · ${b.nq || 0} ${esc(t("qsShort"))}</small></span></label>`).join("")}</div>
       ${bdTypesHTML(c, typeChip)}
+      <div class="row"><label title="${esc(t("b5TcH"))}"><input type="checkbox" id="bdTc" ${c.tc ? "checked" : ""}> á ${esc(t("b5Tc"))}</label></div>
       <p class="msg bad" id="bdErr"></p><div class="row c"><button class="btn acc" id="bdGo" style="font-size:22px">▶ ${esc(t("start"))}</button></div></div>`;
     if (V.ariaTgl) V.ariaTgl($("sBoard"));
-    const read = () => { if ($("bdN")) c.nTeams = num($("bdN").value, 2); if ($("bdWheel")) c.wheel = $("bdWheel").checked; if ($("bdQ")) c.n = clamp(num($("bdQ").value, 12), 3, 100); if ($("bdT")) c.timer = clamp(num($("bdT").value, 20), 5, 300); };
+    const read = () => { if ($("bdN")) c.nTeams = num($("bdN").value, 2); if ($("bdWheel")) c.wheel = $("bdWheel").checked; if ($("bdQ")) c.n = clamp(num($("bdQ").value, 12), 3, 100); if ($("bdT")) c.timer = clamp(num($("bdT").value, 20), 5, 300); if ($("bdTc")) c.tc = $("bdTc").checked; };
     const re = () => { read(); renderBoardSetup(); };
     $("bdBack").onclick = () => V.backToDash();
     $("sBoard").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { read(); c.mode = b.dataset.bm; renderBoardSetup(); });
@@ -3131,17 +3155,17 @@ window.VDGame = function (V) {
     $("sBoard").querySelectorAll("[data-be]").forEach(b => b.onclick = () => { read(); c.emo = b.dataset.be; renderBoardSetup(); });
     $("sBoard").querySelectorAll("[data-bd]").forEach(b => b.onclick = () => { read(); c.diff = b.dataset.bd; renderBoardSetup(); });
     $("sBoard").querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { read(); const ty = b.dataset.ty; SU.types = SU.types.includes(ty) ? SU.types.filter(x => x !== ty) : [...SU.types, ty]; renderBoardSetup(); });
-    $("sBoard").querySelectorAll("[data-bank]").forEach(b => b.onchange = async () => { read(); const id = b.dataset.bank; SU.banks = b.checked ? [...new Set([...SU.banks, id])] : SU.banks.filter(x => x !== id); if (b.checked) { await loadCards(id); await loadSetQ(id); } renderBoardSetup(); });
+    $("sBoard").querySelectorAll("[data-bank]").forEach(b => b.onchange = async () => { read(); const id = b.dataset.bank; SU.banks = b.checked ? [...new Set([...SU.banks, id])] : SU.banks.filter(x => x !== id); if (b.checked) { await loadCards(id); await loadSetQ(id); } try { BD.pools = await poolsFor(SU.banks); } catch (e) { console.error(e); } renderBoardSetup(); });      // b5: «Falsas de»
     $("bdGo").onclick = () => { read(); const ctx2 = suCtx(); let types = SU.types.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty) && QG.TYPES[ty].g !== "q");
       if (!types.length && SU.banks.length) types = QG.ORDER.filter(ty => QG.usable(ty, ctx2) && boardTouchOK(ty) && QG.TYPES[ty].g !== "q" && (QG.TYPES[ty].k !== "vo"));
       if (!SU.banks.length) { $("bdErr").textContent = t("errNoBank"); return; }
       const N = c.mode === "tenis" ? 120 : c.n;
-      const MC = MOTOR.construir({ sets: setsFor(SU.banks), game: c.mode === "tenis" ? "boardtenis" : "board", types, cats: SU.cats, n: N, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(),
+      const MC = MOTOR.construir({ sets: setsFor(SU.banks), game: c.mode === "tenis" ? "boardtenis" : "board", types, cats: SU.cats, n: N, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(), pools: BD.pools || {},
         statOf: (sid, ck) => statKey(sid, ck) });                                       // 14D·b2: el motor común también en la Pizarra (tipo, tiempo y puntos de cada pregunta)
       LSset("vdmBoardCfg", c); const qs = MC.qs;
       if (!qs.length) { $("bdErr").textContent = t(MC.sinTipo ? "jgNoQsAuto" : "errNoTypes"); return; }
       if (c.mode !== "tenis" && (c.tmode || "card") !== "card") applyTm(qs, { tmode: c.tmode, timer: c.timer });
-      BD.auds = MC.auds;
+      BD.auds = MC.auds; setTC(c.tc);                                                // b5: «Las tildes cuentan» en la Pizarra
       const f = { easy: .5, med: .6, hard: .7 }[c.diff] || .6;
       const wheel = c.wheel && c.mode === "teams";
       Object.assign(BD, { qs, i: 0, tKey: -1, turn: 0, rev: false, st: {}, res: null, applied: null, val: wheel ? 0 : 1, spun: !wheel, rot: 0, over: false,
@@ -3338,7 +3362,7 @@ window.VDGame = function (V) {
     ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS, _ms: () => MS, _chest: () => CHEST.map(x => x.slice()), _bd: () => BD, EN: g => EN(g || G()),
     _bdAt: k => { if (!BD) return; BD.i = k; BD.res = null; BD.rev = false; BD.st = {}; BD.applied = null; BD.spun = true; renderBoard(); },          // pruebas: ir a una pregunta de la Pizarra
     /* Fase 5C/5D: piezas que usan los deberes y el álbum (js/hw.js) */
-    kit: { renderQ, isRight, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
+    kit: { renderQ, isRight, setTC, formChipsHTML, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
       setImgSrc: f => { IMGS.src = f; IMGS.pin = ""; }, setAudSrc: f => { IMGS.aud = f; }, vqStudentEnv, vqRestoreEnv, wheelPick, spinWheelP, multOf, ptsFree, newDopa, dopaFor, dopaPrep, dopaAfter, powOf, dopaPick, enHTML, cromoGain, showCromo, albKey,
       statsFromHw, RAR_ICO, POW_ICO, closeChest, buildContent, loadCards, GAMES, gameName, qTypeName, stopAll: () => stopAll(),
       flGrid, flBoardCells, flPlacer, flCell, flPwIco }

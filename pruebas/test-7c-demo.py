@@ -44,7 +44,7 @@ def boss(mobile):
         ok(tag+" panel: siguen Atacar/Escudo/Curarse/Furia", all(x in txt for x in ("Atacar","Escudo","Curarse","Furia")))
         # alumno acierta para tener puntos
         k=page.evaluate("(p)=>{const r=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[p];return r.game.cur.k}",pin)
-        a=page.evaluate("(a)=>{const r=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[a[0]];return r.game.qs[a[1]].a}",[pin,k])
+        a=page.evaluate("(a)=>{const r=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[a[0]];const q=r.game.qs[a[1]];if(q.a!=null)return q.a;const o=(q.I&&q.I.opts)||[];return Math.max(0,o.findIndex(x=>x.ok))}",[pin,k])
         p2.locator("#qBox .opt").nth(a).click(); p2.wait_for_timeout(2500)
         sc=lambda: p2.evaluate("(()=>{const e=document.querySelector('#hScore');return e?parseInt(e.innerText.replace(/\\D/g,''))||0:0})()")
         s0=sc(); ok(tag+" alumno acertó y tiene puntos", s0>0, s0)

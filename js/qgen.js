@@ -24,9 +24,11 @@
     gap: { g: "w", k: "wr", ico: "🧩" },     dict: { g: "w", k: "wr", ico: "✍️" },
     qpick: { g: "q", k: "ch", ico: "🔘" },   qtf: { g: "q", k: "tf", ico: "✅" },     qwrite: { g: "q", k: "wr", ico: "✍" },
     tilde: { g: "t", k: "tl", ico: "✏️" },   tipo: { g: "t", k: "ch", ico: "🔤" },    clasif: { g: "t", k: "cl", ico: "🗂" },
-    intrusa: { g: "t", k: "ch", ico: "🕵️" }, huecos: { g: "t", k: "hu", ico: "🧩" }, leer: { g: "t", k: "vo", ico: "🗣" }, repetir: { g: "t", k: "vo", ico: "🎤" }
+    intrusa: { g: "t", k: "ch", ico: "🕵️" }, huecos: { g: "t", k: "hu", ico: "🧩" }, leer: { g: "t", k: "vo", ico: "🗣" }, repetir: { g: "t", k: "vo", ico: "🎤" },
+    /* b5 (fase14-b6.md §2): formas nuevas del 🎲, hechas con la pieza común (js/vq.js) por el motor (VQFORMA): k = "vq" */
+    anagrama: { g: "w", k: "vq", ico: "🔠" }, serpiente: { g: "w", k: "vq", ico: "🐍" }, escucha: { g: "w", k: "vq", ico: "👂" }
   };
-  const ORDER = ["ipick", "iwrite", "match", "tf", "mean", "pick", "etes", "art", "odd", "gap", "dict", "qpick", "qtf", "qwrite",
+  const ORDER = ["ipick", "iwrite", "match", "tf", "mean", "pick", "etes", "art", "odd", "gap", "dict", "anagrama", "serpiente", "escucha", "qpick", "qtf", "qwrite",
     "tilde", "tipo", "clasif", "intrusa", "huecos", "leer", "repetir"];
   const RULETA_TYPES = ["tilde", "tipo", "clasif", "intrusa", "dict", "huecos", "leer", "repetir"];   // los 8 de Tildes en juego
   const isTF = t => TYPES[t] && TYPES[t].k === "tf";
@@ -108,6 +110,8 @@
       case "art": return isWord(c) && ["el", "la", "los", "las"].includes(c.art);
       case "gap": return isWord(c) && /_{2,}/.test(c.gap || "");
       case "dict": return isWord(c);
+      case "anagrama": case "serpiente": { const w = String((c && c.es) || "").replace(/[^\p{L}]/gu, ""); return isWord(c) && w.length >= 3 && w.length <= 30; }      // b5
+      case "escucha": return isWord(c) && W.filter(d => d !== c && (c.img ? d.img : true)).length >= 2;
       case "qpick": return isQ(c) && wrongs(c).length >= 1;
       case "qtf": return isQ(c) && wrongs(c).length >= 1;
       case "qwrite": return isQ(c);
@@ -124,13 +128,21 @@
     }
   }
 
+  /* b5: las formas que se hacen con la pieza común: la pregunta concreta (modelo de js/preguntas.js) a partir de la ficha */
+  function vqForma(t, c, ctx) {
+    const M = QMv(), w = withArt(c), corta = M && M.corta ? M.corta(c._es || c.es) : String(c.es || "").replace(/[\[\]]/g, "").trim();
+    if (t === "anagrama") return { tipo: "anagrama", texto: corta, pista: c.et || c.hint || "", media: c.img ? { img: c.img, imgM: true } : undefined };
+    if (t === "serpiente") return { tipo: "letras", texto: corta, media: c.img ? { img: c.img, imgM: true } : undefined };
+    if (t === "escucha") return { tipo: "elegir_audio", texto: c._es ? (c.art ? c.art + " " : "") + c._es.replace(/[\[\]]/g, "") : w, correcta: [w], auto_incorrectas: true, opciones: c.img ? "imagen" : undefined, imgc: c.img ? [c.img] : undefined, media: { aud: "tts" } };
+    return null;
+  }
   /* ===================== Constructores ===================== */
   function build(t, c, ctx) {
     const W = ctx.words;
     const img = c.img || "";
     switch (t) {
       case "ipick": { const ch = choice(withArt(c), distract(W.filter(d => d.img), c, null, 3, withArt)); return { t, im: img, ...ch, lbl: "🖼 " + withArt(c), x: c.hint || "" }; }
-      case "iwrite": return { t, im: img, a: c.es, al: c.art ? [withArt(c)] : [], lbl: "🖼✍ " + c.es, sp: "" };
+      case "iwrite": return { t, im: img, a: c._es || c.es, al: c.art ? [c.art + " " + (c._es || c.es)] : [], lbl: "🖼✍ " + c.es, sp: "" };
       case "match": {
         const useImg = !!c.img, mates = shuffle(W.filter(d => d !== c && (useImg ? d.img : d.et))).filter((d, i, arr) => arr.findIndex(x => keyOf(x.es) === keyOf(d.es)) === i && keyOf(d.es) !== keyOf(c.es)).slice(0, 3);
         const pr = [c, ...mates].map(d => ({ l: useImg ? { im: d.img } : { tx: d.et }, r: withArt(d) }));
@@ -146,7 +158,7 @@
       }
       case "mean": { const ch = choice(c.et, distract(W.filter(d => d.et), c, "et", 3)); return { t, w: withArt(c), im: img, ...ch, sp: withArt(c), lbl: "❓ " + withArt(c) + " → " + c.et }; }
       case "pick": { const ch = choice(withArt(c), distract(W, c, null, 3, withArt)); return { t, w: c.et, ...ch, lbl: "🔘 " + c.et + " → " + withArt(c) }; }
-      case "etes": return { t, w: c.et, a: c.es, al: c.art ? [withArt(c)] : [], im: "", lbl: "🇪🇪→🇪🇸 " + c.et + " → " + c.es };
+      case "etes": return { t, w: c.et, a: c._es || c.es, al: c.art ? [c.art + " " + (c._es || c.es)] : [], im: "", lbl: "🇪🇪→🇪🇸 " + c.et + " → " + c.es };
       case "art": { const o = c.art === "el" || c.art === "la" ? ["el", "la"] : ["los", "las"]; return { t, w: c.es, im: img, o, a: o.indexOf(c.art), lbl: "el/la " + withArt(c) }; }
       case "gap": { const s = String(c.gap).replace(/_{2,}/, "___"); return { t, w: s, a: c.es, al: [], h: c.et || "", im: img, lbl: "🧩 " + s.replace("___", "[" + c.es + "]") }; }
       case "dict": { const it = c._it; return { t, a: c.es, al: [], sp: c.es, it: it && it.kind === "word" ? it : null, lbl: "✍️ " + c.es }; }
@@ -189,6 +201,7 @@
     const all = [];
     banks.forEach((b, bi) => (b.cards || []).forEach(c => { const x = { ...c, _b: bi };
       if (x.type !== "q" && /-/.test(x.es || "") && x.syl && String(x.syl).replace(/[\[\]]/g, "") === x.es) x.es = x.es.replace(/-/g, "");   // banco de la ruleta importado con la v0.5–0.8 («ho-tel»)
+      if (x.type !== "q" && /\[[^\]]*\]/.test(x.es || "")) { x._es = x.es; x.es = String(x.es).replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim(); }      // b5: «estantería [de libros]» se ve sin corchetes; la respuesta, con su parte opcional
       x._it = tildeItem(x); all.push(x); }));
     const C = cats || { aguda: true, llana: true, esdrujula: true, especial: true };
     return { all, words: all.filter(isWord), qs: all.filter(isQ), tItems: all.filter(c => c._it), cats: C, bankNames: banks.map(b => b.name) };
@@ -269,17 +282,24 @@
   /* given: índice (ch, tf), texto (wr, hu, tl-frase), índice de vocal o null (tl-palabra), tipo (cl), {ok} (vo), {miss} (mt) */
   /* v0.37.1 · respuestas con género: aburrido/a → aburrido, aburrida · el/la estudiante → … · tengo/tenía → cualquiera (QM.variantes, js/preguntas.js) */
   const QMv = () => root.QM || (typeof require !== "undefined" ? (() => { try { return require("./preguntas.js"); } catch (e) { return null; } })() : null);
-  const valids = q => { const M = QMv(), L = [q.a, ...(q.al || [])].filter(x => x != null && x !== ""); return M && M.variantes ? [].concat(...L.map(x => M.variantes(x))) : L; };
+  /* b5 (H10): [parte opcional] y artículo opcional (no en el dictado, el hueco ni el grupo Tildes: ahí se escribe lo que es) */
+  const noArtQ = q => q.t === "dict" || q.t === "gap" || (TYPES[q.t] && TYPES[q.t].g === "t");
+  const valids = (q, art) => { const M = QMv(), L = [q.a, ...(q.al || [])].filter(x => x != null && x !== ""); return M && M.variantes ? [].concat(...L.map(x => M.variantes(x, { art: art === false ? false : !noArtQ(q) }))) : L; };
   /* 14D: q.cm = "c" → «Contiene» (vale si la respuesta contiene una válida como palabras enteras) */
   const sameW = (q, g, x) => q.cm === "c" ? !!x && (" " + g + " ").includes(" " + x + " ") : g === x;
   /* 14D · Relacionar: {miss, p: [[izq, der], …]} = parejas probadas → la clave cuenta los fallos (sin p: lo que dice el móvil) */
   const mtMiss = (q, given) => { if (!given) return { miss: 0, done: false }; if (!Array.isArray(given.p)) return { miss: +given.miss || 0, done: given.miss != null };
     const okL = new Set(); let miss = 0; given.p.forEach(x => { if (Array.isArray(x) && +x[0] === +x[1]) okL.add(+x[0]); else miss++; });
     return { miss, done: (q.pr || []).every((_, i) => okL.has(i)) }; };
-  function check(q, given) {
+  /* v0.39-b5 (fase14-b6.md §3.7): o.tc = «Las tildes cuentan» (de la partida). Sin o.tc, una tilde que falta = acierto (con aviso: accentSlip).
+     El grupo á Tildes (g = "t") siempre las exige: es lo que se practica. */
+  const strictW = (q, given) => { const g = normW(given); return !!g && valids(q).some(x => sameW(q, g, normW(x))); };
+  const sinTil = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u0302\u0304-\u036f]/g, "").normalize("NFC");     // como VQ: la ñ (y la õ) no son tildes
+  const plainW = (q, given) => { const g = normW(given); return !!g && valids(q).some(x => sameW(q, sinTil(g), sinTil(normW(x)))); };
+  function check(q, given, o) {
     const k = TYPES[q.t] ? TYPES[q.t].k : "";
     if (k === "ch" || k === "tf") return given === q.a;
-    if (k === "wr" || k === "hu") { const g = normW(given); return !!g && valids(q).some(x => sameW(q, g, normW(x))); }
+    if (k === "wr" || k === "hu") { if (strictW(q, given)) return true; return !(o && o.tc) && TYPES[q.t].g !== "t" && plainW(q, given); }
     if (k === "tl") return nfc(givenText(q, given)) === nfc(rightText(q));
     if (k === "cl") return given === q.a;
     if (k === "vo") return !!(given && given.ok);
@@ -287,9 +307,16 @@
     return false;
   }
   /* «solo le falta la tilde»: para avisar al alumno (sigue siendo fallo) */
-  function accentSlip(q, given) {
+  /* b5: artículo equivocado («el lámpara» por «la lámpara»): sigue siendo fallo; el aviso lo dice */
+  function artSlip(q, given) {
+    const M = QMv(), k = TYPES[q.t] ? TYPES[q.t].k : ""; if (!M || !M.articuloDe || (k !== "wr" && k !== "hu") || noArtQ(q)) return false;
+    const g = normW(given), ga = M.articuloDe(g); if (!ga || strictW(q, given) || plainW(q, given)) return false;
+    const rest = sinTil(M.sinArticulo(g));
+    return valids(q, false).some(v => { const x = normW(v), va = M.articuloDe(x); return va && va !== ga && sinTil(M.sinArticulo(x)) === rest; });
+  }
+  function accentSlip(q, given) {            // b5: «solo es la tilde» (sea fallo o acierto, según la regla de la partida)
     const k = TYPES[q.t] ? TYPES[q.t].k : ""; if (k !== "wr" && k !== "hu") return false;
-    const g = normW(given); return !!g && !check(q, given) && valids(q).some(x => sameW(q, plain(g), plain(normW(x))));
+    return !strictW(q, given) && plainW(q, given);
   }
   function rightText(q) {
     const k = TYPES[q.t] ? TYPES[q.t].k : "";
@@ -298,7 +325,7 @@
     if (k === "tl") return q.it.kind === "word" ? q.it.word : q.it.a;
     if (k === "cl") return TLABEL[q.a];
     if (k === "mt") return q.pr.map(p => p.r).join(" · ");
-    return q.a;
+    return String(q.a ?? "").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim();          // b5: sin corchetes
   }
   function givenText(q, given) {
     const k = TYPES[q.t] ? TYPES[q.t].k : "";
@@ -328,7 +355,7 @@
     return { sent: false, type, n, ton: it.ton, has, r };
   }
 
-  const QG = { TYPES, ORDER, RULETA_TYPES, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, rightText, givenText, build, compat, mtMiss,
+  const QG = { TYPES, ORDER, RULETA_TYPES, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, artSlip, vqForma, rightText, givenText, build, compat, mtMiss,
     tildeItem, tildeRule, typeOf, tonicIdx, counterpart, stripAcute, display, catOf, sylParts, shuffle, pick, plain, normW, nfc, ACUTE, VOW, ACC, buildIntrusa, buildOdd };
   root.QG = QG;
   if (typeof module !== "undefined" && module.exports) module.exports = QG;

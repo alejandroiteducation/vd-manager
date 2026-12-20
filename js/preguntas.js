@@ -37,15 +37,16 @@
   const ICO = { auto: "🎲", elegir: "🔘", vf: "✅", intrusa: "🕵", hueco: "🧩", ordena: "🔀", letras: "🔤", anagrama: "🔠", traduce: "🌍", dictado: "✍", ahorcado: "🪢", clasifica: "🗂", relaciona: "🔗", voz: "🗣", elegir_audio: "🔘🔊", escribe: "⌨" };
   /* qué partes usa cada tipo (además de las comunes: media, tiempo, barajar, puntos, tildes, expl, texto_et, pos) */
   const USA = {
-    auto: ["palabra"], elegir: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"], elegir_audio: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"],
-    vf: ["texto", "vf"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"], hueco: ["texto", "modo", "incorrectas", "auto_incorrectas"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto", "pista"],
-    traduce: ["texto", "correcta", "idioma", "idioma_o"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo"], relaciona: ["pares", "opciones"], voz: ["texto"], escribe: ["texto", "correcta", "contiene"]
+    auto: ["palabra", "formas"], elegir: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi", "preg", "auds_c", "auds_i", "falsas_de"], elegir_audio: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi", "auds_c", "auds_i", "falsas_de"],
+    vf: ["texto", "vf", "vf_modo", "correcta", "falsas_de"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"], hueco: ["texto", "modo", "incorrectas", "auto_incorrectas", "nletras"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto", "pista"],
+    traduce: ["texto", "correcta", "idioma", "idioma_o", "nletras"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo", "grupos_q"], relaciona: ["pares", "opciones"], voz: ["texto", "modo", "pista_letras"], escribe: ["texto", "correcta", "contiene", "nletras"]
   };
   const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "otras", "compara", "idioma", "pos", "x"];      // 3A-0: idioma = el de la respuesta (en Traduce, el de la traducción)
   const PAL = ["es", "art", "syl", "sylM", "et", "en", "ru", "gap", "hint"];
   const LANGS = ["es", "et", "en", "ru"];
   const TILDES = ["exigir", "avisar", "no"];
-  const OPCIONES = ["imagen", "audio"], MODOS = ["elegir"], COMPARA = ["exacta", "contiene"];
+  const OPCIONES = ["imagen", "audio"], MODOS = ["elegir", "repite"], COMPARA = ["exacta", "contiene"];      // b5: «repite» = 👂 Escucha y repite (voz)
+  const PREG = ["texto", "imagen", "audio"], VFMODO = ["palabra", "frase"];          // b5: H8 pregunta de la Elección múltiple · H1 V/F automático
   /* 14D: tipos en los que el alumno escribe o dice la respuesta (otras válidas y «Es exactamente / Contiene») */
   const ESCRIBEN = ["auto", "hueco", "anagrama", "traduce", "dictado", "voz"];
 
@@ -59,6 +60,7 @@
   /* ---------- normalizar: forma canónica (sin vacíos, listas de verdad, números) ---------- */
   function normalizar(q0) {
     const q = Object.assign({}, q0 || {}), o = {};
+    if (q.tipo === "voz_repite") { q.tipo = "voz"; q.modo = "repite"; }
     o.tipo = TIPOS.includes(q.tipo) ? q.tipo : "elegir";
     if (q.texto != null) o.texto = str(q.texto);
     if (q.texto_et != null) o.texto_et = str(q.texto_et);
@@ -84,12 +86,24 @@
     if (q.otras != null) o.otras = list(q.otras);
     if (COMPARA.includes(q.compara)) o.compara = q.compara;
     if (q.pos != null && num(q.pos) != null) o.pos = num(q.pos);
+    /* v0.39-b5 (fase14-b6.md §5): campos nuevos */
+    if (PREG.includes(q.preg)) o.preg = q.preg;
+    { const al = L0 => (Array.isArray(L0) ? L0 : isObj(L0) ? Object.values(L0) : []).map(str); const n1 = (o.correcta || []).length, n2 = (o.incorrectas || []).length;
+      if (q.auds_c) { const a = al(q.auds_c).slice(0, n1); if (a.some(Boolean)) o.auds_c = a; } if (q.auds_i) { const a = al(q.auds_i).slice(0, n2); if (a.some(Boolean)) o.auds_i = a; } }
+    if (VFMODO.includes(q.vf_modo)) o.vf_modo = q.vf_modo;
+    if (str(q.falsas_de)) o.falsas_de = str(q.falsas_de);
+    if (q.grupos_q != null) { const G = (Array.isArray(q.grupos_q) ? q.grupos_q : Object.values(q.grupos_q || {})).map(g => clean({ g: str(g && g.g), img: str(g && g.img),
+        items: (Array.isArray(g && g.items) ? g.items : Object.values((g && g.items) || {})).map(it => clean({ t: str(it && it.t), img: str(it && it.img) })).filter(it => it.t || it.img) })).filter(g => g.g || g.img || (g.items || []).length);
+      if (G.length) o.grupos_q = G; }
+    if (q.formas != null) { const F = list(q.formas); if (F.length) o.formas = [...new Set(F)]; }
     if (isObj(q.x) && Object.keys(q.x).length) o.x = JSON.parse(JSON.stringify(q.x));
     clean(o);
     /* después de limpiar: valores que pueden ser false o 0 a propósito */
     if (q.tiempo !== undefined && q.tiempo !== null && q.tiempo !== "") { const t = num(q.tiempo); if (t != null && t >= 0) o.tiempo = t === 0 ? 0 : Math.max(3, Math.min(600, t)); }   // 0 = sin límite
     if (q.vf != null && q.vf !== "") o.vf = q.vf === true || q.vf === "true" || q.vf === "V" || q.vf === "v" || q.vf === 1;
     if (q.barajar != null && q.barajar !== "") o.barajar = !!q.barajar;
+    if (q.nletras != null && q.nletras !== "") o.nletras = !!q.nletras;              // b5 (H4): «mostrar cuántas letras» (falso a propósito en el hueco)
+    if (q.pista_letras != null && q.pista_letras !== "") o.pista_letras = !!q.pista_letras;      // b5: pista «p _ _ _ o» de Escucha y repite
     return o;
   }
 
@@ -101,16 +115,19 @@
     const q = normalizar(q0), e = [], u = USA[q.tipo] || [];
     if (q.tipo === "auto") { if (!(q.palabra && q.palabra.es)) e.push("palabra"); return e; }
     const conImg = !!(q.media && q.media.img);
-    if (u.includes("texto") && !q.texto && q.tipo !== "intrusa" && q.tipo !== "escribe" && !(q.tipo === "elegir_audio" && q.media && q.media.aud) && !(q.tipo === "clasifica" && conImg)) e.push("texto");
+    const clasN = q.tipo === "clasifica" && (q.grupos_q || []).length;                      // b5 (H6): Clasifica con grupos y elementos
+    if (u.includes("texto") && !q.texto && q.tipo !== "intrusa" && q.tipo !== "escribe" && !(q.tipo === "elegir_audio" && q.media && q.media.aud) && !(q.tipo === "clasifica" && conImg) && !clasN && !(q.tipo === "vf" && q.vf_modo === "palabra") && !(q.tipo === "elegir" && q.preg === "imagen" && conImg)) e.push("texto");
+    if (clasN && ((q.grupos_q || []).length < 2 || (q.grupos_q || []).reduce((a, g) => a + (g.items || []).length, 0) < 2)) e.push("grupo");
     if (q.tipo === "escribe" && !(q.correcta || []).length && !(q.contiene || []).length) e.push("correcta");
     if (["elegir", "elegir_audio", "intrusa", "traduce"].includes(q.tipo) && !q.correcta) e.push("correcta");
     if (["elegir", "elegir_audio"].includes(q.tipo) && !q.incorrectas && !q.auto_incorrectas) e.push("incorrectas");
     if (q.tipo === "intrusa" && (q.incorrectas || []).length < 2 && !q.auto_incorrectas) e.push("incorrectas");
-    if (q.tipo === "vf" && q.vf == null) e.push("vf");
+    if (q.tipo === "vf" && q.vf_modo !== "palabra" && q.vf == null) e.push("vf");
+    if (q.tipo === "vf" && q.vf_modo === "palabra" && !(q.correcta || []).length) e.push("correcta");      // b5 (H1): V/F con la palabra (V o F al azar)
     if (q.tipo === "hueco" && q.texto && !huecos(q.texto).length) e.push("hueco");
     if (["letras", "anagrama", "ahorcado"].includes(q.tipo) && q.texto && letrasDe(q.texto).length < 2) e.push("texto");
     if (q.tipo === "ordena" && q.texto && q.texto.split(/\s+/).length < 2) e.push("ordena");
-    if (q.tipo === "clasifica" && !q.grupo) e.push("grupo");
+    if (q.tipo === "clasifica" && !q.grupo && !clasN) e.push("grupo");
     if (q.tipo === "relaciona" && ((q.pares || []).filter(parOk).length < 3 || (q.pares || []).length > 6)) e.push("pares");
     if (q.tipo === "elegir_audio" && !(q.media && q.media.aud) && !q.texto) e.push("audio");
     if (q.tiempo != null && q.tiempo !== 0 && (q.tiempo < 3 || q.tiempo > 600)) e.push("tiempo");        // 3A-0 (F8): tiempo libre 3–600 s
@@ -118,7 +135,10 @@
   }
 
   /* ---------- nueva pregunta de un tipo ---------- */
+  /* b5: «voz_repite» (👂 Escucha y repite) no es un tipo de los datos: es 🗣 Voz con modo «repite» (lo admiten nueva, cambiarTipo y normalizar) */
+  const ALIAS = { voz_repite: { tipo: "voz", modo: "repite" } };
   function nueva(tipo, base) {
+    if (ALIAS[tipo]) return nueva(ALIAS[tipo].tipo, Object.assign({}, base || {}, { modo: ALIAS[tipo].modo }));
     const q = Object.assign({ tipo: TIPOS.includes(tipo) ? tipo : "elegir" }, base || {});
     if (q.tipo === "vf" && q.vf == null) q.vf = true;
     if (q.tipo === "traduce" && !q.idioma) q.idioma = "et";
@@ -128,6 +148,8 @@
 
   /* ---------- cambiar de tipo conservando lo que encaja (§3.5) ---------- */
   function cambiarTipo(q0, tipo) {
+    if (tipo === "voz_repite" || (tipo === "voz" && q0 && q0.tipo === "voz")) { const c = cambiarTipo(q0, "voz_"); if (tipo === "voz_repite") c.modo = "repite"; else delete c.modo; return normalizar(c); }
+    if (tipo === "voz_") tipo = "voz";
     const q = normalizar(q0); if (!TIPOS.includes(tipo) || tipo === q.tipo) return q;
     const o = { tipo }; COMUNES.forEach(k => { if (q[k] !== undefined) o[k] = q[k]; });
     const w = q.palabra || {}, txt = q.texto || w.es || "", u = USA[tipo];
@@ -150,7 +172,11 @@
     if (u.includes("opciones") && q.opciones) o.opciones = q.opciones;
     if (u.includes("imgc") && q.imgc && o.correcta === q.correcta) o.imgc = q.imgc;
     if (u.includes("imgi") && q.imgi && o.incorrectas === q.incorrectas) o.imgi = q.imgi;
-    if (u.includes("modo") && q.modo) o.modo = q.modo;
+    if (u.includes("modo") && q.modo && (tipo === "hueco" ? q.modo === "elegir" : tipo === "voz" ? q.modo === "repite" : true)) o.modo = q.modo;
+    ["preg", "falsas_de", "nletras", "grupos_q", "pista_letras", "vf_modo"].forEach(k => { if (u.includes(k) && q[k] != null) o[k] = q[k]; });      // b5
+    if (u.includes("auds_c") && q.auds_c && o.correcta === q.correcta) o.auds_c = q.auds_c;
+    if (u.includes("auds_i") && q.auds_i && o.incorrectas === q.incorrectas) o.auds_i = q.auds_i;
+    if (tipo === "elegir_audio") delete o.preg;
     if (u.includes("idioma_o") && q.idioma_o) o.idioma_o = q.idioma_o;
     if (q.tipo === "traduce" && tipo !== "traduce" && !["escribe", "elegir", "elegir_audio", "intrusa"].includes(tipo)) { if (q.idioma_o && q.idioma_o !== "es") o.idioma = q.idioma_o; else delete o.idioma; }      // el texto de Traduce está en idioma_o
     if (tipo === "traduce") o.idioma = q.idioma || (w.et ? "et" : w.en ? "en" : "et");
@@ -251,7 +277,31 @@
   /* 14D (§2.31, opción A): con varias barras, el género es COHERENTE: todas las variantes en masculino o todas en femenino
      («los/as alumnos/as» → los alumnos · las alumnas, nunca «los alumnas»). Las palabras enteras (tengo/tenía) siguen libres. */
   const GART = { el: "la", los: "las", un: "una", unos: "unas" }, GART_F = { la: "el", las: "los", una: "un", unas: "unos" };
+  /* v0.39-b5 (fase14-b6.md §3.6, H10): partes opcionales entre corchetes y artículo opcional.
+     · «la estantería [de libros]» → se ve y se lee «la estantería de libros» (limpiar) y valen las 4 combinaciones; varios corchetes, todas.
+     · o.art !== false: si una válida empieza por artículo (el, la, los, las, un, una, unos, unas · EN the, a, an), vale también sin él.
+       Dictado y Hueco no lo usan (se escribe lo que se dicta / el hueco es la palabra). La forma «corta» (sin corchetes ni artículo) es la de las
+       plantillas de letras (sopa, crucigrama, serpiente, ahorcado, anagrama). */
+  const ART_ES = /^(el|la|los|las|un|una|unos|unas)\s+(?=\S)/i, ART_EN = /^(the|a|an)\s+(?=\S)/i;      // «a» en español es preposición: solo en inglés
+  const artRe = l => l === "en" ? ART_EN : ART_ES;
+  const limpiar = s => String(s ?? "").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim();
+  const sinCorchetes = s => String(s ?? "").replace(/\s*\[[^\]]*\]\s*/g, " ").replace(/\s+/g, " ").trim();
+  const sinArticulo = (s, l) => String(s ?? "").trim().replace(artRe(l), "");
+  const corta = (s, l) => { const b = sinCorchetes(s), c = sinArticulo(b, l); return /\s/.test(c) ? b : c; };      // el artículo solo se quita de «artículo + palabra» (no de una frase)
+  const articuloDe = (s, l) => { const m = String(s ?? "").trim().match(artRe(l)); return m ? m[1].toLowerCase() : ""; };
+  function opcionales(s) {                                                    // [a] [b] → con y sin cada una (máx. 16)
+    s = String(s ?? ""); if (!/\[[^\]]*\]/.test(s)) return [s];
+    let outs = [""]; s.split(/(\[[^\]]*\])/).forEach(p => { const m = p.match(/^\[([^\]]*)\]$/); outs = [].concat(...outs.map(o => m ? [o + m[1], o] : [o + p])).slice(0, 16); });
+    return [...new Set(outs.map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean))];
+  }
   function variantes(s, o) {
+    s = String(s ?? ""); o = o || {};
+    const base = opcionales(s), out = [];
+    base.forEach(b => variantesG(b, o).forEach(x => out.push(x)));
+    if (o.art !== false && o.idioma !== "et" && o.idioma !== "ru") out.slice().forEach(x => { const y = sinArticulo(x, o.idioma); if (y && y !== x) out.push(y); });
+    return [...new Set(out)];
+  }
+  function variantesG(s, o) {
     s = String(s ?? ""); if (!s.includes("/")) return [s];
     const toks = [];                                                           // {free:[…]} libre · {m:[…], f:[…]} variante de género
     for (const tk of s.split(/(\s+)/)) {
@@ -291,6 +341,6 @@
   /* 3A-0 → 3A: «preguntas a partir de palabras de Flashcards» pasa a la pieza común «leer de un set» (js/leerset.js); aquí queda el nombre de antes */
   function desdeFlashcards(words, tipo, o) { const LS = root.LEERSET || (typeof require !== "undefined" ? require("./leerset.js") : null); return LS.desdeFlashcards(words, tipo, o); }
 
-  const api = { desdeFlashcards, TIPOS, ICO, USA, LANGS, ESCRIBEN, parOk, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
+  const api = { limpiar, sinCorchetes, sinArticulo, corta, articuloDe, opcionales, desdeFlashcards, TIPOS, ICO, USA, LANGS, ESCRIBEN, parOk, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.QM = api;
 })(typeof window !== "undefined" ? window : globalThis);

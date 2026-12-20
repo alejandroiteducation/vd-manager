@@ -42,8 +42,8 @@ def run():
         p.locator("#pSetEd .seadd").first.click(); p.wait_for_selector("#seWin.on")
         opts = p.eval_on_selector_all("#swTipo option", "os => os.map(o => o.value)")
         names = p.eval_on_selector_all("#swTipo option", "os => os.map(o => o.textContent)")
-        ok("A0 nombres: «🔘 Elección múltiple», «⌨ Respuesta» y «🔘🔊 Elección múltiple con audio»", "🔘 Elección múltiple" in names and "⌨ Respuesta" in names and "🔘🔊 Elección múltiple con audio" in names, names)
-        ok("A1 ⌨ Respuesta en el desplegable, justo después de 🔘 Elección múltiple (como Blooket)", opts.index("escribe") == opts.index("elegir") + 1, opts)
+        ok("A0 nombres: «🔘 Elección múltiple», «⌨ Respuesta» y (b5) «🔘🔊 Escucha y elige»", "🔘 Elección múltiple" in names and "⌨ Respuesta" in names and "🔘🔊 Escucha y elige" in names, names)
+        ok("A1 ⌨ Respuesta en el desplegable: b5, la primera del grupo ⌨ Escribir (justo después de 👆 Elegir)", opts.index("escribe") == opts.index("vf") + 1 and opts.index("vf") == opts.index("elegir") + 1, opts)
         p.select_option("#swTipo", "escribe"); p.wait_for_timeout(250)
         ok("A2 ventana de ⌨ Escribe: sin 🔀 barajar · enunciado opcional · «Respuestas válidas» con «= Es exactamente» y ＋ Añadir otra",
            not vis(p, "#swShuf") and vis(p, "#swTexto") and p.locator("[data-escr]").count() == 1 and "Es exactamente" in p.inner_text("[data-w=ecmp]") and vis(p, "[data-w=addesc]"))

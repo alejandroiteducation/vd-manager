@@ -38,7 +38,7 @@ def run(mobile):
         # --- picker con dw
         r=page.evaluate("""()=>{const qs=[];for(let i=0;i<12;i++)qs.push({ck:'w:p'+i,t:'x',dw:i==0?1.5:i==1?0.8:undefined});
           const cnt={};const P=window.QG.picker(qs,0);for(let n=0;n<6000;n++){const i=P.next();cnt[i]=(cnt[i]||0)+1;P.result(i,true);}return [cnt[0],cnt[1],cnt[2]];}""") if page.evaluate("!!window.QG") else None
-        ok(tag+" picker: peso base (1,5 > 1 > 0,8)", r and r[0]>r[2]>r[1], r)
+        ok(tag+" picker: b4.1 «bolsa»: todos los ítems salen lo mismo (el peso solo ordena dentro de cada ronda)", r and r[0]==r[1]==r[2]==500, r)
         # --- pizarra
         page.locator("[data-nav=games]:visible").first.click(); page.wait_for_timeout(300)
         page.locator("button:has-text(\"Pizarra\"):visible").first.click(); page.wait_for_selector("#sBoard.on"); page.wait_for_timeout(400)

@@ -168,7 +168,7 @@ window.VDFlash = function (V) {
   const nRev = () => FV.cards.filter(c => FV.marks[cardKey(c)] === 2).length;
   const nKnow = () => FV.cards.filter(c => FV.marks[cardKey(c)] === 1).length;
   function faceHTML(list, c, other) {
-    const es = `<div class="fces">${esc((c.art ? c.art + " " : "") + c.es)}</div>`, et = c.et ? `<div class="fcet">${esc(c.et)}</div>` : "";
+    const L = x => String(x || "").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim(), es = `<div class="fces">${esc(L((c.art ? c.art + " " : "") + c.es))}</div>`, et = c.et ? `<div class="fcet">${esc(L(c.et))}</div>` : "";      // b5: sin corchetes
     const parts = [];
     if (list.includes("img") && c.img) parts.push(`<div class="fcimg"><img data-fimg="${esc(c.img)}" alt=""></div>`);
     if (list.includes("es")) parts.push(es);

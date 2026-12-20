@@ -66,6 +66,7 @@ def run():
         p.click("[data-ord=set]"); p.wait_for_timeout(150)
         for c in ("#suSpeed", "#suCombo", "#suTroll"):
             if p.locator(c).count() and p.locator(c).is_checked(): p.locator(c).uncheck()
+        if p.locator("#suTc").count(): p.check("#suTc")                               # b5: «ingles» sin tilde cuenta como fallo (las tildes cuentan)
         p.locator("#suGo").click(); p.wait_for_timeout(1600)
         pin = room(p); g = gdb(p, f"rooms/{pin}/game") or {}; qs = g.get("qs") or []; gid = g.get("id")
         ok("A0 la partida lleva las 4 preguntas del set en orden", [q.get("qid") for q in qs] == ["e1", "v1", "t1", "h1"], [q.get("qid") for q in qs])

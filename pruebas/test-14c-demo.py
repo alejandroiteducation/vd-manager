@@ -73,6 +73,19 @@ def r_ordena(p, good):
     p.locator("#swPrev [data-vqok]").click()
 def f_letras(p): p.fill("#swTexto", "perro")
 def r_letras(p, good):
+    S = p.evaluate("SE._st().W.I.serp")
+    if S:                                                                   # b5 (H5): 🐍 serpiente: el camino (bien) u otro camino de casillas contiguas (mal)
+        n, cells, path = S["n"], S["cells"], S["path"]; L = len(path); word = "".join(cells[c] for c in path)
+        def dfs(pth):
+            if len(pth) == L: return pth if "".join(cells[c] for c in pth) != word else None
+            cur = pth[-1]
+            for x in (cur + 1, cur - 1, cur + n, cur - n):
+                if 0 <= x < n * n and x not in pth and (abs(x - cur) == n or x // n == cur // n):
+                    r = dfs(pth + [x])
+                    if r: return r
+            return None
+        for c in (path if good else (dfs([path[0]]) or path)): p.locator(f"#swPrev [data-vqsn='{c}']").click(); p.wait_for_timeout(60)
+        return
     for c in ("perro" if good else "orrep"): tile(p, c).click(); p.wait_for_timeout(100)
 def f_anagrama(p): p.fill("#swTexto", "fiebre"); p.fill("#swPista", "palavik")
 def r_anagrama(p, good): typein(p, "fiebre" if good else "fibre")
@@ -189,7 +202,7 @@ def run(mobile):
         p.locator("#seWin [data-w=save]").click(); p.wait_for_timeout(300); er = p.inner_text("#swErr")
         ok(tag + " C5 si falta algo no se guarda y dice qué falta", vis(p, "#seWin.on") and "Falta" in er and "respuesta" in er.lower(), er)
         p.fill("[data-opt='0']", "el perro"); p.check("#swAuto")
-        p.locator("[data-w=reglas]").click(); p.wait_for_timeout(200); p.select_option("#swPts", "2"); p.select_option("#swTil", "avisar"); p.fill("#swExpl", "guau"); p.fill("#swTime", "30")
+        p.locator("[data-w=reglas]").click(); p.wait_for_timeout(200); p.select_option("#swPts", "2"); p.fill("#swExpl", "guau"); p.fill("#swTime", "30")
         p.locator("[data-w=img]").click(); p.wait_for_selector("#modal.on"); c6 = p.evaluate("getComputedStyle(document.getElementById('modal')).zIndex > getComputedStyle(document.getElementById('seWin')).zIndex")
         p.fill("#kQ", "perro"); p.wait_for_timeout(200); p.locator("#kAll [data-id=im_perro]").click(); p.wait_for_timeout(400)
         c6b = p.locator("#seWin .swimgbtn img[data-img=im_perro]").count() == 1 and vis(p, "#seWin.on")
@@ -199,8 +212,8 @@ def run(mobile):
         p.wait_for_timeout(900); c7 = vis(p, "[data-w=recplay]")
         sv = save(p); L2 = qs_of(p, u, sid); q2 = L2[-1][1]; aid = (q2.get("media") or {}).get("aud", "")
         ok(tag + " C7 audio grabado (micrófono de prueba): se graba, se guarda en auddata y la pregunta lo usa", c7 and sv and aid.startswith("a") and bool(db(p, f"teachers/{u}/auddata/{aid}")) and bool(db(p, f"teachers/{u}/auds/{aid}")), q2)
-        ok(tag + " C8 reglas y tiempo propio guardados (puntos ×2, tildes «avisar», explicación, 30 s) y la fila lo enseña (×2, 30 s en negrita, 🖼)",
-           q2.get("puntos") == 2 and q2.get("tildes") == "avisar" and q2.get("expl") == "guau" and q2.get("tiempo") == 30 and (q2.get("media") or {}).get("img") == "im_perro"
+        ok(tag + " C8 reglas y tiempo propio guardados (puntos ×2, explicación, 30 s; b5: sin tildes por pregunta) y la fila lo enseña (×2, 30 s en negrita, 🖼)",
+           q2.get("puntos") == 2 and not q2.get("tildes") and q2.get("expl") == "guau" and q2.get("tiempo") == 30 and (q2.get("media") or {}).get("img") == "im_perro"
            and "×2" in p.inner_text("#seList .serow:last-child") and "30 s" in p.inner_text("#seList .serow:last-child .setime.own"), q2)
         add(p, "elegir_audio"); p.locator("[data-w=fc]").click(); p.wait_for_selector("#modal.on"); p.wait_for_timeout(400)
         p.locator("#fpL [data-fw]").filter(has_text="perro").first.click(); p.wait_for_timeout(300)

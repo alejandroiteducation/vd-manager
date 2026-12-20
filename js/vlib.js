@@ -1310,7 +1310,7 @@ window.VDVlib = function (V) {
   const vCol = id => VF.cols.find(c => c.id === id);
   function vLines(list, c, big) {
     return list.map(vCol).filter(col => col && col.type !== "img" && c.t[col.id]).map((col, i) =>
-      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${col.lang ? ` lang="${esc(col.lang)}"` : ""}>${esc(c.t[col.id])}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(col.label)}</small></div>`).join("");
+      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${col.lang ? ` lang="${esc(col.lang)}"` : ""}>${esc(String(c.t[col.id]).replace(/[\[\]]/g, ""))}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(col.label)}</small></div>`).join("");
   }
   function renderViewer() {
     const box = $("vfcBox"); if (!box) return;
@@ -1358,6 +1358,7 @@ window.VDVlib = function (V) {
     VF.front = r.f; VF.back = r.b; VF.audio = r.a; VF.spoken = ""; LSset("vdmVfcCols:" + VF.key, { f: r.f, b: r.b, a: r.a }); VF.rev = false; renderViewer();
   }
   function speakLang(text, lang) {
+    text = String(text || "").replace(/[\[\]]/g, "").trim();                   // b5: sin los corchetes
     if (!text) return; if (!("speechSynthesis" in window)) return toast(t("noVoice"), true);
     const code = VOICE[lang] || lang || "es-ES", vs = speechSynthesis.getVoices(), pre = (lang || "es").toLowerCase();
     const v = vs.find(x => x.lang.replace("_", "-").toLowerCase() === code.toLowerCase()) || vs.find(x => x.lang.toLowerCase().startsWith(pre));

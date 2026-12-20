@@ -138,7 +138,7 @@ def run():
         p.locator(".gcard[data-game=tenis]").click(); p.wait_for_timeout(600); txt = p.inner_text("#hBody")
         ok("C1 Ajustes nuevos del Tenis: modalidad (Partido, Eliminatorias, Liga), formato, tiempo «según el nivel / el de cada pregunta», mostrar si acierta; sin «Orden» ni «unirse tarde»",
            all(p.locator(f"[data-mod={m}]").count() for m in ("duel", "ko", "league")) and p.locator("[data-dtm=nivel].on").count() == 1 and p.locator("[data-dtm=q]").count() == 1 and p.locator("[data-tnf]").count() >= 3
-           and p.locator("[data-show]").count() == 2 and "Orden" not in txt and not p.locator("#suLate").count() and "Según el nivel" in txt, txt[:200])
+           and p.locator("[data-show]").count() == 2 and p.locator("[data-ord]").count() == 0 and not p.locator("#suLate").count() and "Según el nivel" in txt, txt[:200])
         v_tenis = axe(p, "#hBody")
         p.locator("#hBack").click(); p.wait_for_timeout(500); p.locator(".gcard[data-game=flota]").click(); p.wait_for_timeout(600); txt = p.inner_text("#hBody")
         ok("C2 Ajustes nuevos de la Flota: tablero 6/8/10, potenciadores, sin tocarse, colocación automática, tiempo y mostrar si acierta", p.locator("[data-fls]").count() == 3 and p.locator("#suFlPw").count() and p.locator("#suFlNt").count() and p.locator("#suFlAuto").count() and p.locator("[data-dtm]").count() == 2, txt[:200])

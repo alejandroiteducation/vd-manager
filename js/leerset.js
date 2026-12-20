@@ -91,7 +91,9 @@
         case "dictado": case "letras": case "anagrama": case "ahorcado": case "voz": { const t = str(q.texto); if (!t) break; addW(t, img);
           const b = str(q.pista); if (b || img) { addP({ a: t, b, ib: img || undefined }); R.quiz.push({ q: b, a: t, w: [], img }); } break; }
         case "relaciona": (q.pares || []).forEach(p => { addP({ a: str(p.b), ia: p.ib || undefined, b: str(p.a), ib: p.ia || undefined }); addW(p.b, p.ib || ""); }); break;
-        case "clasifica": { const t = str(q.texto); if (!t && !img) break; const g = gIdx(q.grupo); if (g >= 0) R.grupos.items.push(img ? { t, img, g } : { t, g }); addW(t, img); break; }
+        case "clasifica": {
+          if ((q.grupos_q || []).length) { (q.grupos_q || []).forEach(G => { const g = gIdx(G.g); if (g < 0) return; (G.items || []).forEach(it => { const t = str(it.t); if (!t && !it.img) return; R.grupos.items.push(it.img ? { t, img: it.img, g } : { t, g }); addW(t, it.img); }); }); break; }      // b5 (H6)
+          const t = str(q.texto); if (!t && !img) break; const g = gIdx(q.grupo); if (g >= 0) R.grupos.items.push(img ? { t, img, g } : { t, g }); addW(t, img); break; }
         case "ordena": { const t = str(q.texto); if (t) R.frases.push(/_/.test(t) ? t.split(/\s+/).map(x => x.replace(/_/g, " ")).join(" / ") : t); break; }
         case "hueco": { const t = str(q.texto); if (/\[[^\]]+\]/.test(t)) R.huecos.push(t.replace(/\[([^\]]+)\]/g, (x, g) => "[" + str(g.split("/")[0]) + "]")); break; }
         case "intrusa": addW(c0, ic); list(q.incorrectas).forEach((x, i) => addW(x, (q.imgi || [])[i] || "")); break;
@@ -110,7 +112,14 @@
   function itemsDePares(P) {          // a = la palabra (se escribe, se busca, se une) · b = su pareja · img = la imagen de la pareja (o la de la palabra)
     return P.map(p => { const a = p.a || p.b, b = p.a ? p.b : ""; return a ? clean({ a, b, img: p.ib || p.ia || "" }) : null; }).filter(Boolean);
   }
-  function aEx(src, tpl, o) {
+  /* b5 (H10): en las plantillas no se ven los corchetes; las de letras (sopa, crucigrama, ahorcado, anagrama, deletrea, orden, magnéticas, escribe)
+     usan la forma corta («la estantería [de libros]» → «estantería») */
+  const LETRAS = new Set(["sopa", "crucigrama", "ahorcado", "anagrama", "deletrea", "orden", "magneticas", "escribe"]);
+  const limpiaEx = (ex, tpl) => { const QM = QMx(), L = x => QM && QM.limpiar ? QM.limpiar(x) : x, C = x => QM && QM.corta ? QM.corta(x) : L(x);
+    if (ex && Array.isArray(ex.items)) ex.items = ex.items.map(it => Object.assign({}, it, it.a ? { a: (LETRAS.has(tpl) ? C : L)(it.a) } : {}, it.b ? { b: L(it.b) } : {}));
+    return ex; };
+  function aEx(src, tpl, o) { const r = aEx0(src, tpl, o); if (r && r.ex) r.ex = limpiaEx(r.ex, tpl); return r; }
+  function aEx0(src, tpl, o) {
     o = o || {}; const R = leer(src, o), cat = catOf(tpl), base = { name: o.titulo || "", tpl, style: "pizarra", lang: o.pal || o.idioma || "es", items: [], groups: [], opts: {} };
     const res = (ex, n, falta) => ({ ex: n ? ex : null, n, falta: n ? "" : falta });
     if (cat === "no") return res(base, 0, "no");
@@ -167,6 +176,7 @@
         case "dictado": case "letras": case "voz": q = { tipo: t, texto: x.A, media: med(x) }; break;
         case "anagrama": case "ahorcado": q = { tipo: t, texto: x.A, media: med(x), pista: x.Bt || undefined }; break;
         case "clasifica": q = { tipo: t, texto: x.A, media: med(x), grupo: x.w.setName || "" }; break;
+        case "vf": { const im = x.Bi || (x.w.img && !x.w.imgM ? str(x.w.img) : ""); q = { tipo: t, vf_modo: "palabra", correcta: [x.A], media: im ? { img: im, imgM: true } : undefined, texto: x.Bt || undefined }; break; }      // b5 (H1): V/F con la palabra (V o F al azar)
         default: { const q0 = QM.deLegacy(SIN_EXTRA(x.w)), c = QM.cambiarTipo(q0, t); q = QM.validar(c).length ? q0 : c; if (q === q0) cambio++; }
       }
       q = QM.normalizar(q); if (q.tipo !== "traduce" && q.tipo !== "auto") idi(q);

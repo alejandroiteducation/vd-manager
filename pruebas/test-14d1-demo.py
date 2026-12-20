@@ -86,12 +86,33 @@ def answer(s, q, right, box="#qBox"):
             B(f"[data-vqo='{opts.index(v)}']").click()
         elif tp == "vf": B(f"[data-vqvf='{'true' if (cl if right else not cl) else 'false'}']").click()
         elif tp == "hueco": B("input.vqgapin").first.fill(cl[0][0] if right else "zzz"); B("[data-vqok]").click()
+        elif tp == "letras" and I.get("serp"):                                   # b5 (H5): 🐍 serpiente: el camino (bien) o una casilla de al lado que no toca (mal)
+            S = I["serp"]; path = S["path"]
+            if right:
+                for c in path: B(f"[data-vqsn='{c}']").click(); s.wait_for_timeout(30)
+            else:                                                                # otro camino de casillas contiguas del mismo largo que no da la palabra
+                n, cells, L = S["n"], S["cells"], len(path); word = "".join(cells[c] for c in path)
+                def dfs(pth):
+                    if len(pth) == L: return pth if "".join(cells[c] for c in pth) != word else None
+                    cur = pth[-1]
+                    for x in (cur + 1, cur - 1, cur + n, cur - n):
+                        if 0 <= x < n * n and x not in pth and (abs(x - cur) == n or x // n == cur // n):
+                            r = dfs(pth + [x])
+                            if r: return r
+                    return None
+                alt = dfs([path[0]]) or path
+                for c in alt: B(f"[data-vqsn='{c}']").click(); s.wait_for_timeout(30)
         elif tp in ("ordena", "letras"):
             want = (cl if tp == "ordena" else list(I["texto"])) if right else [f["v"] for f in I["fichas"]]
             for v in want:
                 B("[data-vqin]").filter(has_text=v).first.click() if tp == "ordena" else B("[data-vqin]").filter(has_text=v).first.click(); s.wait_for_timeout(40)
             if B("[data-vqok]:not([disabled])").count(): B("[data-vqok]").click()
         elif tp in ("anagrama", "traduce", "dictado"): B("[data-vqin2]").fill(cl[0].replace("/a", "") if right else "zzz"); B("[data-vqok]").click()
+        elif tp == "clasifica" and I.get("tab"):                                 # b5 (H6): tablero: cada ficha a su grupo (mal: la primera al otro)
+            for k, f in enumerate(I["fichas"]):
+                B(f"[data-vqtf='{f['k']}']").first.click(); s.wait_for_timeout(40)
+                g = f["g"] if (right or k) else (1 - f["g"] if len(I["gq"]) == 2 else (f["g"] + 1) % len(I["gq"])); B(f"[data-vqtg='{g}']").click(); s.wait_for_timeout(40)
+            B("[data-vqok]").click()
         elif tp == "clasifica": B("[data-vqgr]").filter(has_text=cl if right else next(g for g in I["grupos"] if g != cl)).first.click()
         elif tp == "relaciona":
             if not right: B("[data-vql='0']").click(); B("[data-vqr='1']").click(); s.wait_for_timeout(450)
