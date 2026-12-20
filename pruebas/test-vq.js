@@ -59,7 +59,9 @@ check("A15", tipos14.every(t => VQ.corregir(VQ.preparar(CASOS[t][0], ctx), null)
 { const I = VQ.preparar(CASOS.ahorcado[0], ctx);
   check("B10", I.necesarias.sort().join("") === "agnrt" && I.fallosMax === 6 && !VQ.corregir(I, { g: "garntxyzwqk" }).ok, "Ahorcado: letras necesarias y 6 fallos como máximo"); }
 { const I = VQ.preparar({ tipo: "elegir", texto: "x", correcta: ["el perro"], incorrectas: ["el gato", "la vaca"], opciones: "imagen" }, Object.assign({}, ctx, { imgOf: w => w === "el perro" ? "img1" : "" }));
-  check("B11", I.opciones === "imagen" && I.opts.find(x => x.v === "el perro").img === "img1" && I.opts.find(x => x.v === "el gato").img === "", "opciones en imagen: cada opción con su imagen (si la hay)"); }
+  check("B11", I.opts.every(x => !x.img) && I.opciones === "", "opciones en imagen sin imagen para todas: en palabras, nunca mezcladas (b6, F0)");
+  const I2 = VQ.preparar({ tipo: "elegir", texto: "x", correcta: ["el perro"], incorrectas: ["el gato", "la vaca"], opciones: "imagen" }, Object.assign({}, ctx, { imgOf: w => ({ "el perro": "img1", "el gato": "img2", "la vaca": "img3" })[w] || "" }));
+  check("B11b", I2.opciones === "imagen" && I2.opts.find(x => x.v === "el perro").img === "img1" && I2.opts.every(x => x.img), "opciones en imagen: cada opción con su imagen"); }
 check("B12", VQ.preparar(CASOS.traduce[0], ctx).idioma_o === "es" && VQ.preparar({ tipo: "traduce", texto: "koer", correcta: ["el perro"], idioma: "es" }, ctx).idioma_o === "et", "Traduce: idioma del texto por defecto (es → et · et → es)");
 check("B13", VQ.preparar(CASOS.dictado[0], ctx).media.aud === "tts" && VQ.vozDe(VQ.preparar(CASOS.elegir_audio[0], ctx)) === "el perro" && VQ.vozDe(VQ.preparar({ tipo: "dictado", texto: "hola", media: { voz: "hola, buenos días" } }, ctx)) === "hola, buenos días",
   "voz automática: Dictado lee el texto · Elegir con audio, la correcta · «voz» lo cambia");
@@ -140,8 +142,9 @@ check("E2", VQ.textoDado(VQ.preparar(CASOS.ordena[0], ctx), ["tengo", "Yo", "dol
   check("H4", I.sol === "el perro" && VQ.ESCRIBE(I) && VQ.textoDado(I, "perro") === "perro", "⌨ Escribe: solución, se escribe (la Pizarra la marca el profe) y respuesta dada");
   const c1 = QM.cambiarTipo({ tipo: "auto", palabra: { es: "perro", art: "el" }, media: { img: "x" } }, "escribe"), c2 = QM.cambiarTipo({ tipo: "dictado", texto: "estoy cansado", otras: ["estoy cansada"], compara: "contiene" }, "escribe"), c3 = QM.cambiarTipo(es, "dictado");
   check("H5", c1.correcta[0] === "el perro" && !c1.texto && c1.media.img === "x" && c2.contiene.join() === "estoy cansado,estoy cansada" && !c2.correcta && !c2.otras && c3.texto === "el perro", "cambiar de tipo a ⌨ Escribe y de vuelta: la respuesta pasa a «Respuestas válidas» (y al revés)");
-  const el = { tipo: "elegir", texto: "¿Cuál es el perro?", correcta: ["perro"], incorrectas: ["gato", "vaca"], imgc: ["ip"], imgi: ["", "iv"] }, Ie = VQ.preparar(el, { seed: "x" });
-  check("H6", Ie.opts.find(o => o.v === "perro").img === "ip" && Ie.opts.find(o => o.v === "vaca").img === "iv" && !Ie.opts.find(o => o.v === "gato").img && VQ.corregir(Ie, "perro").ok, "🔘 Elegir: imagen elegida a mano en cada respuesta (por valor)");
+  const el = { tipo: "elegir", texto: "¿Cuál es el perro?", correcta: ["perro"], incorrectas: ["gato", "vaca"], imgc: ["ip"], imgi: ["ig", "iv"] }, Ie = VQ.preparar(el, { seed: "x" });
+  const Im = VQ.preparar(Object.assign({}, el, { imgi: ["", "iv"] }), { seed: "x" });
+  check("H6", Ie.opts.find(o => o.v === "perro").img === "ip" && Ie.opts.find(o => o.v === "vaca").img === "iv" && Ie.opts.find(o => o.v === "gato").img === "ig" && Im.opts.find(o => o.v === "vaca").img === "iv" && !Im.opts.find(o => o.v === "gato").img && VQ.corregir(Ie, "perro").ok, "🔘 Elegir: imagen elegida a mano en cada respuesta (por valor); las del profe se respetan aunque falte en alguna");
   const n1 = QM.normalizar({ tipo: "elegir", correcta: ["", "perro"], imgc: ["a", "b"], incorrectas: ["gato", ""], imgi: ["c", "d"] });
   check("H7", n1.correcta.join() === "perro" && n1.imgc.join() === "b" && n1.incorrectas.join() === "gato" && n1.imgi.join() === "c" && !QM.normalizar({ tipo: "elegir", correcta: ["x"], imgc: [""] }).imgc, "modelo: las imágenes van alineadas con su respuesta al limpiar");
   const iz = { tipo: "intrusa", correcta: ["lunes"], imgc: ["il"], incorrectas: ["perro", "gato", "vaca"], imgi: ["ip", "ig", "iv"] }, Ii = VQ.preparar(iz, { seed: "i" });

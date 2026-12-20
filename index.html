@@ -37,6 +37,7 @@
 <script src="i18n/s39b3.js"></script>
 <script src="i18n/s39b4.js"></script>
 <script src="i18n/s39b5.js"></script>
+<script src="i18n/s39b6.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -238,6 +239,10 @@
   #fab.on{display:flex}
   #fab button{width:46px;height:46px;border-radius:50%;border:2px solid var(--accent);background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
   .pwaup{pointer-events:auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+  /* b6 (G2): ↩ volver desde otro móvil (profe) y lista de nombres (alumno) */
+  .retbox{position:fixed;right:12px;bottom:12px;z-index:85;background:var(--card,#fff);color:inherit;border:2px solid #2563eb;border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:min(94vw,420px);display:flex;flex-direction:column;gap:8px}
+  .retrow{display:flex;align-items:center;gap:8px}.retrow span{flex:1}.retrow .av,.retrow img{width:32px;height:32px}
+  .jretl{display:flex;flex-direction:column;gap:6px}.jretl .btn{display:flex;align-items:center;gap:10px;justify-content:flex-start}.jretl img{width:32px;height:32px}
   #toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;width:min(92vw,440px);pointer-events:none}
   .toast{background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:16px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
   .toast.bad{border-color:var(--bad)}
@@ -300,6 +305,7 @@
   #netBar.on{display:block}#netBar.back{background:#15803d}
   .delwhat{margin:6px 0 10px;padding-left:4px;list-style:none;font-size:16px;line-height:1.6}
   .avprev .av{width:52px;height:52px;margin:0 auto 3px}
+  .avprev figure.avoff img{opacity:.45;filter:grayscale(1)}.avbt{display:flex;gap:2px;justify-content:center}.avbt .btn{min-width:30px;padding:2px 4px}
   .lbbad{color:#ff8fa3;font-weight:700}
 
   /* ===== Fase 6A: navegación ===== */
@@ -411,6 +417,8 @@
     <div class="row"><button class="btn" id="jScan" style="width:100%;display:none" data-i18n="qsBtn"></button></div>
     <div class="row"><input class="field w" id="jName" maxlength="16" data-i18n-ph="joinName" style="font-size:22px;text-align:center"></div>
     <button class="btn acc" id="jGo" style="width:100%" data-i18n="joinGo"></button>
+    <button class="btn" id="jRet" style="width:100%;margin-top:8px"></button>
+    <div id="jRetBox"></div>
     <p class="msg" id="jMsg"></p>
   </div>
   <button class="btn small" id="jBack" data-i18n="back"></button>
@@ -421,7 +429,7 @@
   <h1 data-i18n="avTitle"></h1>
   <p class="muted" id="avHello" style="font-size:19px;margin:0 0 10px"></p>
   <div class="card" style="max-width:640px">
-    <div class="subtabs" style="justify-content:center"><button class="tab on" data-avtab="normal" data-i18n="avNormal"></button><button class="tab" data-avtab="flags" data-i18n="avFlags"></button></div>
+    <div class="subtabs" style="justify-content:center"><button class="tab on" data-avtab="normal" data-i18n="avNormal"></button><button class="tab" data-avtab="flags" data-i18n="avFlags"></button><button class="tab" data-avtab="u" id="avTabU" style="display:none" data-i18n="b6AvOwnTab"></button></div>
     <div class="avgrid" id="avGrid"></div>
     <button class="btn acc" id="avGo" style="width:100%;margin-top:12px" disabled data-i18n="avGo"></button>
     <p class="msg" id="avMsg"></p>
@@ -680,8 +688,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.39-b5";
-const APP_BUILD = "71ef7e6";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.39-b6";
+const APP_BUILD = "5828ea8";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -953,7 +961,9 @@ async function openDash() {
   subs.push(B.on(P("trash"), v => { trash = v || {}; renderTrash(); renderLib(); }));
   subs.push(B.on(P("library"), v => { lib = v || {}; renderLib(); if (window.VL && MAIN === "vlib") VL.render(); if (MAIN === "fav") renderFav(); }));
   subs.push(B.on(P("groups"), v => { groups = v || {}; renderLive(); if (window.STUD) STUD.render(); }));
-  subs.push(B.on(P("banned"), v => { banned = v || {}; moderate(); syncBan(); renderLive(); }));
+  subs.push(B.on(P("banned"), v => { banned = v || {}; banDedupe(); moderate(); syncBan(); renderLive(); }));
+  subs.push(B.on(P("avatars"), v => { myAvs = v || {}; avTeacherX(); syncAvs(); if ($("v_avs") && $("v_avs").style.display !== "none") renderAvPreview(); }));      // b6 (G6)
+  subs.push(B.on(P("avoff"), v => { myAvOff = v || {}; avTeacherX(); syncAvs(); if ($("v_avs") && $("v_avs").style.display !== "none") renderAvPreview(); }));
   subs.push(B.on(P("live"), v => attachRoom(v && v.pin)));
   if (window.GM) GM.teacherOn();
   if (window.STUD) STUD.teacherOn();
@@ -4078,23 +4088,60 @@ async function copyCardsModal(opts = {}) {
 let groups = {}, banned = {}, room = null, roomPin = "", roomOff = null;
 const LV = { sub: "room", focus: "" };
 const AVS = window.AVATARS || { normal: [], flags: [] };
-const avOk = id => AVS.normal.some(a => a.id === id) || AVS.flags.some(a => a.id === id);
-const avSrc = id => "avatars/" + (avOk(id) ? id : "a01") + ".webp";
+/* b6 (§2.50 G6) · avatares propios del profe («u-…», teachers/{t}/avatars) y ocultos (teachers/{t}/avoff), copiados a la sala (rooms/{pin}/avs y avoff).
+   AVX = los de la sala en la que se está (alumno) o los del profe; un avatar oculto se ve neutro en esa sala. */
+const AVX = { avs: {}, off: {} };
+const AV_NEUTRO = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#d7dbe2"/><circle cx="32" cy="25" r="11" fill="#9aa3b2"/><path d="M12 56c3-12 11-18 20-18s17 6 20 18z" fill="#9aa3b2"/></svg>');
+const avBase = id => AVS.normal.some(a => a.id === id) || AVS.flags.some(a => a.id === id);
+const avOk = id => !AVX.off[id] && (avBase(id) || !!(String(id || "").startsWith("u-") && AVX.avs[id]));
+const avSrc = id => AVX.off[id] ? AV_NEUTRO : String(id || "").startsWith("u-") ? ((AVX.avs[id] && AVX.avs[id].d) || AV_NEUTRO) : "avatars/" + (avBase(id) ? id : "a01") + ".webp";
+const avSetX = (avs, off) => { AVX.avs = avs || {}; AVX.off = off || {}; };
 const avImg = (id, cls = "") => `<img class="av${String(id || "").startsWith("f-") ? " f" : ""}${cls ? " " + cls : ""}" src="${avSrc(id)}" alt="">`;
 const avLabel = a => LANG === "et" ? a.et : a.es;
 const fmtPin = p => String(p || "").replace(/^(\d{3})(\d{3})$/, "$1 $2");
 const joinLink = pin => location.origin + location.pathname + "?pin=" + pin;
 const siteName = () => location.host + (location.pathname.replace(/index\.html$/, "") !== "/" ? location.pathname.replace(/index\.html$/, "") : "");
 const letters = s => norm(s).replace(/[^\p{L}\p{N}]+/gu, "");
-const banHit = name => !!VDNick.hit(name, Object.values(banned || {}).map(b => letters(b && b.w)).filter(Boolean));      // 13.0: red básica + filtro ampliado + lista del profe
+/* b6 (§2.50 G3): la lista del profe por PALABRA ENTERA ({w}) o «contiene» ({w, c: true}; campo m: "c" en banned/{id}); sin duplicados (el más antiguo manda) */
+const banW = () => { const seen = new Set(), out = [];
+  Object.values(banned || {}).filter(b => b && b.w).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(b => { const w = String(b.w).replace(/\s+/g, " ").trim(), k = letters(w);
+    if (!k || seen.has(k)) return; seen.add(k); out.push(b.m === "c" ? { w, c: true } : { w }); });
+  return out; };
+const banHit = name => !!VDNick.hit(name, banW());      // 13.0: red básica + filtro ampliado + lista del profe
+/* b6 (G6): avatares propios y ocultos del profe → AVX (su vista) y copia en la sala abierta */
+let myAvs = {}, myAvOff = {};
+const avRoomCopy = () => { const o = {}; Object.entries(myAvs || {}).forEach(([id, a]) => { if (a && a.d) o[id] = { n: String(a.n || "").slice(0, 30), d: a.d }; }); return o; };
+function avTeacherX() { avSetX(Object.fromEntries(Object.entries(myAvs || {}).map(([id, a]) => [id, { n: a.n, d: a.d }])), Object.assign({}, myAvOff || {})); }
+function syncAvs() {
+  if (!roomPin || !room || !user || room.owner !== user.uid) return;
+  const want = avRoomCopy(), have = room.avs || {}, upd = {};
+  Object.keys(want).forEach(id => { if (!have[id] || have[id].n !== want[id].n || have[id].d.length !== want[id].d.length) upd["avs/" + id] = want[id]; });
+  Object.keys(have).forEach(id => { if (!want[id]) upd["avs/" + id] = null; });
+  const wo = myAvOff || {}, ho = room.avoff || {};
+  Object.keys(wo).forEach(id => { if (wo[id] && !ho[id]) upd["avoff/" + id] = true; }); Object.keys(ho).forEach(id => { if (!wo[id]) upd["avoff/" + id] = null; });
+  if (Object.keys(upd).length) Promise.resolve(B.update(`rooms/${roomPin}`, upd)).catch(e => console.error(e));
+}
+/* b6: limpieza de duplicados de la lista (una vez por sesión): se queda el más antiguo */
+let banDeduped = false;
+function banDedupe() {
+  if (banDeduped || !banned) return; banDeduped = true; const seen = {}, upd = {};
+  Object.entries(banned).filter(([, b]) => b && b.w).sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0)).forEach(([id, b]) => { const k = letters(b.w); if (!k) return; if (seen[k]) upd[id] = null; else seen[k] = id; });
+  if (Object.keys(upd).length) Promise.resolve(B.update(P("banned"), upd)).catch(e => console.error(e));
+}
+/* b6: lo que comprueba el servidor (reglas): el apodo entero, en minúsculas y sin tildes, separado por «|» */
+const banSrv = () => { const L = [...new Set(banW().map(x => VDNick.srv(x.w)).filter(Boolean))].sort(); return L.length ? "|" + L.join("|") + "|" : null; };
 /* Copia normalizada de la lista (sin tildes, mayúsculas, espacios ni signos) dentro de la sala: así el móvil del alumno
    rechaza el apodo ANTES de entrar. La comprobación del navegador del profesor (moderate) se mantiene como respaldo. */
 const banList = () => [...new Set(Object.values(banned || {}).map(b => letters(b && b.w)).filter(Boolean))].sort();
-const roomBanHit = (rv, name) => !!VDNick.hit(name, (rv && rv.ban) || []);
+const roomBanHit = (rv, name) => !!VDNick.hit(name, (rv && (rv.banw || rv.ban)) || []);      // b6: banw (palabra entera / contiene); ban = la de antes (móviles antiguos)
+const arr = x => Array.isArray(x) ? x : Object.values(x || {});
 function syncBan() {
   if (!roomPin || !room || room.owner !== user.uid) return;
-  const want = banList(), have = Array.isArray(room.ban) ? room.ban : Object.values(room.ban || {});
-  if (JSON.stringify(want) !== JSON.stringify(have)) Promise.resolve(B.set(`rooms/${roomPin}/ban`, want.length ? want : null)).catch(e => console.error(e));
+  const want = banList(), have = arr(room.ban), ww = banW(), hw = arr(room.banw), bs = banSrv(), upd = {};
+  if (JSON.stringify(want) !== JSON.stringify(have)) upd.ban = want.length ? want : null;
+  if (JSON.stringify(ww) !== JSON.stringify(hw)) upd.banw = ww.length ? ww : null;
+  if ((room.bs || null) !== bs) upd.bs = bs;
+  if (Object.keys(upd).length) Promise.resolve(B.update(`rooms/${roomPin}`, upd)).catch(e => console.error(e));
 }
 const cleanName = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 16);
 const sortedGroups = () => Object.entries(groups || {}).map(([id, g]) => ({ id, ...g })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { numeric: true, sensitivity: "base" }));
@@ -4110,9 +4157,41 @@ function attachRoom(pin) {
     if (pin !== roomPin) return;
     if (!v || !v.owner) { room = null; Promise.resolve(B.remove(P("live"))).catch(() => {}); return; }       // la sala ya no existe
     if (B.now() - (v.createdAt || 0) > 24 * 3600000) { closeRoom(true); return; }                           // salas olvidadas: se cierran al día siguiente
-    room = v; moderate(); syncBan(); renderLive(); if (window.GM) GM.onRoom(v);
+    room = v; moderate(); syncBan(); syncAvs(); renderLive(); retRender(); if (window.GM) GM.onRoom(v);
   });
-  renderLive();
+  renderLive(); retRender();
+}
+/* b6 (§2.50 G2) · ↩ Volver desde otro móvil: el profe ve quién pide volver (en cualquier pantalla) y lo aprueba o no.
+   Aprobar = el jugador nuevo toma el nombre, el avatar, los puntos (sc), las respuestas (ans: el informe las junta), el equipo y la liga del
+   antiguo, que sale de la sala (mv/{uid antiguo}: «Has entrado desde otro móvil»). Un expulsado sale marcado ⛔ y hay que aprobarlo igual. */
+function retRender() {
+  let box = $("retBox"); const L = room && roomPin && user && room.owner === user.uid ? Object.entries(room.ret || {}).filter(([, r]) => r && r.name) : [];
+  if (!L.length) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "retBox"; box.className = "retbox"; box.setAttribute("role", "region"); box.setAttribute("aria-label", t("b6RetT")); document.body.append(box); }
+  const h = `<b>↩ ${esc(t("b6RetT"))}</b>${L.map(([u, r]) => { const k = (room.kicked || {})[r.from], pl = (room.players || {})[r.from];
+    return `<div class="retrow">${avImg((pl && pl.av) || "")}<span>${esc(t("b6RetAsk", { name: r.name }))}${k ? ` <b class="bad">⛔ ${esc(t("b6RetKicked"))}</b>` : ""}</span>
+      <button class="btn small acc" data-reta="${esc(u)}">✅ ${esc(t("b6RetOk"))}</button><button class="btn small" data-retn="${esc(u)}" aria-label="${esc(t("b6RetNoT"))}">✕</button></div>`; }).join("")}`;
+  if (box.dataset.h === h) return; box.dataset.h = h; box.innerHTML = h;
+  box.querySelectorAll("[data-reta]").forEach(b => b.onclick = async () => { b.disabled = true; await approveRet(b.dataset.reta); });
+  box.querySelectorAll("[data-retn]").forEach(b => b.onclick = async () => { b.disabled = true; try { await B.remove(`rooms/${roomPin}/ret/${b.dataset.retn}`); } catch (e) { console.error(e); } });
+}
+const retBusy = {};
+async function approveRet(nu) {
+  const r = room && room.ret && room.ret[nu]; if (!r || retBusy[nu]) return; retBusy[nu] = true;
+  try {
+    const old = r.from, pl = (room.players || {})[old] || {}, g = room.game || {}, upd = {};
+    if ((room.kicked || {})[old] && !await confirmBox(t("b6RetKickedQ", { name: r.name }), t("b6RetOk"))) return;
+    const node = { name: pl.name || r.name, av: pl.av || "a01", joinedAt: pl.joinedAt || B.now() }; if (pl.lc) node.lc = pl.lc;
+    upd["players/" + nu] = node; upd["players/" + old] = null;
+    if ((room.sc || {})[old]) { upd["sc/" + nu] = room.sc[old]; upd["sc/" + old] = null; }
+    if ((room.ans || {})[old]) { upd["ans/" + nu] = room.ans[old]; upd["ans/" + old] = null; }
+    if (g.tm && g.tm[old]) { upd["game/tm/" + nu] = g.tm[old]; upd["game/tm/" + old] = null; }
+    if (g.inP) upd["game/inP/" + nu] = true;
+    upd["mv/" + old] = true; upd["ret/" + nu] = null; upd["wait/" + nu] = null;
+    await B.update(`rooms/${roomPin}`, upd);
+    toast("↩ " + t("b6RetDone", { name: node.name }));
+  } catch (e) { console.error(e); toast(t("b6RetFail"), true); }
+  finally { delete retBusy[nu]; }
 }
 function moderate() {
   if (!room || !room.players) return;
@@ -4123,6 +4202,8 @@ async function openRoom(gidArg) {
   const sel = $("vGroup"), gid = gidArg !== undefined ? (gidArg || "") : (sel ? sel.value : ""), g = groups[gid];
   const data = { owner: user.uid, createdAt: B.now(), locked: false }; if (g) data.group = { id: gid, name: g.name };
   const bl = banList(); if (bl.length) data.ban = bl;
+  const bw = banW(); if (bw.length) data.banw = bw; const bs = banSrv(); if (bs) data.bs = bs;      // b6 (G3)
+  const ac = avRoomCopy(); if (Object.keys(ac).length) data.avs = ac; if (Object.keys(myAvOff || {}).length) data.avoff = Object.assign({}, myAvOff);      // b6 (G6)
   let pin = "";
   for (let i = 0; i < 8 && !pin; i++) { const c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); if (await B.create("rooms/" + c, data)) pin = c; }
   if (!pin) { toast(t("roomFail"), true); return ""; }
@@ -4208,13 +4289,35 @@ async function removePlayer(uid) {
   if (!await confirmBox(t("pmOutConfirm", { name: p.name }), t("pmOut"))) return;
   try { await B.remove(`rooms/${roomPin}/players/${uid}`); toast("🚪 " + t("pmOutDone", { name: p.name })); } catch (e) { console.error(e); toast(t("saveError"), true); }
 }
-async function banNick(uid) {                      // añade el apodo a la lista de prohibidos; el alumno tiene que escribir otro
+/* b6 (§2.50 G3): prohibir desde la sala = elegir el trozo del apodo (palabras, partes de MaxHitler o el apodo entero) o escribirlo, y si es
+   «palabra entera» o «contiene». El alumno tiene que escribir otro apodo (si el suyo cae con la prohibición). */
+async function banPick(name) {
+  const tz = VDNick.trozos(name), whole = tz[tz.length - 1] || { w: name, c: false };
+  return openModal(`<h2>🚫 ${esc(t("b6BanT", { name }))}</h2><p class="muted" style="font-size:14px">${esc(t("b6BanH"))}</p>
+    <div class="row" id="bnChips">${tz.map((x, i) => `<button type="button" class="tgl" data-bnc="${i}">${esc(x.w)}</button>`).join("")}</div>
+    <div class="row"><input class="field w" id="bnW" maxlength="30" value="${esc(whole.w)}" aria-label="${esc(t("b6BanW"))}"></div>
+    <div class="row" role="group" aria-label="${esc(t("b6BanMode"))}"><button type="button" class="tgl" data-bm="p" aria-pressed="false">${esc(t("b6Pal"))}</button><button type="button" class="tgl" data-bm="c" aria-pressed="false">↔ ${esc(t("b6Con"))}</button></div>
+    <p class="muted" id="bnHelp" style="font-size:13px"></p><p class="msg bad" id="bnErr"></p>
+    <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small bad" id="bnGo">🚫 ${esc(t("b6BanGo"))}</button></div>`,
+    { onOpen: (m, done) => { let mode = whole.c ? "c" : "p"; const inp = m.querySelector("#bnW");
+      const paint = () => { m.querySelectorAll("[data-bm]").forEach(b => { const on = b.dataset.bm === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+        m.querySelector("#bnHelp").textContent = t(mode === "c" ? "b6ConH" : "b6PalH"); };
+      m.querySelectorAll("[data-bnc]").forEach(b => b.onclick = () => { const x = tz[+b.dataset.bnc]; inp.value = x.w; mode = x.c ? "c" : "p"; m.querySelectorAll("[data-bnc]").forEach(y => y.classList.toggle("on", y === b)); paint(); });
+      m.querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { mode = b.dataset.bm; paint(); });
+      const go = () => { const w = inp.value.replace(/\s+/g, " ").trim(); if (letters(w).length < 2) { m.querySelector("#bnErr").textContent = t("b6BanShort"); return; } done({ w, c: mode === "c" }); };
+      m.querySelector("#bnGo").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); }; paint(); inp.focus(); inp.select(); } });
+}
+async function banAdd(x) {                         // añade a la lista (sin duplicados: si ya está, solo se ajusta «contiene»)
+  const k = letters(x.w), prev = Object.entries(banned || {}).find(([, b]) => b && letters(b.w) === k);
+  if (prev) { if (!!x.c !== (prev[1].m === "c")) await B.update(P("banned/" + prev[0]), { m: x.c ? "c" : null }); return prev[0]; }
+  const id = rid(), o = { w: x.w, createdAt: B.now() }; if (x.c) o.m = "c"; await B.set(P("banned/" + id), o); banned = Object.assign({}, banned, { [id]: o }); return id;
+}
+async function banNick(uid) {
   const p = room && room.players && room.players[uid]; if (!p) return;
-  if (!await confirmBox(t("banNickConfirm", { name: p.name }), t("banNick"))) return;
-  const w = cleanName(p.name);
-  if (!Object.values(banned || {}).some(b => norm(b && b.w) === norm(w))) await B.set(P("banned/" + rid()), { w, createdAt: B.now() });
-  try { await B.update(`rooms/${roomPin}/players/${uid}`, { rej: true }); } catch (e) { console.error(e); }
-  toast(t("banNickDone", { name: w }));
+  const x = await banPick(p.name); if (!x) return;
+  try { await banAdd(x); } catch (e) { console.error(e); return toast(t("saveError"), true); }
+  if (VDNick.hit(p.name, [x])) { try { await B.update(`rooms/${roomPin}/players/${uid}`, { rej: true }); } catch (e) { console.error(e); } }
+  toast(t("banNickDone", { name: x.w })); syncBan();
 }
 async function renamePlayer(uid) {
   const p = room && room.players && room.players[uid]; if (!p) return;
@@ -4241,9 +4344,13 @@ function renderListEditor(kind) {
   const el = $(cfg.el);
   el.innerHTML = `<h2>${esc(t(cfg.title))}</h2><p class="muted" style="font-size:14px">${esc(t(cfg.help))}</p>
     <div class="catrow"><input class="field" data-new maxlength="30" placeholder="${esc(t(cfg.ph))}"><button class="btn small acc" data-add>${esc(t("add"))}</button></div>
-    <div data-items>${items.map(i => `<div class="catrow"><input class="field" data-id="${i.id}" value="${esc(i.v)}" maxlength="30"><button class="btn icon" data-del="${i.id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t(cfg.empty))}</p>`}</div>`;
+    <div data-items>${items.map(i => `<div class="catrow"><input class="field" data-id="${i.id}" value="${esc(i.v)}" maxlength="30">${g ? "" : (() => { const c = (cfg.data[i.id] || {}).m === "c";
+      return `<button class="tgl small${c ? " on" : ""}" data-bmode="${i.id}" aria-pressed="${c}" title="${esc(t(c ? "b6ConH" : "b6PalH"))}">${esc(c ? "↔ " + t("b6Con") : t("b6Pal"))}</button>`; })()}<button class="btn icon" data-del="${i.id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t(cfg.empty))}</p>`}</div>${g ? "" : `<p class="muted" style="font-size:13px">${esc(t("b6BanListH"))}</p>`}`;
   const inp = el.querySelector("[data-new]");
-  const dup = (v, except) => items.some(i => i.id !== except && norm(i.v) === norm(v));
+  const same = g ? (a, b) => norm(a) === norm(b) : (a, b) => letters(a) === letters(b);      // b6: apodos sin duplicados (sin mayúsculas, tildes, espacios ni signos)
+  const dup = (v, except) => items.some(i => i.id !== except && same(i.v, v));
+  el.querySelectorAll("[data-bmode]").forEach(b => b.onclick = async () => { const id = b.dataset.bmode, c = (cfg.data[id] || {}).m === "c";
+    await B.update(P(cfg.path + "/" + id), { m: c ? null : "c" }); });
   const add = async () => { const v = inp.value.replace(/\s+/g, " ").trim(); if (!v) return; if (dup(v)) return toast(t("dupItem"), true);
     LV.focus = kind; const o = { createdAt: B.now() }; o[cfg.field] = v; await B.set(P(cfg.path + "/" + rid()), o); };
   el.querySelector("[data-add]").onclick = add; inp.onkeydown = e => { if (e.key === "Enter") add(); };
@@ -4255,21 +4362,64 @@ function renderListEditor(kind) {
     await B.remove(P(cfg.path + "/" + id)); });
   if (LV.focus === kind) { LV.focus = ""; inp.focus(); }
 }
+/* b6 (§2.50 G6) · Ajustes → Avatares: 🖼 Todos · ➕ Añadir · 🚫 Ocultos.
+   ➕ = imagen recortada en cuadrado (✂), 256 px, WebP ≤ 30 KB, con nombre → teachers/{t}/avatars/{u-id} = {n, d, createdAt} (máx. 30, D9)
+   🚫 = ocultar (no se borra: los 67 de la app son comunes; se recupera aquí) → teachers/{t}/avoff/{id}. Todo se copia a la sala abierta. */
+const AV_MAX = 30;
+let AVT = "all";
 function renderAvPreview() {
-  const set = (k, title) => `<label style="display:block;font-weight:700;margin:12px 0 6px">${esc(t(title))} (${AVS[k].length})</label><div class="avprev">${AVS[k].map(a => `<figure>${avImg(a.id)}<figcaption>${esc(avLabel(a))}</figcaption></figure>`).join("")}</div>`;
-  $("v_avs").innerHTML = `<h2>${esc(t("avsTitle"))}</h2><p class="muted" style="font-size:14px">${esc(t("avsHelp"))}</p>${set("normal", "avNormal")}${set("flags", "avFlags")}`;
+  const el = $("v_avs"); if (!el) return;
+  const own = Object.entries(myAvs || {}).filter(([, a]) => a && a.d).sort((x, y) => (x[1].createdAt || 0) - (y[1].createdAt || 0)), off = myAvOff || {};
+  const fig = (id, label, isOwn) => `<figure class="${off[id] ? "avoff" : ""}">${off[id] ? `<img class="av" src="${isOwn ? (myAvs[id] || {}).d : "avatars/" + id + ".webp"}" alt="">` : avImg(id)}<figcaption>${esc(label)}</figcaption>
+    <div class="avbt"><button class="btn icon small" data-avh="${esc(id)}" aria-pressed="${!!off[id]}" title="${esc(t(off[id] ? "b6AvShow" : "b6AvHide"))}" aria-label="${esc(t(off[id] ? "b6AvShow" : "b6AvHide") + ": " + label)}">${off[id] ? "👁" : "🚫"}</button>${isOwn ? `<button class="btn icon small" data-avdel="${esc(id)}" title="${esc(t("delete"))}" aria-label="${esc(t("delete") + ": " + label)}">🗑</button>` : ""}</div></figure>`;
+  const set = (k, title, flt) => { const L = AVS[k].filter(a => flt(a.id)); return L.length ? `<label style="display:block;font-weight:700;margin:12px 0 6px">${esc(t(title))} (${L.length})</label><div class="avprev">${L.map(a => fig(a.id, avLabel(a), false)).join("")}</div>` : ""; };
+  const ownSet = flt => { const L = own.filter(([id]) => flt(id)); return L.length ? `<label style="display:block;font-weight:700;margin:12px 0 6px">${esc(t("b6AvOwn"))} (${L.length})</label><div class="avprev">${L.map(([id, a]) => fig(id, a.n || "", true)).join("")}</div>` : ""; };
+  const tab = (k, lbl) => `<button class="tab${AVT === k ? " on" : ""}" data-avt="${k}" aria-pressed="${AVT === k}">${lbl}</button>`;
+  const nOff = Object.keys(off).filter(id => off[id]).length;
+  let body = "";
+  if (AVT === "all") body = ownSet(id => !off[id]) + set("normal", "avNormal", id => !off[id]) + set("flags", "avFlags", id => !off[id]);
+  else if (AVT === "off") body = nOff ? `<p class="muted" style="font-size:14px">${esc(t("b6AvOffH"))}</p>` + ownSet(id => off[id]) + set("normal", "avNormal", id => off[id]) + set("flags", "avFlags", id => off[id]) : `<p class="muted">${esc(t("b6AvOffNone"))}</p>`;
+  else body = own.length >= AV_MAX ? `<p class="msg bad" style="display:block">${esc(t("b6AvMax", { n: AV_MAX }))}</p>` : `<p class="muted" style="font-size:14px">${esc(t("b6AvAddH"))}</p>
+    <div class="row"><input class="field" id="avNewN" maxlength="30" placeholder="${esc(t("b6AvName"))}" aria-label="${esc(t("b6AvName"))}"><input type="file" id="avNewF" accept="image/*" hidden>
+    <button class="btn acc" id="avNewGo">📁 ${esc(t("b6AvPick"))}</button></div><p class="msg" id="avNewMsg"></p>`;
+  el.innerHTML = `<h2>${esc(t("avsTitle"))}</h2><p class="muted" style="font-size:14px">${esc(t("avsHelp"))}</p>
+    <div class="subtabs">${tab("all", "🖼 " + esc(t("b6AvAll")))}${tab("add", "➕ " + esc(t("b6AvAdd")))}${tab("off", "🚫 " + esc(t("b6AvOff")) + (nOff ? " (" + nOff + ")" : ""))}</div>${body}`;
+  el.querySelectorAll("[data-avt]").forEach(b => b.onclick = () => { AVT = b.dataset.avt; renderAvPreview(); });
+  el.querySelectorAll("[data-avh]").forEach(b => b.onclick = async () => { const id = b.dataset.avh; try { await B.set(P("avoff/" + id), off[id] ? null : true); } catch (e) { console.error(e); toast(t("saveError"), true); } });
+  el.querySelectorAll("[data-avdel]").forEach(b => b.onclick = async () => { const id = b.dataset.avdel;
+    if (!await confirmBox(t("b6AvDelQ", { name: (myAvs[id] || {}).n || "" }), t("delete"))) return;
+    try { await B.remove(P("avoff/" + id)); await B.remove(P("avatars/" + id)); } catch (e) { console.error(e); toast(t("saveError"), true); } });
+  const go = el.querySelector("#avNewGo"); if (go) { const f = el.querySelector("#avNewF"); go.onclick = () => f.click(); f.onchange = () => { const file = f.files && f.files[0]; f.value = ""; if (file) avAdd(file); }; }
+}
+async function avAdd(file) {
+  const msg = $("avNewMsg"), nm = String(($("avNewN") || {}).value || "").replace(/\s+/g, " ").trim() || String(file.name || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[-_]+/g, " ").slice(0, 30);
+  const say = (k, bad) => { if (msg) { msg.className = "msg" + (bad ? " bad" : ""); msg.textContent = t(k); msg.style.display = "block"; } };
+  if (Object.keys(myAvs || {}).length >= AV_MAX) return say("b6AvMax", true);
+  try {
+    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const fr = window.FRAME ? await FRAME.open(img, null, { purpose: "avatar", name: nm, circle: true }) : { ar: "sq", fit: "cover", z: 1, x: .5, y: .5, bg: "edge" };
+    if (!fr) return;
+    const cv = FRAME.render(img, fr, 256, false); let d = "", q = .85;
+    for (let k = 0; k < 8; k++) { d = cv.toDataURL("image/webp", q); if (d.length * .75 <= 30 * 1024) break; q -= .1; }
+    if (!/^data:image\/webp/.test(d)) d = cv.toDataURL("image/jpeg", .8);
+    if (d.length * .75 > 30 * 1024) return say("b6AvBig", true);
+    const id = "u-" + rid(); await B.set(P("avatars/" + id), { n: nm || t("b6AvOwn"), d, createdAt: B.now() });
+    AVT = "all"; toast("✔ " + t("b6AvAdded", { name: nm }));
+  } catch (e) { console.error(e); say("b6AvFail", true); }
 }
 
 /* ---------- ALUMNO: entrar, elegir avatar y esperar en el vestíbulo ---------- */
 const ST = { pin: "", name: "", av: "", group: "", tab: "normal", me: null, open: true, kicked: false, got: 0, offs: [], edit: false, inRoom: false };
 const stOff = () => { clearTimeout(ST.goneT); ST.goneT = 0; ST.offs.forEach(u => { try { u(); } catch (e) {} }); ST.offs = []; };
-function stReset() { stOff(); if (window.GM) GM.stopAll(); try { sessionStorage.removeItem("vdmRoom"); } catch (e) {} Object.assign(ST, { pin: "", name: "", av: "", group: "", me: null, open: true, kicked: false, got: 0, edit: false, inRoom: false, game: null, waiting: false }); }
+function stReset() { stOff(); if (window.GM) GM.stopAll(); try { sessionStorage.removeItem("vdmRoom"); } catch (e) {} Object.assign(ST, { moved: false, pin: "", name: "", av: "", group: "", me: null, open: true, kicked: false, got: 0, edit: false, inRoom: false, game: null, waiting: false }); }
 const nameTaken = (rv, name, uid) => Object.entries((rv && rv.players) || {}).some(([k, p]) => k !== uid && p && !p.rej && norm(p.name) === norm(name));
 /* 12.1: el alumno ya no puede leer toda la sala; solo lo necesario para entrar (reglas de rooms/$pin) */
 async function roomPeek(pin, uid) {
   const g = k => Promise.resolve(B.get(`rooms/${pin}/${k}`)).catch(() => null);
-  const [owner, locked, group, ban, players, kick] = await Promise.all([g("owner"), g("locked"), g("group"), g("ban"), g("players"), g("kicked/" + uid)]);
-  return owner ? { owner, locked, group, ban, players, kicked: kick ? { [uid]: kick } : null } : null;
+  const [owner, locked, group, ban, players, kick, banw, avs, avoff] = await Promise.all([g("owner"), g("locked"), g("group"), g("ban"), g("players"), g("kicked/" + uid), g("banw"), g("avs"), g("avoff")]);
+  if (owner && (!user || owner !== user.uid)) avSetX(avs, avoff);      // b6 (G6): avatares de la sala
+  return owner ? { owner, locked, group, ban, banw: banw ? arr(banw) : null, players, kicked: kick ? { [uid]: kick } : null } : null;
 }
 /* ---------- PWA (Fase 12 · app instalable): service worker, botón «Instalar», aviso de versión nueva ---------- */
 const PWA = { evt: null, standalone: () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
@@ -4324,7 +4474,11 @@ function showAvatars() { show("sAvatar"); $("avMsg").textContent = ""; renderAva
 function renderAvatars() {
   $("avHello").textContent = t("avHello", { name: ST.name });
   document.querySelectorAll("[data-avtab]").forEach(b => b.classList.toggle("on", b.dataset.avtab === ST.tab));
-  $("avGrid").innerHTML = AVS[ST.tab].map(a => `<button data-av="${a.id}" class="${a.id === ST.av ? "on" : ""}" title="${esc(avLabel(a))}" aria-label="${esc(avLabel(a))}">${avImg(a.id)}</button>`).join("");
+  const own = Object.entries(AVX.avs || {}).filter(([id]) => !AVX.off[id]).map(([id, a]) => ({ id, es: a.n, et: a.n }));      // b6 (G6)
+  const tb = $("avTabU"); if (tb) tb.style.display = own.length ? "" : "none"; if (ST.tab === "u" && !own.length) ST.tab = "normal";
+  document.querySelectorAll("[data-avtab]").forEach(b => b.classList.toggle("on", b.dataset.avtab === ST.tab));
+  if (ST.av && !avOk(ST.av)) ST.av = "";
+  $("avGrid").innerHTML = (ST.tab === "u" ? own : AVS[ST.tab].filter(a => !AVX.off[a.id])).map(a => `<button data-av="${a.id}" class="${a.id === ST.av ? "on" : ""}" title="${esc(avLabel(a))}" aria-label="${esc(avLabel(a))}">${avImg(a.id)}</button>`).join("");
   $("avGo").disabled = !ST.av;
 }
 document.querySelectorAll("[data-avtab]").forEach(b => b.onclick = () => { ST.tab = b.dataset.avtab; renderAvatars(); });
@@ -4349,6 +4503,7 @@ $("avGo").onclick = async () => {
   try {
     if (!await joinOrWait()) { try { sessionStorage.setItem("vdmRoom", ST.pin); } catch (e) {} return enterWait(); }
     try { sessionStorage.setItem("vdmRoom", ST.pin); } catch (e) {}
+    retRemember();
     enterLobby();
   } catch (e) { console.error(e); $("avMsg").className = "msg bad"; $("avMsg").textContent = t("joinDenied") + (/permission/i.test(String(e && (e.code || e.message))) ? " " + t("joinReload") : ""); $("avGo").disabled = false; }   // AUD-028
 };
@@ -4388,6 +4543,9 @@ function enterLobby() {
   ST.offs.push(B.on(base + "/owner", v => { ST.open = !!v; mark(2); }));
   ST.offs.push(B.on(base + "/kicked/" + uid, v => { ST.kicked = !!v; mark(4); }));
   ST.offs.push(B.on(base + "/game", v => { ST.game = v || null; renderLobby(); }));
+  ST.offs.push(B.on(base + "/mv/" + uid, v => { ST.moved = !!v; renderLobby(); }));      // b6 (G2): ha vuelto desde otro móvil
+  ST.offs.push(B.on(base + "/avs", v => { AVX.avs = v || {}; renderLobby(); }));            // b6 (G6): avatares propios y ocultos de la sala
+  ST.offs.push(B.on(base + "/avoff", v => { AVX.off = v || {}; renderLobby(); }));
   renderLobby();
 }
 function renderLobby() {
@@ -4405,12 +4563,12 @@ function renderLobby() {
   }
   $("lbAv").src = avSrc(ST.av); $("lbAv").classList.toggle("f", String(ST.av).startsWith("f-"));
   $("lbName").textContent = ST.name; $("lbGroup").textContent = ST.group || "";
-  $("lbMsg").textContent = t(!ready ? "loading" : !ST.open ? "lbClosed" : ST.kicked ? "lbKicked" : !ST.me ? "lbRemoved" : rej ? "lbRejected" : "lbIn");
+  $("lbMsg").textContent = t(!ready ? "loading" : !ST.open ? "lbClosed" : ST.kicked ? "lbKicked" : !ST.me ? (ST.moved ? "b6Moved" : "lbRemoved") : rej ? "lbRejected" : "lbIn");
   $("lbMsg").className = gone || rej ? "lbbad" : "";
   const editing = !gone && (rej || ST.edit);
   $("lbRename").style.display = editing ? "" : "none";
   $("lbBtns").style.display = gone || editing ? "none" : ""; $("lbHome").style.display = gone ? "" : "none";
-  $("lbRejoin").style.display = ready && ST.open && !ST.kicked && !ST.me ? "" : "none";                   // 14D: «Sacar de la sala» = puede volver
+  $("lbRejoin").style.display = ready && ST.open && !ST.kicked && !ST.me && !ST.moved ? "" : "none";       // 14D: «Sacar de la sala» = puede volver
   $("lbCancel").style.display = editing && !rej ? "" : "none";
   if (gone) { ST.inRoom = false; try { sessionStorage.removeItem("vdmRoom"); } catch (e) {}
     if (!ST.goneT) ST.goneT = setTimeout(() => { ST.goneT = 0; stOff(); }, 1500); }      // se sigue escuchando un momento: el aviso de «expulsado» o «sala cerrada» puede llegar justo después
@@ -4444,6 +4602,62 @@ async function stResume(pin) {                      // el alumno recarga la pág
 }
 
 /* ===================== ALUMNO: pantalla de entrada ===================== */
+/* b6 (§2.50 G2) · ▶ Entrar / ↩ Volver.
+   · Mismo móvil (la misma sesión de alumno: localStorage vdmLast = {pin, uid, name, av}): «↩ Volver como Ana» en un toque, con sus puntos
+     (las reglas dejan volver a quien ya tiene puntos en la sala, aunque «unirse tarde» esté apagado).
+   · Otro móvil: elige su nombre entre los de la sala → rooms/{pin}/ret/{uid} = {from, name, at} → el profe lo aprueba (✅) y le pasa sus puntos,
+     sus respuestas y su equipo (approveRet). En Partido, Eliminatorias, Tenis y Fleet Hunter, solo desde el mismo móvil (D5). */
+const retMap = () => { try { return JSON.parse(localStorage.getItem("vdmLast") || "{}") || {}; } catch (e) { return {}; } };
+const retLast = () => { const m = retMap(), x = user && m[user.uid]; return x && Date.now() - (x.at || 0) < 12 * 3600000 ? Object.assign({ uid: user.uid }, x) : null; };     // la sesión de alumno de este móvil
+function retRemember() { try { if (!user || !ST.pin) return; const m = retMap(); Object.keys(m).forEach(k => { if (Date.now() - (m[k].at || 0) > 12 * 3600000) delete m[k]; });
+  m[user.uid] = { pin: ST.pin, name: ST.name, av: ST.av, at: Date.now() }; localStorage.setItem("vdmLast", JSON.stringify(m)); } catch (e) {} }
+function retLabel() {
+  const b = $("jRet"); if (!b) return; const pin = String($("jPin").value || "").replace(/\D/g, ""), L = retLast();
+  const same = L && L.pin === pin && L.name;
+  b.textContent = same ? "↩ " + t("b6RetAs", { name: L.name }) : "↩ " + t("b6Ret"); b.dataset.same = same ? "1" : "";
+}
+$("jPin").addEventListener("input", retLabel); setTimeout(retLabel, 0); setTimeout(retLabel, 1200);
+async function retJoin() {
+  const pin = String($("jPin").value || "").replace(/\D/g, "").slice(0, 6); $("jRetBox").innerHTML = "";
+  if (pin.length !== 6) return setMsg("jMsg", "joinBadCode", "bad");
+  $("jRet").disabled = true; setMsg("jMsg", "loading", "");
+  try {
+    const uid = await B.studentLogin(), rv = await roomPeek(pin, uid), L = retLast();
+    if (!rv || !rv.owner) return setMsg("jMsg", "joinNoRoom", "bad");
+    if (rv.kicked && rv.kicked[uid]) return setMsg("jMsg", "joinKicked", "bad");
+    const group = (rv.group && rv.group.name) || "";
+    if (L && L.pin === pin && L.uid === uid && L.name) {                                             // mismo móvil: en un toque
+      const mine = rv.players && rv.players[uid];
+      Object.assign(ST, { pin, name: (mine && mine.name) || L.name, av: (mine && mine.av) || L.av || "", group, me: null, inRoom: false });
+      if (!ST.av) return showAvatars();
+      if (!await joinOrWait()) { try { sessionStorage.setItem("vdmRoom", pin); } catch (e) {} return enterWait(); }
+      try { sessionStorage.setItem("vdmRoom", pin); } catch (e) {} retRemember(); $("jMsg").textContent = ""; return enterLobby();
+    }
+    const mod = await Promise.resolve(B.get(`rooms/${pin}/game/mod`)).catch(() => null);
+    if (mod === "duel" || mod === "ko") return setMsg("jMsg", "b6RetDuel", "bad");
+    const L2 = Object.entries(rv.players || {}).filter(([k, p]) => k !== uid && p && p.name && !p.rej).sort((a, b) => a[1].name.localeCompare(b[1].name, "es", { sensitivity: "base" }));
+    if (!L2.length) return setMsg("jMsg", "b6RetNone", "bad");
+    $("jMsg").textContent = ""; lastMsg.j = null;
+    $("jRetBox").innerHTML = `<h3 style="margin:12px 0 6px">${esc(t("b6RetWho"))}</h3><div class="jretl">${L2.map(([k, p]) => `<button class="btn" data-ret="${esc(k)}">${avImg(p.av)} ${esc(p.name)}</button>`).join("")}</div>`;
+    $("jRetBox").querySelectorAll("[data-ret]").forEach(bt => bt.onclick = () => retAsk(pin, bt.dataset.ret, rv.players[bt.dataset.ret], group));
+  } catch (e) { console.error(e); setMsg("jMsg", "joinFail", "bad"); }
+  finally { $("jRet").disabled = false; }
+}
+async function retAsk(pin, from, p, group) {
+  const uid = user.uid;
+  try { await B.set(`rooms/${pin}/ret/${uid}`, { from, name: p.name, at: B.now() }); }
+  catch (e) { console.error(e); return setMsg("jMsg", "joinDenied", "bad"); }
+  $("jRetBox").innerHTML = `<p class="lgame">⏳ ${esc(t("b6RetWait", { name: p.name }))}</p><button class="btn small" id="jRetX">${esc(t("cancel"))}</button>`;
+  stOff(); let asked = true;
+  const done = () => { stOff(); };
+  ST.offs.push(B.on(`rooms/${pin}/players/${uid}`, v => { if (v && v.name) { done(); Object.assign(ST, { pin, name: v.name, av: v.av, group, me: v, inRoom: false });
+    try { sessionStorage.setItem("vdmRoom", pin); } catch (e) {} retRemember(); $("jRetBox").innerHTML = ""; enterLobby(); } }));
+  ST.offs.push(B.on(`rooms/${pin}/ret/${uid}`, v => { if (v) return; if (!asked) return; setTimeout(async () => {
+    const pl = await Promise.resolve(B.get(`rooms/${pin}/players/${uid}`)).catch(() => null); if (pl) return;
+    done(); $("jRetBox").innerHTML = ""; setMsg("jMsg", "b6RetNo", "bad"); }, 700); }));
+  $("jRetX").onclick = async () => { asked = false; done(); try { await B.remove(`rooms/${pin}/ret/${uid}`); } catch (e) {} $("jRetBox").innerHTML = ""; };
+}
+$("jRet").onclick = () => { if (window.GM) GM.unlockAudio(); retJoin(); };
 $("jGo").onclick = () => { if (window.GM) GM.unlockAudio(); studentJoin(); };
 $("jPin").onkeydown = e => { if (e.key === "Enter") $("jName").focus(); };
 /* 7C: escanear el QR de la sala con la cámara, sin salir de la app. BarcodeDetector si el navegador lo trae; si no, jsQR (jsDelivr, solo al usarlo) */

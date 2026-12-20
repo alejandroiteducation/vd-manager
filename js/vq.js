@@ -74,9 +74,9 @@
   const ORAL = I => I.tipo === "voz";
   const huecosDe = s => QM ? QM.huecos(s) : [];
   /* incorrectas automáticas: del pool del set, sin repetir ninguna válida ni entre sí */
-  function autoInc(validas, n, ctx, R, extra) {
+  function autoInc(validas, n, ctx, R, extra, conImg) {          // b6 (F0): conImg(v) → solo las que tienen imagen
     const no = new Set([...(validas || []), ...(extra || [])].map(sinArt));
-    return shuffle(uniq((ctx.pool || []).filter(v => v && !no.has(sinArt(v)))), R).slice(0, Math.max(0, n));
+    return shuffle(uniq((ctx.pool || []).filter(v => v && !no.has(sinArt(v)) && (!conImg || conImg(v)))), R).slice(0, Math.max(0, n));
   }
 
   /* 🎲 automático: la ficha de palabra se convierte en una pregunta concreta (como hacen los juegos con QG) */
@@ -109,12 +109,13 @@
     else if (k === "letras") o = { tipo: "letras", texto: w.es, media };
     else if (k === "anagrama") o = { tipo: "anagrama", texto: w.es, pista: w.et || w.hint || "", media };
     else if (k === "escribe_img") o = { tipo: "escribe", texto: "", correcta: valid, media };
-    else if (k === "escucha") o = { tipo: "elegir_audio", texto: es, correcta: [es], auto_incorrectas: true, opciones: img ? "imagen" : undefined, imgc: img ? [img] : undefined, media: { aud: "tts" } };
+    else if (k === "escucha") o = { tipo: "elegir_audio", texto: es, correcta: [es], auto_incorrectas: true, imgc: img ? [img] : undefined, media: { aud: "tts" }, _autoImg: 1 };      // b6 (F0): 90 % palabras · 10 % imágenes
     else if (k === "ahorcado") o = { tipo: "ahorcado", texto: w.es, pista: w.et || w.hint || "", media };
     else if (k === "hueco") o = { tipo: "hueco", texto: String(w.gap).replace(/_{2,}/, "[" + valid.join("/") + "]"), pista: w.et || "", media: {} };
     else o = { tipo: "dictado", texto: es, media: { aud: (q.media && q.media.aud) || "tts" } };
     if (k !== "elegir_et") k = o.tipo;
-    return Object.assign({ auto: k }, QM ? QM.normalizar(Object.assign(o, comunes)) : Object.assign(o, comunes));
+    const ai = o._autoImg; delete o._autoImg;
+    return Object.assign({ auto: k }, ai ? { _autoImg: 1 } : {}, QM ? QM.normalizar(Object.assign(o, comunes)) : Object.assign(o, comunes));
   }
 
   /* b5 (H5) · 🐍 Serpiente (modelo Drops): la palabra o la frase como camino de casillas contiguas (arriba, abajo, izquierda, derecha) en una
@@ -144,9 +145,9 @@
   /* ---------- preparar ---------- */
   function preparar(q0, ctx) {
     ctx = ctx || {}; const R = rng(ctx.seed);
-    let q = QM ? QM.normalizar(q0) : Object.assign({}, q0), autoK = "";
+    let q = QM ? QM.normalizar(q0) : Object.assign({}, q0), autoK = "", autoImg = !!(q0 && q0._autoImg);
     const src = q.tipo;
-    if (q.tipo === "auto") { const c = concretar(q, ctx, R); autoK = c.auto; delete c.auto; q = c; }
+    if (q.tipo === "auto") { const c = concretar(q, ctx, R); autoK = c.auto; delete c.auto; if (c._autoImg) autoImg = true; delete c._autoImg; q = c; }
     const I = { tipo: q.tipo, src, auto: autoK, texto: q.texto || "", texto_et: q.texto_et || "", media: Object.assign({}, q.media || {}), pista: q.pista || "", expl: q.expl || "",
       idioma: q.tipo === "traduce" ? undefined : q.idioma || ctx.idioma || "es",                          // 3A-0: idioma de la respuesta (voz, teclado, reconocimiento de voz)
       tildes: q.tildes || ctx.tildes || "exigir", puntos: q.puntos || 1, tiempo: q.tiempo != null ? q.tiempo : ctx.tiempo != null ? ctx.tiempo : null, opciones: q.opciones || "" };
@@ -162,6 +163,15 @@
         const ok = (q.tipo === "intrusa" ? (q.correcta || []).slice(0, 1) : uniq(q.correcta || [], sinArt).slice(0, 6)).map(LIMP);
         let wr = uniq((q.incorrectas || []).map(LIMP).filter(v => !ok.some(x => sinArt(x) === sinArt(v))));
         const want = q.tipo === "intrusa" ? 3 : 3;
+        /* b6 (F0): respuestas en imagen = TODAS o NINGUNA. Formas automáticas (escucha y elige): 90 % en palabras, 10 % en imagen (si hay imágenes para todas).
+           Con «Opciones: 🖼 Imagen» elegido a mano (D10): siempre imagen; las incorrectas automáticas, primero las que tienen imagen. */
+        const manoImg = v => { const i = (q.correcta || []).findIndex(x => norm(LIMP(x)) === norm(v)), j = (q.incorrectas || []).findIndex(x => norm(LIMP(x)) === norm(v));
+          return (i >= 0 && (q.imgc || [])[i]) || (j >= 0 && (q.imgi || [])[j]) || ""; };
+        const tieneImg = v => !!(manoImg(v) || img(v));
+        if (autoImg) { I.opciones = ""; if (rng(String(ctx.seed) + ":img")() < 0.1 && ok.every(tieneImg)) {
+          const wi = wr.filter(tieneImg).concat(autoInc(ok, want, ctx, R, wr, tieneImg)).slice(0, want);
+          if (wi.length >= want) { wr = wi; I.opciones = "imagen"; } } }
+        else if (I.opciones === "imagen" && (q.auto_incorrectas || !wr.length) && wr.length < want) wr = wr.concat(autoInc(ok, want - wr.length, ctx, R, wr, tieneImg));
         if (q.auto_incorrectas || !wr.length) wr = wr.concat(autoInc(ok, want - wr.length, ctx, R, wr));
         wr = wr.slice(0, Math.max(1, 6 - ok.length));
         /* 3A-0: imagen elegida a mano para cada respuesta (si no, la automática por el nombre en el modo 🖼) */
@@ -170,7 +180,11 @@
         if (q.tipo !== "intrusa") I.preg = q.tipo === "elegir_audio" ? "audio" : q.preg || "texto";                 // b5 (H8): pregunta en texto · imagen · audio
         let L = [...ok.map(v => ({ v, ok: true })), ...wr.map(v => ({ v }))];
         if (baraja) L = shuffle(L, R);
-        L.forEach(x => { const m = mano[norm(x.v)]; if (m) x.img = m; else if (I.opciones === "imagen") x.img = img(x.v); if (I.opciones === "audio" && audM[norm(x.v)]) x.aud = audM[norm(x.v)]; });
+        L.forEach(x => { const m = mano[norm(x.v)]; if (m && (!autoImg || I.opciones === "imagen")) { x.img = m; x.mano = 1; } else if (I.opciones === "imagen") x.img = img(x.v); if (I.opciones === "audio" && audM[norm(x.v)]) x.aud = audM[norm(x.v)]; });
+        /* b6 (F0): las imágenes que pone la app (automáticas o «Opciones: Imagen») van en TODAS las respuestas o en ninguna; las que eligió el profe a
+           mano en cada respuesta se respetan tal cual */
+        if (L.some(x => x.img && !x.mano) && !L.every(x => x.img)) { L.forEach(x => { if (!x.mano) delete x.img; }); if (I.opciones === "imagen" && !L.some(x => x.img)) I.opciones = ""; }
+        L.forEach(x => delete x.mano);
         I.opts = L; I.clave = ok; break;
       }
       case "vf":
@@ -342,7 +356,7 @@
           const cls = RV ? (x.ok || isOk(x.v) ? " good" : resp != null && norm(resp) === norm(x.v) ? " wrong" : "") : "";
           let inner;
           if (I.opciones === "imagen" && x.img) inner = imgTag(x.img, "vqoimg") + (RV ? `<small>${esc(x.v)}</small>` : "");
-          else if (x.img && I.opciones !== "audio") inner = imgTag(x.img, "vqoimg") + `<span class="vqotx">${esc(x.v)}</span>`;          // 3A-0: imagen + texto (como Blooket)
+          else if (x.img && I.opciones !== "audio") inner = imgTag(x.img, "vqoimg") + (RV ? `<small>${esc(x.v)}</small>` : "");          // b6 (G4): la respuesta con imagen, solo la imagen (la palabra, al corregir)
           else if (I.opciones === "audio") inner = `<span class="vqonum">${i + 1}</span>` + (RV ? `<small>${esc(x.v)}</small>` : "");
           else inner = esc(x.v);
           const play1 = I.opciones === "audio" ? `<button type="button" class="btn small vqosay" data-vqsay="${i}">🔊</button>` : "";

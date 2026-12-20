@@ -1,0 +1,31 @@
+VD Manager · pruebas (completas) · versión 0.39-b6 · sello 5828ea8 · commit sin git · 2026-12-20 22:26 UTC
+✔ Sello de los archivos: 5828ea8 · index.html: 5828ea8 · sw.js: 5828ea8
+✔ Chromium 158.0.8127.107
+
+════════ Demo 10 ════════
+PASS D guía abre con 7 bloques
+PASS D editor: % de aciertos de la ficha con ≥ 10 intentos (25 %)
+PASS D editor: sin % con < 10 intentos (árbol)
+PASS D Ajustes: casilla dificultad real
+PASS D Ajustes: se recuerda
+PASS D picker: b4.1 «bolsa»: todos los ítems salen lo mismo (el peso solo ordena dentro de cada ronda)
+PASS D pizarra: ajuste de tiempo por pregunta
+PASS D pizarra: cuenta atrás visible
+PASS D pizarra: al agotarse puntúa fallo y enseña solución
+PASS M guía abre con 7 bloques
+PASS M editor: % de aciertos de la ficha con ≥ 10 intentos (25 %)
+PASS M editor: sin % con < 10 intentos (árbol)
+PASS M Ajustes: casilla dificultad real
+PASS M Ajustes: se recuerda
+PASS M picker: b4.1 «bolsa»: todos los ítems salen lo mismo (el peso solo ordena dentro de cada ronda)
+PASS M pizarra: ajuste de tiempo por pregunta
+PASS M pizarra: cuenta atrás visible
+PASS M pizarra: al agotarse puntúa fallo y enseña solución
+18 correctas, 0 fallos
+ERRORES: []
+
+════════ RESUMEN (completas) · versión 0.39-b6 · sello 5828ea8 ════════
+✔ | Demo 10 | 18 correctas, 0 fallos | 39 s
+
+1 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

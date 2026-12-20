@@ -33,16 +33,40 @@
   const pat = w => new RegExp(w.match(/(.)\1*/gu).map(g => g[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (g.length > 1 ? `{${g.length},}` : "+")).join(""), "u");
   const EXT_RX = EXT.map(w => [w, pat(w)]);
   const strip = (n, words) => words.reduce((a, w) => a.split(w).join("·"), n);
-  /* → la palabra que lo bloquea, o "" si el apodo vale. extra = lista del profe (ya normalizada con V.letters o en bruto) */
+  /* b6 (§2.50 G3) · la lista del profe por PALABRA ENTERA: el apodo se corta solo por espacios y signos («MaxPede» es una palabra; «Max Pede», dos).
+     Cada prohibición puede ser {w, c: true} = «contiene» (la de antes: «pede» dentro de «MaxPede»). Una cadena suelta = «contiene» (listas antiguas). */
+  const SPLIT = /[\s._\-,;:'"()¿?¡*#\/\\&%=<>\[\]{}~^`´]+/u;
+  const toks = s => String(s || "").split(SPLIT).map(norm).filter(Boolean);
+  function palabra(name, w) {                                                            // ¿la prohibición (una o varias palabras) está entera en el apodo?
+    const W = toks(w), T = toks(name); if (!W.length) return false;
+    for (let i = 0; i + W.length <= T.length; i++) if (W.every((x, j) => T[i + j] === x)) return true;
+    return false;
+  }
+  /* forma que comprueba el servidor (reglas de rooms/{pin}/players y wait): minúsculas, sin tildes (la ñ se queda), espacios simples */
+  const srv = s => String(s || "").toLowerCase().replace(/ñ/g, "\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0001/g, "ñ").replace(/\s+/g, " ").trim();
+  /* trozos de un apodo para prohibir desde la sala: las palabras, las partes de MaxHitler (mayúsculas en medio) y el apodo entero */
+  function trozos(name) {
+    const n = String(name || "").replace(/\s+/g, " ").trim(), out = [];
+    const add = (w, c) => { w = w.trim(); if (w.length >= 2 && !out.some(x => norm(x.w) === norm(w))) out.push({ w, c }); };
+    const ws = n.split(SPLIT).filter(Boolean);
+    ws.forEach(w => { const parts = w.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u); if (parts.length > 1) parts.forEach(x => add(x, true)); });
+    ws.forEach(w => add(w, false));
+    add(n, false);
+    return out;
+  }
+  /* → la palabra que lo bloquea, o "" si el apodo vale. extra = lista del profe: cadenas («contiene») u objetos {w, c} (b6) */
   function hit(name, extra) {
     const raw = String(name || "").toLowerCase();
     const m = raw.match(RULE); if (m) return label(m[1] || m[2] || m[3]);                  // 1) red básica (= servidor)
     const n = strip(norm(name), ALLOW);
     for (const [w, rx] of EXT_RX) if (rx.test(n)) return w;                                // 2) filtro ampliado
     const c = cyr(name); for (const w of CYR_EXT) if (c.includes(w)) return w;
-    for (const w0 of extra || []) { const w = norm(w0); if (w && (n.includes(w) || norm(name).includes(w))) return String(w0); }   // lista del profe
+    for (const x of extra || []) {                                                       // lista del profe
+      if (x && typeof x === "object") { const w = norm(x.w); if (!w) continue;
+        if (x.c ? (n.includes(w) || norm(name).includes(w)) : palabra(name, x.w)) return String(x.w); continue; }
+      const w = norm(x); if (w && (n.includes(w) || norm(name).includes(w))) return String(x); }
     return "";
   }
-  const api = { BASIC, START, END, EXT, ALLOW, norm, hit, RULE };
+  const api = { BASIC, START, END, EXT, ALLOW, norm, hit, RULE, palabra, toks, srv, trozos };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.VDNick = api;
 })(typeof window !== "undefined" ? window : globalThis);

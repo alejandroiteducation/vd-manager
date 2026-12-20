@@ -75,7 +75,7 @@ def run():
         fk = None
         while len(s.evaluate("GM._ps().pk.hist")) < 26 and time.time() - t0 < 150:
             try:
-                ready(s); k = s.evaluate("GM._ps().k"); ck = qs[k].get("ck") or qs[k].get("qid"); seq.append(ck)
+                ready(s); k = s.evaluate("GM._ps().k"); ck = qs[k].get("ik") or qs[k].get("ck") or qs[k].get("qid"); seq.append(ck)
                 fail = fk is None and len(s.evaluate("GM._ps().pk.hist")) == 13            # se falla la 13.ª que sale (la 1.ª de la 2.ª ronda)
                 if fail: fk = ck
                 answer(s, qs[k], not fail); s.wait_for_timeout(500)
@@ -86,12 +86,17 @@ def run():
                 s.wait_for_timeout(200)
             except Exception as e: print("   (contrarreloj)", str(e)[:140]); s.wait_for_timeout(500)
         hist = s.evaluate("GM._ps().pk.hist")                      # lo que ha salido de verdad en el móvil, en orden
-        fpos = 12 if fk is not None and len(hist) > 12 and hist[12] == fk else None
-        ok("F2a las 12 primeras: los 12 ítems, sin repetir ninguno", len(hist) >= 12 and len(set(hist[:12])) == 12, hist[:12])
-        r2 = [x for x in hist[12:24] if x != fk]
-        ok("F2b la segunda ronda tampoco repite hasta acabar (salvo el fallado)", len(hist) >= 24 and len(set(r2)) == len(r2) and len(set(hist[12:24]) | {fk}) >= 11, hist[12:24])
-        nxt = hist[fpos + 1: fpos + 11] if fpos is not None else []
-        ok("F2c el ítem fallado no vuelve en los 10 siguientes", fpos is not None and len(nxt) == 10 and fk not in nxt, (fk, fpos, hist))
+        if os.environ.get("DBG"): print("LOG", s.evaluate("GM._ps().log.map(x=>[x.q.ik||x.q.ck,x.ok,x.q.t,x.q.I&&x.q.I.tipo,x.gt])"))
+        # b6 (§2.50 G1): las reglas se comprueban con lo que ha pasado de verdad en el móvil (ítem = palabra; distancias según el nº de ítems S)
+        LG = s.evaluate("GM._ps().log.map(x=>[x.q.ik||x.q.ck,x.ok])"); gp = s.evaluate("GM._ps().pk.gaps"); S = s.evaluate("GM._ps().pk.S")
+        if os.environ.get("DBG"): print("LOG", LG, gp, S)
+        okb, fb = [], []
+        for i, (k, good) in enumerate(LG):
+            j = max([x for x in range(i) if LG[x][0] == k], default=-1)
+            if j >= 0: (okb if LG[j][1] else fb).append((k, i - j - 1))
+        ok("F2a la primera ronda trae todos los ítems sin repetir ninguno (salvo un fallado que vuelve)", len(LG) >= S and len({k for k, _ in LG[:S]}) >= S - sum(1 for _, g in LG[:S] if not g), (S, LG[:S]))
+        ok("F2b un ítem acertado no vuelve antes de otros ⌈2/3·S⌉ (b6)", len(LG) >= 24 and all(d >= gp["ok"] for _, d in okb), (gp, okb))
+        ok("F2c un ítem fallado no vuelve antes de otros ⌈S/4⌉ (mín. 3) (b6)", fk is not None and all(d >= gp["bad"] for _, d in fb), (gp, fb))
         bad = [e for e in errs if "favicon" not in e]
         ok("G sin errores de página", not bad, bad[:5])
         b.close()

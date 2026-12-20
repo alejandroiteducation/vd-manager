@@ -1610,7 +1610,7 @@ window.VDVlib = function (V) {
     if (ED && ids.includes(ED.id)) await flush();
     const out = [], seen = new Set();
     for (const id of ids) { const s = S[id]; if (!s) continue;
-      for (const c of V.cardList(await B.get(P("vlib/c/" + id)))) { const w = vlToWord(s, c); if (!w) continue; const k = norm((w.art || "") + " " + w.es); if (seen.has(k)) continue; seen.add(k); out.push(w); } }
+      for (const c of V.cardList(await B.get(P("vlib/c/" + id)))) { const w = vlToWord(s, c); if (!w) continue; const k = norm((w.art || "") + " " + w.es); if (seen.has(k)) continue; seen.add(k); w._fc = { set: id, ficha: w.es }; out.push(w); } }      // b6 (G1): tarjeta de origen = ítem
     return out;
   }
   async function migrate() {

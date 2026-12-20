@@ -261,7 +261,8 @@ window.VDExCore = (() => {
   def("avion", { ico: "✈️", cat: "quiz", cols: "abw", need: needN(1, hasAB), lives: 3, run: c => arcadeQ(c, "avion") });
   def("laberinto", { ico: "👻", cat: "quiz", cols: "abw", need: needN(1, hasAB), lives: 3, run: c => arcadeQ(c, "laberinto") });
   /* --- dos columnas --- */
-  const fA = (c, it) => esc(it.a), fB = (c, it) => `${c.img(it.img, "sm")}${it.b ? `<span>${esc(it.b)}</span>` : ""}`;
+  /* b6 (§2.50 G4): la pareja es su texto (el idioma elegido en «Pareja en») o, si no tiene, SOLO su imagen: nunca imagen + texto */
+  const fA = (c, it) => esc(it.a), fB = (c, it) => it.b ? `<span>${esc(it.b)}</span>` : c.img(it.img, "sm");
   def("une", { ico: "🔗", cat: "pairs", need: needN(3, hasAI), run(c) {
     const its = c.items.filter(i => i.a && (i.b || i.img)).slice(0, 12), place = {}; let sel = null;
     const R = shuffle(its.map((it, k) => k));
@@ -307,7 +308,7 @@ window.VDExCore = (() => {
       big.querySelector("[data-f]").onclick = e => e.currentTarget.classList.toggle("up"); c.say(it.a); if (seen === its.length) c.later(() => c.end(), 4000); });
   } });
   def("parejas", { ico: "🧠", cat: "pairs", cols: "ab", need: needN(3), run(c) {
-    const its = c.items.slice(0, 10), cards = shuffle(its.flatMap((it, k) => [{ k, h: `${it.b ? "" : c.img(it.img, "sm")}<b>${esc(it.a)}</b>` }, { k, h: it.b || it.img ? fB(c, it) : `<b>${esc(it.a)}</b>` }]));
+    const its = c.items.slice(0, 10), cards = shuffle(its.flatMap((it, k) => [{ k, h: `<b>${esc(it.a)}</b>` }, { k, h: it.b || it.img ? fB(c, it) : `<b>${esc(it.a)}</b>` }]));      // b6 (G4): palabra ↔ imagen (o su pareja)
     let open = [], got = 0, lock = false;
     c.area.innerHTML = `<div class="exmem">${cards.map((x, n) => `<button class="exmc" data-n="${n}"><span class="b">?</span><span class="f">${x.h}</span></button>`).join("")}</div>`;
     c.area.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { if (lock || b.classList.contains("up")) return; b.classList.add("up"); open.push(b);

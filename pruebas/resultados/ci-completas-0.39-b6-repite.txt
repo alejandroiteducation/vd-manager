@@ -1,0 +1,140 @@
+VD Manager · pruebas (completas) · versión 0.39-b6 · sello 5828ea8 · commit sin git · 2026-12-20 21:55 UTC
+✔ Sello de los archivos: 5828ea8 · index.html: 5828ea8 · sw.js: 5828ea8
+✔ Chromium 158.0.8127.107
+
+════════ Demo 10 ════════
+PASS D guía abre con 7 bloques
+PASS D editor: % de aciertos de la ficha con ≥ 10 intentos (25 %)
+PASS D editor: sin % con < 10 intentos (árbol)
+PASS D Ajustes: casilla dificultad real
+PASS D Ajustes: se recuerda
+PASS D picker: b4.1 «bolsa»: todos los ítems salen lo mismo (el peso solo ordena dentro de cada ronda)
+PASS D pizarra: ajuste de tiempo por pregunta
+FAIL D pizarra: cuenta atrás visible
+FAIL D pizarra: al agotarse puntúa fallo y enseña solución
+PASS M guía abre con 7 bloques
+PASS M editor: % de aciertos de la ficha con ≥ 10 intentos (25 %)
+PASS M editor: sin % con < 10 intentos (árbol)
+PASS M Ajustes: casilla dificultad real
+PASS M Ajustes: se recuerda
+PASS M picker: b4.1 «bolsa»: todos los ítems salen lo mismo (el peso solo ordena dentro de cada ronda)
+PASS M pizarra: ajuste de tiempo por pregunta
+PASS M pizarra: cuenta atrás visible
+PASS M pizarra: al agotarse puntúa fallo y enseña solución
+16 correctas, 2 fallos
+ERRORES: []
+
+════════ Tenis 8B ════════
+PASS D-8B-setup el Tenis ofrece 3 modalidades (Partido, Eliminatorias, Liga)
+PASS D-8B-setup Eliminatorias: formato, límite por partido y variante (A/C)
+PASS D-8B-setup Eliminatorias: sin rival ni nivel de máquina, sin nº de preguntas
+PASS D-8B-setup límite por defecto 4 min
+PASS D-8B-setup el límite se conserva al cambiar de variante
+PASS D-8B-setup Liga: formato y selector de liga, sin límite ni troleo
+PASS D-8B-setup Partido: rival y máquina como en la 8A
+PASS D-pizarra pizarra: modo Tenis disponible
+PASS D-pizarra Tenis: formatos g1/g3/s1 y sin nº de preguntas
+PASS D-pizarra marcador de tenis con 2 equipos y etiqueta del golpe
+PASS D-pizarra corregir ✔↔✘ cambia el resultado del golpe
+PASS D-pizarra el partido de pizarra termina con ganador y tabla
+PASS D-ko3 partida: ko de tenis, límite 2 min, 1 cuadro
+PASS D-ko3 ronda 1: 1 partido + 1 descanso (3 alumnos)
+PASS D-ko3 el partido lleva su límite de tiempo (dl = inicio + 2 min)
+PASS D-ko3 cuadro G1 con 3 jugadores y ronda 1
+PASS D-ko3 cabecera del profesor: cuadros en juego y sin botón «siguiente»
+PASS D-ko3 el que descansa ve el aviso y una pregunta de práctica
+PASS D-ko3 el cuadro avanza solo a la ronda 2 con 2 jugadores (ganador + descanso)
+PASS D-ko3 variante A: el perdedor queda eliminado
+PASS D-ko3 el eliminado elige Espectador / Afición / Entrenamiento
+PASS D-ko3 Entrenamiento: practica sin puntuar
+PASS D-ko3 el torneo termina
+PASS D-ko3 Ana (siempre acierta) es 1.ª y hay 3 posiciones
+PASS D-ko3 resultados: podio, partidos del Tenis y tabla de estadísticas
+PASS D-ko3 clic en un partido: ventana con estadísticas y golpe a golpe
+PASS D-dc el torneo acaba: pierde por no contestar (dc) y gana Ana
+PASS D-dc gana Ana
+PASS D-dc resultados: «por no contestar»
+PASS D-relevo amistoso: la máquina relevó a Beto (tk) y el partido sigue sin darle la derrota
+PASS D-relevo el partido acaba por marcador (nadie pierde por incomparecencia)
+PASS D-liga partida: Tenis, Partido enlazado a una liga (lg), formato g1
+PASS D-liga los dos alumnos se identifican en la liga
+PASS D-liga vestíbulo del profesor muestra la liga
+PASS D-liga liga: Ana 3 puntos (victoria) y Beto 1 (derrota)
+PASS D-liga liga: jornadas, victorias y golpes guardados
+PASS D-liga historial guardado
+
+Errores de página: ninguno
+
+37/37 correctas
+
+════════ Flota 9 ════════
+PASS D-bot la tarjeta del profesor NO enseña barcos (se puede proyectar)
+PASS D-bot salen preguntas en su turno con reloj
+PASS D-bot tras acertar: elegir casilla y disparar
+PASS D-bot fallar la pregunta = pierde el turno (registro ok:0)
+PASS D-bot el partido termina y gana el alumno (hunde todo)
+PASS D-bot la máquina también jugó (entradas del bot)
+PASS D-bot turnos numerados por jugador (k = 0,1,2… para los dos: niveles emparejados lv[k])
+PASS D-bot al terminar se publican las dos flotas (fr/end)
+PASS D-bot el alumno ve «Has ganado», estadísticas y la flota rival
+PASS D-bot resultados del profesor: partido y clasificación (3 pts)
+PASS D-bot detalle: estadísticas y mapa con flotas al terminar
+PASS D-pairs un partido entre los dos alumnos
+PASS D-pairs una flota lista y la otra no: sigue la colocación
+PASS D-pairs al acabar los 60 s la flota de Beto se completa sola y empieza
+PASS D-pairs el partido termina y gana Ana
+PASS D-pairs potenciador: sale la elección tras 3 impactos seguidos
+PASS D-pairs misil: un disparo con 3 casillas en línea
+PASS D-pairs turno clásico: tras tocar, pasa el turno (no repite)
+PASS D-pairs estadísticas: Ana solo falla casillas del misil y Beto 0 aciertos
+PASS D-pairs clasificación: Ana 3 pts, Beto 1 pt
+PASS D-hw form: 5 juegos (Classic, Ruleta, Tenis, Flota, Libre)
+PASS D-hw form: sin opciones de Flota con Classic
+PASS D-hw form: Flota muestra tablero (3) y nivel (3), sin las del Tenis
+PASS D-hw form: Libre muestra las del Tenis y las de la Flota
+PASS D-hw hw Flota: game flota, fl {6, easy}, 120 preguntas sin tm
+PASS D-hw hw Libre: tn y fl por defecto
+PASS D-hw detalle del deber de Flota se abre
+PASS D-hw Flota deberes: primero se coloca la flota
+PASS D-hw tras colocar empieza el juego (pregunta o turno de la máquina)
+PASS D-hw reloj por pregunta
+PASS D-hw acertar = elegir casilla y disparar
+PASS D-hw potenciador (doble disparo) elegido y usado
+PASS D-hw la máquina también juega (entradas by=1)
+PASS D-hw termina el partido (gana el alumno) y ofrece otro
+PASS D-hw cada respuesta del alumno cuenta (hwans = turnos del alumno)
+PASS D-hw otro partido: vuelve a colocar
+PASS D-hw libre elección: 4 juegos (con la Flota)
+PASS D-hw libre elección → Flota: colocación 8×8
+PASS D-ko3 partida: eliminatoria de Flota, límite 3 min, todos al azar
+PASS D-ko3 ronda 1: 1 partido + 1 descanso
+PASS D-ko3 cabecera: cuadros en juego, sin «siguiente ronda»
+PASS D-ko3 todos al azar: flotas puestas por el árbitro y empieza sin colocar
+PASS D-ko3 límite: dl = st + 3 min
+PASS D-ko3 el que descansa practica
+PASS D-ko3 el cuadro avanza solo a la ronda 2
+PASS D-ko3 el eliminado elige Espectador / Afición / Entrenamiento
+PASS D-ko3 espectador: ve el partido de la ronda 2 (sin barcos)
+PASS D-ko3 termina: Ana 1.ª y 3 posiciones
+PASS D-ko3 resultados: partidos de la Flota y clasificación
+PASS D-dc torneo: Beto pierde por no contestar (dc) y gana Ana
+PASS D-dc antes, 3 fallos por tiempo de Beto en el registro (to)
+PASS D-relevo amistoso: la máquina releva a Beto (tk) sin darle la derrota
+PASS D-relevo el relevo dispara por Beto (entradas sin «to» tras el relevo) y el partido acaba por marcador
+PASS D-liga partida: Flota, Partido enlazado a una liga
+PASS D-liga los dos se identifican en la liga
+PASS D-liga liga: Ana 3 puntos y Beto 1
+PASS D-liga liga: jornada, victoria y preguntas guardadas
+PASS D-liga historial guardado con el marcador
+
+80/80 correctas
+
+════════ RESUMEN (completas) · versión 0.39-b6 · sello 5828ea8 ════════
+❌ | Demo 10 | 16 correctas, 2 fallos | 40 s
+      FAIL D pizarra: cuenta atrás visible
+      FAIL D pizarra: al agotarse puntúa fallo y enseña solución
+✔ | Tenis 8B | 37/37 correctas | 338 s
+✔ | Flota 9 | 80/80 correctas | 825 s
+
+2 ✔ · 1 ❌ · 0 ⏭
+1 PRUEBAS CON FALLOS

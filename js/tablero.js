@@ -273,7 +273,7 @@
     function cardHTML(f) {
       const c = f.c, m = c.m || "t", pin = tipo === "relaciona" ? `<span class="tb-pin ${f.side}"></span>` : "";
       let face = "";
-      if (m === "img") face = `<div class="tb-im"><img alt="${esc(c.t)}" data-tbimg="${esc(c.img)}"></div>`;
+      if (m === "img") face = `<div class="tb-im"><img alt="" data-tbimg="${esc(c.img)}"></div>`;      // b6 (G4): sin la palabra (ni en alt)
       else if (m === "tts" || m === "aud") face = `<div class="tb-snd" aria-label="${esc(m === "tts" ? "🔊" : "🎵")}">${m === "tts" ? "🔊" : "🎵"}</div>`;
       else if (m === "vid") { const vi = vidInfo(c.vid && c.vid.u) || {}; face = `<div class="tb-vid">${vi.thumb ? `<img alt="" src="${esc(vi.thumb)}">` : `<span>🎬</span>`}<b>▶</b></div>`; }
       else face = `<div class="tb-tx">${esc(c.t)}</div>`;
@@ -483,7 +483,7 @@
     }
     function ampliar(f) {
       const im = f.el.querySelector(".tb-im img"); if (!im || !im.src) return;
-      zoom.innerHTML = `<img alt="" src="${im.src}"><div>${esc(f.c.t)}</div>`; zoom.hidden = false; zoom.onclick = () => { zoom.hidden = true; zoom.innerHTML = ""; };
+      zoom.innerHTML = `<img alt="" src="${im.src}">${f.ok && f.c.t ? `<div>${esc(f.c.t)}</div>` : ""}`;      // b6 (G4): la palabra solo si ya está resuelta zoom.hidden = false; zoom.onclick = () => { zoom.hidden = true; zoom.innerHTML = ""; };
     }
     area.addEventListener("pointerdown", down); area.addEventListener("pointermove", move); area.addEventListener("pointerup", up); area.addEventListener("pointercancel", up);
 
@@ -536,7 +536,7 @@
     const imgInto = async (im, id) => { try { const d = id && o.img ? await o.img(id) : null; if (d) im.src = d; } catch (e) {} };
     const say = (c, lang) => { if (!c) return; if (c.m === "aud" && c.aud && o.aud) { o.aud(c.aud).then(d => { if (d) try { new Audio(d).play(); } catch (e) {} }); return; } if (o.say && c.t) o.say(c.t, lang || X.lados[0]); };
     /* cara de una tarjeta pequeña (etiqueta de una marca, botón de opción, tarjeta buscada) */
-    const face = c => c.m === "img" ? `<img alt="${esc(c.t)}" data-tbimg="${esc(c.img)}">` : c.m === "tts" || c.m === "aud" ? `<span class="tb-snd">${c.m === "tts" ? "🔊" : "🎵"}</span>` : `<span>${esc(c.t)}</span>`;
+    const face = c => c.m === "img" ? `<img alt="" data-tbimg="${esc(c.img)}">` : c.m === "tts" || c.m === "aud" ? `<span class="tb-snd">${c.m === "tts" ? "🔊" : "🎵"}</span>` : `<span>${esc(c.t)}</span>`;
     const hydr = root => root.querySelectorAll("img[data-tbimg]").forEach(im => { if (!im.src) imgInto(im, im.dataset.tbimg); });
     /* --- encajar la imagen (contain) --- */
     function medir() {

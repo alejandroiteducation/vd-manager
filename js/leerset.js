@@ -81,15 +81,16 @@
         if (sets.length >= 2) R.grupos.items.push({ t: p.a, img: autoImg(w, o) || undefined, g: gIdx(w.setName) }); });
       return R;
     }
+    /* b6 (§2.50 G4): una pregunta con imagen da la pareja imagen ↔ palabra, nunca enunciado ↔ palabra */
     L.forEach(q => { const m = q.media || {}, img = m.img || "", c0 = list(q.correcta)[0] || "", ic = (q.imgc || [])[0] || "";
       switch (q.tipo) {
         case "auto": { const w = palDeAuto(q), p = parDePalabra(w, o); if (p) { addP(p); addW(p.a, p.ia || p.ib || ""); R.quiz.push({ q: p.b, a: p.a, w: [], img: p.ib || p.ia || "" }); } break; }
-        case "elegir": case "elegir_audio": if (c0 || ic) { addP({ a: c0, ia: ic || undefined, b: str(q.texto), ib: img || undefined }); addW(c0, ic);
+        case "elegir": case "elegir_audio": if (c0 || ic) { addP({ a: c0, ia: ic || undefined, b: img ? "" : str(q.texto), ib: img || undefined }); addW(c0, ic);
           R.quiz.push({ q: str(q.texto), a: c0, w: list(q.incorrectas), img }); } break;
-        case "escribe": if (c0) { addP({ a: c0, b: str(q.texto), ib: img || undefined }); addW(c0, img); R.quiz.push({ q: str(q.texto), a: c0, w: [], img }); } break;
-        case "traduce": if (c0 && q.texto) { addP({ a: c0, b: str(q.texto), ib: img || undefined }); addW(c0, img); R.quiz.push({ q: str(q.texto), a: c0, w: [], img }); } break;
+        case "escribe": if (c0) { addP({ a: c0, b: img ? "" : str(q.texto), ib: img || undefined }); addW(c0, img); R.quiz.push({ q: str(q.texto), a: c0, w: [], img }); } break;
+        case "traduce": if (c0 && q.texto) { addP({ a: c0, b: img ? "" : str(q.texto), ib: img || undefined }); addW(c0, img); R.quiz.push({ q: str(q.texto), a: c0, w: [], img }); } break;
         case "dictado": case "letras": case "anagrama": case "ahorcado": case "voz": { const t = str(q.texto); if (!t) break; addW(t, img);
-          const b = str(q.pista); if (b || img) { addP({ a: t, b, ib: img || undefined }); R.quiz.push({ q: b, a: t, w: [], img }); } break; }
+          const b = str(q.pista); if (b || img) { addP({ a: t, b: img ? "" : b, ib: img || undefined }); R.quiz.push({ q: b, a: t, w: [], img }); } break; }
         case "relaciona": (q.pares || []).forEach(p => { addP({ a: str(p.b), ia: p.ib || undefined, b: str(p.a), ib: p.ia || undefined }); addW(p.b, p.ib || ""); }); break;
         case "clasifica": {
           if ((q.grupos_q || []).length) { (q.grupos_q || []).forEach(G => { const g = gIdx(G.g); if (g < 0) return; (G.items || []).forEach(it => { const t = str(it.t); if (!t && !it.img) return; R.grupos.items.push(it.img ? { t, img: it.img, g } : { t, g }); addW(t, it.img); }); }); break; }      // b5 (H6)
@@ -149,7 +150,7 @@
      o.pal = idioma de la palabra (la respuesta; en Traduce, la que se ve) · o.par = idioma de la pareja / el enunciado, "img" (su imagen) o "" (nada) · o.setIdioma = idioma del set.
      Relaciona: las palabras se juntan en preguntas de 3 a 6 parejas (pareja a la izquierda, palabra a la derecha). Clasifica: grupo = nombre del set
      de Flashcards (un set por grupo). 🎲 solo en español: en otro idioma pasa a ⌨ Respuesta («escribe»). Devuelve {qs, salta, cambio, aResp}. */
-  const SIN_EXTRA = w => { const c = Object.assign({}, w); delete c.L; delete c.main; delete c.setName; return c; };
+  const SIN_EXTRA = w => { const c = Object.assign({}, w); delete c.L; delete c.main; delete c.setName; delete c._fc; return c; };
   function desdeFlashcards(words, tipo, o) {
     const QM = QMx(); o = o || {}; const out = [], salta = []; let cambio = 0;
     const pal = o.pal || "es", par = o.par == null ? "" : o.par, setL = o.setIdioma || "es";
@@ -179,6 +180,7 @@
         case "vf": { const im = x.Bi || (x.w.img && !x.w.imgM ? str(x.w.img) : ""); q = { tipo: t, vf_modo: "palabra", correcta: [x.A], media: im ? { img: im, imgM: true } : undefined, texto: x.Bt || undefined }; break; }      // b5 (H1): V/F con la palabra (V o F al azar)
         default: { const q0 = QM.deLegacy(SIN_EXTRA(x.w)), c = QM.cambiarTipo(q0, t); q = QM.validar(c).length ? q0 : c; if (q === q0) cambio++; }
       }
+      if (x.w._fc && x.w._fc.set) q.media = Object.assign({}, q.media || {}, { fc: { set: String(x.w._fc.set), ficha: String(x.w._fc.ficha || "") } });      // b6 (G1): la tarjeta de origen (= ítem de la bolsa)
       q = QM.normalizar(q); if (q.tipo !== "traduce" && q.tipo !== "auto") idi(q);
       if (QM.validar(q).filter(e => e !== "tiempo").length) { salta.push(x.A); return; }
       out.push(q); });

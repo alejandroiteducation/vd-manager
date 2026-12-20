@@ -74,6 +74,7 @@ run "Reglas · Fase 11 (enlaces, comunidad)" node test-rules-11.js "$RULES"
 run "Reglas · Fase 12 (Historia, salas, bloqueo)" node test-rules-12.js "$RULES"
 run "Reglas · 13.0 (borrado completo, respuestas sin veredicto)" node test-rules-13.js "$RULES"
 run "Reglas · 14D (audios para los alumnos; bloque 2: unirse tarde en las reglas, wait/)" node test-rules-14.js "$RULES"
+run "Reglas · v0.39-b6 (↩ volver desde otro móvil, apodos en el servidor, avatares propios y ocultos)" node test-rules-b6.js "$RULES"
 run "Filtro de apodos (app y reglas)" node test-apodos.js "$APP"
 run "Motor del Tenis (bloque 2: preguntas del motor, troleadas, reloj efectivo)" node test-tenis.js
 run "Motor de la Flota (bloque 2: troleadas en el registro)" node test-flota.js
@@ -88,6 +89,7 @@ run "14F-1/14F-2 · motor de las actividades de clase (reparto, escala, unión, 
 run "v0.39-b4 · informe de la partida (resumen, % por pregunta y colores, casillas, primer intento y ×N, ficha, Excel)" node test-informe.js "$APP"
 run "v0.39-b4.1 · bolsa de preguntas (sin repetir ítem hasta acabar los demás; fallado tras otros 10)" node test-bolsa.js "$APP"
 run "v0.39-b5 · catálogo de tipos y formas (grupos) y «Las tildes cuentan» en los dos motores" node test-formas.js "$APP"
+run "v0.39-b6 · Escucha y elige (todas o ninguna en imagen, 90 % palabras) y repeticiones (ítem = palabra, distancias por tamaño, lista común)" node test-b6.js "$APP"
 runb "14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil)" "$PY" test-14-0-demo.py all
 runb "14A · editor de Flashcards tipo Quizlet (escritorio + móvil)" "$PY" test-14a-demo.py all
 runb "14B · Sets: lista única y Crear set (escritorio + móvil)" "$PY" test-14b-demo.py all
@@ -103,6 +105,8 @@ runb "v0.39-b3 · Arreglos: 🧲 carpetas, portadas (primera imagen), NOMBRE, ve
 runb "v0.39-b4 · 📊 Informe y revisión de partidas: resumen, tabla alumnos × preguntas, ficha, Excel, gamesx/, Historial (escritorio + móviles)" "$PY" test-14f-b4-demo.py
 runb "v0.39-b4.1 · feedback del 18/12: 🎲 casillas combinables (b5: los 6 grupos), sin repetir ítems, cofres con más robos, 👁 Jugar yo también" "$PY" test-14f-b41-demo.py
 runb "v0.39-b5 · Tipos de pregunta: grupos, «Las tildes cuentan», artículo y [ ], Elección múltiple única, V/F con la palabra, 🐍 serpiente, 🗂 tablero, 👂 escucha y repite, formas del 🎲 (escritorio + móvil)" "$PY" test-14f-b5-demo.py
+runb "v0.39-b6 · Partidas a prueba de clase: Escucha y elige, repeticiones (carrera, aviso), ↩ Volver (mismo y otro móvil), apodos (trozos, palabra entera / contiene), avatares propios y ocultos (escritorio + móvil)" "$PY" test-14f-b6-demo.py
+runb "v0.39-b6 · anti-chivato: ninguna imagen con su palabra al lado (pieza común, 🧲, plantillas, partida)" "$PY" test-chivato-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

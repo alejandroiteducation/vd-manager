@@ -28,6 +28,7 @@ window.VDGame = function (V) {
   const num = (v, d) => { const n = parseInt(v, 10); return isNaN(n) ? d : n; };
   const hash4 = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };   // PIN de la liga (no es criptografía: basta para que nadie suplante a otro)
 
+  const goalOf = g => g.goal || g.qs.length;                     // b6 (G1, D3): carrera = meta de N aciertos (con repeticiones); antes, todas las de la lista
   /* ---------- modalidades, ritmos y textos ---------- */
   const MODS = ["ffa", "teams", "boss", "duel", "ko", "league"];
   const MOD_ICO = { ffa: "🏆", teams: "👥", boss: "👹", duel: "⚔️", ko: "🏅", league: "📅" };
@@ -533,6 +534,14 @@ window.VDGame = function (V) {
     if (sk.length <= 2) return sk.map(([tipo, n]) => t(n === 1 ? "jgSkip1" : "jgSkip", { n, tipo: tipoName(tipo) }) + (por && por[tipo] ? ": " + whyTxt(por[tipo]) : "")).join(" · ");
     return t("jgSkipN", { n: sk.reduce((a, x) => a + x[1], 0), ico: sk.map(([tipo]) => (window.QM && QM.ICO[tipo]) || tipo).join(" ") });
   }
+  /* b6 (G1): aviso cuando el nº de preguntas obliga a repetir palabras */
+  function repAviso() {
+    if (!window.MOTOR || !MOTOR.items || ["duel", "ko"].includes(SU.mod)) return "";
+    let S = 0; try { S = MOTOR.items(setsFor(selBanks()), SU.game); } catch (e) { return ""; } if (!S) return "";
+    if (SU.rit === "time") return `<p class="muted" id="suRep" style="font-size:13px;margin:2px 0">🔁 ${esc(t("b6Rep1", { s: S }))}</p>`;
+    const n = SU.nAll ? 0 : SU.n; if (!n || n <= S) return "";
+    return `<p class="muted" id="suRep" style="font-size:13px;margin:2px 0">🔁 ${esc(t("b6Rep", { s: S, n, r: Math.round(n / S * 10) / 10 }))}</p>`;
+  }
   function tiposLine(k) {
     const qs = selBanks().flatMap(id => SETQ[id] || []); if (!qs.length || !window.MOTOR) return "";
     const r = MOTOR.resumen(qs, k), sk = ents(r.salta);
@@ -737,7 +746,7 @@ window.VDGame = function (V) {
     const mo = window.MOTOR && MOTOR.usaMotor(SU.game), nq = mo ? selBanks().reduce((a, id) => a + (SETQ[id] || []).length, 0) : 0;
     return `<div class="row">${SU.rit === "time" ? `${esc(t("minutes"))}: <input class="field num" type="number" id="suMin" min="1" max="30" value="${SU.min}" aria-label="${esc(t("minutes"))}">`
         : `${esc(t("nQuestions"))}: <input class="field num" type="number" id="suN" min="3" max="100" value="${SU.n}" aria-label="${esc(t("nQuestions"))}" ${mo && SU.nAll ? "disabled" : ""}>${mo ? ` <label><input type="checkbox" id="suAll" ${SU.nAll ? "checked" : ""}> ${esc(t("jgAll", { n: nq }))}</label>` : ""}`}
-      </div>
+      </div>${mo ? `<div id="suRepBox">${repAviso()}</div>` : ""}
       <div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${SU.tmode === m ? " on" : ""}" data-tmo="${m}" title="${esc(t((mo && m === "card" ? "jgTmH_" : "tmoh_") + m))}">${esc(t(mo && m === "card" ? "jgTmCard" : "tmo_" + m))}</button>`).join("")}
         ${SU.tmode === "fixed" ? `<input class="field num" type="number" id="suT" min="5" max="300" value="${SU.timer > 0 ? SU.timer : 20}" aria-label="${esc(t("timerQ"))}"> s` : ""}</div>
       <p class="muted" style="font-size:13px;margin:2px 0">${esc(t((mo && SU.tmode === "card" ? "jgTmH_" : "tmoh_") + SU.tmode))}</p>`;
@@ -769,6 +778,7 @@ window.VDGame = function (V) {
   }
   function bindSetup() {
     const el = $("hBody"), rer = () => { readSetupInputs(); renderSetup(); }; if (V.ariaTgl) V.ariaTgl(el);
+    ["suN", "suAll"].forEach(id => { const x = $(id); if (x) x.addEventListener("input", () => { readSetupInputs(); const b = $("suRepBox"); if (b) b.innerHTML = repAviso(); }); });      // b6 (G1)
     el.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { readSetupInputs(); SU.mod = b.dataset.mod; renderSetup(); });
     el.querySelectorAll("[data-am]").forEach(b => b.onclick = () => { readSetupInputs(); const k = b.dataset.am; setAns(k, !ansState()[k]); });
     el.querySelectorAll("[data-tmo]").forEach(b => b.onclick = () => { readSetupInputs(); SU.tmode = b.dataset.tmo; renderSetup(); });
@@ -831,10 +841,11 @@ window.VDGame = function (V) {
     if (!types.length && !motor) return err(t("errNoTypes"));
     let MC = null;
     if (motor) {
-      const nQ0 = MG(SU.game) ? 120 : SU.rit === "time" ? 150 : (SU.mod === "duel" || SU.mod === "ko") ? Math.max(60, (SU.duel.n + 6) * 4) : SU.nAll ? 0 : SU.n;
+      const duelo = SU.mod === "duel" || SU.mod === "ko", libre = !MG(SU.game) && !duelo && (SU.rit === "time" || SU.rit === "race");      // b6 (G1): bolsa de cada alumno
+      const nQ0 = MG(SU.game) ? 120 : SU.rit === "time" ? 150 : duelo ? Math.max(60, (SU.duel.n + 6) * 4) : SU.rit === "race" ? Math.max(150, SU.n) : SU.nAll ? 0 : SU.n;
       let audM = {}; if (MG(SU.game)) { try { audM = (await B.get(TP("auds"))) || {}; } catch (e) {} }        // 14D·b2: duración de los audios grabados (tiempo mínimo del dictado)
       const pools = await poolsFor(selBanks());
-      MC = MOTOR.construir({ sets: setsFor(selBanks()), game: SU.game, types, cats: SU.cats, n: nQ0, ord: MG(SU.game) ? "rand" : SU.ord, imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(), pools,
+      MC = MOTOR.construir({ sets: setsFor(selBanks()), game: SU.game, types, cats: SU.cats, n: nQ0, rondas: libre ? 2 : 0, ord: MG(SU.game) ? "rand" : SU.ord, imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(), pools,
         statOf: (sid, ck) => statKey(sid, ck), audDur: id => (audM[id] || {}).dur || 0 });
       if (!MC.qs.length) return err(t(MC.sinTipo ? "jgNoQsAuto" : "jgNoQs"));
     }
@@ -870,7 +881,7 @@ window.VDGame = function (V) {
     const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed, combo: !!S.combo,
       troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids], ...(Object.keys(iv).length ? { iv } : {}),
       banks: selBanks().map(id => V.banks()[id].name),
-      ...(motor ? { motor: 1, ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tc: S.tc === true, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}),
+      ...(motor ? { motor: 1, ...(S.rit === "race" && needsRit(S.mod) && !tnLg && !MG(S.game) ? { goal: Math.min(qs.length, S.nAll ? MC.base : S.n) } : {}), ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tc: S.tc === true, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}),
         ...((tenis || flota) ? { dtm: S.dtm === "q" ? "q" : "nivel", show: S.show === "ok" ? "ok" : "all" } : {}) } : {}) };
     if (cr && Object.keys(cr).length) { game.cr = cr; game.bk = selBanks().map(id => ({ id, name: V.banks()[id].name, n: (CARDS[id] || []).length })); }
     if (S.mod === "teams") { game.teams = {}; for (let i = 0; i < S.nTeams; i++) game.teams["t" + i] = { i }; game.tm = {}; }
@@ -1078,7 +1089,7 @@ window.VDGame = function (V) {
       if (g.mod === "boss" && g.boss.ctrl === "teacher") bossButtons(btns);
       mk("🏁 " + t("endNow"), "bad", async () => { if (await confirmBox(t("endNowConfirm"), t("endNow"))) endGame(); });
     }
-    const race = g.rit === "race", N = g.qs.length;
+    const race = g.rit === "race", N = goalOf(g);
     if (g.mod === "teams") {
       const tr = teamRank(g), mx = Math.max(1, ...tr.map(x => race ? x.prog : x.avg));
       $("fRank").innerHTML = tr.map((x, i) => `<div class="rk" style="border-left:8px solid ${TEAM_COL[x.i][0]}"><div class="bar" style="width:${Math.round(100 * (race ? x.prog : x.avg) / mx)}%"></div><span class="pos">${i + 1}.º</span><span class="nm">${TEAM_COL[x.i][1]} ${esc(teamName(x.i))} <small class="muted">(${x.mem.length})</small></span><span class="sc">${race ? x.prog : x.avg}</span></div>`).join("");
@@ -1288,7 +1299,7 @@ window.VDGame = function (V) {
     if (!PS || !$("hScore") || PS.practice) return;
     const g = PS.g, race = g.rit === "race";
     const hide = showOf(g) === "none";
-    $("hScore").textContent = hide ? `📨 ${PS.cor + PS.wr}` : race ? `✔ ${PS.solved.size}/${g.qs.length}` : `${PS.score} ${t("pts")}`;
+    $("hScore").textContent = hide ? `📨 ${PS.cor + PS.wr}` : race ? `✔ ${PS.solved.size}/${goalOf(g)}` : `${PS.score} ${t("pts")}`;
     const m = hide ? 1 : multOf(PS.str, g.combo) * (B.now() < PS.lluviaUntil ? 2 : 1);
     $("hMult").style.display = m > 1 ? "" : "none"; $("hMult").textContent = `🔥 ×${m}`;
     let pos = "";
@@ -1408,7 +1419,7 @@ window.VDGame = function (V) {
   function nextQ() {
     if (!PS || PS.over) return; const g = PS.g;
     if (g.rit === "race") {
-      if (PS.solved.size >= g.qs.length) return finishRace();
+      if (PS.solved.size >= goalOf(g)) return finishRace();
       PS.k = PS.pk.next(PS.solved); if (PS.k == null) return finishRace(); showQ(g.qs[PS.k]);
     } else { PS.k = PS.pk.next(); showQ(g.qs[PS.k]); }
   }
@@ -1425,7 +1436,7 @@ window.VDGame = function (V) {
     if (q.t === "clasif") PS.bins[q.a].push({ w: q.w, x: !ok });
     PS.best = Math.max(PS.best, PS.str);
     logAnswer(q, given, ok, ms, PS.k);
-    const finished = g.rit === "race" && PS.solved.size >= g.qs.length; if (finished) PS.fin = B.now();
+    const finished = g.rit === "race" && PS.solved.size >= goalOf(g); if (finished) PS.fin = B.now();
     saveMe();
     if (ok && g.combo && PS.str >= 3 && PS.str % 3 === 0) feed(t("feedStreak", { name: PS.name, n: PS.str, m: multOf(PS.str, true) }));
     if (wm > 1) feed(t("feedWheel", { name: PS.name, m: wm }));
@@ -1757,7 +1768,7 @@ window.VDGame = function (V) {
       const types0 = (o.types || []).filter(ty => QG.usable(ty, ctx0));
       let audM = {}; if (MOTOR.esDuelo(o.game) || o.game === "free") { try { audM = (await B.get(TP("auds"))) || {}; } catch (e) {} }
       const pools = await poolsFor(banks);
-      const MC = MOTOR.construir({ sets: setsFor(banks), game: o.game, types: types0, cats: o.cats, n: o.n || 120, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(), pools,
+      const MC = MOTOR.construir({ sets: setsFor(banks), game: o.game, types: types0, cats: o.cats, n: o.n || 120, rondas: 2, ord: "rand", imgOf: V.autoImg, hasImg: V.hasImg, seed: rid(), pools,
         statOf: (sid, ck) => statKey(sid, ck), audDur: id => (audM[id] || {}).dur || 0 });
       applyDw(MC.qs, banks);
       const cr = dopaFor(o.game === "free" ? "classic" : o.game) ? crKeyed(MC.cr) : null, ids = new Set(MC.ids); if (cr) vals(cr).forEach(x => x.im && ids.add(x.im));
@@ -1786,7 +1797,7 @@ window.VDGame = function (V) {
       title = win ? "🏆 " + t("bossWin", { name: g.boss.name }) : g.boss.emo + " " + t("bossLose", { name: g.boss.name }); sub = `<p style="font-size:20px">💥 ${esc(t("yourDmg", { n: PS.dmg }))}</p>`; }
     if (g.mod === "teams" && g.teams) { const tm = g.tm || {}, my = tm[PS.uid], L = ents(g.teams).map(([tid, x]) => { const mem = Object.keys(tm).filter(u => tm[u] === tid && PS.players[u]); const tot = mem.reduce((a, u) => a + ((PS.S[u] || {}).score || 0), 0); return { tid, i: x.i, avg: mem.length ? Math.round(tot / mem.length) : 0 }; }).sort((a, b) => b.avg - a.avg);
       const j = L.findIndex(x => x.tid === my); if (j >= 0) sub = `<p style="font-size:22px">${TEAM_COL[L[j].i][1]} ${esc(t("teamPos", { team: teamName(L[j].i), n: j + 1, total: L.length }))}</p>`; }
-    let h = `<h1>${esc(title)}</h1>${sub}<div class="kpis" style="max-width:620px;margin:10px auto">${g.rit === "race" ? kp(`${PS.solved.size}/${g.qs.length}`, t("kSolved")) : kp(PS.score, t("pts"))}${kp(Math.round(100 * S.acc) + " %", t("kAcc"))}${kp(`${PS.cor} / ${PS.wr}`, t("kOkBad"))}${kp(PS.best, t("kStreak"))}${kp(S.avg === Infinity ? "—" : (S.avg / 1000).toFixed(1) + " s", t("kAvg"))}</div>`;
+    let h = `<h1>${esc(title)}</h1>${sub}<div class="kpis" style="max-width:620px;margin:10px auto">${g.rit === "race" ? kp(`${PS.solved.size}/${goalOf(g)}`, t("kSolved")) : kp(PS.score, t("pts"))}${kp(Math.round(100 * S.acc) + " %", t("kAcc"))}${kp(`${PS.cor} / ${PS.wr}`, t("kOkBad"))}${kp(PS.best, t("kStreak"))}${kp(S.avg === Infinity ? "—" : (S.avg / 1000).toFixed(1) + " s", t("kAvg"))}</div>`;
     const above = i > 0 ? list[i - 1] : null;
     if (above && g.mod !== "boss") h += `<div class="card" style="max-width:620px;font-size:18px">🎯 ${esc(t("gapTo", { n: g.rit === "race" ? (above.prog || 0) - PS.solved.size : (above.score || 0) - PS.score, u: g.rit === "race" ? t("kSolved") : t("pts"), name: above.name }))}</div>`;
     const fails = PS.log.filter(x => !x.ok), oks = PS.log.filter(x => x.ok);
@@ -2728,7 +2739,7 @@ window.VDGame = function (V) {
   function renderResults(g) {
     if (H.ended === g.id) return; H.ended = g.id;
     const el = $("hBody"), D = resultsData(g), race = g.rit === "race";
-    const scoreTxt = p => race ? (p.fin ? "✔ " + fmt(p.fin - g.startAt) : `${p.prog || 0}/${g.qs.length}`) : `${p.score || 0} ${t("pts")}`;
+    const scoreTxt = p => race ? (p.fin ? "✔ " + fmt(p.fin - g.startAt) : `${p.prog || 0}/${goalOf(g)}`) : `${p.score || 0} ${t("pts")}`;
     let main = "";
     if (g.mod === "duel" || g.mod === "ko") main = duelResults(g);
     else if (g.mod === "teams") {

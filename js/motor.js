@@ -83,6 +83,52 @@
     return { total: (qs || []).length, usa, salta, por };
   }
 
+  /* b6 (§2.50 G1) · ÍTEM = LA PALABRA, no la pregunta: las preguntas de la misma palabra (p. ej. «perro» como 🎲, Traduce y Elección múltiple
+     creadas desde Flashcards) son un solo ítem para la bolsa y la lista común. Clave: la tarjeta de origen (media.fc) o la palabra (enunciado o
+     1.ª respuesta, sin artículo ni [ ], sin tildes; hasta 3 palabras). Frases, V/F de frase, Relaciona, Ordena, Hueco y el tablero de Clasifica
+     son su propio ítem; en Clasifica cuenta el elemento (nunca el grupo). */
+  const PALABRA = new Set(["elegir", "elegir_audio", "escribe", "traduce", "dictado", "letras", "anagrama", "ahorcado", "voz", "vf", "clasifica"]);
+  const TEXTO_ES = new Set(["dictado", "letras", "anagrama", "ahorcado", "voz", "clasifica"]);
+  const nkey = s => { const c = QM && QM.corta ? QM.corta(String(s || "")) : String(s || "");
+    const p = c.toLowerCase().replace(/ñ/g, "\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0001/g, "ñ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+    return p.length >= 2 && p.split(" ").length <= 3 ? p : ""; };
+  const pregunta = t => /[?¿:]/.test(String(t || ""));
+  function clavesDe(q) {
+    const out = [], add = v => { const k = nkey(v); if (k) out.push("w:" + k); };
+    if (q.media && q.media.fc && q.media.fc.set) out.push("fc:" + q.media.fc.set + ":" + (q.media.fc.ficha || ""));
+    if (q.tipo === "auto") { add((q.palabra || {}).es); return out; }
+    if (!PALABRA.has(q.tipo) || (q.tipo === "vf" && q.vf_modo !== "palabra") || (q.tipo === "clasifica" && (q.grupos_q || []).length)) return out;
+    if (TEXTO_ES.has(q.tipo)) add(q.texto);
+    else { add((q.correcta || [])[0]); if (q.tipo === "traduce" || q.tipo === "elegir_audio" || (q.tipo === "elegir" && q.texto && !pregunta(q.texto))) add(q.texto); }
+    return out;
+  }
+  /* claves de ítem de una lista de preguntas (unión: dos preguntas que comparten palabra o tarjeta = un ítem) → [ik] alineado con qs */
+  function itemKeys(qs) {
+    const par = qs.map((_, i) => i), f = i => par[i] === i ? i : (par[i] = f(par[i])), first = {};
+    qs.forEach((q, i) => clavesDe(q).forEach(k => { if (first[k] == null) first[k] = i; else par[f(i)] = f(first[k]); }));
+    return qs.map((q, i) => { const r = f(i), ks = clavesDe(qs[r]); return ks.length ? "i:" + ks[0] : "x:" + (qs[r].id != null ? qs[r].id : r); });
+  }
+  /* nº de ítems (palabras) de unos sets para un juego: el aviso de Ajustes («15 palabras y 50 preguntas…») */
+  function items(sets, game) {
+    const qs = []; (sets || []).forEach(S => (S.qs || []).forEach(q0 => { const q = Object.assign(QM.normalizar(q0), { id: q0.id });
+      if (admite(game || "classic", q.tipo) && (q.tipo === "auto" || !QM.validar(q).length)) qs.push(q); }));
+    return new Set(itemKeys(qs)).size;
+  }
+  /* D2 · una pregunta de palabra sin otras de su palabra: al repetirse sale en una forma 🎲 de esa palabra → ficha de palabra «de mentira» */
+  const CONVIERTE = new Set(["elegir", "elegir_audio", "escribe", "traduce", "dictado", "letras", "anagrama", "ahorcado", "voz", "vf"]);
+  function fichaDe(q, set) {
+    if (!CONVIERTE.has(q.tipo) || (q.tipo === "vf" && q.vf_modo !== "palabra")) return null;
+    const lang = q.tipo === "traduce" ? "es" : (q.idioma || (set && set.idioma) || "es"); if (lang !== "es") return null;      // 🎲 solo en español
+    let es = "", et = "";
+    if (q.tipo === "traduce") { if (q.idioma_o && q.idioma_o !== "es") { es = (q.correcta || [])[0]; et = q.texto; } else { es = q.texto; et = (q.correcta || [])[0]; } }
+    else if (TEXTO_ES.has(q.tipo)) { es = q.texto; et = q.pista || ""; }
+    else { es = (q.correcta || [])[0]; if (q.tipo === "elegir" && q.texto && !pregunta(q.texto)) et = q.texto; }
+    es = QM && QM.sinCorchetes ? QM.sinCorchetes(String(es || "")) : String(es || ""); es = es.replace(/\s+/g, " ").trim();
+    if (!es || es.split(" ").length > 3 || pregunta(es)) return null;
+    const m = es.match(/^(el|la|los|las|un|una|unos|unas)\s+(.+)$/i), img = (q.media && q.media.img) || (q.imgc || [])[0] || "";
+    const c = { type: "w", art: m ? m[1].toLowerCase() : "", es: m ? m[2] : es, _pcq: q.id }; if (et && !pregunta(et)) c.et = String(et); if (img) c.img = img;
+    return c;
+  }
   function construir(o) {
     o = o || {}; const R = rng(o.seed != null ? o.seed : String(Math.random())), salta = {}, game = o.game || "classic";
     const entries = [], cardsBy = [], ckOf = {};
@@ -103,8 +149,12 @@
         entries.push({ bi, q, set: S, auto: q.tipo === "auto" });
       });
     });
+    /* b6 (G1): ítem = palabra · D2: fichas de palabra para repetir en otra forma las preguntas que no tienen otras de su palabra */
+    const iks = itemKeys(entries.map(e => e.q)), cuenta = {}; entries.forEach((e, i) => { e.ik = iks[i]; cuenta[e.ik] = (cuenta[e.ik] || 0) + 1; });
+    const conv = o.repite !== false && (game === "classic" || game === "ruleta");
+    if (conv) entries.forEach(e => { if (!e.auto && cuenta[e.ik] === 1) { const c = fichaDe(e.q, e.set); if (c) { cardsBy[e.bi].push(c); e.conv = true; } } });
     const ctx = QG.context((o.sets || []).map((S, bi) => ({ id: S.id, name: S.name, cards: cardsBy[bi] })), o.cats);
-    const byQ = {}; ctx.all.forEach(c => { if (c._qid != null) byQ[c._qid] = c; });
+    const byQ = {}, byPC = {}; ctx.all.forEach(c => { if (c._qid != null) byQ[c._qid] = c; if (c._pcq != null) byPC[c._pcq] = c; });
     /* 🎲: tipos elegidos que encajan con cada ficha (intrusa / odd no dependen de una ficha) */
     const types = (o.types || []).filter(t => QG.TYPES[t] && QG.TYPES[t].g !== "q" && QG.usable(t, ctx));
     const libres = types.filter(t => t === "intrusa" || t === "odd");
@@ -138,23 +188,31 @@
       for (let k = 0; k < 2; k++) { if (!cycle.length) cycle = shuffle(types, R); const i = cycle.findIndex(t => comp.includes(t)); if (i >= 0) return cycle.splice(i, 1)[0]; cycle = []; }
       return comp[Math.floor(R() * comp.length)];
     };
+    function autoIt(e, card, comp, round) {                                   // 🎲 (y b6 · D2: la ficha de palabra de una pregunta que se repite)
+      const q = e.q; let it = null; const tried = new Set();
+      while (!it && tried.size < comp.length) {
+        const t = pickType(comp.filter(x => !tried.has(x))); if (!t) break; tried.add(t);
+        if (QG.TYPES[t] && QG.TYPES[t].k === "vq") {                       // b5: formas del 🎲 con la pieza común (anagrama, serpiente, escucha y elige)
+          const cq = QG.vqForma(t, card, ctx); if (cq) { const I = VQ.preparar(Object.assign(cq, { tiempo: q.tiempo, puntos: q.puntos }), { pool: POOL, tiempo: e.set.tiempo, idioma: "es", imgOf: imgOf2, seed: (o.seed || "") + ":" + q.id + ":" + round + ":" + t });
+            it = { t: "vq", I, auto: t, lbl: (QG.TYPES[t].ico || "") + " " + String(I.texto || I.sol || "").slice(0, 80) }; }
+        } else
+        it = t === "intrusa" ? QG.buildIntrusa(ctx) : t === "odd" ? QG.buildOdd(ctx) : QG.build(t, card, ctx);
+        if (it && t !== "intrusa" && t !== "odd") { it.ck = QG.cardKey(card); it.bk = e.bi; }
+      }
+      return it;
+    }
     function item(e, round) {
       const q = e.q; let it = null;
-      if (e.auto) {
-        const tried = new Set();
-        while (!it && tried.size < e.comp.length) {
-          const t = pickType(e.comp.filter(x => !tried.has(x))); if (!t) break; tried.add(t);
-          if (QG.TYPES[t] && QG.TYPES[t].k === "vq") {                       // b5: formas del 🎲 con la pieza común (anagrama, serpiente, escucha y elige)
-            const cq = QG.vqForma(t, e.card, ctx); if (cq) { const I = VQ.preparar(Object.assign(cq, { tiempo: q.tiempo, puntos: q.puntos }), { pool: POOL, tiempo: e.set.tiempo, idioma: "es", imgOf: imgOf2, seed: (o.seed || "") + ":" + q.id + ":" + round + ":" + t });
-              it = { t: "vq", I, auto: t, lbl: (QG.TYPES[t].ico || "") + " " + String(I.texto || I.sol || "").slice(0, 80) }; }
-          } else
-          it = t === "intrusa" ? QG.buildIntrusa(ctx) : t === "odd" ? QG.buildOdd(ctx) : QG.build(t, e.card, ctx);
-          if (it && t !== "intrusa" && t !== "odd") { it.ck = QG.cardKey(e.card); it.bk = e.bi; }
-        }
+      if (e.conv && round > 0) {                                              // b6 (D2): al repetirse, otra forma de la misma palabra
+        const card = byPC[q.id], comp = card ? types.filter(t => t !== "intrusa" && t !== "odd" && QG.compat(t, card, ctx)) : [];
+        if (comp.length) { it = autoIt(e, card, comp, round); if (it) it.conv = 1; }
+      }
+      if (!it && e.auto) {
+        it = autoIt(e, e.card, e.comp, round);
         if (!it) return null;
         if ((q.otras || []).length && QG.TYPES[it.t] && ["wr", "hu"].includes(QG.TYPES[it.t].k)) it.al = [...(it.al || []), ...q.otras];
         if (q.compara === "contiene") it.cm = "c";
-      } else {
+      } else if (!it) {
         const I = VQ.preparar(q, { pool: q.falsas_de && POOLS[q.falsas_de] && POOLS[q.falsas_de].length ? POOLS[q.falsas_de] : POOL, grupos: GRUPOS, tiempo: e.set.tiempo, idioma: e.set.idioma || undefined, imgOf: imgOf2, seed: (o.seed || "") + ":" + q.id + ":" + round });
         it = { t: "vq", I, ck: ckOf[q.id] || "x:" + q.id, bk: e.bi, lbl: (QM.ICO[I.tipo] || "") + " " + String(I.texto || I.sol || "").slice(0, 80) };
       }
@@ -169,11 +227,22 @@
       }
       return it;
     }
-    const N = o.n > 0 ? o.n : list0.length, out = [];
+    /* b6 (G1): el set ENTERO entra siempre (o.n = meta; con o.rondas, al menos ese nº de vueltas al set para la bolsa de cada alumno).
+       Lista común (dirigido, deberes en orden…): la misma palabra no vuelve a menos de ⌈2/3·S⌉ (S = nº de palabras) */
+    const S = new Set(list0.map(e => e.ik)).size, G = QG.gapsOf ? QG.gapsOf(S).ok : 0;
+    const N = Math.max(o.n > 0 ? o.n : list0.length, o.rondas ? list0.length * o.rondas : 0), out = [], lastAt = {};
     for (let round = 0; out.length < N && list0.length && round < 60; round++) {
       let seq = o.ord === "set" ? list0 : shuffle(list0, R);
-      if (round && seq.length > 1 && out.length && seq[0].q.id === out[out.length - 1].qid) seq = [seq[1], seq[0], ...seq.slice(2)];
-      for (const e of seq) { if (out.length >= N) break; const it = item(e, round); if (it) out.push(it); }
+      if (o.ord === "set") { if (round && seq.length > 1 && out.length && seq[0].q.id === out[out.length - 1].qid) seq = [seq[1], seq[0], ...seq.slice(2)]; }
+      else {                                                                  // aleatorio: el primero que esté lo bastante lejos (si no, el que hace más que salió)
+        const pool = seq.slice(); seq = [];
+        while (pool.length) { const pos = out.length + seq.length, far = e => lastAt[e.ik] == null || pos - lastAt[e.ik] > G;
+          const left = {}; pool.forEach(e => { left[e.ik] = (left[e.ik] || 0) + 1; });      // primero la palabra a la que le quedan más (no se amontonan al final)
+          let j = -1; pool.forEach((e, x) => { if (far(e) && (j < 0 || left[e.ik] > left[pool[j].ik])) j = x; }); if (j < 0) { let m = Infinity; pool.forEach((e, x) => { const l = lastAt[e.ik] ?? -1; if (l < m) { m = l; j = x; } }); }
+          const e = pool.splice(j, 1)[0]; seq.push(e); lastAt[e.ik] = pos; }
+      }
+      for (const e of seq) { if (out.length >= N) break; const it = item(e, round); if (it) { it.ik = e.ik; if (round) it.rd = round; out.push(it); } }      // rd = vuelta (la 1.ª vez de cada palabra, la pregunta del profe)
+      if (o.ord !== "set") { Object.keys(lastAt).forEach(k => delete lastAt[k]); out.forEach((q, i) => { lastAt[q.ik] = i; }); }      // posiciones reales (alguna puede no salir)
     }
     /* imágenes y audios que hay que copiar a la sala o a los deberes */
     const ids = new Set(), auds = new Set();
@@ -184,7 +253,7 @@
     });
     const cr = QG.cromoInfo(ctx, out);
     const tipos = [...new Set(out.map(q => q.t === "vq" ? q.I.tipo : q.t))];
-    return { qs: out, salta, sinTipo, ids: [...ids], auds: [...auds], cr, tipos, ctx };
+    return { qs: out, salta, sinTipo, ids: [...ids], auds: [...auds], cr, tipos, ctx, base: list0.length, S };      // b6: base = preguntas del set que se usan · S = palabras
   }
 
   /* tiempo de un golpe o turno de un duelo (s): dtm «nivel» (por defecto) = el del nivel, nunca menos que el mínimo de la pregunta;
@@ -195,6 +264,6 @@
     if (q && q.tmin > s) s = q.tmin;
     return Math.max(4, Math.min(60, s));
   }
-  const api = { ADMITE, JUEGOS, NOVALE, admite, porque, noUsa, usaMotor, mult, tiempoDe, resumen, construir, W_TYPES, NIVEL, nivelTipo, nivelDe, suelo, esDuelo, tiempoDuelo, version: 2 };
+  const api = { itemKeys, items, clavesDe, fichaDe, ADMITE, JUEGOS, NOVALE, admite, porque, noUsa, usaMotor, mult, tiempoDe, resumen, construir, W_TYPES, NIVEL, nivelTipo, nivelDe, suelo, esDuelo, tiempoDuelo, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.MOTOR = api;
 })(typeof window !== "undefined" ? window : globalThis);

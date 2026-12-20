@@ -357,3 +357,20 @@ test-14f-b5-demo.py (NUEVA, ACEPTACIÓN; ~5 min): A desplegable agrupado y casil
 Adaptadas: test-vq.js y test-genero.js (las tildes las decide la partida: o.tc) · test-14d1-demo.py (answer: serpiente y tablero) ·
   test-14c-demo.py (sin tildes por pregunta) · test-14d3a0-demo.py (nombres y orden del desplegable) · test-14f-b41-demo.py, test-6b-demo.py,
   test-7b-demo.py y test-8a-demo.py (casillas = grupos).
+
+v0.39-b6 «Partidas a prueba de clase» (fase14-b6-partidas.md; fase14.md §2.50, §4s):
+test-b6.js · node, sin navegador (28): F0 Escucha y elige (todas o ninguna en imagen; ~10 % con imagen en las automáticas; «Opciones: Imagen»
+  a mano se respeta) · G1 ítem = palabra (MOTOR.itemKeys: 🎲, Elección múltiple, Traduce, ⌨ y Clasifica de «perro» = un ítem; misma tarjeta
+  de Flashcards = un ítem), distancias por tamaño (QG.gapsOf), partida de 50 con 15 palabras y 50 alumnos simulados, orden propio, otra forma al
+  repetirse, D2 (pregunta sin hermanas → forma 🎲 al repetirse; no en duelos), lista común del dirigido, «una de cada forma», MOTOR.items ·
+  G3 apodos por palabra entera / contiene, trozos al prohibir y forma del servidor.
+test-rules-b6.js · reglas nuevas (38): apodos en el servidor (red básica y apodo entero prohibido, sin mayúsculas ni tildes), ret/ y mv/
+  (↩ volver desde otro móvil), vuelta con puntos aunque «unirse tarde» esté apagado o la sala cerrada, avs/ y avoff/ (avatares), av ≤ 20.
+test-14f-b6-demo.py · ACEPTACIÓN (40): F0 con la imagen automática de la app · G1 aviso en Ajustes, carrera con meta de 20 aciertos y dos
+  móviles (orden propio, distancias, otra forma) · G2 mismo móvil («↩ Volver como Ana») y otro móvil (elige su nombre, ✅ del profe, puntos y
+  respuestas pasados, el viejo ve «Has entrado desde otro móvil», ✕ del profe) · G3 limpieza de duplicados, prohibir en trozos, palabra entera /
+  contiene, bs y banw en la sala · G6 Ajustes → Avatares (Todos · Añadir · Ocultos), avatar propio con ✂ y oculto en el móvil.
+test-chivato-demo.py · ANTI-CHIVATO (13): ninguna imagen con su palabra al lado (ni en alt) en la pieza común, 🧲 Memory y Relaciona,
+  plantillas 🧠 Parejas y 🔗 Une, y una partida de Classic en el móvil. Falla con la b5 (comprobado).
+Adaptadas: test-vq.js (B11, H6: todas o ninguna) · test-bolsa.js (A2, B1, B4: distancias por tamaño) · test-14f-b41-demo.py (F2: reglas
+  comprobadas con lo que pasa en el móvil; ítem = palabra) · test-8a-demo.py (espera la pantalla final: desde la b3 el último fallo se ve 3 s).

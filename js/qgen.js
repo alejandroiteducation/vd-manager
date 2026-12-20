@@ -111,7 +111,7 @@
       case "gap": return isWord(c) && /_{2,}/.test(c.gap || "");
       case "dict": return isWord(c);
       case "anagrama": case "serpiente": { const w = String((c && c.es) || "").replace(/[^\p{L}]/gu, ""); return isWord(c) && w.length >= 3 && w.length <= 30; }      // b5
-      case "escucha": return isWord(c) && W.filter(d => d !== c && (c.img ? d.img : true)).length >= 2;
+      case "escucha": return isWord(c) && W.filter(d => d !== c).length >= 2;      // b6 (F0): casi siempre en palabras
       case "qpick": return isQ(c) && wrongs(c).length >= 1;
       case "qtf": return isQ(c) && wrongs(c).length >= 1;
       case "qwrite": return isQ(c);
@@ -133,7 +133,7 @@
     const M = QMv(), w = withArt(c), corta = M && M.corta ? M.corta(c._es || c.es) : String(c.es || "").replace(/[\[\]]/g, "").trim();
     if (t === "anagrama") return { tipo: "anagrama", texto: corta, pista: c.et || c.hint || "", media: c.img ? { img: c.img, imgM: true } : undefined };
     if (t === "serpiente") return { tipo: "letras", texto: corta, media: c.img ? { img: c.img, imgM: true } : undefined };
-    if (t === "escucha") return { tipo: "elegir_audio", texto: c._es ? (c.art ? c.art + " " : "") + c._es.replace(/[\[\]]/g, "") : w, correcta: [w], auto_incorrectas: true, opciones: c.img ? "imagen" : undefined, imgc: c.img ? [c.img] : undefined, media: { aud: "tts" } };
+    if (t === "escucha") return { tipo: "elegir_audio", texto: c._es ? (c.art ? c.art + " " : "") + c._es.replace(/[\[\]]/g, "") : w, correcta: [w], auto_incorrectas: true, imgc: c.img ? [c.img] : undefined, media: { aud: "tts" }, _autoImg: 1 };      // b6 (F0): 90 % palabras · 10 % imágenes (VQ.preparar)
     return null;
   }
   /* ===================== Constructores ===================== */
@@ -249,12 +249,19 @@
      b4.1 (§2.49 F2): «bolsa» por partida. Ningún ítem (la misma ficha 🎲 o la misma pregunta del set, aunque cambie de tipo: q.ck) vuelve a salir
      hasta que hayan salido todos los demás. Excepción: un ítem FALLADO puede volver cuando hayan salido otros 10 (failGap); con pocos ítems,
      en la ronda siguiente. Al empezar una ronda no sale ninguno de los últimos (hasta 10). Dentro de la bolsa, al azar con el peso de dificultad (dw). */
+  /* b6 (§2.50 G1) · distancias por tamaño del set (S = nº de ítems = palabras distintas):
+       acertada: no vuelve hasta acabar la ronda y que hayan salido otros ⌈2/3·S⌉ · fallada: vuelve tras otros ⌈S/4⌉ (mín. 3, máx. 10; nunca más de S−1).
+       Una fallada que vuelve y se acierta pasa a contar como acertada. Ítem = q.ik (la palabra; MOTOR.construir) o, si no, q.ck. */
+  const gapsOf = S => ({ ok: Math.max(0, Math.min(S - 1, Math.ceil(2 * S / 3))), bad: Math.max(0, Math.min(S - 1, 10, Math.max(3, Math.ceil(S / 4)))) });
   function picker(qs, failGap) {
-    const kOf = i => (qs[i] && qs[i].ck) || "#" + i, byKey = {};
+    const kOf = i => (qs[i] && (qs[i].ik || qs[i].ck)) || "#" + i, byKey = {};
     qs.forEach((q, i) => (byKey[kOf(i)] = byKey[kOf(i)] || []).push(i));
-    const FG = failGap ?? FAIL_GAP, P = { hist: [], used: {}, n: 0, bag: null, fail: {} }, base = {};
+    const S = Object.keys(byKey).length, GP = gapsOf(S);
+    const FG = failGap ?? GP.bad, OG = GP.ok, P = { hist: [], used: {}, n: 0, bag: null, fail: {}, S, gaps: { ok: OG, bad: FG } }, base = {};
     qs.forEach((q, i) => { const k = kOf(i); if (q && q.dw && !base[k]) base[k] = q.dw; });      // 10C: dificultad real (q.dw = peso base de la ficha)
     const wOf = k => base[k] || 1, newBag = () => new Set(Object.keys(byKey));
+    const lastAt = {}, lastT = {};                                             // ítem → nº de orden de la última vez que salió · forma con la que salió
+    const tyOf = i => { const q = qs[i] || {}; return q.t === "vq" ? (q.auto || (q.I && q.I.tipo) || "vq") : q.t; };
     P.next = skip => {
       const left = i => !skip || !skip.has(i);
       const keys = Object.keys(byKey).filter(k => byKey[k].some(left)); if (!keys.length) return null;
@@ -262,15 +269,20 @@
       const due = keys.filter(k => P.fail[k] != null && P.n - P.fail[k] >= FG && !P.bag.has(k));
       let el = keys.filter(k => P.bag.has(k)).concat(due);
       if (!el.length) { P.bag = newBag(); el = keys.slice(); }                // ronda nueva
-      const G = Math.min(FG, keys.length - 1), recent = G > 0 ? P.hist.slice(-G) : [];
-      const el2 = el.filter(k => !recent.includes(k)); if (el2.length) el = el2;
+      const G = Math.min(OG, keys.length - 1), far = k => due.includes(k) || lastAt[k] == null || P.n - lastAt[k] > G;      // G = cuántos tienen que salir entre medias
+      const el2 = el.filter(far);
+      if (el2.length) el = el2;
+      else { const m = Math.min(...el.map(k => lastAt[k] ?? -1)); el = el.filter(k => (lastAt[k] ?? -1) === m); }      // nada lo bastante lejos: el que hace más que salió
       let r = Math.random() * el.reduce((a, k) => a + wOf(k), 0), k = el[el.length - 1];
       for (const x of el) { r -= wOf(x); if (r < 0) { k = x; break; } }
-      const idx = byKey[k].filter(left), lu = i => P.used[i] ?? -1, m = Math.min(...idx.map(lu));
-      const i = pick(idx.filter(j => lu(j) === m)); P.mark(i); return i;
+      const idx = byKey[k].filter(left), lu = i => P.used[i] ?? -1;
+      let cand = idx; const otra = cand.filter(j => tyOf(j) !== lastT[k]); if (otra.length) cand = otra;      // b6: al repetirse, otra forma (si la hay)
+      const m = Math.min(...cand.map(lu)); cand = cand.filter(j => lu(j) === m);                                // la que menos ha salido
+      const r0 = Math.min(...cand.map(j => (qs[j] && qs[j].rd) || 0)); cand = cand.filter(j => ((qs[j] && qs[j].rd) || 0) === r0);      // y de la vuelta más temprana (la 1.ª vez, la del profe)
+      const i = pick(cand); P.mark(i); return i;
     };
     P.mark = i => { const k = kOf(i); if (!P.bag) P.bag = newBag(); P.bag.delete(k); delete P.fail[k];
-      P.used[i] = P.n++; P.hist.push(k); if (P.hist.length > 40) P.hist.shift(); };
+      lastAt[k] = P.n; lastT[k] = tyOf(i); P.used[i] = P.n++; P.hist.push(k); if (P.hist.length > 40) P.hist.shift(); };
     P.result = (i, ok) => { const k = kOf(i); if (ok) delete P.fail[k]; else P.fail[k] = P.n; };
     P.replay = (i, ok) => { P.mark(i); P.result(i, ok); };
     P.key = kOf;
@@ -355,7 +367,7 @@
     return { sent: false, type, n, ton: it.ton, has, r };
   }
 
-  const QG = { TYPES, ORDER, RULETA_TYPES, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, artSlip, vqForma, rightText, givenText, build, compat, mtMiss,
+  const QG = { gapsOf, TYPES, ORDER, RULETA_TYPES, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, artSlip, vqForma, rightText, givenText, build, compat, mtMiss,
     tildeItem, tildeRule, typeOf, tonicIdx, counterpart, stripAcute, display, catOf, sylParts, shuffle, pick, plain, normW, nfc, ACUTE, VOW, ACC, buildIntrusa, buildOdd };
   root.QG = QG;
   if (typeof module !== "undefined" && module.exports) module.exports = QG;

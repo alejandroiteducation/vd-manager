@@ -131,8 +131,11 @@ def scenario_bot(mobile):
         fin = play(s1, pin, lambda s: "correct", maxsec=420, on_turn=on_turn)
         ok(tag + " el partido termina con ganador", fin is not None and (fin["win"] is not None))
         txt = s1.inner_text("#qBox") + s1.inner_text("#mHead")
-        s1.wait_for_timeout(2500)
-        txt = s1.inner_text("#pBody")
+        # v0.39-b6 (§4r.16): desde la b3 el último golpe fallado se ve 3 s (PAUSE_BAD) antes de la pantalla final: se espera a que salga (máx. 10 s)
+        txt = ""
+        for _ in range(40):
+            s1.wait_for_timeout(250); txt = s1.inner_text("#pBody")
+            if "% aciertos" in txt and "Aces" in txt: break
         ok(tag + " alumno: pantalla final con resultado y estadísticas", ("ganado" in txt or "perdido" in txt) and "% aciertos" in txt and "Aces" in txt, txt[:200])
         ok(tag + " alumno vio cuenta atrás y etiqueta de golpe en sus turnos", seen["clock"] and seen["lbl"])
         h = fin["hist"]

@@ -47,9 +47,13 @@ def run(mobile):
         page.click("[data-btm=fixed]"); page.wait_for_timeout(200)
         page.fill("#bdT","5"); 
         page.evaluate("""()=>{[...document.querySelectorAll('[data-ty]')].forEach(b=>{if(!b.classList.contains('on')&&b.dataset.ty==='ipick')b.click()})}""")
+        # v0.39-b6: las de escribir y hablar las marca el profe y no llevan cuenta atrás (bdManual): fuera, para que la 1.ª la lleve siempre
+        page.evaluate("""()=>{[...document.querySelectorAll('[data-ty].on')].forEach(b=>{const T=window.QG&&QG.TYPES[b.dataset.ty];if(T&&(['wr','hu','vo'].includes(T.k)||b.dataset.ty==='anagrama'))b.click()})}""")
         page.click("[data-bf]") if False else None
         page.click("#bdGo"); page.wait_for_timeout(600)
         if page.locator("#bdSpin").count(): page.click("#bdSpin"); page.wait_for_timeout(6800)
+        import os as _o
+        if _o.environ.get("DBG"): print("BD", page.evaluate("(()=>{const B=GM._bd();const q=B.qs[B.i];return JSON.stringify({i:B.i,n:B.qs.length,t:q&&q.t,tipo:q&&q.I&&q.I.tipo,tm:q&&q.tm,spun:B.spun,res:B.res,cfg:B.cfg.tmode,timer:B.cfg.timer})})()"))
         ok(tag+" pizarra: cuenta atrás visible", vis(page,"#bdClk"))
         page.wait_for_timeout(5800)
         ok(tag+" pizarra: al agotarse puntúa fallo y enseña solución", page.locator(".bdres").count()==1 and "rbad" in (page.get_attribute("#bdQ","class") or ""))

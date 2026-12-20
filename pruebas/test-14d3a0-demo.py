@@ -74,16 +74,17 @@ def run():
         pick(p, p.locator("[data-blk='0'] [data-w=oimg]"), "vaca"); pick(p, p.locator("[data-blk='2'] [data-w=oimg]"), "cerdo")
         b1 = p.locator("[data-blk='0'] .swoimg img[data-img=im_vaca]").count() == 1 and p.input_value("[data-opt='0']") == "la vaca"
         prev_on(p); os.environ.get("SHOT") and p.screenshot(path="/tmp/shot-el.png")
-        pi = p.locator("#swPrev [data-vqo] img.vqoimg").count(); ptx = p.inner_text("#swPrev .vqopts")
-        p.locator("#swPrev [data-vqo]", has_text="la vaca").first.click(); p.wait_for_timeout(300); v1 = verdict(p)
-        ok("B1 🔘 Elegir: 🖼 en cada respuesta; la respuesta solo imagen toma su nombre («cerdo»); la vista previa enseña imagen + texto y corrige", b1 and pi == 2 and "cerdo" in ptx and v1 == "ok", (b1, pi, ptx, v1))
+        pi = p.locator("#swPrev [data-vqo] img.vqoimg").count(); no = p.locator("#swPrev [data-vqo]").count(); ptx = p.inner_text("#swPrev .vqopts")
+        p.locator("#swPrev [data-vqo]", has=p.locator("img[data-img=im_vaca]")).first.click(); p.wait_for_timeout(300); v1 = verdict(p)
+        # b6 (§2.50 G4): la respuesta con imagen se ve SOLO con la imagen (la palabra, al corregir); la que no tiene imagen, con su texto
+        ok("B1 🔘 Elegir: 🖼 en cada respuesta; la respuesta solo imagen toma su nombre («cerdo»); la vista previa enseña las imágenes sin su palabra (b6) y corrige", b1 and pi == 2 and no == 3 and "el perro" in ptx and v1 == "ok", (b1, pi, no, ptx, v1))
         sv = save(p); q = qs_of(p, u, sid)[-1][1]
         ok("B2 se guarda alineado: correcta [la vaca] con imgc [im_vaca]; incorrectas [el perro, cerdo] con imgi [—, im_cerdo]",
            sv and q.get("correcta") == ["la vaca"] and q.get("imgc") == ["im_vaca"] and q.get("incorrectas") == ["el perro", "cerdo"] and q.get("imgi") == ["", "im_cerdo"], q)
         add(p, "intrusa"); p.fill("#swIntr", "")
         pick(p, p.locator("#swIntr").locator("xpath=..").locator("[data-w=oimg]"), "pato")
         for i, n in enumerate(["perro", "vaca", "cerdo"]): pick(p, p.locator(f"[data-oth='{i}']").locator("xpath=..").locator("[data-w=oimg]"), n)
-        prev_on(p); ni = p.locator("#swPrev [data-vqo] img.vqoimg").count(); p.locator("#swPrev [data-vqo]", has_text="pato").first.click(); p.wait_for_timeout(300); vi = verdict(p)
+        prev_on(p); ni = p.locator("#swPrev [data-vqo] img.vqoimg").count(); p.locator("#swPrev [data-vqo]", has=p.locator("img[data-img=im_pato]")).first.click(); p.wait_for_timeout(300); vi = verdict(p)
         sv = save(p); q = qs_of(p, u, sid)[-1][1]
         ok("B3 🕵 Intrusa con 4 imágenes (sin texto): nombres automáticos, la vista previa enseña las 4 y corrige · se guarda", ni == 4 and vi == "ok" and sv and q.get("correcta") == ["pato"] and q.get("imgc") == ["im_pato"] and len(q.get("imgi") or []) == 3, (ni, vi, q))
         add(p, "relaciona")
