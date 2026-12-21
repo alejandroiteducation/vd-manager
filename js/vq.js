@@ -460,7 +460,7 @@
         const L = i => { const p = I.pares[i]; return p.img ? imgTag(p.img, "small") + (RV ? `<small>${esc(p.a)}</small>` : "") : esc(p.a); };
         const Rt = i => { const p = I.pares[i]; return p.imgB ? imgTag(p.imgB, "small") + (RV ? `<small>${esc(p.b)}</small>` : "") : esc(p.b); };      // 3A-0: imagen también a la derecha
         h.push(`<div class="mt vqmt"><div class="mtc">${I.izq.map(i => `<button type="button" class="mtl${done[i] != null || RV ? " ok" : ""}${st.sel === i ? " sel" : ""}" data-vql="${i}" ${IN && done[i] == null ? "" : "disabled"}>${L(i)}</button>`).join("")}</div>
-          <div class="mtc">${I.der.map(i => `<button type="button" class="mtr${doneR.has(i) || RV ? " ok" : ""}" data-vqr="${i}" ${IN && !doneR.has(i) ? "" : "disabled"}>${Rt(i)}</button>`).join("")}</div></div>`);
+          <div class="mtc">${I.der.map(i => `<button type="button" class="mtr${doneR.has(i) || RV ? " ok" : ""}${st.selR === i ? " sel" : ""}" data-vqr="${i}" ${IN && !doneR.has(i) ? "" : "disabled"}>${Rt(i)}</button>`).join("")}</div></div>`);
         if (IN) h.push(`<div class="muted2 vqhelp">${esc(T("vqMatchHelp"))}${st.miss ? " · ✘ " + st.miss : ""}</div>`);
         if (RV) h.push(`<div class="vqsolpairs">${I.pares.map(p => `<span>${esc(p.a)} = ${esc(p.b)}</span>`).join("")}</div>`);
         break;
@@ -523,10 +523,16 @@
     on("[data-vqlt]", b => { const c = b.dataset.vqlt; if (st.g.includes(c)) return; st.g += c; const g = new Set(Array.from(st.g)), fallos = [...g].filter(x => !I.necesarias.includes(x)).length;
       if (I.necesarias.every(x => g.has(x)) || fallos >= I.fallosMax) return send({ g: st.g }); redo(); });
     /* relaciona: la pareja equivocada se avisa en el momento (como en los juegos) */
-    on("[data-vql]", b => { st.sel = +b.dataset.vql; el.querySelectorAll("[data-vql]").forEach(x => x.classList.toggle("sel", x === b)); });
-    on("[data-vqr]", b => { if (st.sel == null) { b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 400); return; }
-      const r = +b.dataset.vqr; (st.tries = st.tries || []).push([st.sel, r]); if (r === st.sel) { st.done[st.sel] = r; st.sel = null; } else { st.miss = (st.miss || 0) + 1; b.classList.add("wrong", "shake"); setTimeout(() => { b.classList.remove("wrong", "shake"); }, 400); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} if (st.miss) { const hp = el.querySelector(".vqhelp"); if (hp) hp.textContent = T("vqMatchHelp") + " · ✘ " + st.miss; } return; }
-      if (Object.keys(st.done).length === I.pares.length) return send({ miss: st.miss || 0, p: st.tries || [] }); redo(); });
+    const relMark = () => { el.querySelectorAll("[data-vql]").forEach(x => x.classList.toggle("sel", +x.dataset.vql === st.sel)); el.querySelectorAll("[data-vqr]").forEach(x => x.classList.toggle("sel", +x.dataset.vqr === st.selR)); };
+    const relTry = (l, r, first) => {                       // b7 (R2): se empieza por cualquier lado; si falla, se desmarcan las dos (como en la 🎲)
+      (st.tries = st.tries || []).push([l, r]);
+      if (r === l) { st.done[l] = r; st.sel = null; st.selR = null; }
+      else { st.miss = (st.miss || 0) + 1; st.sel = null; st.selR = null; relMark(); const b = el.querySelector(first === "l" ? `[data-vqr="${r}"]` : `[data-vql="${l}"]`);
+        if (b) { b.classList.add("wrong", "shake"); setTimeout(() => { b.classList.remove("wrong", "shake"); }, 400); } try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+        const hp = el.querySelector(".vqhelp"); if (hp) hp.textContent = T("vqMatchHelp") + " · ✘ " + st.miss; return; }
+      if (Object.keys(st.done).length === I.pares.length) return send({ miss: st.miss || 0, p: st.tries || [] }); redo(); };
+    on("[data-vql]", b => { const l = +b.dataset.vql; if (st.selR != null) return relTry(l, st.selR, "r"); st.sel = st.sel === l ? null : l; relMark(); });
+    on("[data-vqr]", b => { const r = +b.dataset.vqr; if (st.sel != null) return relTry(st.sel, r, "l"); st.selR = st.selR === r ? null : r; relMark(); });
     /* voz */
     on("[data-vqman]", b => send({ ok: b.dataset.vqman === "1", manual: true }));
     on("[data-vqmic]", b => {

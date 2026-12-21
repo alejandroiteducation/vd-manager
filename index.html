@@ -38,6 +38,7 @@
 <script src="i18n/s39b4.js"></script>
 <script src="i18n/s39b5.js"></script>
 <script src="i18n/s39b6.js"></script>
+<script src="i18n/s39b7.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -233,6 +234,9 @@
   .prev th,.prev td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
   .prev th{color:var(--accent);position:sticky;top:0;background:var(--panel)}
   .prev tr.dupe td{color:var(--warn)}
+  .prev tr.fillrow td{color:var(--ok, #1a7f37)}
+  .fcpkbox{margin:6px 0}.fcpkh{gap:8px;flex-wrap:wrap;align-items:center}.fcpk{border:1px solid var(--line, #ccd);border-radius:10px;padding:6px 8px;margin-top:4px}
+  .fcpkn{display:inline-block;min-width:2.2em;text-align:right;margin-right:6px;font-size:12px}.fcpks{font-weight:700;font-size:13px;margin:6px 0 2px;color:var(--accent)}
   .prev tr.skip td{color:var(--muted);text-decoration:line-through}
   /* flotantes */
   #fab{position:fixed;right:12px;bottom:14px;z-index:25;display:none;flex-direction:column;gap:8px}
@@ -688,8 +692,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.39-b6";
-const APP_BUILD = "5828ea8";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.39-b7";
+const APP_BUILD = "679c56f";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -1444,7 +1448,7 @@ const TIEMPOS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 function openNewSet(pre) {
   pre = pre || {};
   Object.assign(NS, { open: true, forma: pre.forma || "manual", title: "", desc: "", folder: BF.cur || "", portada: "", vis: "", tipo: pre.forma === "paste" ? "" : pre.forma === "flash" ? "auto" : "elegir", tiempo: 20,
-    text: "", file: null, flash: new Set(pre.flash || []), tpl: "", words: "", tplImgs: null, tplLang: "", res: null, err: "", idioma: "" });
+    text: "", file: null, flash: new Set(pre.flash || []), pick: pre.pick || null, fcc: null, tpl: "", words: "", tplImgs: null, tplLang: "", res: null, err: "", idioma: "" });
   const go = async () => { if (ED) await leaveEditor(); if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); renderNewSet(); navPush(); window.scrollTo(0, 0); setTimeout(() => { const i = $("nsTitle"); if (i) i.focus(); }, 30); };
   return go();
 }
@@ -1494,7 +1498,7 @@ function renderNewSet() {
 function renderNsBody() {
   const el = $("nsBody"); if (!el) return; const f = NS.forma;
   if (f === "manual") el.innerHTML = `<p class="muted nshelp">${esc(t("s14bManualH"))}</p>`;
-  else if (f === "flash") { const rows = window.VL ? VL.setRows() : []; el.innerHTML = `<p class="muted nshelp">${esc(t("s14bFlashH"))}</p>${vlPicker(rows, NS.flash)}<div id="nsFcLang"></div><div id="nsFormas"></div><div class="msg" id="nsFlashSum"></div>`; nsFormas(); const lg = wireFcLang(() => $("nsFcLang"), rows, NS.flash); wirePicker(el, NS.flash, () => { lg(); if (!NS.title.trim() && NS.flash.size === 1) { const r = rows.find(x => NS.flash.has(x.id)); if (r) { NS.title = r.name; $("nsTitle").value = r.name; } } nsGoLabel(); }); }
+  else if (f === "flash") { const rows = window.VL ? VL.setRows() : []; el.innerHTML = `<p class="muted nshelp">${esc(t("s14bFlashH"))}</p>${vlPicker(rows, NS.flash)}<div id="nsFcCards" class="fcpkbox"></div><div id="nsFcLang"></div><div id="nsFormas"></div><div class="msg" id="nsFlashSum"></div>`; nsFormas(); const lg = wireFcLang(() => $("nsFcLang"), rows, NS.flash); NS.fcc = fcCardsBox($("nsFcCards"), () => rows.map(x => x.id).filter(id => NS.flash.has(id)), { pick: NS.pick }); NS.pick = null; wirePicker(el, NS.flash, () => { lg(); NS.fcc.refresh(); if (!NS.title.trim() && NS.flash.size === 1) { const r = rows.find(x => NS.flash.has(x.id)); if (r) { NS.title = r.name; $("nsTitle").value = r.name; } } nsGoLabel(); }); }
   else if (f === "paste") {
     el.innerHTML = `<p class="muted nshelp">${esc(t("s14bPasteH"))}</p>
       <div class="row nstools"><button class="btn small" id="nsFileB">📂 ${esc(t("s14bFile"))}</button><input type="file" id="nsFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" hidden><span id="nsFileN"></span>
@@ -1624,7 +1628,8 @@ async function nsCreate() {
     }
     let qs = [], conv = 0;
     if (f === "flash") {
-      const words = await VL.wordCards([...NS.flash]);
+      const words = NS.fcc ? await NS.fcc.words() : await VL.wordCards([...NS.flash]);      // b7: solo las tarjetas elegidas
+      if (!words.length) { toast(t("b7FcNoneSel"), true); btn.disabled = false; return; }
       const r2 = LEERSET.desdeFlashcards(words, NS.tipo || "auto", { pal: FCL.pal || "es", par: FCL.par });                 // 3A-0: con los idiomas elegidos
       qs = r2.qs; conv = r2.cambio; if (r2.salta.length) toast(t("fcSalta", { n: r2.salta.length }), true); if (r2.aResp) toast(t("fcAResp"));
       if ((NS.tipo || "auto") === "auto" && NS.fm) { if (!NS.fm.sel.size) { toast(t("b5FormasNone"), true); btn.disabled = false; return; } qs = aplicarFormas(qs, NS.fm); }      // b5 (H12)
@@ -1994,6 +1999,55 @@ function aplicarFormas(qs, F) {
   if (F.modo === "cada") return [].concat(...qs.map(q => q.tipo !== "auto" ? [q] : L.map(f => Object.assign(JSON.parse(JSON.stringify(q)), { formas: [f] }))));
   return igual ? qs : qs.map(q => q.tipo === "auto" ? Object.assign({}, q, { formas: L }) : q);
 }
+/* b7 · elegir qué tarjetas de Flashcards entran (por defecto, todas): rango «desde–hasta», Mayús+clic, buscador, todas/ninguna/invertir.
+   box = contenedor; getIds() = los sets elegidos; o.pick = claves (palabra sin mayúsculas ni tildes) que empiezan marcadas */
+function fcCardsBox(box, getIds, o) {
+  o = o || {}; const st = { key: "", words: [], on: null, open: !!(o.pick && o.pick.size), q: "", last: null, loading: null };
+  const lbl = w => ((w.art ? w.art + " " : "") + (w.es || "")).trim(), oth = w => w.et || w.en || w.ru || "";
+  async function load() {
+    const ids = getIds(), key = ids.join(","); if (key === st.key) return st.loading; st.key = key;
+    st.loading = (async () => { st.words = ids.length ? await VL.wordCards(ids) : []; st.on = null;
+      if (o.pick && o.pick.size) { st.on = new Set(); st.words.forEach((w, i) => { if (o.pick.has(norm(w.es))) st.on.add(i); }); o.pick = null; if (st.on.size === st.words.length) st.on = null; }
+      draw(); })();
+    return st.loading;
+  }
+  const nOn = () => st.on ? st.on.size : st.words.length;
+  function draw() {
+    if (!box || !box.isConnected) return; const N = st.words.length;
+    if (!N) { box.innerHTML = ""; return; }
+    const head = `<div class="row fcpkh"><span>🃏 <b>${esc(st.on ? t("b7FcN", { n: nOn(), m: N }) : t("b7FcAll", { n: N }))}</b></span><button type="button" class="btn small" data-fcp="tog" aria-expanded="${st.open}">${st.open ? "▾" : "▸"} ✂ ${esc(t("b7FcPick"))}</button>${st.on ? `<button type="button" class="btn small" data-fcp="reset">↺ ${esc(t("b7FcAllBtn"))}</button>` : ""}</div>`;
+    if (!st.open) { box.innerHTML = head; return; }
+    const q = norm(st.q); let set = "";
+    const rows = st.words.map((w, i) => { const show = !q || norm(lbl(w) + " " + oth(w)).includes(q); if (!show) return "";
+      const h = w.setName && w.setName !== set && getIds().length > 1 ? `<div class="fcpks">${esc(set = w.setName)}</div>` : "";
+      return h + `<label class="cprow"><input type="checkbox" data-fci="${i}" ${!st.on || st.on.has(i) ? "checked" : ""}><span class="muted fcpkn">${i + 1}</span><span><b>${esc(lbl(w))}</b>${oth(w) ? ` <span class="muted">· ${esc(oth(w))}</span>` : ""}</span></label>`; }).join("");
+    box.innerHTML = head + `<div class="fcpk"><div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0">
+        <label>${esc(t("b7FcFrom"))} <input class="field" type="number" min="1" max="${N}" id="fcpA" value="1" style="width:70px"></label><label>${esc(t("b7FcTo"))} <input class="field" type="number" min="1" max="${N}" id="fcpB" value="${N}" style="width:70px"></label>
+        <button type="button" class="btn small acc" data-fcp="range">✔ ${esc(t("b7FcRange"))}</button><span class="sp"></span>
+        <button type="button" class="btn small" data-fcp="all">${esc(t("b7FcAllBtn"))}</button><button type="button" class="btn small" data-fcp="none">${esc(t("b7FcNone"))}</button><button type="button" class="btn small" data-fcp="inv">${esc(t("b7FcInv"))}</button></div>
+      <input class="field w" type="search" id="fcpQ" placeholder="${esc(t("b7FcSearch"))}" value="${esc(st.q)}" style="margin-bottom:4px">
+      <p class="muted" style="font-size:12px;margin:0 0 4px">${esc(t("b7FcShift"))}</p>
+      <div class="cplist fcpkl" style="max-height:30vh">${rows}</div></div>`;
+  }
+  const setOn = S => { st.on = S.size === st.words.length ? null : S; draw(); o.onChange && o.onChange(nOn()); };
+  const cur = () => st.on ? new Set(st.on) : new Set(st.words.map((_, i) => i));
+  if (box) {
+    box.addEventListener("click", e => { const b = e.target.closest("[data-fcp]"); if (b) { e.preventDefault(); const k = b.dataset.fcp, N = st.words.length;
+        if (k === "tog") { st.open = !st.open; return draw(); }
+        if (k === "reset" || k === "all") return setOn(new Set(st.words.map((_, i) => i)));
+        if (k === "none") return setOn(new Set());
+        if (k === "inv") { const c = cur(); return setOn(new Set(st.words.map((_, i) => i).filter(i => !c.has(i)))); }
+        if (k === "range") { let a = Math.max(1, Math.min(N, +box.querySelector("#fcpA").value || 1)), z = Math.max(1, Math.min(N, +box.querySelector("#fcpB").value || N)); if (a > z) [a, z] = [z, a];
+          const S = new Set(); for (let i = a - 1; i < z; i++) S.add(i); return setOn(S); } }
+      const ck = e.target.closest("[data-fci]"); if (!ck) return; const i = +ck.dataset.fci, c = cur();
+      if (e.shiftKey && st.last != null) { const [p, q] = st.last < i ? [st.last, i] : [i, st.last]; for (let k = p; k <= q; k++) ck.checked ? c.add(k) : c.delete(k); }
+      else ck.checked ? c.add(i) : c.delete(i);
+      st.last = i; setOn(c); });
+    box.addEventListener("input", e => { if (e.target.id === "fcpQ") { st.q = e.target.value; const pos = e.target.selectionStart; draw(); const q = box.querySelector("#fcpQ"); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } } });
+  }
+  load();
+  return { refresh: () => load(), count: nOn, words: async () => { await load(); return st.on ? st.words.filter((_, i) => st.on.has(i)) : st.words.slice(); } };
+}
 function wireFcLang(box, rows, sel, setIdioma) {                                  // vuelve a dibujar los desplegables al cambiar los sets elegidos
   const draw = () => { const b = box(); if (!b) return; b.innerHTML = fcLangHTML(rows, sel, setIdioma);
     const a = b.querySelector("#fcPal"), c = b.querySelector("#fcPar"); if (a) a.onchange = () => { FCL.pal = a.value; draw(); }; if (c) c.onchange = () => { FCL.par = c.value; }; };
@@ -2102,6 +2156,8 @@ async function catsModal() {
 const IMG_SIDE = 400, IMG_MAX_BYTES = 30000;
 const imgKey = name => norm(String(name || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[-_ ]\d+$/, "").replace(/[-_]+/g, " ")).replace(/\s+/g, " ");
 const wordKey = es => norm(String(es || "").replace(/[-_]+/g, " ")).replace(/\s+/g, " ");
+/* b7: la imagen «el_perro.png» es la de «perro» (y la de «el perro»): el artículo del principio no cuenta en la búsqueda (vale también para las claves ya guardadas) */
+const sinArtKey = k => { const m = /^(el|la|los|las|un|una|unos|unas|lo|the|a|an) (.+)$/.exec(k || ""); return m ? m[2] : (k || ""); };
 /* b5 (H10): imagen automática de «la estantería [de libros]»: primero el texto completo («estanteria de libros») y, si no hay, el corto («estanteria») */
 const imgsAuto = es => { const k1 = wordKey(window.QM && QM.limpiar ? QM.limpiar(es) : es); let L = imgsByKey(k1); if (!L.length && window.QM && QM.corta) { const k2 = wordKey(QM.corta(es)); if (k2 !== k1) L = imgsByKey(k2); } return L; };
 const IS = { q: "", sel: new Set(), folder: "all" };          // folder: "all" | "none" | id de carpeta
@@ -2166,8 +2222,8 @@ function hydrate(root, lazy = false) {
   imgObserver = imgObserver || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { imgObserver.unobserve(e.target); load(e.target); } }), { rootMargin: "200px" });
   els.forEach(e => imgObserver.observe(e));
 }
-const imgsByKey = key => Object.entries(imgs || {}).filter(([, m]) => m.key === key && !m.fondo)          // 14F-2: las imágenes de fondo no son «la imagen de una palabra»
-  .sort((a, b) => (imgKey(a[1].name) === norm(a[1].name) ? -1 : 0) - (imgKey(b[1].name) === norm(b[1].name) ? -1 : 0) || (a[1].createdAt || 0) - (b[1].createdAt || 0)).map(([id]) => id);
+const imgsByKey = key => { key = sinArtKey(key); return Object.entries(imgs || {}).filter(([, m]) => sinArtKey(m.key) === key && !m.fondo)          // 14F-2: las imágenes de fondo no son «la imagen de una palabra»
+  .sort((a, b) => (imgKey(a[1].name) === norm(a[1].name) ? -1 : 0) - (imgKey(b[1].name) === norm(b[1].name) ? -1 : 0) || (a[1].createdAt || 0) - (b[1].createdAt || 0)).map(([id]) => id) };
 const uniqueImgName = (name, taken) => { const has = n => taken.has(norm(n)); if (!has(name)) return name;
   const base = name.replace(/[-_ ]\d+$/, ""); for (let i = 2; ; i++) if (!has(base + "-" + i)) return base + "-" + i; };
 
@@ -4757,7 +4813,7 @@ const VDM = {
   starBtn: (k, id, on) => starBtn(k, id, on),                                                    // 14.0: ☆ Favoritos
   deleteImgs: ids => deleteImgs(ids),                                                             // 14.0: 🗑 Borrar imagen desde la ficha
   /* 14C · editor del set (js/seteditor.js) */
-  sets: () => SETS || {}, qName, tipoOpts, formasPickerHTML, wireFormas, aplicarFormas, fmDefault, tiempoOpts, tiempoInput, leerTiempo, fcLang: () => FCL, wireFcLang, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
+  sets: () => SETS || {}, fcCardsBox, newSetFrom: (ids, pick) => openNewSet({ forma: "flash", flash: ids, pick }), qName, tipoOpts, formasPickerHTML, wireFormas, aplicarFormas, fmDefault, tiempoOpts, tiempoInput, leerTiempo, fcLang: () => FCL, wireFcLang, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
   pickImg: o => imgPickModal(o), uploadFondo, imgMeta: id => (imgs || {})[id] || null, pickCover: (cur, name) => coverModal(cur, name), saveAud, audUp, audKeep: (id, d) => audMem.set(id, d), getAud,
   setPlay: id => setPlay(id), setAssign: id => setAssign(id), setMenu: (a, id) => setMenu(a, id),
   /* 14D · jugar: formato de los datos, ⋯ de cada alumno (sala de espera y partida) */
@@ -4805,6 +4861,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
   if (B.demo) ["demoBanner1", "demoBanner2"].forEach(id => $(id).style.display = "");
   if (B.onConn) B.onConn(c => netState(c)); else NET.was = true;
   window.FRAME = window.VDFrame ? window.VDFrame(VDM) : null;                                       // 13.0: ✂ Encuadre
+  if (!FIREBASE_CONFIG) window.VDM = VDM;                                              // b7: solo en el modo demo (pruebas)
   window.GM = window.VDGame ? window.VDGame(VDM) : null;
   window.STUD = window.VDStudents ? window.VDStudents(VDM) : null;
   window.FC = window.VDFlash ? window.VDFlash(VDM) : null;

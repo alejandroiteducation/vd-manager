@@ -87,6 +87,7 @@ def run():
             write_db(p, lambda d: seed_b5(d, u, {k: dict(QB5[k], pos=i) for i, k in enumerate(ids)})); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(800)
             M.pick_game(p, "classic"); p.wait_for_timeout(300)
             p.click("[data-rit=time]"); p.wait_for_timeout(150); p.fill("#suMin", "5")
+            if p.locator("[data-ord=set]").count(): p.click("[data-ord=set]"); p.wait_for_timeout(150)      # b7: en el orden del set (desde la b7 «el camión» encuentra su imagen y, al repetirse, puede cambiar de forma)
             if tc: p.check("#suTc")
             for c in ("#suSpeed", "#suCombo", "#suTroll"):
                 if p.locator(c).count() and p.locator(c).is_checked(): p.locator(c).uncheck()

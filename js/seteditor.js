@@ -295,15 +295,17 @@ window.VDSetEd = function (V) {
     const rows = window.VL ? VL.setRows() : [], sel = new Set();
     if (!rows.length) return toast(t("seNoFlash"), true);
     const r = await openModal(`<h2>🃏 ${esc(t("seImpFcT"))}</h2><p class="muted" style="font-size:14px">${esc(t("seImpFcH"))}</p>${V.vlPicker(rows, sel)}
-      <div id="ifLang"></div><label>${esc(t("s14bTipo"))}</label><select class="field w" id="ifT">${V.tipoOpts(head().tipo === "elegir" ? "auto" : head().tipo || "auto")}</select><div id="ifFm"></div>
+      <div id="ifCards" class="fcpkbox"></div><div id="ifLang"></div><label>${esc(t("s14bTipo"))}</label><select class="field w" id="ifT">${V.tipoOpts(head().tipo === "elegir" ? "auto" : head().tipo || "auto")}</select><div id="ifFm"></div>
       <p class="msg" id="ifS"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ifOk" disabled>${esc(t("add"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { const upd = () => { m.querySelector("#ifOk").disabled = !sel.size; const n = rows.filter(x => sel.has(x.id)).reduce((s, x) => s + (x.n || 0), 0); m.querySelector("#ifS").textContent = sel.size ? t("seImpFcN", { n }) : ""; };
         const lg = V.wireFcLang(() => m.querySelector("#ifLang"), rows, sel, head().idioma || "es");
         const FM = { sel: V.fmDefault(), modo: "una" }, fm = () => { const b = m.querySelector("#ifFm"); if (!b) return; if (m.querySelector("#ifT").value !== "auto") { b.innerHTML = ""; return; } b.innerHTML = `<h3 style="margin:10px 0 4px">🎲 ${esc(t("b5GenT"))}</h3>` + V.formasPickerHTML(FM, { modo: true }); V.wireFormas(b, FM, fm); };      // b5 (H12)
         m.querySelector("#ifT").onchange = fm; fm();
-        V.wirePicker(m, sel, () => { lg(); upd(); }); m.querySelector("#ifOk").onclick = () => { if (m.querySelector("#ifT").value === "auto" && !FM.sel.size) return toast(t("b5FormasNone"), true); done({ tipo: m.querySelector("#ifT").value, fm: FM }); }; } });
+        const fcc = V.fcCardsBox(m.querySelector("#ifCards"), () => rows.map(x => x.id).filter(id => sel.has(id)));      // b7: elegir tarjetas
+        V.wirePicker(m, sel, () => { lg(); upd(); fcc.refresh(); }); m.querySelector("#ifOk").onclick = async () => { if (m.querySelector("#ifT").value === "auto" && !FM.sel.size) return toast(t("b5FormasNone"), true);
+          const words = await fcc.words(); if (!words.length) return toast(t("b7FcNoneSel"), true); done({ tipo: m.querySelector("#ifT").value, fm: FM, words }); }; } });
     if (!r || !S) return;
-    const words = await VL.wordCards([...sel]), L = V.fcLang();
+    const words = r.words || await VL.wordCards([...sel]), L = V.fcLang();
     const have = new Set(qList().filter(x => x.q.tipo === "auto").map(x => norm((x.q.palabra || {}).es || "")));
     const fresh = words.filter(w => !have.has(norm(w.es))), r2 = LEERSET.desdeFlashcards(fresh, r.tipo, { pal: L.pal || "es", par: L.par, setIdioma: head().idioma || "es" });      // 3A-0: con los idiomas elegidos
     const qs = r.tipo === "auto" ? V.aplicarFormas(r2.qs, r.fm) : r2.qs, conv = r2.cambio, dupN = words.length - fresh.length;      // b5 (H12)
@@ -483,7 +485,8 @@ window.VDSetEd = function (V) {
     let el = $("seWin"); if (el) return el;
     el = document.createElement("div"); el.id = "seWin"; el.className = "sewin"; document.body.append(el);
     el.addEventListener("click", winClick); el.addEventListener("input", winInput); el.addEventListener("change", winChange);
-    el.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); saveWin(); } });
+    el.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); saveWin(); }
+      if (e.altKey && !e.ctrlKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); navWin(e.key === "ArrowLeft" ? -1 : 1); } });      // b7
     return el;
   }
   /* Esc: primero las ventanas normales y los menús (index.html); después, esta */
@@ -509,8 +512,9 @@ window.VDSetEd = function (V) {
     if (!qid && ["elegir", "elegir_audio"].includes(base.tipo)) base.correcta = [];
     W = { qid, q: clone(base), orig: QM.stable(QM.normalizar(base)), prev: !!LSget("sePrev", false), st: {}, I: null, aud: null, rec: null, reglas: false, audMode: null, okIdx: null };
     if (base.puntos || base.texto_et || base.expl || base.idioma && base.tipo !== "traduce") W.reglas = true;
+    if (navKeep) { if (navKeep.reglas) W.reglas = true; navKeep = null; }
     initCounts(W.q); W.audMode = audModeOf(W.q);
-    renderWin(); winEl().classList.add("on"); document.body.classList.add("sewin-open");
+    renderWin(); winEl().classList.add("on"); document.body.classList.add("sewin-open"); markRow(qid);
     try { W.orig = QM.stable(readForm()); } catch (e) {}                            // valores por defecto del formulario: no cuentan como cambio
     setTimeout(() => { const f = winEl().querySelector("[data-first]") || winEl().querySelector(".sewform input, .sewform textarea"); if (f) try { f.focus(); } catch (e) {} }, 30);
   }
@@ -524,10 +528,29 @@ window.VDSetEd = function (V) {
   function closeWinNow() { if (W && W.rec) { try { W.rec.mr.stop(); } catch (e) {} } W = null; const el = $("seWin"); if (el) { el.classList.remove("on"); el.innerHTML = ""; } document.body.classList.remove("sewin-open"); }
 
   const timeOpts = (v, h) => `<option value=""${v == null ? " selected" : ""}>${esc(t("seTimeDefault", { t: tTxt(h.tiempo != null ? h.tiempo : 20) }))}</option>` + TIEMPOS.map(x => `<option value="${x}"${v === x ? " selected" : ""}>${esc(x ? t("s14bSecs", { n: x }) : t("s14bNoLimit"))}</option>`).join("");
+  /* b7: ‹ › para ir a la pregunta anterior o siguiente sin cerrar (si hay preguntas seleccionadas, solo esas). Con cambios, guarda y pasa */
+  let navKeep = null;
+  const navIds = () => { const all = S ? S.order.filter(id => S.qs[id]) : [], sel = S && S.selMode ? all.filter(id => S.sel.has(id)) : []; return sel.length > 1 ? sel : all; };
+  function navHTML() {
+    if (!W || !W.qid) return ""; const L = navIds(), i = L.indexOf(W.qid); if (i < 0) return "";
+    const last = i === L.length - 1;
+    return `<span class="sewnav"><button type="button" class="btn small" data-w="navp" ${i ? "" : "disabled"} title="${esc(t("b7NavP"))} (Alt+←)" aria-label="${esc(t("b7NavP"))}">‹</button><span class="muted sewnavn">${i + 1} / ${L.length}</span><button type="button" class="btn small" data-w="navn" title="${esc(t(last ? "b7NavNew" : "b7NavN"))} (Alt+→)" aria-label="${esc(t(last ? "b7NavNew" : "b7NavN"))}">${last ? "＋" : "›"}</button></span>`;
+  }
+  async function navWin(d) {
+    if (!W || !W.qid || W.saving) return; const L = navIds(), i = L.indexOf(W.qid); if (i < 0) return;
+    const to = L[i + d]; if (d < 0 && !to) return; navKeep = { reglas: W.reglas };
+    if (!dirty()) { if (to) { closeWinNow(); openWin(to); } else { const tipo = W.q.tipo; closeWinNow(); openWin(null, tipo); } return; }
+    let q; try { q = readForm(); } catch (e) { q = null; }
+    const f = q ? QM.validar(q) : ["?"];
+    if (f.length) { if (!await confirmBox(t("b7NavMissing", { f: q ? qmMsg([...new Set(f)]) : "?" }), t("b7NavSkip"), false)) { navKeep = null; return; }
+      closeWinNow(); if (to) openWin(to); else openWin(null, q ? q.tipo : undefined); return; }
+    return saveWin(!to, to || null);
+  }
+  function markRow(qid) { document.querySelectorAll("#seList .secur").forEach(x => x.classList.remove("secur")); const r = qid && document.querySelector(`#seList [data-qid="${CSS.escape(qid)}"]`); if (r) { r.classList.add("secur"); try { r.scrollIntoView({ block: "nearest" }); } catch (e) {} } }
   function renderWin() {
     const el = winEl(), q = W.q, h = head(), n = W.qid ? S.order.indexOf(W.qid) + 1 : S.order.length + 1;
     el.innerHTML = `<div class="sewbox" role="dialog" aria-modal="true" aria-label="${esc(t("seQn", { n }))}">
-      <div class="sewbar"><b class="sewn">${esc(t("seQn", { n }))}</b>
+      <div class="sewbar">${navHTML()}<b class="sewn">${esc(t("seQn", { n }))}</b>
         <select class="field" id="swTipo" aria-label="${esc(t("s14bTipo"))}">${V.tipoOpts(window.FORMAS ? FORMAS.entradaDe(q) : q.tipo)}</select>
         <label class="sewtm" title="${esc(t("tmHelpQ"))}">⏱ ${V.tiempoInput("swTime", q.tiempo, { ph: String(h.tiempo != null ? h.tiempo : 20) })}</label>
         ${q.tipo === "escribe" ? "" : `<label class="sewchk" title="${esc(t("seShuffleH"))}"><input type="checkbox" id="swShuf" ${q.barajar !== false ? "checked" : ""}> 🔀 ${esc(t("seShuffle"))}</label>`}
@@ -727,6 +750,8 @@ window.VDSetEd = function (V) {
     if (k === "cancel") return closeWin();
     if (k === "save") return saveWin();
     if (k === "saveadd") return saveWin(true);
+    if (k === "navp") return navWin(-1);
+    if (k === "navn") return navWin(1);
     if (k === "prev") { W.q = readForm(); W.prev = !W.prev; LSset("sePrev", W.prev); W.st = {}; return renderWin(); }
     if (k === "again") { W.st = {}; W.seed = Math.random(); return renderPrev(); }
     if (k === "reglas") { W.q = readForm(); W.reglas = !W.reglas; return renderWin(); }
@@ -929,7 +954,7 @@ window.VDSetEd = function (V) {
      v0.37.1 (AUD-023): la ventana NO se cierra hasta que se ha guardado. Si falla, se queda abierta con todo lo escrito, el botón activo y
      «No se ha guardado: inténtalo otra vez»; la lista vuelve a como estaba. Reintentar no duplica: la pregunta nueva conserva su id (W.nid)
      y el audio grabado el suyo (W.audId). El audio va en la MISMA escritura que la pregunta: o se guardan los dos o ninguno. */
-  async function saveWin(andNew) {
+  async function saveWin(andNew, goTo) {
     if (!W || !S || W.saving) return;
     if (W.rec) recStop();
     const q = readForm(), f = QM.validar(q);
@@ -960,7 +985,8 @@ window.VDSetEd = function (V) {
     if (V.audKeep && Wc && Wc.bIds) Object.entries(Wc.bIds).forEach(([k, id]) => { if (Wc.baud && Wc.baud[k]) V.audKeep(id, Wc.baud[k].data); });
     const tipo = q.tipo; if (W === Wc) closeWinNow();
     renderList();
-    if (andNew) openWin(null, tipo);
+    if (goTo && S && S.qs[goTo]) { openWin(goTo); toast("✔ " + t("savedOk")); }       // b7: ‹ › guarda y pasa
+    else if (andNew) openWin(null, tipo);
     else { const r = document.querySelector(`#seList [data-qid="${CSS.escape(qid)}"]`); if (r) { r.classList.add("s14hi"); try { r.scrollIntoView({ block: "nearest" }); } catch (e) {} setTimeout(() => r.classList.remove("s14hi"), 1600); } }
   }
 

@@ -60,7 +60,7 @@ window.VDMando = function (V, A) {
       ${!duel && !A.MG(g.gm) ? `<h3>⏱ ${esc(t("timerQ"))} <small class="muted" style="font-weight:400">${esc(t(play ? "mdFromNext" : "mdNow"))}</small></h3>
       <div class="row">${["card", "fixed", "none"].map(m => `<button class="tgl${tm === m ? " on" : ""}" data-mdt="${m}">${esc(t(m === "card" ? (motor ? "jgTmCard" : "tmo_card") : "tmo_" + m))}</button>`).join("")}
         <input class="field num" type="number" id="mdT" min="5" max="300" value="${tov > 0 ? tov : 20}" ${tm === "fixed" ? "" : "style=\"display:none\""}> ${tm === "fixed" ? "s" : ""}</div>` : ""}
-      ${!duel ? `<div class="row">${trollOK ? `<label><input type="checkbox" data-mdk="troll" ${g.troll ? "checked" : ""}> 🎮 ${esc(t("optTroll"))}</label>` : ""}
+      ${!duel ? `<div class="row">${trollOK ? `<label><input type="checkbox" data-mdk="troll" ${g.troll ? "checked" : ""}> 🌀 ${esc(t("optTroll"))}</label>` : ""}
         <label><input type="checkbox" data-mdk="late" ${g.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label></div>
       ${motor ? `<div class="row">👁 ${esc(t("jgShow"))}: ${shows.map(x => `<button class="tgl${sh === x ? " on" : ""}" data-mds="${x}">${esc(t("jgShow_" + x))}</button>`).join("")}</div>` : ""}` : ""}
       ${motor ? `<div class="row"><label title="${esc(t("b5TcH"))}"><input type="checkbox" data-mdk="tc" ${g.tc === true ? "checked" : ""}> á ${esc(t("b5Tc"))}</label>${play ? ` <small class="muted">${esc(t("mdFromNext"))}</small>` : ""}</div>` : ""}

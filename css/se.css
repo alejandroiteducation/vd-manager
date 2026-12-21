@@ -221,3 +221,8 @@ body.sewin-open{overflow:hidden}
 .fmg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fmgl{display:flex;gap:6px;align-items:center;flex:1}
 .fmfs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 14px;padding:2px 0 4px 26px}.fmf{display:flex;gap:4px;align-items:center;font-size:14px}
 .fmmodo{margin-top:6px}.swformas{flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:14px}
+/* b7: ‹ › en la ventana de pregunta y la fila que se está viendo */
+.sewnav{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+.sewnav .btn{min-width:34px;font-size:18px;line-height:1}
+.sewnavn{font-size:13px;min-width:44px;text-align:center}
+.serow.secur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}

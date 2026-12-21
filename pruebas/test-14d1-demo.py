@@ -140,7 +140,7 @@ def run():
         # ---------- A. Elegir juego ----------
         p.locator("[data-splay]").first.click(); p.wait_for_timeout(800)
         cards = {c.get_attribute("data-game"): c.inner_text() for c in p.locator(".gcard[data-game]").all()}
-        ok("A1 ▶ Jugar del set → Elegir juego: Classic, Ruleta, Tenis y Flota", set(cards) == {"classic", "ruleta", "tenis", "flota"}, list(cards))
+        ok("A1 ▶ Jugar del set → Elegir juego: Classic, Ruleta, Pick a Box (b7), Tenis y Flota", set(cards) == {"classic", "ruleta", "pick", "tenis", "flota"}, list(cards))
         ok("A2 fila «Sin móviles» con 🖥 Pizarra", vis(p, ".gcard[data-board]") and "Sin móviles" in p.inner_text("#hBody"))
         ok("A3 cada ficha: dificultad, tiempo ideal, jugadores y modalidades", all("⏱" in t and "👥" in t for t in cards.values()) and "Liga" in cards["classic"])
         ok("A4 Classic y Ruleta usan las 16 preguntas", "Usa las 16 preguntas" in cards["classic"] and "Usa las 16 preguntas" in cards["ruleta"], cards["classic"][-80:])

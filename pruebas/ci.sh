@@ -107,6 +107,7 @@ runb "v0.39-b4.1 · feedback del 18/12: 🎲 casillas combinables (b5: los 6 gru
 runb "v0.39-b5 · Tipos de pregunta: grupos, «Las tildes cuentan», artículo y [ ], Elección múltiple única, V/F con la palabra, 🐍 serpiente, 🗂 tablero, 👂 escucha y repite, formas del 🎲 (escritorio + móvil)" "$PY" test-14f-b5-demo.py
 runb "v0.39-b6 · Partidas a prueba de clase: Escucha y elige, repeticiones (carrera, aviso), ↩ Volver (mismo y otro móvil), apodos (trozos, palabra entera / contiene), avatares propios y ocultos (escritorio + móvil)" "$PY" test-14f-b6-demo.py
 runb "v0.39-b6 · anti-chivato: ninguna imagen con su palabra al lado (pieza común, 🧲, plantillas, partida)" "$PY" test-chivato-demo.py
+runb "v0.39-b7 · 🎁 Pick a Box (cajas, a quién, −5 %), 🌀 Interferencias, R1–R2 relacionar, imágenes con artículo, pegar hacia abajo y completar, ‹ › en la ventana de pregunta, elegir tarjetas de Flashcards" "$PY" test-14f-b7-demo.py
 runb "PWA" "$PY" test-pwa-demo.py
 runb "13.0 · sin conexión" "$PY" test-13-0-offline.py
 runb "13.0 · borrado del alumno y deberes" "$PY" test-13-0-demo.py all

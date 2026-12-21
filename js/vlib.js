@@ -684,7 +684,7 @@ window.VDVlib = function (V) {
       </div>
       <div id="vlImpMsg"></div>
       <div class="vlpp" id="vlPP" style="display:none"></div>
-      <div class="selbar" id="vlEdSel"><b id="vlEdSelN"></b><span class="sp"></span><button class="btn small" id="vlEdSelCp">⧉ ${esc(t("vlCardsCopy"))}</button><button class="btn small" id="vlEdSelMv">➜ ${esc(t("vlCardsMove"))}</button><button class="btn small bad" id="vlEdSelDel">🗑 ${esc(t("delete"))}</button><button class="btn small" id="vlEdSelX">✕</button></div>
+      <div class="selbar" id="vlEdSel"><b id="vlEdSelN"></b><span class="sp"></span><button class="btn small acc" id="vlEdSelSet" title="${esc(t("b7SelSetH"))}">🎮 ${esc(t("b7SelSet"))}</button><button class="btn small" id="vlEdSelCp">⧉ ${esc(t("vlCardsCopy"))}</button><button class="btn small" id="vlEdSelMv">➜ ${esc(t("vlCardsMove"))}</button><button class="btn small bad" id="vlEdSelDel">🗑 ${esc(t("delete"))}</button><button class="btn small" id="vlEdSelX">✕</button></div>
       <div class="twrap"><table class="ed vltab" id="vlTab"><thead></thead><tbody></tbody></table></div>
       <div class="row vladd"><button class="btn" id="vlEdAdd">＋ ${esc(t("vlAddCard"))}</button><span class="muted vlkbd">Ctrl+Enter</span><span class="sp"></span><span class="muted" id="vlEdCount"></span></div>
       <p class="muted" style="font-size:13px">${esc(t("vlEdHelp14"))}</p>`;
@@ -900,6 +900,18 @@ window.VDVlib = function (V) {
     else ED.rows = [...realRows(), ...rows];
     afterStructural(); return rows.length;
   }
+  /* b7: pegar varias líneas en una casilla de una fila que ya tiene algo = como en Excel: la línea 1 va a esa fila, la 2 a la de abajo…
+     (solo cambian las casillas que trae lo pegado); las que sobran, filas nuevas al final */
+  function fillDown(rows, start) {
+    if (!rows.length) return { fill: 0, add: 0 }; commitPending(); pushHist();
+    const real = realRows(), i0 = real.indexOf(start); let fill = 0; const news = [];
+    rows.forEach((src, k) => { const tg = i0 >= 0 ? real[i0 + k] : null;
+      if (!tg) { autoImg(src); news.push(src); return; }
+      Object.keys(src.v).forEach(c => { if (String(src.v[c] || "").trim()) { tg.v[c] = src.v[c]; if (src.a && src.a[c] != null) tg.a[c] = src.a[c]; } });
+      autoImg(tg); fill++; });
+    if (news.length) ED.rows = [...realRows(), ...news];
+    afterStructural(); return { fill, add: news.length };
+  }
   /* «Quitar»/«🗑 Borrar»/«✂»/«↺»: el menú de imagen de siempre (14.0). 14A: elegir imagen en una fila sin palabra → la palabra sale del nombre */
   function fillWordFromImg(r, id) {
     const m = mainCol(curS()); if (!m || String(r.v[m.id] || "").trim()) return;
@@ -917,7 +929,9 @@ window.VDVlib = function (V) {
         <button class="btn icon" id="vlPPx" title="${esc(t("close"))}">✕</button></div>
       <p class="muted" style="font-size:13px;margin:0 0 6px">${esc(t("vlPasteHelp14", { cols: tc.map(c => c.label).join(" ; ") }))}</p>
       <textarea class="field" id="vlPPt" spellcheck="false" placeholder="perro ; koer&#10;el gato ; kass&#10;la vaca ; lehm"></textarea>
-      <label style="font-weight:600;font-size:14px"><input type="checkbox" id="vlPPskip" checked> ${esc(t("pasteSkipDup"))}</label>
+      ${realRows().length ? `<div class="row" style="margin:4px 0;gap:10px;flex-wrap:wrap;font-size:14px"><label style="font-weight:600">${esc(t("b7PPmode"))} <select class="field" id="vlPPmode" style="padding:4px 6px;font-size:14px"><option value="add">➕ ${esc(t("b7PPadd"))}</option><option value="fill">🔗 ${esc(t("b7PPfill"))}</option></select></label>
+        <label id="vlPPrepL" style="display:none"><input type="checkbox" id="vlPPrep"> ${esc(t("b7PPrep"))}</label></div>` : ""}
+      <label style="font-weight:600;font-size:14px" id="vlPPskipL"><input type="checkbox" id="vlPPskip" checked> ${esc(t("pasteSkipDup"))}</label>
       <div class="msg" id="vlPPsum"></div><div class="prev" id="vlPPprev"></div>
       <div class="row"><button class="btn small acc" id="vlPPok" disabled></button></div>`;
     el.style.display = ""; const ta = $("vlPPt"); ta.focus(); ppUpdate();
@@ -941,8 +955,27 @@ window.VDVlib = function (V) {
     sum.innerHTML = (PP.rows.length ? esc(t("vlPasteSum", { add: add.length, dup: PP.rows.filter(r => r._dup).length })) : "") + (errs.length ? `<div class="lbbad">${errs.slice(0, 6).map(esc).join("<br>")}${errs.length > 6 ? "<br>…" : ""}</div>` : "");
     $("vlPPprev").innerHTML = PP.rows.length ? `<table><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr>${PP.rows.slice(0, 60).map(r => `<tr class="${r._dup ? (skip ? "skip" : "dupe") : ""}">${cols.map(c => `<td>${esc(((r.a[c.id] ? r.a[c.id] + " " : "") + (r.v[c.id] || "")))}</td>`).join("")}</tr>`).join("")}</table>` : "";
     const ok = $("vlPPok"); ok.disabled = !add.length; ok.textContent = t("vlPasteAdd", { n: add.length });
+    if (ppFill()) {                                         // b7: «🔗 Completar las que ya hay»: busca cada línea por la palabra (sin artículo, mayúsculas ni tildes)
+      const pl = ppPlan(); $("vlPPskipL").style.display = "none"; $("vlPPrepL").style.display = "";
+      sum.innerHTML = esc(t("b7PPsum", { f: pl.fill.length, n: pl.news.length })) + (pl.news.length ? `<div class="lbbad">${esc(t("b7PPnewW", { w: pl.news.slice(0, 8).map(r => r.v[m0.id] || "").join(", ") + (pl.news.length > 8 ? "…" : "") }))}</div>` : "") + (errs.length ? `<div class="lbbad">${errs.slice(0, 6).map(esc).join("<br>")}</div>` : "");
+      const fx = new Set(pl.fill.map(x => x[0])); $("vlPPprev").querySelectorAll("tr").forEach((tr, k) => { if (k) tr.className = fx.has(PP.rows[k - 1]) ? "fillrow" : "dupe"; });
+      ok.disabled = !PP.rows.length; ok.textContent = t("b7PPgo", { f: pl.fill.length, n: pl.news.length });
+    } else if ($("vlPPskipL")) { $("vlPPskipL").style.display = ""; if ($("vlPPrepL")) $("vlPPrepL").style.display = "none"; }
+  }
+  const ppFill = () => !!($("vlPPmode") && $("vlPPmode").value === "fill" && !PP.json);
+  function ppPlan() {                                        // [[fila pegada, fila que ya está]] y las que no están (se añaden nuevas, con aviso)
+    const m0 = mainCol(curS()), idx = new Map(); realRows().forEach(r => { const k = norm(r.v[m0.id] || ""); if (k && !idx.has(k)) idx.set(k, r); });
+    const fill = [], news = []; PP.rows.forEach(r => { const k = norm(r.v[m0.id] || ""), ex = k && idx.get(k); if (ex) fill.push([r, ex]); else news.push(r); });
+    return { fill, news };
   }
   async function ppAdd() {
+    if (ppFill()) {
+      const pl = ppPlan(), rep = $("vlPPrep") && $("vlPPrep").checked; commitPending(); pushHist(); let nc = 0;
+      pl.fill.forEach(([src, tg]) => Object.keys(src.v).forEach(c => { const v = String(src.v[c] || "").trim(); if (!v || (!rep && String(tg.v[c] || "").trim())) return;
+        if (tg.v[c] !== src.v[c]) { tg.v[c] = src.v[c]; if (src.a && src.a[c] != null) tg.a[c] = src.a[c]; nc++; } }));
+      pl.news.forEach(autoImg); if (pl.news.length) ED.rows = [...realRows(), ...pl.news];
+      afterStructural(); openPaste(); toast(t("b7PPdone", { f: pl.fill.length, n: pl.news.length }) + " · Ctrl+Z"); return;
+    }
     const skip = $("vlPPskip").checked, add = PP.rows.filter(r => !(skip && r._dup)).map(r => { delete r._dup; return r; }); if (!add.length) return;
     if (PP.json && !realRows().length) await adoptFrom(PP.json.sets[0]);
     const n = insertRows(add, null); openPaste(); toast(t("pastedOk", { n }) + " · Ctrl+Z");
@@ -1006,6 +1039,8 @@ window.VDVlib = function (V) {
       const vb = e.target.closest("[data-vis]"); if (vb) return setVis(vb.dataset.vis);
       if (id === "vlEdSelX") { ED.sel.clear(); ED.selMode = false; renderRows(); return; }
       if (id === "vlEdSelDel") return delRows([...ED.sel]);
+      if (id === "vlEdSelSet") { const sid = await needSet(); if (!sid) return; await flush(); const m = mainCol(curS()), keys = new Set(realRows().filter(r => ED.sel.has(r.id)).map(r => norm(r.v[m.id] || "")).filter(Boolean));      // b7: un set solo con las tarjetas marcadas
+        ED.sel.clear(); ED.selMode = false; return V.newSetFrom([sid], keys); }
       if (id === "vlEdSelCp") return cardsToSet([...ED.sel], false);
       if (id === "vlEdSelMv") return cardsToSet([...ED.sel], true);
       const r = rowOf(e.target); if (!r) return;
@@ -1028,7 +1063,7 @@ window.VDVlib = function (V) {
       if (tg.id === "vlEdImgF") { const f = [...tg.files]; tg.value = ""; if (f.length) imagesToRows(f, null); return; }
       if (tg.id === "vlEdL1" || tg.id === "vlEdL2") { const tc = textCols(curS()), k = tg.id === "vlEdL1" ? 0 : 1; if (tg.value === "-") return; return setColLang(tc[k] ? tc[k].id : null, tg.value); }
       if (d.xl) return setColLang(d.xl, tg.value);
-      if (tg.id === "vlPPsep" || tg.id === "vlPPskip") return ppUpdate();
+      if (tg.id === "vlPPsep" || tg.id === "vlPPskip" || tg.id === "vlPPmode" || tg.id === "vlPPrep") return ppUpdate();
       if (tg.id === "vlEdTitle" || tg.id === "vlEdDesc") { if (!ED.draft) saveNow(); return; }
       if (d.a !== undefined) { const r = rowOf(tg); if (r) { r.a[d.a] = tg.value; scheduleSave(); } }
       if (d.v !== undefined) {                                                      // «el perro» escrito de corrido → artículo + palabra
@@ -1086,6 +1121,7 @@ window.VDVlib = function (V) {
       const txt = (e.clipboardData || window.clipboardData).getData("text") || "", lines = txt.replace(/\r/g, "").split("\n").filter(l => l.trim());
       if (lines.length < 2) return;
       e.preventDefault(); const r = rowOf(inp), rows = linesToRows(lines, inp.dataset.v, "auto");
+      if (r && !rowEmpty(r)) { const f = fillDown(rows, r); if (f.fill + f.add) toast(t("b7Filled", f) + " · Ctrl+Z"); return; }      // b7: en una fila con palabra, como en Excel: rellena hacia abajo
       const n = insertRows(rows, r); if (n) toast(t("vlPastedRows", { n }) + " · Ctrl+Z");
     });
     /* arrastrar archivos al editor: imágenes → palabras (sobre el hueco de una fila: la imagen de esa fila) · CSV/Excel/JSON → importar */

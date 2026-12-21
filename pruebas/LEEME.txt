@@ -374,3 +374,6 @@ test-chivato-demo.py · ANTI-CHIVATO (13): ninguna imagen con su palabra al lado
   plantillas 🧠 Parejas y 🔗 Une, y una partida de Classic en el móvil. Falla con la b5 (comprobado).
 Adaptadas: test-vq.js (B11, H6: todas o ninguna) · test-bolsa.js (A2, B1, B4: distancias por tamaño) · test-14f-b41-demo.py (F2: reglas
   comprobadas con lo que pasa en el móvil; ítem = palabra) · test-8a-demo.py (espera la pantalla final: desde la b3 el último fallo se ve 3 s).
+
+v0.39-b7 (🎁 Pick a Box y arreglos, cierre de la Fase 14):
+test-14f-b7-demo.py · ACEPTACIÓN (33): A Pick a Box (ficha, cajas F3, robo a quien elige el alumno, −5 % al fallar, sin fichas ⚡) · B Classic con 🌀 Interferencias (sin cajas, con barra de energía) · C R1/R2 relacionar (pareja nº 0, empezar por la derecha, deseleccionar; 🎲 y pieza común) · D imágenes con artículo · E Flashcards: pegar hacia abajo y «Completar las que ya hay» · F ‹ › en la ventana de pregunta · G elegir tarjetas de Flashcards (rango) y «Crear set con estas». Adaptada: test-14f-b41-demo.py F3 (las cajas son ahora las de Pick a Box).

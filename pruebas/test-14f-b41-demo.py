@@ -52,8 +52,7 @@ def run():
         ok("F1f sin ninguna marcada: aviso y no se queda vacío", p.locator("#suErr").inner_text() != "" and len(kinds()) >= 1, p.locator("#suErr").inner_text())
         # ---------- F3 ----------
         ch = dict((k, w) for k, w in p.evaluate("GM._chest()"))
-        ok("F3 cofres: suman 100; robar a un compañero elegido 37 % (antes 9); extra + doble 7 % (antes 17); vacío 20 %", sum(ch.values()) == 100 and ch["roba15"] + ch["roba30"] == 37 and ch["extra"] + ch["doble"] == 7 and ch["nada"] == 20
-           and ch["roba15"] + ch["roba30"] + ch["robaLider20"] + ch["robaLider50"] == 48, ch)
+        ok("F3 cajas (b7: pasan a 🎁 Pick a Box, §2.49 F3): suman 100; robos 63 %; doble 10 %; vacía 5 %", sum(ch.values()) == 100 and ch["r10"] + ch["r25"] + ch["r50"] + ch["r75"] == 63 and ch["x2"] == 10 and ch["vacia"] == 5, ch)
         p.click("#hBack") if vis(p, "#hBack") else None; p.wait_for_timeout(300)
         write_db(p, lambda d: seedx(d, False)); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900)
         # ---------- F4 + F2 ----------

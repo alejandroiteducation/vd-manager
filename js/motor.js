@@ -29,11 +29,13 @@
   const JUEGOS = ["classic", "ruleta", "tenis", "flota", "board"];
   const NOVALE = { tenis: { voz: "duelo" }, flota: { voz: "duelo" }, boardtenis: { voz: "duelo" }, free: { voz: "duelo" } };     // free = deberes de libre elección (el alumno puede elegir Tenis o Flota)
   const ADMITE = {}; JUEGOS.concat("boardtenis", "free").forEach(g => { ADMITE[g] = NOVALE[g] ? Object.keys(NOVALE[g]).map(t => "-" + t) : null; });   // compatibilidad: null = todos
-  const porque = (game, tipo) => (NOVALE[game] || {})[tipo] || null;            // motivo («duelo»…) o null si se usa
+  const ALIAS = { pick: "classic" };                                            // b7: 🎁 Pick a Box usa las preguntas igual que Classic
+  const juego = g => ALIAS[g] || g;
+  const porque = (game, tipo) => (NOVALE[juego(game)] || {})[tipo] || null;            // motivo («duelo»…) o null si se usa
   const admite = (game, tipo) => !porque(game, tipo);
   /* en qué juegos NO se usa una pregunta (lo marca el editor del set: «🎾🚢 ✕» y el motivo) */
   const noUsa = q => q ? JUEGOS.map(g => ({ g, why: porque(g, q.tipo) })).filter(x => x.why) : [];
-  const MOVIL = ["classic", "ruleta", "tenis", "flota", "board", "boardtenis", "free"];   // juegos con el motor común (Tenis, Flota, Pizarra y deberes de libre elección desde el bloque 2)
+  const MOVIL = ["classic", "ruleta", "tenis", "flota", "board", "boardtenis", "free", "pick"];   // juegos con el motor común (Tenis, Flota, Pizarra y deberes de libre elección desde el bloque 2)
   const usaMotor = game => MOVIL.includes(game);
   const mult = q => q && q.puntos === "jefe" ? 3 : q && (q.puntos === 2 || q.puntos === "2") ? 2 : 1;
   /* tiempo de una pregunta: 0 = sin límite · vacío = el del set */
@@ -130,7 +132,7 @@
     return c;
   }
   function construir(o) {
-    o = o || {}; const R = rng(o.seed != null ? o.seed : String(Math.random())), salta = {}, game = o.game || "classic";
+    o = o || {}; const R = rng(o.seed != null ? o.seed : String(Math.random())), salta = {}, game = juego(o.game || "classic");
     const entries = [], cardsBy = [], ckOf = {};
     (o.sets || []).forEach((S, bi) => {
       const cards = []; cardsBy.push(cards);
