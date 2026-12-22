@@ -263,7 +263,7 @@ window.VDStudents = function (V) {
     if (a === "print") printCards([{ code, ...d }]);
   }
   /* 13.0: borrado COMPLETO del alumno en UNA sola escritura multiruta (si una ruta falla, no se borra nada).
-     Rutas: students · usernames · invites (suyas) · album · stp · teachers/{t}/roster|nickok|hwg/{id} · hwres|hwans/{id}/{sid} (deberes del profe)
+     Rutas: students · usernames · invites (suyas) · album · stp · teachers/{t}/roster|nickok|hwg/{id} · hwres|hwans|hwsug/{id}/{sid} (deberes del profe; hwsug desde la 16A)
      · storyrk/{t}/{historia}/{grupo}/{sid} · strep/{t}/{informe del alumno} · uidmap/{cuenta} y pub/res/{enlace}/{cuenta} (cuentas en students/{sid}/au).
      Lo único que no puede borrar la app sin servidor es la cuenta de acceso de Firebase Auth: se borra sola si vuelve a entrar (openMe). */
   async function deletePlan(sid) {
@@ -278,7 +278,7 @@ window.VDStudents = function (V) {
     const [hwl, hwg, stS, rep, alb, stp, tasks] = await Promise.all([get(`hwl/${uid}`), get(`${T}/hwg`), get(`${T}/story/s`), get(`strep/${uid}`), get("album/" + sid), get("stp/" + sid), get(`${T}/tasks`)]);
     const ids = new Set(); Object.values(hwl || {}).forEach(g => Object.keys(g || {}).forEach(id => ids.add(id)));
     await Promise.all([...ids].map(async id => { const [own, r] = await Promise.all([get(`hw/${id}/owner`), get(`hwres/${id}/${sid}`)]);
-      if (own !== uid) return; upd[`hwres/${id}/${sid}`] = null; upd[`hwans/${id}/${sid}`] = null; if (r) n.hw++; }));
+      if (own !== uid) return; upd[`hwres/${id}/${sid}`] = null; upd[`hwans/${id}/${sid}`] = null; upd[`hwsug/${id}/${sid}`] = null; if (r) n.hw++; }));
     Object.entries(hwg || {}).forEach(([id, o]) => { if (o && o[sid] != null) { upd[`${T}/hwg/${id}/${sid}`] = null; n.grades++; } });
     const grps = new Set(V.groups().map(g => g.id)); if (s.grp) grps.add(s.grp);
     Object.values(stS || {}).forEach(x => Object.keys((x && x.groups) || {}).forEach(g => grps.add(g)));
@@ -518,6 +518,6 @@ window.VDStudents = function (V) {
       if (keep.code != null) AL.code = keep.code; if (keep.u != null) AL.u = keep.u; if (keep.pw != null) AL.pw = keep.pw; renderAlta(); }
     renderMe(); render(); }
 
-  return { teacherOn, teacherOff, render, openLogin, doLogin, openAlta, openMe, homeOrMe, stuOff, relang, busy: () => AL.busy, myProfile: () => MEP.s, mySid: () => MEP.sid, list: () => TS.students, roster: () => TS.roster || {}, realName, editRealName, clearNick, toggleNickLock, toggleBlock, changeGroup,
+  return { teacherOn, teacherOff, render, openLogin, doLogin, openAlta, openMe, homeOrMe, stuOff, relang, _deletePlan: deletePlan, busy: () => AL.busy, myProfile: () => MEP.s, mySid: () => MEP.sid, list: () => TS.students, roster: () => TS.roster || {}, realName, editRealName, clearNick, toggleNickLock, toggleBlock, changeGroup,
     _test: { uKey, uValid, cleanCode, mailOf } };
 };

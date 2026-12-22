@@ -98,7 +98,7 @@ window.VDSetEd = function (V) {
       <h2 class="setitle" data-se="info" title="${esc(t("seInfo"))}">${esc(h.titulo || "—")}</h2>
       ${h.desc ? `<p class="muted sedesc">${esc(h.desc)}</p>` : ""}
       <div class="semeta">${esc(t("s14NQ", { n: L.length }))} · ${esc(V.qName(h.tipo || "elegir"))} · ⏱ ${esc(h.tiempo === 0 ? t("s14bNoLimit") : t("s14bSecs", { n: h.tiempo != null ? h.tiempo : 20 }))}${h.vis === "pub" ? " · 🌐" : ""}</div>
-      <div class="sebtns"><button class="btn" data-se="info">✏ ${esc(t("seInfo"))}</button><button class="btn" data-se="timeall">⏱ ${esc(t("seTimeAll"))}</button>
+      <div class="sebtns"><button class="btn" data-se="info">✏ ${esc(t("seInfo"))}</button><button class="btn" data-se="timeall">⏱ ${esc(t("seTimeAll"))}</button><button class="btn" data-se="trad">🌐 ${esc(t("vlTranslate"))}</button>
         <button class="btn acc seadd" data-se="add">➕ ${esc(t("seAdd"))}</button></div>
       <div class="seimpb"><b>${esc(t("seImportFrom"))}</b><button class="btn small" data-se="impfc">🃏 ${esc(t("nv_vlib"))}</button><button class="btn small" data-se="imppaste">📋 ${esc(t("seImpList"))}</button><button class="btn small" data-se="impset">🎮 ${esc(t("seImpSet"))}</button></div>
       <div class="seplay"><button class="btn acc" data-se="play">▶ ${esc(t("bpPlay"))}</button><button class="btn" data-se="assign">📝 ${esc(t("s14bAssign"))}</button><button class="btn icon" data-se="more" title="${esc(t("actions"))}" aria-label="${esc(t("actions"))}">⋯</button></div>
@@ -143,7 +143,7 @@ window.VDSetEd = function (V) {
       <span class="senum">${i + 1}</span>
       <span class="setipo" title="${esc(V.qName(q.tipo))}">${QM.ICO[q.tipo] || "?"}</span>
       <button class="sebody" data-qopen="1"><span class="setxt">${esc(sm.txt) || "—"}</span><span class="seans">${esc(sm.ans)}</span></button>
-      <span class="semedia">${img ? `<img data-img="${esc(img)}" alt="">` : ""}${m.aud ? `<span title="${esc(t(m.aud === "tts" ? "seAudTts" : "seAudRec"))}">${m.aud === "tts" ? "🗣" : "🎙"}</span>` : ""}${m.fc ? "<span>🃏</span>" : ""}${q.puntos === 2 ? "<b>×2</b>" : q.puntos === "jefe" ? "<span>👑</span>" : ""}</span>
+      <span class="semedia">${img ? `<img data-img="${esc(img)}" alt="">` : ""}${m.aud ? `<span title="${esc(t(m.aud === "tts" ? "seAudTts" : "seAudRec"))}">${m.aud === "tts" ? "🗣" : "🎙"}</span>` : ""}${m.fc ? "<span>🃏</span>" : ""}${QM.TRAD.some(k => q[k]) ? `<span title="${esc(t("frSecc"))}">${(q.tr || []).length ? "🤖" : "🌐"}</span>` : ""}${q.puntos === 2 ? "<b>×2</b>" : q.puntos === "jefe" ? "<span>👑</span>" : ""}</span>
       <span class="setime${own ? " own" : ""}" title="${esc(own ? t("seTimeOwn") : t("seTimeSet"))}">⏱ ${esc(tTxt(tv))}</span>
       ${st ? `<span class="sestat" title="${esc(t("statTip", { n: st.n }))}">${st.pct} %</span>` : ""}
       ${bad.length ? `<span class="sewarn" title="${esc(t("seIncomplete", { f: qmMsg(bad) }))}">⚠</span>` : noUsaChip(q)}
@@ -181,6 +181,7 @@ window.VDSetEd = function (V) {
     if (!b) return; const k = b.dataset.se;
     if (k === "back") return close();
     if (k === "info") return info();
+    if (k === "trad") return traducirSet();
     if (k === "timeall") return timeAll();
     if (k === "add") return openWin(null);
     if (k === "impfc") return impFlash();
@@ -390,7 +391,7 @@ window.VDSetEd = function (V) {
       const id = e.target.id; if (!S || !S.imp) return;
       if (id === "seImpX") { S.imp = null; return renderImp(); }
       if (id === "seImpFileB") return $("seImpFile").click();
-      if (id === "seImpGpt") { await V.copyText(VImport.textoChatGPT(V.lang() === "et" ? "et" : "es")); return toast("🤖 " + t("s14bChatGPTDone")); }
+      if (id === "seImpGpt") { await V.copyText(VImport.textoChatGPT(V.lang())); return toast("🤖 " + t("s14bChatGPTDone")); }
       if (id === "seImpFmt") return V.showFormats();
       if (id === "seImpGo") { const r = S.imp.res; if (!r || !r.qs || !r.qs.length) return; e.target.disabled = true; const I0 = S.imp;
         if (await addQs(r.qs, r.grupos)) { if (S && S.imp === I0) { S.imp = null; renderImp(); } }
@@ -511,7 +512,7 @@ window.VDSetEd = function (V) {
     const h = head(), base = qid ? S.qs[qid] : QM.nueva(tipo || LSget("seLastTipo", "") || h.tipo || "elegir");
     if (!qid && ["elegir", "elegir_audio"].includes(base.tipo)) base.correcta = [];
     W = { qid, q: clone(base), orig: QM.stable(QM.normalizar(base)), prev: !!LSget("sePrev", false), st: {}, I: null, aud: null, rec: null, reglas: false, audMode: null, okIdx: null };
-    if (base.puntos || base.texto_et || base.expl || base.idioma && base.tipo !== "traduce") W.reglas = true;
+    if (base.puntos || QM.TRAD.some(k => base[k]) || base.expl || base.idioma && base.tipo !== "traduce") W.reglas = true;
     if (navKeep) { if (navKeep.reglas) W.reglas = true; navKeep = null; }
     initCounts(W.q); W.audMode = audModeOf(W.q);
     renderWin(); winEl().classList.add("on"); document.body.classList.add("sewin-open"); markRow(qid);
@@ -570,8 +571,36 @@ window.VDSetEd = function (V) {
   function reglasHTML(q) {
     return `<div class="sewreglas"><label>⭐ ${esc(t("sePoints"))} <select class="field" id="swPts">${[["", t("sePts1")], ["2", t("sePts2")], ["jefe", "👑 " + t("sePtsBoss")]].map(([v, l]) => `<option value="${v}"${String(q.puntos || "") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       ${q.tipo === "traduce" || q.tipo === "auto" ? "" : `<label>🗣 ${esc(t("seIdiomaQ"))} <select class="field" id="swIdi">${LANGS.map(l => `<option value="${l}"${(q.idioma || head().idioma || "es") === l ? " selected" : ""}>${esc(langName(l))}</option>`).join("")}</select></label>`}
-      <label class="grow">🇪🇪 ${esc(t("seTextoEt"))} <input class="field" id="swTet" value="${esc(q.texto_et || "")}" autocomplete="off"></label>
-      <label class="grow">💬 ${esc(t("seExpl"))} <input class="field" id="swExpl" value="${esc(q.expl || "")}" autocomplete="off" placeholder="${esc(t("seExplPh"))}"></label>${respHTML(q)}</div>`;
+      <label class="grow">💬 ${esc(t("seExpl"))} <input class="field" id="swExpl" value="${esc(q.expl || "")}" autocomplete="off" placeholder="${esc(t("seExplPh"))}"></label>${respHTML(q)}${tradHTML(q)}</div>`;
+  }
+  /* 15E · enunciado y explicación en et, en y ru (el alumno los ve en el idioma de su interfaz). 🤖 = automática sin confirmar: se confirma tocándola o editando */
+  const TRID = { texto_et: "swTet", texto_en: "swTen", texto_ru: "swTru", expl_et: "swXet", expl_en: "swXen", expl_ru: "swXru" };
+  function tradHTML(q) {
+    const rb = k => (q.tr || []).includes(k) ? `<button type="button" class="btn small swbot" data-w="trok" data-k="${k}" title="${esc(t("vlTrConfirm"))}" aria-label="${esc(t("vlTrConfirm"))}">🤖</button>` : "";
+    const fila = (c, l) => { const k = c + "_" + l; return `<label class="swtr"><span>${l.toUpperCase()}</span><input class="field" id="${TRID[k]}" lang="${l}" value="${esc(q[k] || "")}" autocomplete="off" aria-label="${esc(t(c === "texto" ? "frEnun" : "seExpl"))} · ${l.toUpperCase()}">${rb(k)}</label>`; };
+    return `<div class="swtrs" title="${esc(t("frAlumno"))}"><div class="row"><b>🌐 ${esc(t("frSecc"))}</b><button type="button" class="btn small" data-w="trad" id="swTrad" ${W.trad ? "disabled" : ""}>${esc(t(W.trad ? "vlTrWorking" : "frRellenar"))}</button><span class="muted">${esc(t("frAlumno"))}</span></div>
+      <div class="swtrg"><fieldset><legend>${esc(t("frEnun"))}</legend>${QM.TRAD_L.map(l => fila("texto", l)).join("")}</fieldset><fieldset><legend>${esc(t("seExpl"))}</legend>${QM.TRAD_L.map(l => fila("expl", l)).join("")}</fieldset></div></div>`;
+  }
+  async function traducirVentana() {
+    const w0 = W; W.q = readForm(); const items = window.VDFrases ? VDFrases.dePregunta("q", W.q, { suelta: true }) : [];
+    if (!items.some(i => QM.TRAD_L.some(l => !i.have[l]))) return toast(t("frNada"), true);
+    W.trad = true; renderWin();
+    let R = []; try { R = await VDFrases.traducir(items, { source: VDFrases.origen(), targets: QM.TRAD_L }); } catch (e) { console.warn(e); }
+    if (W !== w0) return; W.trad = false; W.q = readForm(); let n = 0;
+    R.forEach(r => { const k = r.campo + "_" + r.lang; if (r.text && !W.q[k]) { W.q[k] = r.text; W.q.tr = [...new Set([...(W.q.tr || []), k])]; n++; } });
+    renderWin(); toast(n ? t("vlTrDone", { n }) : t("frFallo"), !n);
+  }
+  /* 🌐 Traducir el set entero: propuestas revisables; lo aplicado queda con 🤖 hasta confirmarlo */
+  async function traducirSet() {
+    const L = qList(), sid = S.id, marcas = L.reduce((a, x) => a + (x.q.tr || []).length, 0);
+    const r = await VDFrases.dialogo({ items: L.flatMap(x => VDFrases.dePregunta(x.id, x.q)), marcas });
+    if (!r || !S || S.id !== sid) return; const m = {}, antes = {}, sn = snap(); let n = 0;
+    const toca = id => { if (!antes[id]) antes[id] = clone(S.qs[id]); return S.qs[id]; };
+    if (r.confirmar) L.forEach(x => { if ((x.q.tr || []).length && S.qs[x.id]) { n += x.q.tr.length; delete toca(x.id).tr; } });
+    else r.forEach(c => { const q = S.qs[c.id], k = c.campo + "_" + c.lang; if (!q || q[k] || !c.text) return; toca(c.id)[k] = c.text; if (!c.mano) q.tr = [...new Set([...(q.tr || []), k])]; n++; });
+    if (!n) return; Object.keys(antes).forEach(id => { m[id] = S.qs[id]; });
+    if (!await write(m, null, { snap: sn })) return; renderList();
+    undoToast(t(r.confirmar ? "frConfirmadas" : "vlTrDone", { n }), async () => { if (!S || S.id !== sid) return; const s2 = snap(), m2 = {}; Object.entries(antes).forEach(([id, q]) => { if (S.qs[id]) { S.qs[id] = clone(q); m2[id] = S.qs[id]; } }); await write(m2, null, { snap: s2 }); renderList(); });
   }
   /* 14D · respuestas válidas a mano: «Otras respuestas válidas» y «Es exactamente / Contiene» (tipos de escribir o decir y 🎲) */
   function respHTML(q) {
@@ -692,6 +721,14 @@ window.VDSetEd = function (V) {
     }
     return x;
   }
+  /* 15D · menú de traducciones en la ventana de pregunta: 🎲 (es, et, en, ru) y Traduce (de … a …) */
+  if (window.VDTr) VDTr.add("#swEs, #swEt, #swEn, #swRu, #swTexto, [data-tr]", inp => {
+    const el = $("seWin"); if (!W || !el || !el.contains(inp)) return null; const g = s => el.querySelector(s), v = i => (i ? i.value.trim() : "");
+    if (W.q.tipo === "auto") { const F = [["es", "#swEs"], ["et", "#swEt"], ["en", "#swEn"], ["ru", "#swRu"]], me = F.find(f => inp.matches(f[1])); if (!me) return null; const o = F.find(f => f !== me && v(g(f[1]))); return { lang: me[0], word: o ? v(g(o[1])) : "", src: o ? o[0] : "", srcEl: o ? g(o[1]) : null }; }
+    if (W.q.tipo !== "traduce" || !(inp.id === "swTexto" || inp.dataset.tr !== undefined)) return null;
+    const lo = v(g("#swLo")), ld = v(g("#swLd")), src = inp.id === "swTexto" ? [...el.querySelectorAll("[data-tr]")].find(x => x.value.trim()) : g("#swTexto");
+    return { lang: inp.id === "swTexto" ? lo : ld, word: v(src), src: inp.id === "swTexto" ? ld : lo, srcEl: src || null };
+  });
   /* ---------- leer el formulario → pregunta ---------- */
   function readForm(o) {
     const el = $("seWin"); if (!el || !W) return W ? W.q : null;
@@ -700,7 +737,8 @@ window.VDSetEd = function (V) {
     const tm = g("#swTime"); q.tiempo = tm === undefined ? q.tiempo : (V.leerTiempo(tm) ?? undefined);
     { const nl = el.querySelector("#swNlet"); if (nl && ["hueco", "escribe", "traduce"].includes(tp)) { const def = tp === "hueco"; q.nletras = nl.checked === def ? undefined : nl.checked; } }      // b5 (H4): solo se guarda si no es lo de su tipo
     const sh = el.querySelector("#swShuf"); q.barajar = sh && !sh.checked ? false : undefined;
-    if (el.querySelector("#swPts")) { const p = g("#swPts"); q.puntos = p === "2" ? 2 : p === "jefe" ? "jefe" : undefined; q.texto_et = g("#swTet") || undefined; q.expl = g("#swExpl") || undefined; }
+    if (el.querySelector("#swPts")) { const p = g("#swPts"); q.puntos = p === "2" ? 2 : p === "jefe" ? "jefe" : undefined; q.expl = g("#swExpl") || undefined;
+      const quita = Object.keys(TRID).filter(k => { const v = g("#" + TRID[k]) || "", cambia = v !== (W.q[k] || ""); q[k] = v || undefined; return cambia; }); if (q.tr) q.tr = q.tr.filter(k => !quita.includes(k)); }      // 15E: editar = confirmar
     if (el.querySelector("#swIdi") && tp !== "traduce" && tp !== "auto") { const l = g("#swIdi"); q.idioma = l && l !== (head().idioma || "es") ? l : undefined; }      // 3A-0: solo si no es el del set
     if (el.querySelector("#swOtras")) { const L = (g("#swOtras") || "").split("|").map(x => x.trim()).filter(Boolean); q.otras = L.length ? L : undefined; }       // 14D
     if (el.querySelector("#swCmp")) { const c = g("#swCmp"), def = tp === "voz" ? "contiene" : "exacta"; q.compara = !c || c === def ? undefined : c; }
@@ -755,6 +793,8 @@ window.VDSetEd = function (V) {
     if (k === "prev") { W.q = readForm(); W.prev = !W.prev; LSset("sePrev", W.prev); W.st = {}; return renderWin(); }
     if (k === "again") { W.st = {}; W.seed = Math.random(); return renderPrev(); }
     if (k === "reglas") { W.q = readForm(); W.reglas = !W.reglas; return renderWin(); }
+    if (k === "trad") return traducirVentana();
+    if (k === "trok") { W.q = readForm(); W.q.tr = (W.q.tr || []).filter(x => x !== b.dataset.k); return renderWin(); }
     if (k === "img") return pickImg();
     if (k === "aud") { W.q = readForm(); W.audMode = b.dataset.v; if (W.audMode !== "rec") W.aud = null; W.q = readForm(); return renderWin(); }
     if (k === "tryvoz") { W.q = readForm(); return VQ.play(VQ.preparar(W.q, ctxOf()), false); }
@@ -867,12 +907,13 @@ window.VDSetEd = function (V) {
   /* ---------- imagen, flashcard y audio ---------- */
   async function pickImg() {
     W.q = readForm(); const q = W.q, m = Object.assign({}, q.media || {}), key = wordOf(q), shown = imgOfQ(q);
-    const act = await V.pickImg({ label: key || q.texto || t("questionWord"), cand: key ? V.imgsByKey(key) : [], img: m.img || "", imgM: !!m.imgM, auto: q.tipo === "auto", cur: shown });
+    const lw = q.palabra || {}, words = q.tipo === "auto" ? ["es", "et", "en", "ru"].map(l => ({ l, w: lw[l] || "" })) : key ? [{ l: q.idioma || head().idioma || "es", w: key }] : [];
+    const act = await V.pickImg({ words, label: key || q.texto || t("questionWord"), cand: key ? V.imgsByKey(key) : [], img: m.img || "", imgM: !!m.imgM, auto: q.tipo === "auto", cur: shown });
     if (!act || !W) return;
     if (act.frame) { await V.reframeImg(m.img || shown); return renderWin(); }
     if (act.del) { await V.deleteImgs([m.img || shown]); if (!W) return; W.q = readForm(); const m2 = Object.assign({}, W.q.media || {}); if (!V.imgs()[m2.img]) { delete m2.img; } W.q.media = m2; return renderWin(); }
     let img = act.img;
-    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("questionWord") }); if (!ids || !ids.length || !W) return; img = ids[0]; }
+    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("questionWord"), words: act.words }); if (!ids || !ids.length || !W) return; img = ids[0]; }
     if (act.auto) { delete m.img; delete m.imgM; }
     else if (!img) { delete m.img; if (q.tipo === "auto") m.imgM = true; else delete m.imgM; }
     else { m.img = img; m.imgM = true; }
@@ -883,12 +924,12 @@ window.VDSetEd = function (V) {
     const side = b.dataset.side, box = side ? b.closest(".swpair") : b.closest(".swblk"); if (!box) return;
     const attr = side ? "i" + side : "img", cur = box.dataset[attr] || "", inp2 = side ? box.querySelector(side === "a" ? "[data-pa]" : "[data-pb]") : box.querySelector("input");
     const key = (inp2 && inp2.value.trim()) || "";
-    const act = await V.pickImg({ label: key || t("seOptImg"), cand: key ? V.imgsByKey(key) : [], img: cur, imgM: !!cur, auto: false, cur });
+    const act = await V.pickImg({ words: key ? [{ l: "", w: key }] : [], label: key || t("seOptImg"), cand: key ? V.imgsByKey(key) : [], img: cur, imgM: !!cur, auto: false, cur });
     if (!act || !W || !box.isConnected) return;
     if (act.frame) { await V.reframeImg(cur); return renderWin(); }
     let img = act.img;
     if (act.del) { await V.deleteImgs([cur]); img = ""; }
-    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("questionWord") }); if (!ids || !ids.length || !W) return; img = ids[0]; }
+    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("questionWord"), words: act.words }); if (!ids || !ids.length || !W) return; img = ids[0]; }
     if (act.auto) img = "";
     if (!box.isConnected) return;
     box.dataset[attr] = img || ""; W.q = readForm(); renderWin();
@@ -973,6 +1014,7 @@ window.VDSetEd = function (V) {
       const isNew = !W.qid, extra = {}, sn = snap();
       qid = W.qid || W.nid || (W.nid = newId());
       if (isNew) { q.pos = S.order.length; S.order.push(qid); } else q.pos = S.qs[qid] ? S.qs[qid].pos : S.order.indexOf(qid);
+      { const a = S.qs[qid]; if (a && ["texto", "expl"].some(c => a[c] !== q[c] && QM.TRAD_L.some(l => q[c + "_" + l] && q[c + "_" + l] === a[c + "_" + l]))) toast("🌐 " + t("frRevisa")); }      // 15E
       S.qs[qid] = q;
       if (q.tipo === "clasifica") { const g0 = head().grupos || [], g = [...g0]; [...(W.newGs || []), q.grupo].filter(Boolean).forEach(x => { if (!g.some(y => norm(y) === norm(x))) g.push(x); }); if (g.length !== g0.length) extra.grupos = g; }
       ok = await write({ [qid]: q }, extra, { snap: sn, abs, quiet: true });

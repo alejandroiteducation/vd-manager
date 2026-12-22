@@ -345,7 +345,7 @@ window.VDHw = function (V) {
   async function removeHw(id) {
     const h = TH.list[id]; if (!h) return;
     if (!await confirmBox(t("hwDeleteQ", { name: h.title }), t("delete"))) return;
-    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwaud/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null, [`teachers/${me().uid}/hwg/${id}`]: null };
+    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwaud/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null, ["hwsug/" + id]: null, [`teachers/${me().uid}/hwg/${id}`]: null };
     (h.gids || []).forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = null);
     try { await B.update("", upd); toast(t("hwDeleted")); if (TH.cur === id) { TH.view = "list"; TH.cur = null; } render(); } catch (e) { console.error(e); toast(t("saveError"), true); }
   }
@@ -746,7 +746,7 @@ window.VDHw = function (V) {
       const go = () => { if (!HP) return; if (dr.fill) { hud(); K().dopaPick(HP.dp, () => { hud(); nextQ(); }); } else nextQ(); };
       if (newly) doneOverlay(go); else go();
     };
-    if (ok && (q.x || (q.t === "vq" && q.I.expl)) && !HP.tn && !HP.fl) {                          // 11C: si la ficha tiene explicación, se enseña también al acertar (14D: también la de la pieza común)
+    if (ok && (q.x || (q.t === "vq" && (q.I.expl || q.I.expl_et || q.I.expl_en || q.I.expl_ru))) && !HP.tn && !HP.fl) {                          // 11C: si la ficha tiene explicación, se enseña también al acertar (14D: también la de la pieza común)
       $("hwFb").className = "on";
       $("hwFb").innerHTML = K().verdictHTML(q, true, given, pts, (wm > 1 ? "🎡 ×" + wm + " · " : "") + (pw === "x2" ? "✖️2 · " : "") + (h.combo && HP.str >= 3 ? "🔥 " + esc(t("streakOf", { n: HP.str })) : ""))
         + `<button class="btn acc" id="hwNext" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
@@ -886,7 +886,7 @@ window.VDHw = function (V) {
     if (K().KIND(q) === "vo" && given && given.skip) { IP.busy = true; return indNext(); }
     IP.busy = true; const ok = K().isRight(q, given, IP.st); IP.pk.result(IP.k, ok); IP.n++; if (ok) IP.ok++; else IP.bad++;
     indHud(); K().sfx(ok ? "ok" : "bad");
-    if (ok && !(q.x || (q.t === "vq" && q.I && q.I.expl))) { const f = $("gFlash"); f.innerHTML = `✔<small>${esc(t("right"))}</small>`; f.classList.add("on"); IP.tm = setTimeout(() => { f.classList.remove("on"); indNext(); }, 650); return; }
+    if (ok && !(q.x || (q.t === "vq" && q.I && (q.I.expl || q.I.expl_et || q.I.expl_en || q.I.expl_ru)))) { const f = $("gFlash"); f.innerHTML = `✔<small>${esc(t("right"))}</small>`; f.classList.add("on"); IP.tm = setTimeout(() => { f.classList.remove("on"); indNext(); }, 650); return; }
     if (!ok) K().renderQ($("hwBox"), q, IP.st, { interactive: false, reveal: true });
     $("hwFb").className = "on"; $("hwFb").innerHTML = K().verdictHTML(q, ok, given, 0) + `<button class="btn acc" id="indNx" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
     const b = $("indNx"); b.onclick = () => { b.disabled = true; indNext(); }; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 50);

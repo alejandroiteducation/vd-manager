@@ -502,7 +502,7 @@ window.VDVideoLive = function (V, VID) {
   async function exportTaskHtml(id) {
     const v = await X.getVideo(id); if (!v) return;
     if (!["yt", "vimeo"].includes(v.src.type)) return toast(t("vdTaskNoFile"), true);
-    const vd = clone(v); delete vd.imgs; const lang = /^et/.test(V.locale ? V.locale() : "") ? "et" : "es";
+    const vd = clone(v); delete vd.imgs; const lang = (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0];
     const dict = {}; Object.entries(I18N[lang] || I18N.es).forEach(([k, x]) => { if (/^(vd|ex)/.test(k) || ["true", "false", "send", "loading"].includes(k)) dict[k] = x; });
     const [a, b, css] = await Promise.all(["js/video.js", "js/video-live.js", "css/video.css"].map(f => fetch(f).then(r => r.text())));
     const stub = `const D=${JSON.stringify(dict).replace(/</g, "\\u003c")};const $=id=>document.getElementById(id);const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

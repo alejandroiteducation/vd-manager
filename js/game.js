@@ -291,7 +291,7 @@ window.VDGame = function (V) {
 
   /* solución que se enseña después de responder */
   function solutionHTML(q) {
-    if (q.t === "vq") return `<div class="sol good">${esc(q.I.sol)}</div>${q.I.expl ? `<div class="rule">💡 ${esc(q.I.expl)}</div>` : ""}`;      // 14C
+    if (q.t === "vq") return `<div class="sol good">${esc(q.I.sol)}</div>${window.VQ && VQ.explHTML ? VQ.explHTML(q.I, "rule", "💡") : ""}`;      // 14C · 15E: también en el idioma del alumno
     const k = KIND(q);
     if (q.it && (k === "tl" || k === "cl" || k === "hu" || k === "vo" || q.t === "tipo" || (q.t === "dict" && q.it))) {
       const it = q.it, r = QG.tildeRule(it);

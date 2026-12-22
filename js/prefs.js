@@ -82,7 +82,8 @@ window.VDPrefs = function (V) {
     video: { speed: "vdSpeed", qtime: "vdQtime", reps: "vdReps", repPen: "vdRepPen", troll: "vdTroll", pace: "vdPace", speedBonus: "vdSpeedBonus", repFreeze: "vdRepFreeze", slow: "vdSlow" },
     hw: { game: "pfK_game", goal: "pfK_goal", gp: "pfK_gp", speed: "pfK_speed", combo: "pfK_combo", tmode: "pfK_tmode", timer: "pfK_timer", types: "pfK_types" }
   };
-  const valTxt = v => typeof v === "boolean" ? (v ? "✔" : "✘") : Array.isArray(v) ? String(v.length) : v && typeof v === "object" ? "…" : String(v);
+  const VALS = { libre: "vdPace_libre", profe: "vdPace_profe", none: "tmo_none", fixed: "tmo_fixed", card: "tmo_card" };      // v0.40-b6: los valores internos se leen en el idioma de la interfaz
+  const valTxt = v => typeof v === "boolean" ? (v ? "✔" : "✘") : Array.isArray(v) ? String(v.length) : v && typeof v === "object" ? "…" : VALS[v] ? t(VALS[v]) : String(v);
   const summary = (scope, cfg) => Object.entries(cfg || {}).filter(([k]) => LBL[scope][k]).map(([k, v]) => `<span class="pfk">${esc(t(LBL[scope][k]))}: <b>${esc(valTxt(v))}</b></span>`).join(" ") || `<span class="muted">${esc(t("pfNone"))}</span>`;
   function renderPanel(el) {
     PR.panel = el;

@@ -289,21 +289,21 @@ def run_b():
             a = next((aa for q, aa in ans.items() if q in txt), None)
             btn = p.locator(".clq button[data-vqo]", has_text=re.compile(("^" + re.escape(a) + "$") if right else ("^(?!" + re.escape(a or "") + "$).+")))
             btn.first.click(); return "elegir"
-        k0 = 0; answer(k0, True); p.wait_for_timeout(1300)
+        k0 = 0; r0 = answer(k0, True); p.wait_for_timeout(1300)
         ok("F6 la pregunta sale en grande, encima de la imagen (letra ≥ 18 px en 1920)", SZ and SZ[0] >= 18, SZ)
         eq = p.inner_text("#clpTurn")
         ok("F5 acertar: la casilla se destapa (11 tapadas), +1 para los Rojos y el turno pasa a los Azules", p.locator("#clpBoard .tb-pz").count() == 11 and "Rojos 1" in eq.replace("\n", " ") and p.locator("#clpTurn .cleq.on").inner_text().startswith("Azules") and "1/12" in cnt(p), (eq, cnt(p)))
 
-        answer(1, False); p.wait_for_timeout(2600)
+        r1 = answer(1, False); p.wait_for_timeout(2600)
         ok("F7 fallar («la casilla vuelve a salir»): sigue tapada, Azules 0, «✘ 1»", p.locator("#clpBoard .tb-pz[data-k='1']:not(.lost)").count() == 1 and "Azules 0" in p.inner_text("#clpTurn").replace("\n", " ") and "✘ 1" in cnt(p), (p.inner_text("#clpTurn"), cnt(p)))
         p.locator("#clpBoard .tb-pz[data-k='2']").click(); p.wait_for_selector(".clq"); p.locator(".clq [data-qx]").click(); p.wait_for_timeout(400)
         ok("F8 ✕ sin contestar: no cuenta (1/12, ✘ 1) y el turno no pasa", "1/12" in cnt(p) and "✘ 1" in cnt(p) and p.locator("#clpTurn .cleq.on").inner_text().startswith("Rojos"), (cnt(p), p.inner_text("#clpTurn")))
-        kinds = ["elegir"]; seen = set()
+        kinds = [r0, r1]; seen = {r0, r1}      # v0.41-b1: las dos primeras salen al azar (si una era la V/F o la ⌨, antes no se contaba y fallaba sin motivo)
         for k in range(1, 12):
             if p.locator(f"#clpBoard .tb-pz[data-k='{k}']").count() == 0: continue
-            r = answer(k, True, only={"escribe", "vf"} - seen); p.wait_for_selector(".clq", state="detached"); p.wait_for_timeout(500)
+            r = answer(k, True, only={"elegir", "escribe", "vf"} - seen); p.wait_for_selector(".clq", state="detached"); p.wait_for_timeout(500)
             if r: kinds.append(r); seen.add(r)
-            if {"escribe", "vf"} <= seen: break
+            if {"elegir", "escribe", "vf"} <= seen: break
         ok("F9 en la pizarra, ⌨ Respuesta la marca el profesor (✔ Bien / ✘ Mal, sin casilla); elegir y V/F se tocan", "elegir" in kinds and "vf" in kinds and MAN and all(MAN), (kinds, MAN))
         p.wait_for_selector(".clq", state="detached"); p.wait_for_timeout(300)
         p.locator("#clpBoard .tb-guess").click(); p.wait_for_selector("#clgI"); p.fill("#clgI", "un cuadrado"); p.click("#clgOk"); p.wait_for_timeout(1700)

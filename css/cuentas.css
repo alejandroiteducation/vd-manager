@@ -1,0 +1,33 @@
+/* VD Manager · 16A: puerta de las cuentas de profesor, 🛡 Administración y 📦 Copiar todo */
+.cucard{max-width:560px}
+.cubig{font-size:52px;line-height:1.1;margin:0 0 8px}
+.cuwho{font-size:17px;margin:0 0 8px;overflow-wrap:anywhere}
+.cucode{font-size:13px;overflow-wrap:anywhere}
+.cuform{text-align:left;margin:8px 0 12px}
+.cuform .lbl{display:block;font-weight:700;margin:10px 0 4px}
+.cuform textarea{resize:vertical}
+#pfForm{text-align:left}
+#pfForm .lbl{display:block;font-weight:700;margin:12px 0 4px}
+.cuhr{border:none;border-top:2px solid var(--line);margin:16px 0}
+.cunote{background:#5a4410;color:var(--warn);border-radius:12px;padding:10px 14px;margin:8px 0 12px;overflow-wrap:anywhere}
+.cudone{background:var(--panel2);border:2px solid var(--ok);border-radius:14px;padding:6px 14px 12px;margin-top:16px;overflow-wrap:anywhere}
+.cubar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cubar span{flex:1 1 240px}
+.cubadge{background:#d62f3c;color:#fff;border-radius:999px;font-size:13px;font-weight:800;min-width:20px;padding:1px 6px;text-align:center;display:inline-block}
+#bnav .navb,#side .navb{position:relative}
+#side .cubadge{position:absolute;top:2px;right:4px;font-size:12px}
+#bnav .cubadge{position:absolute;top:2px;right:8px;font-size:11px;min-width:16px;padding:0 4px}
+.curow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+.cuinfo{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.cumsg{font-style:italic}
+.cubtns{display:flex;gap:8px;flex-wrap:wrap}
+#pAdm h3{margin:18px 0 6px}
+.cudet{margin:6px 0 14px}
+.cudet summary{cursor:pointer;font-weight:700;padding:6px 0}
+.cuchk{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.cuchk input{width:22px;height:22px;flex:0 0 auto}
+.cpprog{height:18px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.cpprog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.cptab{border-collapse:collapse;margin:10px auto;font-size:16px}
+.cptab th,.cptab td{padding:5px 12px;border-bottom:1px solid var(--line);text-align:right}
+.cptab td:first-child{text-align:left}

@@ -200,3 +200,34 @@ table.vltab tr.vldet td{border-top:none;background:rgba(255,255,255,.03)}
 }
 @media(max-width:600px){.s14card .bcov{aspect-ratio:auto;height:110px}.s14card .bcov .s14ico{font-size:42px}}
 .vlcovi{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:4px;vertical-align:middle;margin-left:4px}      /* v0.39-b3: portada en el editor */
+/* v0.40-b5 · 15D: menú de traducciones, idioma de la casilla y «¿Querías decir…?» · 15D2: imágenes */
+.trmenu{position:absolute;z-index:80;display:none;background:var(--panel);color:var(--ink);border:2px solid var(--accent);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);padding:4px;max-height:min(320px,46vh);overflow:auto;font-size:16px;text-align:left}
+.trmenu.on{display:block}
+.tropt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;min-height:38px}
+.tropt>span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:400}
+.tropt>span b{font-weight:900;color:var(--accent)}
+.tropt small{color:var(--muted);font-size:12px;white-space:nowrap}
+.tropt.on,.tropt:hover{background:var(--panel2)}
+.tropt.on{outline:2px solid var(--accent);outline-offset:-2px}
+.trno{border:none;background:none;cursor:pointer;font-size:14px;padding:6px;opacity:.35;border-radius:8px}
+.tropt:hover .trno,.tropt.on .trno,.trno:hover,.trno:focus-visible{opacity:1}
+.trmore{display:block;width:100%;text-align:left;border:none;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:8px;cursor:pointer}
+.trmore:hover{background:var(--panel2)}
+.trinfo{padding:8px;color:var(--muted);font-size:15px}.trinfo.bad{color:#ff8fa3}
+.trhid{border-top:1px solid var(--line);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.trdym{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px;color:var(--muted);padding:2px 2px 0;font-weight:400}
+.trdymb{border:none;background:none;color:var(--accent);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:4px}
+.trdymx{border:none;background:none;color:var(--muted);cursor:pointer;padding:4px 8px}
+.clrow>.trdym{flex-basis:100%}
+.vllg{flex:0 0 auto;border:1px solid transparent;background:none;color:var(--muted);font-size:11px;font-weight:800;border-radius:6px;padding:4px 5px;cursor:pointer;opacity:.45}
+.vlcell:hover .vllg,.vllg:focus-visible,.vlcell:focus-within .vllg{opacity:1;border-color:var(--line)}
+.vllg.on{opacity:1;background:var(--accent);color:var(--dark)}
+@media(max-width:640px){.vllg:not(.on){display:none}.vlcell:focus-within .vllg{display:block;padding:8px 6px}.trmenu .trno{opacity:.8}.tropt{min-height:44px}}
+table.vltab td.vldropc{outline:3px dashed var(--ok);outline-offset:-2px;border-radius:8px}
+.imzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:min(300px,40vh);cursor:default}
+.imzone>span{font-size:54px;line-height:1}.imzone b{font-size:19px}
+#kUrlR[hidden],#kUrlM[hidden]{display:none}
+#modal .uppair{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:4px}.uppair .field{flex:1;min-width:0;padding:5px 6px;font-size:15px}
+.mbox.kover{outline:4px dashed var(--accent);outline-offset:-8px}
+.kdrop{font-size:13px;margin:8px 0 0}
+@media(max-width:640px){.uprow{flex-wrap:wrap}.uprow .f{flex:1 1 calc(100% - 84px);min-width:0}#modal .uppair{flex-wrap:nowrap}}

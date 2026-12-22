@@ -1,0 +1,336 @@
+VD Manager · pruebas (rapidas) · versión 0.41-b1 · sello de37e02 · commit sin git · 2026-12-22 12:42 UTC
+✔ Sello de los archivos: de37e02 · index.html: de37e02 · sw.js: de37e02
+✔ Chromium 159.0.8154.112
+
+════════ Estático: sintaxis, JSON, versión, enlaces, textos ════════
+PASS S1 sintaxis de todos los js/ e i18n/
+PASS S2 sintaxis del script de index.html
+PASS S3 sintaxis de sw.js
+PASS J database.rules.json es JSON válido
+PASS J manifest.webmanifest es JSON válido
+PASS J data/a-mi-burro.json es JSON válido
+PASS J js/avatars.js se lee
+PASS V1 versión de sw.js = APP_VERSION
+PASS V2 DESPLIEGUE.md habla de esta versión
+PASS V3 el pie de página sale de APP_VERSION (+ sello y «🧪 prueba»)
+PASS V4 sello de los archivos (de37e02) = el de index.html y sw.js
+PASS V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN y sus parches -bN.N)
+PASS L1 los 85 archivos enlazados en index.html existen
+PASS L2 los 67 avatares tienen su imagen
+PASS L3 ids de avatar únicos y ≤ 12 caracteres (regla de Firebase)
+PASS T1 textos: las 3958 claves en español también en estonio
+
+16/16 correctas
+
+════════ Reglas · base (perfiles, deberes, álbum, flota) ════════
+147/147 correctas
+
+════════ Reglas · Fase 11 (enlaces, comunidad) ════════
+17/17 correctas
+
+════════ Reglas · Fase 12 (Historia, salas, bloqueo) ════════
+104/104 correctas
+
+════════ Reglas · 13.0 (borrado completo, respuestas sin veredicto) ════════
+34/34 correctas
+
+════════ Reglas · 14D (audios para los alumnos; bloque 2: unirse tarde en las reglas, wait/) ════════
+PASS A1 alumno dentro de la sala oye los audios de la partida
+PASS A2 lee la copia entera (al empezar)
+PASS A3 expulsado no
+PASS A4 alguien con el PIN que no ha entrado, no
+PASS A5 el profe dueño lee y escribe su copia (al crear la partida)
+PASS A6 otro profe no escribe
+PASS A7 un alumno no escribe audios en la sala
+PASS A8 igual que las imágenes (gimg)
+PASS B1 alumno del grupo oye los audios de sus deberes
+PASS B2 alumno de otro grupo del mismo profe, no
+PASS B3 alumno de otro profe, no
+PASS B4 alumno bloqueado, no
+PASS B5 cuenta antigua (otra versión), no
+PASS B6 el profe dueño escribe la copia junto con los deberes nuevos
+PASS B7 otro profe no escribe en unos deberes ajenos
+PASS B8 un alumno no escribe
+PASS B9 al borrar los deberes se borran sus audios (misma escritura)
+PASS B10 igual que las imágenes (hwimg)
+PASS C1 alumno con cuenta de ese profe oye sus audios (respaldo)
+PASS C2 alumno de otro profe, no
+PASS C3 alumno bloqueado, no
+PASS C4 alumno anónimo de una sala, no (usa la copia de la sala)
+PASS C5 no lee la lista de audios (auds) ni toda la carpeta
+PASS C6 no escribe
+PASS C7 el profe sigue leyendo y escribiendo los suyos
+PASS C8 igual que las imágenes (imgdata)
+PASS D1 antes de empezar (lobby), un alumno nuevo entra aunque «unirse tarde» esté apagado
+PASS D2 partida empezada con «unirse tarde» encendido: entra
+PASS D3 partida empezada con «unirse tarde» apagado: NO se crea su jugador
+PASS D4 … pero sí puede escribir en la espera (wait/{uid})
+PASS D5 admitido por el profe (inP) o sacado que vuelve: sí se crea su jugador
+PASS D6 quien ya está dentro sigue pudiendo cambiar su nombre
+PASS D7 expulsado: ni jugador ni espera
+PASS D8 sala cerrada con llave (locked): sin espera
+PASS D9 sala que ya no existe: sin espera
+PASS D10 no se escribe en la espera de otro
+PASS D11 la espera solo lleva nombre, avatar y hora (mismas medidas que el jugador)
+PASS D12 una escritura con jugador + espera a la vez se rechaza entera (no deja nada)
+PASS D13 el que espera lee el estado de la partida (st, late, mod) y si le han dejado entrar (su inP)
+PASS D14 … pero no la partida (preguntas y claves) ni el inP de los demás
+PASS D15 lee su espera, no la de otros
+PASS D16 «✅ Dejar entrar»: el profe escribe inP y quita la espera en una escritura
+PASS D17 un alumno no se da permiso a sí mismo (inP)
+PASS D18 tras «Dejar entrar», el que esperaba crea su jugador y borra su espera
+PASS D19 el alumno puede salir de la espera (borrarla)
+PASS D20 duelos y eliminatorias no usan «unirse tarde»: entra
+PASS D21 partida terminada (end): entra para la siguiente
+PASS D22 otro profe no deja entrar a nadie
+PASS E1 jugador con name, av y joinedAt: sí
+PASS E2 una clave desconocida en el jugador se rechaza
+PASS E3 … también añadida después (update de una sola clave)
+PASS E4 joinedAt tiene que ser un número
+PASS E5 código de liga (lc) bien formado: sí · con campos de más: no
+PASS E6 rechazar apodo (rej) lo marca el profe; el alumno no
+PASS E7 renombrar y volver a entrar siguen funcionando
+55/55 correctas
+
+════════ Reglas · v0.39-b6 (↩ volver desde otro móvil, apodos en el servidor, avatares propios y ocultos) ════════
+PASS A1 apodo normal: entra
+PASS A1b con una tilde puesta para saltarlo («Max Pedé») también cae
+PASS A2 apodo entero prohibido por el profe («Max Pede»): no
+PASS A3 … tampoco cambiando mayúsculas («MAX PEDE»)
+PASS A4 … ni con tildes («Pérez» con «perez» prohibido)
+PASS A5 la red básica también en las salas («hijoputa»)
+PASS A6 sin falsos positivos de la red básica («Computadora»)
+PASS A7 «MaxPede» (una palabra) no es el apodo entero prohibido: en el servidor entra (la app lo mira por palabras y el profe lo marca)
+PASS A8 la espera (wait/) comprueba lo mismo
+PASS A9 la espera con un apodo normal, sí
+PASS A10 los alumnos leen la lista con palabra entera / contiene (banw)
+PASS A11 el profe escribe bs y banw
+PASS A12 un alumno no escribe bs
+PASS A13 el profe no puede renombrar a un apodo prohibido entero
+PASS B1 mismo móvil: quien tiene puntos (sc) vuelve aunque «unirse tarde» esté apagado
+PASS B2 … quien no tiene puntos ni permiso, no (como antes)
+PASS B3 mismo móvil con la sala cerrada con llave: vuelve si tenía puntos
+PASS B4 … y sin puntos, no
+PASS B5 otro móvil: pide volver como Ana (ret)
+PASS B6 no puede pedirlo en nombre de otro uid
+PASS B7 no puede pedir volver como alguien que no está en la sala
+PASS B8 ni como sí mismo
+PASS B9 quien ya está dentro no pide volver
+PASS B10 campos de más: no
+PASS B11 lee su propia petición; otro alumno no
+PASS B12 el profe aprueba: jugador nuevo con los puntos y las respuestas del antiguo, en una escritura
+PASS B13 el móvil antiguo lee mv/{uid} (ha entrado desde otro móvil); otro no
+PASS B14 un alumno no escribe mv/
+PASS B15 el alumno puede retirar su petición
+PASS C1 los alumnos leen los avatares de la sala (avs) y los ocultos (avoff)
+PASS C2 el profe copia un avatar propio
+PASS C3 … que sea una imagen
+PASS C4 … de hasta ~30 KB (data URL ≤ 45000)
+PASS C5 id de avatar propio «u-…»
+PASS C6 ocultar un avatar de la app (avoff)
+PASS C7 un alumno no escribe avatares ni ocultos
+PASS C8 un alumno entra con un avatar propio (id de hasta 20 caracteres)
+PASS C9 … pero no con un id de más de 20
+
+38/38 correctas
+
+════════ Reglas · Fase 16 (cuentas, invitaciones, copia, biblioteca común, sugerencias) ════════
+PASS J15 no sube sin imgm
+PASS J15 no retira dejando imgm
+PASS J15 no deja imgm suelta
+PASS J15 no borra imgm de una imagen viva
+PASS J15 no rellena imgm de una imagen ya creada
+PASS J15 imgm sin ficha no se lee
+PASS J15 no borra la ficha dejando su huella
+PASS J15 quien no la subió no la borra aunque no haya huella
+PASS J16 palabra a una imagen que no existe, no
+PASS J16 …
+PASS J16 ni a la de otro
+PASS J17 al sumar no cambia «l1»
+PASS J17 al sumar no cambia «w1»
+PASS J17 al sumar no cambia «l2»
+PASS J17 al sumar no cambia «w2»
+PASS J17 una nueva empieza en 1
+PASS J17 no suma con una huella vieja
+PASS J18 no suma por otro
+PASS J18 ni baja lo suyo
+PASS J18 ni lo borra
+PASS J18 ni suma a una que no existe
+PASS J18 ni reescribe una existente
+PASS J19 deberes: otro profesor no borra propuestas
+PASS J19 ni las de un alumno
+PASS J19 su profesor no las inventa
+PASS J19 ni en bloque
+PASS J19 su profesor las borra todas
+PASS J20 el alumno no cambia la enviada
+PASS J20 ni la borra
+PASS J20 ni propone por otro
+PASS J20 cuenta antigua, no
+PASS J20 bloqueado, no
+PASS J20 de otro profesor, no
+PASS J20 de otro grupo, no
+PASS J20 antes de abrir, no
+PASS J21 retirado: no lee las de sus deberes
+PASS J21 ni las borra
+PASS J21 ni una
+PASS J22 en la sala, un compañero no propone por otro
+PASS J23 términos: no se borran
+PASS J23 ni se vuelve a una versión anterior
+PASS J23 con correo sin verificar no
+PASS J23 un alumno con cuenta no
+PASS J23 un alumno con PIN no
+PASS J23 en espera sí
+PASS J24 una cuenta que ya es de alumno no pide acceso ni con Google
+PASS J24 ni canjea una invitación
+PASS J25 invitado: no entra con otro estado
+PASS J25 ni con el correo de otro
+PASS J25 ni sin código
+PASS J25 ni da de alta a otro
+PASS J26 el administrador no crea solicitudes por otro
+PASS J26 con contraseña no las borra
+PASS J27 una invitación usada no cambia de dueño
+PASS J27 ni se marca a nombre de otro
+PASS J28 imagen denunciada (imgd): el administrador con contraseña no la ve
+PASS J28 imagen denunciada (imgm): el administrador con contraseña no la ve
+PASS J29 con una sola invitación no entran dos cuentas a la vez
+
+712/712 correctas
+
+════════ v0.41-b1 · 16A cuentas: pedir acceso, en espera, sin acceso, error, invitaciones, contraseña, 🛡, 📦 Copiar todo, originales; lo grabado, con las reglas de verdad (escritorio + móvil) ════════
+PASS M C2 el enlace explica qué hacer
+PASS M C3 otro correo no entra (y la invitación no se gasta)
+PASS M C4 la suya entra directa y el enlace queda gastado
+PASS M C5 quien ya está aceptado no gasta otra
+PASS M C6 sin correo: entra el primero y nadie más
+PASS M C7 caducada e inexistente: se dice y se puede pedir acceso
+PASS M C8 una rechazada no vuelve con una invitación
+PASS M C9 «Anular» la borra
+PASS M D1 fallo al leer la ficha → error con Reintentar, no «sin acceso»
+PASS M D2 al volver la conexión, Reintentar abre la app
+PASS M D3 sin respuesta (sin internet) → lo mismo
+PASS M D4 lo mismo si falla la solicitud
+PASS M E1 contraseña de menos de 10: no
+PASS M E2 una cuenta de alumno no entra por aquí
+PASS M E3 primero, confirmar el correo (mensaje enviado, sin pedir acceso)
+PASS M E4 sin confirmar no pasa
+PASS M E5 confirmado: pide acceso
+PASS M E6 aceptada, entra (nombre de su ficha)
+PASS M E7 contraseña mala: aviso; «la he olvidado»: correo
+PASS M E8 vuelve a entrar con su contraseña; el nombre sale de la ficha
+PASS M E9 «Añadir contraseña» a la cuenta de Google: la misma cuenta (uid)
+PASS M E10 el recordatorio no vuelve a salir
+PASS M E11 el administrador con contraseña entra como profesor, sin 🛡
+PASS M E12 el administrador no recibe el recordatorio
+PASS M F1 con la misma cuenta no copia
+PASS M F2 avisa de que la cuenta ya tiene cosas
+PASS M F3 sin confirmar no se ha copiado nada
+PASS M F4 otra cuenta con el mismo enlace: no vale
+PASS M F5 el administrador ve a qué correo va
+PASS M F6 se corta a media copia: dice «Seguir» y conserva lo hecho
+PASS M F7 al volver a entrar, «Seguir» termina sin volver a bajar lo hecho
+PASS M F8 recuento de los dos lados
+PASS M F9 contenido idéntico: trmem, idioma por casilla (lg), imágenes byte a byte
+PASS M F10 palabras de la imagen (pal), carpeta y encuadre; sin peso del original
+PASS M F11 enlaces publicados y grupos de las Historias, vacíos
+PASS M F12 no se copian alumnos, notas, enlaces, estadísticas ni originales
+PASS M F13 sin duplicar carpetas ni categorías de inicio, ni traer el formato antiguo; lo suyo sigue
+PASS M F14 permiso cerrado y la cuenta actual, sin cambios
+PASS M F15 en la cuenta nueva se ven igual y sin aviso pendiente
+PASS M G1 originales: solo tras marcar que lo he comprobado
+PASS M G2 cancelar no borra
+PASS M G3 confirmado: borra los antiguos, deja los recientes y no toca lo que se ve
+PASS M G4 los nuevos se borran solos a los 30 días (no antes)
+PASS M G5 cerrar el permiso yo mismo no cuenta como copia terminada (no ofrece borrar originales)
+PASS M G6 y la cuenta nueva ya no puede seguir
+PASS M G7 al subir una imagen se apunta la fecha del original
+PASS M H1 al borrar un alumno se borra hwsug/{deberes}/{alumno}
+PASS M I1 textos en et
+PASS M I1 textos en en
+PASS M I2 nada se sale por los lados
+PASS M J1 el enlace de una sala sigue llevando al alumno a su pantalla
+PASS M J2 modo demo sin configurar: entra como siempre
+PASS · sin errores de JavaScript
+{"read profs":74,"read profreq":36,"write profreq":10,"read admins":104,"read tinv":20,"read copia":24,"update profs":14,"write profs":4,"write tinv":8,"write copia":20,"read teachers":60,"update teachers":10}
+
+384/384 operaciones permitidas o denegadas como se esperaba
+ 
+PASS · las 384 operaciones grabadas cuadran con las reglas de verdad
+
+136/136 correctas
+
+════════ 14F-2 · Imagen: 📍 Marcas (Etiqueta y ¿Dónde está?), 🖼 Puzle de preguntas, fondo, 👤 Individual, P1 (+ arreglo de la fila de escribir de 🎬 Vídeos) ════════
+PASS B6 foto con mucho detalle (3000 × 2000): sigue ≤ 350 KB y como mucho 1600 px
+PASS C1 lista pegada: 10 marcas «sin colocar» y ▶ desactivado con el motivo
+PASS C2 10 toques en la imagen = las 10 marcas en su sitio (± 1 %), en orden, sin mover la página
+PASS C3 con las 10 colocadas: «Lista para jugar: 10»
+PASS C4 arrastrar una marca la mueve (Palma → 80 %, 48 %)
+PASS C5 tocar el número de la fila cambia el color de la marca
+PASS C6 «＋ Añadir marca» deja una sin colocar; el siguiente toque la coloca
+PASS C7 🗑 borra la marca
+PASS D1 ACEPTACIÓN 1920 × 1080: el mapa entero se ajusta a la pantalla (16:9, sin barras ni recorte), 10 marcas sobre él, letra ≥ 16 px
+PASS D2 cada marca en su sitio de la imagen (Madrid en 29,2 %, 29,6 %)
+PASS D3 tocar la marca → zona ampliada con la marca en el centro + las 10 tarjetas en botones grandes
+PASS D4 elegir mal: la marca se pone roja y cuenta «✘ 1»
+PASS D5 elegir bien: verde con su nombre y «1/10»
+PASS D6 al momento, las ya resueltas no salen como opción (9 tarjetas)
+PASS D7 las 10 bien → final: 10/10, ✘ 1 y «fallos por marca» con «📍 1 · Madrid»
+PASS D8 «✔ al final» (⚙): aparece ✔ y las marcas vuelven a estar sin resolver
+PASS D9 al final, elegir solo pone la etiqueta (sin verde ni rojo)
+PASS D10 ✔: 8 verdes y 2 rojas (Sevilla ↔ Bilbao cambiadas), sin terminar
+PASS D11 se corrigen y ✔ → final 10/10
+PASS D12 «opciones: solo las de su color»: la marca naranja ofrece solo las 2 naranjas (Vigo, Palma)
+PASS D13 a 1280 × 800: el mapa entero cabe (ajustado al ancho) y las marcas siguen en su sitio
+PASS E1 ¿Dónde está?: la tarjeta buscada arriba (1/10) y los 10 círculos de ayuda
+PASS E2 el «texto para leer» (Madrid) lo lee la voz al salir
+PASS E3 tocar lejos: ✘ en el sitio tocado, «✘ 1» y sigue la misma tarjeta
+PASS E4 tocar cerca de su sitio (dentro de la zona): verde con su nombre, «1/10» y sale la siguiente (Barcelona)
+PASS E5 las 10 encontradas → final 10/10
+PASS E6 «✔ al final»: cada toque se apunta (10 puntos azules) sin decir si está bien
+PASS E7 ✔: 8 bien (verdes), 2 mal (✘) y sin terminar
+PASS E8 las 2 mal vuelven a salir (Valencia)
+PASS E9 se buscan otra vez y ✔ → final 10/10
+PASS F1 editor: 12 preguntas pegadas (10 de elegir con sus incorrectas, 2 V/F), rejilla automática de 12 casillas sobre la imagen y «¿Qué es?»
+PASS F2 cambiar una pregunta a ⌨ Respuesta y escribir sus válidas
+PASS F3 una pregunta a medias se avisa («no saldrá») y no bloquea ▶
+PASS F4 en la pizarra: 12 casillas numeradas tapan toda la imagen; botón «💡 ¿Qué es?»; sin ✔ ni 🔀
+PASS F6 la pregunta sale en grande, encima de la imagen (letra ≥ 18 px en 1920)
+PASS F5 acertar: la casilla se destapa (11 tapadas), +1 para los Rojos y el turno pasa a los Azules
+PASS F7 fallar («la casilla vuelve a salir»): sigue tapada, Azules 0, «✘ 1»
+PASS F8 ✕ sin contestar: no cuenta (1/12, ✘ 1) y el turno no pasa
+PASS F9 en la pizarra, ⌨ Respuesta la marca el profesor (✔ Bien / ✘ Mal, sin casilla); elegir y V/F se tocan
+PASS F10 «💡 ¿Qué es?» mal: «No es eso», sigue el juego
+PASS F11 «✔ Lo han adivinado»: +3 al equipo que tenía el turno, la imagen entera y final con podio y «¡Adivinado! +3»
+PASS F12 «la casilla se queda tapada ✘»: la fallada queda ✘ y ya no se puede tocar
+PASS F13 con todas resueltas (11 destapadas + 1 ✘) termina: 11/12 y la imagen entera
+PASS F14 Historia: TABLERO.montar con «destapadas» [0, 1, 2] = 3 casillas ya abiertas y el estado las devuelve
+PASS G1 👤 copia en pub/fc (kind «cl») con la imagen de fondo dentro (y las preguntas del Puzle)
+PASS G2 móvil 390 px: el Puzle cabe en la pantalla con sus 12 casillas
+PASS G3 en el móvil la pregunta se contesta (también ⌨) y acertar destapa la casilla
+PASS G4 📍 ¿Dónde está? en el móvil: tocar el sitio acierta
+PASS G5 jugar en el móvil no escribe nada en la base (byte a byte)
+PASS H1 ▶ Jugar de un set con portada: en la fila 🧲 sale «🖼 Puzle de preguntas» (6) y 📍 Marcas no, con el motivo
+PASS H2 se juega en memoria con la portada de imagen (6 casillas) y no se crea nada
+PASS H3 ⋯ «🧲 Crear actividad de clase»: 📍 Marcas y 🖼 Puzle se pueden crear (el editor pide luego el sitio)
+PASS H4 → editor de 📍 con 6 marcas sin colocar (las respuestas del set)
+PASS H5 «📍 Diagrama» importa la imagen y las 3 chinchetas en el mismo sitio, con su texto
+PASS H6 ⋯ «🎮 Crear set» de un Puzle: set con sus 12 preguntas
+PASS I1 textos en estonio: «Märgid pildil», «Küsimuste pusle»
+PASS I2 axe sin fallos graves (editor de 📍 y barra de la pizarra)
+PASS sin errores de página
+
+83/83 correctas
+
+════════ RESUMEN (rapidas) · versión 0.41-b1 · sello de37e02 ════════
+✔ | Estático: sintaxis, JSON, versión, enlaces, textos | 16/16 correctas | 1 s
+✔ | Reglas · base (perfiles, deberes, álbum, flota) | 147/147 correctas | 1 s
+✔ | Reglas · Fase 11 (enlaces, comunidad) | 17/17 correctas | 0 s
+✔ | Reglas · Fase 12 (Historia, salas, bloqueo) | 104/104 correctas | 0 s
+✔ | Reglas · 13.0 (borrado completo, respuestas sin veredicto) | 34/34 correctas | 0 s
+✔ | Reglas · 14D (audios para los alumnos; bloque 2: unirse tarde en las reglas, wait/) | 55/55 correctas | 1 s
+✔ | Reglas · v0.39-b6 (↩ volver desde otro móvil, apodos en el servidor, avatares propios y ocultos) | 38/38 correctas | 0 s
+✔ | Reglas · Fase 16 (cuentas, invitaciones, copia, biblioteca común, sugerencias) | 712/712 correctas | 3 s
+✔ | v0.41-b1 · 16A cuentas: pedir acceso, en espera, sin acceso, error, invitaciones, contraseña, 🛡, 📦 Copiar todo, originales; lo grabado, con las reglas de verdad (escritorio + móvil) | 136/136 correctas | 86 s
+✔ | 14F-2 · Imagen: 📍 Marcas (Etiqueta y ¿Dónde está?), 🖼 Puzle de preguntas, fondo, 👤 Individual, P1 (+ arreglo de la fila de escribir de 🎬 Vídeos) | 83/83 correctas | 149 s
+
+10 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

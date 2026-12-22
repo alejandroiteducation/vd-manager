@@ -198,7 +198,7 @@ window.VDEx = function (V) {
     const scr = $("sEx"), prev = document.querySelector(".screen.on"); if (!scr) return;
     scr.classList.add("on"); scr.style.zIndex = 90; $("exRoot").innerHTML = ""; document.body.classList.add("exopen");
     const close = () => { if (S.play) S.play.stop(); scr.classList.remove("on"); document.body.classList.remove("exopen"); };
-    S.play = X.play($("exRoot"), ex, { board, lang: V.locale && /^et/.test(V.locale()) ? "et" : "es", onClose: close, onEnd });      // 12B: onEnd para las pausas de juego de la Historia
+    S.play = X.play($("exRoot"), ex, { board, lang: (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0], onClose: close, onEnd });      // 12B: onEnd para las pausas de juego de la Historia
     if (board && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
 
@@ -256,7 +256,7 @@ window.VDEx = function (V) {
     const ex = d.ex || {}; ex.imgs = d.imgs || {};
     const go = name => {
       box.innerHTML = `<div id="exPub"></div>`; let tries = 0;
-      X.play($("exPub"), ex, { lang: /^et/.test(V.locale ? V.locale() : "") ? "et" : "es", onEnd: async r => { tries++;
+      X.play($("exPub"), ex, { lang: (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0], onEnd: async r => { tries++;
         if (!d.named) return;
         try { await B.set(`pub/res/${code}/${V.user.uid}`, { n: name, s: r.score, ok: r.ok, bad: r.bad, tot: r.tot, ms: r.ms, at: B.now(), tries, d: r.d.slice(0, 60) }); toast("✔ " + t("exSent")); } catch (e) { console.error(e); toast(t("saveError"), true); } } });
     };
@@ -272,7 +272,7 @@ window.VDEx = function (V) {
   async function exportHtml(id) {
     const e = clone(S.ex[id]); if (!e) return; e.imgs = await imgsOf(e);
     const [js, css] = await Promise.all([fetch("js/ex-core.js").then(r => r.text()), fetch("css/ex.css").then(r => r.text())]);
-    const lang = /^et/.test(V.locale ? V.locale() : "") ? "et" : "es";
+    const lang = (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0];
     const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(e.name)}</title>
 <style>body{margin:0;background:#14213d;color:#f5f5f5;font-family:"Segoe UI",Roboto,Arial,sans-serif;--panel:#1d2d50;--panel2:#24365f;--line:#2f4170;--accent:#fca311;--ok:#2ec4b6;--bad:#e63946;--ink:#f5f5f5;--muted:#a8b3cf;--dark:#14213d}#app{max-width:1000px;margin:0 auto;padding:10px}
 ${css}</style></head><body><div id="app"></div><script>${js.replace(/<\/script/gi, "<\\/script")}<\/script>

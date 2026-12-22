@@ -1,4 +1,12 @@
-# VD Manager · Despliegue (v0.40-b4 · GitHub Pages + app instalable + pruebas en GitHub)
+# VD Manager · Despliegue (v0.41-b1.1 · GitHub Pages + app instalable + pruebas en GitHub)
+
+> **«v0.41-b1.1» = unión de la v0.41-b1 (16A · Cuentas) y la v0.40-b6 (15E–15F · frases e interfaz en inglés)** (sin publicar; sello en el pie). Es la que se publica: incluye todo lo de la v0.39-b7, la v0.40 y la v0.41-b1. Las reglas son las de la v0.41-b1, sin cambios. ⚠ **Cambian respecto a lo publicado (v0.39-b6): sigue §2d en orden.** Pruebas a mano: pasos 26, 27 y 28.
+
+> **«v0.40-b6» = Fase 15E–15F · frases e inglés** (no publicada; dentro de la v0.41-b1.1; sin reglas nuevas) · enunciados y explicaciones en estonio, inglés y ruso con TartuNLP y MyMemory; 🤖 hasta confirmarlos · el alumno los ve en el idioma de su interfaz · interfaz completa en inglés.
+
+> **«v0.41-b1» = Fase 16A · Cuentas** (no publicada; dentro de la v0.41-b1.1; sello en el pie; hecha sobre la v0.40-b5, así que incluye también la b7 de la 14 y todo lo de la 15 hasta la b5) · ⚠ **CAMBIA LAS REGLAS y hay que marcar antes tu cuenta a mano: sigue §2d en orden** · «profesor» ya no es cualquier cuenta de Google: solo los aceptados en `profs/` · pedir acceso, en espera, sin acceso y error con Reintentar · invitaciones por enlace de un solo uso · correo y contraseña, además de Google · **🛡 Administración** (solo tú, y solo entrando con Google) · **📦 Copiar todo a otra cuenta** · los originales de las imágenes nuevas se borran a los 30 días. Las reglas llevan ya la 16B y la 16C: no habrá que publicarlas otra vez para esas dos si no cambian.
+
+> **«v0.40-b5» = Fase 15B–15D2 · vocabulario e imágenes** (en desarrollo, no publicado; sello en el pie) · **sin reglas nuevas** (valen las de la v0.39-b6) · **banco propio**: primero lo que escribes o eliges; las 🤖 sin confirmar ya no cuentan como tuyas; «🚫 No proponer esta» · **diccionario es · en · et · ru dentro de la app** (`data/diccionario.json.gz`, 3,4 MB; fuera de SHELL: lo descarga solo el profesor al traducir o al elegir imágenes) · **menú de traducciones** en Flashcards, Sets (🎲 y Traduce) y 🧲 parejas: 4 opciones + «Otras traducciones», filtro al escribir, idioma por casilla, «¿Querías decir…?» · **imágenes**: 4 propuestas por las palabras de la tarjeta + «Otras imágenes», arrastrar, varias a la vez emparejadas por nombre, URL, 🏷 palabras y recordar la carpeta. Prueba a mano: paso 26.
 
 > **«v0.40-b4» = cierre de la 15A** (sello 299dc08; en desarrollo, no publicado) · el aviso de límite diario de MyMemory ya no menciona Google (ES/ET/EN/RU) · `pruebas/test-15a-demo.py` arreglada y ejecutada por primera vez (escritorio y móvil). El código de la 15A no cambia respecto a la b3. **Sin reglas nuevas** (valen las de la v0.39-b6).
 
@@ -51,6 +59,7 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 | 0.37.1 (parche) | — (sin cambios: arreglos del editor del set y respuestas con género) | — |
 | 0.38 (14D) | los alumnos oyen los audios grabados: `rooms/{pin}/gaud` (copia en la sala, como `gimg`) · `hwaud/{id}` (copia en los deberes, como `hwimg`) · `teachers/{t}/auddata` (lectura para sus alumnos con cuenta, como `imgdata`). *(Bloque 1, publicadas el 10/12 con la web b1)* · **bloque 2:** «unirse tarde» apagado también en el servidor (AUD-026): con la partida empezada, `rooms/{pin}/players/{uid}` solo se crea si el profe ha dejado entrar (`game/inP/{uid}`); quien llega tarde escribe en `rooms/{pin}/wait/{uid}` y puede leer `game/st`, `game/late`, `game/mod` y su `game/inP/{uid}` | sin las del bloque 1: los alumnos no oyen los audios grabados (sale la voz automática) · **las del bloque 2 y la web b1 no casan:** con «unirse tarde» apagado, quien llega tarde vería un error → reglas y web de la b2 en la misma sesión (reglas primero) · **b2.1 (AUD-031):** `players/{uid}` solo admite `name`, `av`, `joinedAt`, `lc` (código de liga) y `rej` (lo pone el profe); cualquier otra clave se rechaza · **bloque 3 (b3 y v0.38): sin reglas nuevas** (👤 Individual usa `pub/fc`, que ya admitía copias del profesor) |
 | 0.39-b6 | `rooms/{pin}/ret/{uid}` (↩ volver desde otro móvil: lo pide el alumno, lo aprueba el profe) y `mv/{uid}` · `players/{uid}`: vuelve quien ya tiene puntos (`sc/{uid}`) aunque «unirse tarde» esté apagado o la sala cerrada · nombre de `players` y `wait`: red básica de palabrotas y apodo entero prohibido (`bs`) · `banw` (lista con palabra entera / contiene) · `avs/{u-id}` y `avoff/{id}` (avatares propios y ocultos) · `av` hasta 20 caracteres | ↩ Volver desde otro móvil falla; los avatares propios no se ven en los móviles; un apodo prohibido entra desde un móvil antiguo (el panel del profe lo sigue marcando ✋) |
+| **0.41-b1 (16A)** | «profesor» = `profs/{uid}/st` = `ok` (antes, cualquier Google) en todas las rutas · nuevas: `admins`, `profs`, `profreq`, `tinv`, `copia`, `cfg`, `terms` · preparadas para la b2 y la b3: `bib`, `hwsug`, `rooms/{pin}/sug` · **antes, marcar tu cuenta: §2d** | la web nueva dice «No se puede comprobar tu cuenta» |
 
 ## 1. GitHub Pages: la primera vez (≈ 20 min)
 **a. Cuenta y programa**
@@ -108,6 +117,43 @@ La web es estática y Firebase (datos, salas, deberes, Historia) no cambia de si
 - **Hazlo primero en el ordenador**, con la v0.34 ya publicada. Si un móvil todavía tiene la v0.33 en caché y cambia algo, al abrir la v0.34 se detecta y se pasa (lo creado o cambiado después).
 - Enlaces y QR ya repartidos (`?fc=`, `?hw=`, `?pin=`) siguen funcionando: abren copias publicadas que no dependen de esto.
 
+## 2d. v0.41-b1.1 (Cuentas) · Hacerme administrador sin quedarme fuera (una sola vez, ≈ 25 min)
+**Orden obligatorio: copia → marcar mi cuenta → reglas → comprobar con la web antigua → web.** Si algo sale mal, la consola de Firebase no depende de las reglas: siempre se puede entrar y arreglarlo.
+
+**A · Copia (10 min)**
+1. Cuenta de Google actual: verificación en dos pasos activada y códigos de recuperación guardados fuera del ordenador.
+2. App → Ajustes → Copia de seguridad → «Copia de todo».
+3. Consola de Firebase → `vd-manager` → Realtime Database → **Datos** → ⋮ → **Exportar JSON**. Lleva datos de alumnos: guárdalo en un sitio privado.
+4. Pestaña **Reglas** → seleccionar todo → copiar en `reglas-anteriores.txt`.
+
+⚠ **No uses nunca «Importar JSON»**: sustituye todo lo que haya en ese punto de la base.
+
+**B · Marcar mi cuenta (con las reglas de ahora no cambia nada)**
+1. **Authentication → Usuarios** → busca tu correo (icono de Google) → copia el **UID** entero.
+2. **Realtime Database → Datos** → en la raíz, **+** → `admins` → dentro, **+** → clave = tu UID, valor `true` (tiene que verse sin comillas).
+3. En la raíz, **+** → `profs` → dentro, tu UID → dentro, clave `st`, valor `ok`.
+4. Comprueba letra a letra que los dos UID son iguales al de Authentication.
+
+**C · Reglas**
+1. Reglas → borrar todo → pegar `database.rules.json` de este zip → **Publicar**.
+
+**D · Comprobar con la web antigua (todavía sin subir la nueva)**
+1. Recarga la app: se ven tus sets y se guarda un cambio pequeño → bien.
+2. **Si no:** pega `reglas-anteriores.txt` → Publicar, y revisa el UID del paso B.
+
+**E · Web**
+1. Sube la web (§2). En el menú tiene que salir **🛡 Administración** (en el móvil, en ⋯ Más).
+2. En una ventana de incógnito, entra con otra cuenta de Google: solo debe ver «Pedir acceso». Rechaza o borra esa solicitud.
+
+**Volver atrás**
+| Falla | Qué hacer |
+|---|---|
+| Las reglas, con la web antigua | Pegar las anteriores → Publicar |
+| Solo la web nueva | Volver a la web anterior en GitHub; las reglas nuevas valen con ella para tu cuenta |
+| Las dos | **Las dos**: la web nueva no funciona con las reglas antiguas (dirá «No se puede comprobar tu cuenta») |
+
+`admins` y `profs` se pueden dejar: con las reglas antiguas no hacen nada.
+
 ## Comprobación tras desplegar (10 minutos, con un móvil de alumno)
 1. **Profesor:** entrar; ver 🃏 Flashcards, 🎮 Sets (una sola lista con el filtro Todos · Sets · Plantillas), 🎬 Vídeos (con la pestaña 🔗 Enlaces), 📡 Partidas (con 💾 Guardadas), ⭐ Favoritos, 🗺 Historia y el pie de la versión. Que estén todas tus actividades (🎮 Sets), ejercicios (🧩 Plantillas) y sets de vocabulario (🃏 Flashcards).
 2. **Sala de juego:** abrir sala → en el móvil, entrar con el PIN y un apodo → partida corta → que el móvil vea preguntas y puntos → terminar. Expulsar a un alumno de prueba: debe ver «expulsado».
@@ -143,6 +189,12 @@ Si algo falla, anotar qué paso, en qué dispositivo y el mensaje (si lo hay).
 24. **v0.39-b6 · Partidas a prueba de clase (en el aula, con 3 móviles; reglas publicadas antes):** pie «v0.39-b6» (con su sello y «🧪 prueba») · un set de Flashcards con imágenes → 🎲 «Escucha y elige»: casi siempre 4 palabras (alguna vez 4 imágenes), nunca mezcladas · Classic carrera con 20 preguntas y un set de 15 palabras: sale el aviso «15 palabras y 20 preguntas…»; dos móviles con orden distinto; una palabra no vuelve hasta muy tarde y vuelve con otra forma · **↩ Volver**: cerrar la pestaña en un móvil y entrar con «↩ Volver como …» (mismo móvil) · en un móvil distinto, «↩ Volver» → su nombre → en el ordenador sale el aviso → ✅ → sigue con sus puntos y el móvil viejo dice «Has entrado desde otro móvil» · **apodos**: ⋯ de un alumno → 🚫 → tocar un trozo → Prohibir; en Ajustes → Apodos prohibidos, cambiar uno a «↔ Contiene» · un apodo entero prohibido desde un móvil con la versión antigua en caché: el servidor no le deja entrar · **avatares**: Ajustes → Avatares → ➕ Añadir una foto (✂) y 🚫 ocultar uno → abrir sala → en el móvil, pestaña «Clase» con el propio y el oculto no sale.
 
 25. **v0.39-b7 · Pick a Box y arreglos (en el aula, con 3 móviles; sin reglas nuevas):** pie «v0.39-b7» con su sello · 🎁 Pick a Box en contrarreloj: tras acertar salen 3 cajas; «Roba el …» con la lista de compañeros (8 s; si no eliges, al líder); la víctima ve el aviso; al fallar −5 % · Classic: «🌀 Interferencias» marcada, sin cajas, con la barra de energía; una interferencia cada ~1,5 min · 🎲 Relaciona: la primera pareja (0 ↔ cero) se pone verde; empezar por la derecha también vale · **pizarra con micrófono** (Chrome con permiso de micro): 🗣 Di en voz alta / 👂 Escucha y repite → 🎤, si lo dice bien se marca solo; si no, «He oído: …» y el profe marca ✔/✘ · ventana de pregunta: ‹ › y Alt+← → · Flashcards: pegar una columna en estonio en la fila 1 rellena hacia abajo; «📋 Pegar lista → 🔗 Completar las que ya hay» · Crear set → Desde Flashcards → «✂ Elegir tarjetas» (rango 1–21).
+
+26. **v0.40-b5 · Vocabulario e imágenes (en tu ordenador con Chrome, y un repaso en el móvil; sin reglas nuevas):** pie «v0.41-b1.1» con su sello · Flashcards: escribe *perro*, pasa a la casilla de estonio → 4 opciones, «Otras traducciones», escribe *ko* → **ko**er en negrita, flechas + Intro · escribe *camion* → «¿Querías decir camión?» · 🚫 en una opción y ↺ para recuperarla · escribe tu propia traducción, haz otra tarjeta con la misma palabra → la tuya sale primero («★ tuya») · etiqueta ET al lado de la casilla → cambia a inglés y escucha la voz en ▶ Flashcards · Sets → ➕ pregunta 🎲 y 🧲 Relaciona: el mismo menú · casilla de imagen: propuestas, «Otras imágenes», busca *rain*, URL, sube dos veces desde la misma carpeta (la segunda se abre ahí) · arrastra un archivo a la casilla · «🖼 Imágenes → palabras»: arrastra 4 o 5 y revisa «Va a».
+
+27. **v0.41-b1 · Cuentas (en tu ordenador, con dos perfiles de Chrome; después de §2d):** pie «v0.41-b1.1» con su sello · 🛡 → ➕ Invitar con el correo de tu cuenta nueva → abre el enlace en el otro perfil → entra con Google → estás dentro y sin 🛡 · 🛡 → 📦 Copiar todo → crea el enlace → ábrelo en el otro perfil → «Pedir la copia» → vuelve y confirma **mirando el correo** → espera al recuento (todo ✔) · en la cuenta nueva: abre 3 o 4 sets con imágenes, una actividad 🧲 y una Historia, y juega una partida con un móvil · **solo entonces**, en la cuenta actual, marca la casilla y borra los originales · en la cuenta nueva: Ajustes → Mi cuenta → «Añadir contraseña», sal y entra con correo y contraseña (y prueba «He olvidado mi contraseña») · crea una cuenta con otro correo y contraseña: llega el correo de confirmación, pide acceso, acéptala, retírala con la app abierta y comprueba que se cierra · un alumno entra con PIN como siempre.
+
+28. **v0.40-b6 · Frases e inglés (en tu ordenador con Chrome y un móvil; sin reglas nuevas):** un set con 3 o 4 preguntas de frase → «🌐 Traducir» → desde Español a Estonio, Inglés y Ruso → «Consultar traducciones» → corrige una, desmarca otra → «Guardar marcadas» (🤖 en la lista) · abre una pregunta → ⚙ Reglas: las seis casillas; edita una (pierde el 🤖) · «🌐 Traducir → ✔ Confirmar todo» · juega con dos móviles, uno en ET y otro en RU: cada uno ve el enunciado en su idioma debajo del español y, tras contestar, la explicación · idioma EN en el selector: recorre Flashcards, Sets, Jugar, Deberes, Clase, Historia y Ajustes, y una partida entera como alumno en EN.
 
 ## Registro de publicaciones (desde el 10/12/2026, AUD-025)
 Una línea por cada vez que se sube algo a GitHub Pages (AUD-027: fecha, versión, sello, **commit completo**, **SHA-256 del zip** —`sha256sum` o `certutil -hashfile zip SHA256`—, enlace a la ejecución de Actions y reglas). **Sello:** el del pie de la web (desde la v0.38-b2; antes, calculado después con `python3 pruebas/sello.py` sobre el zip). **Commit y ✔:** en github.com → Actions → la ejecución de ese push (el resumen dice versión, sello y commit). Tras cada línea nueva, el mismo estado en `fase14.md` y `auditoria-estado.md`.

@@ -59,9 +59,39 @@ window.VDTranslate = (() => {
     if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
     return result;
   }
+  /* v0.40-b6 (15E) · FRASES (enunciados, explicaciones, Historia). fase15.md D4:
+     · et, en y ru entre sí → TartuNLP (API pública de la Universidad de Tartu, sin clave) y, si no responde, MyMemory.
+     · con español → MyMemory (hasta 25 consultas por tanda) y, si se agota o falla, TartuNLP (comprobado el 22/12/2026: también admite español).
+     frases({ texts, source, target, signal, st }) → [{ text, provider } | { error }] alineado con texts. st = estado compartido de una tanda. */
+  const ISO3 = { es: "spa", et: "est", en: "eng", ru: "rus" }, TARTU = "https://api.tartunlp.ai/translation/v2", TANDA = 20, LETRAS = 3000;
+  const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#10": " " };
+  const limpia = s => String(s == null ? "" : s).replace(/&(amp|lt|gt|quot|#39|#10);/g, (_, k) => ENT[k]).replace(/\s+/g, " ").trim();
+  const estado = () => ({ mm: 25, tartuKo: false });
+  async function tartu(texts, source, target, signal) {
+    const ac = new AbortController(), stop = () => ac.abort(), tm = setTimeout(stop, 25000); if (signal) { if (signal.aborted) ac.abort(); else signal.addEventListener("abort", stop, { once: true }); }
+    try {
+      const res = await fetch(TARTU, { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: texts, src: ISO3[source], tgt: ISO3[target], domain: "general", application: "vd-manager" }) });
+      if (!res.ok) throw new Error("tartu_http_" + res.status);
+      const d = await res.json(), L = Array.isArray(d.result) ? d.result : [d.result]; if (L.length !== texts.length) throw new Error("tartu_response");
+      return L.map(limpia);
+    } finally { clearTimeout(tm); if (signal) signal.removeEventListener("abort", stop); }
+  }
+  async function frases({ texts, source, target, signal, st } = {}) {
+    source = lang(source); target = lang(target); st = st || estado(); const T = (texts || []).map(x => String(x || "").trim()), out = T.map(() => null);
+    if (!ISO3[source] || !ISO3[target] || source === target) throw new Error("invalid_language_pair");
+    const abortado = () => { if (signal && signal.aborted) { const e = new Error("aborted"); e.name = "AbortError"; throw e; } };
+    const porMM = async () => { for (let i = 0; i < T.length; i++) { if (out[i] || !T[i]) continue; abortado(); if (st.mm <= 0) return;
+      if (bytes(T[i]) > 500) continue; st.mm--;
+      try { const r = await translate({ text: T[i], source, target, provider: "mymemory", signal }); if (r.cached) st.mm++; out[i] = { text: limpia(r.text), provider: "mymemory" }; } catch (e) { abortado(); if (String(e.message) === "mymemory_limit" || e instanceof TypeError) { st.mm = 0; return; } } } };
+    const porTartu = async () => { const idx = T.map((x, i) => i).filter(i => T[i] && !out[i]);
+      while (idx.length && !st.tartuKo) { abortado(); const lote = []; let n = 0; while (idx.length && lote.length < TANDA && (!lote.length || n + T[idx[0]].length <= LETRAS)) { n += T[idx[0]].length; lote.push(idx.shift()); }
+        try { (await tartu(lote.map(i => T[i]), source, target, signal)).forEach((x, k) => { if (x) out[lote[k]] = { text: x, provider: "tartunlp" }; }); } catch (e) { abortado(); st.tartuKo = true; } } };
+    if (source === "es" || target === "es") { await porMM(); await porTartu(); } else { await porTartu(); await porMM(); }
+    return out.map((x, i) => x || { error: T[i] ? "sin_respuesta" : "empty_source" });
+  }
   function setGoogleKey(value) {
     try { if (String(value || "").trim()) localStorage.setItem("vdmTrGoogleKey", String(value).trim()); else localStorage.removeItem("vdmTrGoogleKey"); }
     catch (e) { throw new Error("google_key_storage"); }
   }
-  return { translate, available: provider => provider === "mymemory" || (provider === "google" && hasGoogle()), hasGoogle, setGoogleKey };
+  return { translate, frases, estado, available: provider => provider === "mymemory" || (provider === "google" && hasGoogle()), hasGoogle, setGoogleKey };
 })();

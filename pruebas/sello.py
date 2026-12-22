@@ -17,6 +17,8 @@ def archivos(app):
     m = re.search(r"const SHELL = \[(.*?)\];", sw, re.S)
     if not m: sys.exit("❌ No encuentro la lista SHELL en sw.js")
     shell = [x[2:] for x in json.loads("[" + m.group(1).strip().rstrip(",") + "]") if x not in ("./", "")]
+    d = re.search(r"const A_DEMANDA = \[(.*?)\];", sw, re.S)                    # 15C: el diccionario va fuera de SHELL, pero cuenta en el sello
+    if d: shell += [x[2:] for x in json.loads("[" + d.group(1) + "]")]
     out = sorted(set(shell) | {"sw.js", "database.rules.json"})
     falta = [r for r in out if not os.path.isfile(os.path.join(app, r))]
     if falta: sys.exit("❌ Faltan archivos de SHELL: " + ", ".join(falta[:5]))

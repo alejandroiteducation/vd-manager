@@ -1,0 +1,78 @@
+VD Manager v0.40-b6 · sello cdf8c67 · pruebas repetidas aparte (22/12/2026): las 2 que fallaron en ci-rapidas-0.40-b6.txt por el ritmo de la prueba
+
+✔ | v0.39-b4.1 · feedback del 18/12: 🎲 casillas combinables (b5: los 6 grupos), sin repetir ítems, cofres con más robos, 👁 Jugar yo también | 15/15 correctas | 111 s
+✔ | v0.39-b4.1 · feedback del 18/12: 🎲 casillas combinables (b5: los 6 grupos), sin repetir ítems, cofres con más robos, 👁 Jugar yo también | 15/15 correctas | 113 s
+✔ | 14D · bloque 2: sello, AUD-026, QR en la sala, Tenis, Flota, Pizarra y deberes con el motor común, ⏸ 🎭, axe (escritorio + móvil) | 59/59 correctas | 332 s
+
+════ salida completa de «14D · bloque 2» ════
+VD Manager · pruebas (rapidas) · versión 0.40-b6 · sello cdf8c67 · commit sin git · 2026-12-22 12:46 UTC
+✔ Sello de los archivos: cdf8c67 · index.html: cdf8c67 · sw.js: cdf8c67
+✔ Chromium 159.0.8154.112
+
+════════ 14D · bloque 2: sello, AUD-026, QR en la sala, Tenis, Flota, Pizarra y deberes con el motor común, ⏸ 🎭, axe (escritorio + móvil) ════════
+PASS B8 vídeo de YouTube: 💬 «Sin subtítulos» por defecto; elegir «español» se guarda en el vídeo
+PASS B2a editor del set: la Voz marca «🎾🚢 ✕» (no se usa en Tenis ni Flota)
+PASS B2b al pulsarlo dice el motivo («en un duelo no vale»)
+PASS B2c …y al pasar el ratón (title, también para el lector de pantalla)
+   PESO de 15 s: {'dataurl_bytes': 80395, 'kb': 78.5, 'file_bytes': 60268, 'dur': 15, 'mime': 'audio/webm;codecs=opus'}
+PASS B3a se graba 15 s (para solo) y se guarda: peso real medido
+PASS B3b el peso está en el orden previsto (≤ 90 KB por 15 s, opus ≈ 32 kbps)
+PASS B3c Info del set: «🎙 N audios grabados · X KB»
+PASS B2d fichas: Tenis y Flota dicen qué no usan y por qué; Classic y Ruleta lo usan todo
+PASS C1 Ajustes nuevos del Tenis: modalidad (Partido, Eliminatorias, Liga), formato, tiempo «según el nivel / el de cada pregunta», mostrar si acierta; sin «Orden» ni «unirse tarde»
+PASS C2 Ajustes nuevos de la Flota: tablero 6/8/10, potenciadores, sin tocarse, colocación automática, tiempo y mostrar si acierta
+PASS B5 si no se pueden guardar los últimos ajustes: aviso discreto y la partida se crea igual
+PASS B7a el QR sale ya hecho junto al PIN (sin el botón «QR» ni capa a pantalla completa)
+PASS B7b ⤢ Ampliar: QR grande a un lado y, al otro, la lista en vivo con ⋯ y ▶ Empezar a la vista
+PASS B7c quien acaba de entrar sale arriba, con un destello
+PASS B7d la vista ampliada se recuerda (también al volver a la sala tras recargar)
+PASS B7e ⤡ Reducir vuelve al QR pequeño
+PASS B6a ⋯: menú con foco en la primera opción, ↓ para moverse, Esc cierra y el foco vuelve
+PASS B1a con «unirse tarde» apagado, quien llega tarde no crea su jugador: espera en wait/ (las reglas también lo exigen)
+PASS B1b en su móvil: «Estás en la sala de espera… espera a que el profesor te deje entrar»
+PASS B1c ⚙ › Alumnos: sale «esperando»
+PASS B1d «✅ Dejar entrar» (inP + fuera de la espera en una escritura) → entra en la partida
+PASS B1e expulsar a quien espera: bloqueado y fuera de la espera
+PASS B4a pausa justo al cerrar: en pausa no se cierra ni avanza; al reanudar se cierra una vez y nadie se queda colgado
+PASS C3a Tenis con el motor común: todos los tipos salvo la Voz, cada pregunta con su nivel (D1–D5) y su mínimo de tiempo
+PASS C3b el alumno juega golpes de tipos nuevos en el móvil (390 px): respuesta por valor, corregida con la clave
+PASS C4a ⏸ en el Tenis (partido): el móvil se tapa y el partido no avanza (ni la máquina) con el reloj parado
+PASS C4b ▶ reanudar: sigue donde estaba (pzT = lo que duró; no se mueve ningún plazo del partido)
+PASS C4c 🎭 en el Tenis: troleadas propias (🌬 viento, 🌀 efecto) + interferencias; se escriben en el partido (game/mt/…/tr)
+PASS C4d …aviso en su móvil y, en su siguiente golpe, −3 s y 🌬 a la vista
+PASS C5 Tenis entre dos alumnos: los dos golpean preguntas del motor común y el partido avanza igual en los dos móviles
+PASS C6a Flota con el motor común: el alumno contesta preguntas de tipos nuevos y dispara; el registro guarda qué pregunta fue (estadística)
+PASS C6b 🎭 en la Flota: 🌫 niebla, 🔧 avería, 🌊 marejada; la niebla tapa su tablero unos segundos
+PASS C6c …y se quita sola a los 5 s
+PASS C6d ⏸ también en la Flota (el móvil se tapa)
+PASS C6e al terminar, las respuestas de los partidos alimentan la estadística por pregunta (x:{id}); la máquina no cuenta
+PASS C7a Classic en Eliminatorias: ⏸ y 🎭 en la barra del profe (antes no había)
+PASS C7b 🎭 en un partido de Classic: interferencias a un jugador o a todos (sin troleadas propias)
+PASS C7c la interferencia llega a los móviles del partido
+PASS C7d ⏸ en las eliminatorias: los dos móviles se tapan
+PASS C7e Flota en Eliminatorias: el cuadro empareja a los dos y juegan con preguntas del motor común
+PASS C7f 🎭 en las eliminatorias de la Flota: sus troleadas propias
+PASS C7g «a todos»: una troleada para cada jugador del partido, desde su siguiente pregunta (n = registro + 1)
+PASS C7h ⏸ en las eliminatorias de la Flota: los dos móviles se tapan
+PASS C8a Pizarra: dice qué usa del set (motor común); sin el chip «🆕 Tipos nuevos»
+PASS C8b Equipos: todas las preguntas del set (también la Voz, la marca el profe), cada una con su tiempo y sus puntos
+PASS C8c 👑 jefe vale ×3 en Equipos
+PASS C8d Pizarra en modo Tenis = el Tenis con móviles: sin la Voz (y dice por qué), cada pregunta con su nivel
+PASS C9a deberes de Tenis, Flota y Libre elección con el motor común: todos los tipos salvo la Voz, con nivel por pregunta
+PASS C9b deberes de Tenis contra la máquina: el alumno contesta tipos nuevos; se guarda la respuesta POR VALOR, sin veredicto
+PASS C9c deberes de Flota y de Libre elección (eligiendo Classic): se contesta y se guarda por valor
+PASS C9d el profe corrige con la clave lo guardado (aciertos y fallos, sin 📱 salvo la Voz)
+PASS B4b VQ.ENV: los deberes lo cambian y al salir vuelve a ser el de antes; partida → deberes → partida no lo deja cambiado
+PASS B6b accesibilidad (axe-core): sin fallos graves ni críticos en Elegir juego, Ajustes, sala con QR, ⋯, ⚙ y 🎭
+PASS B7f Clase › Sala con el QR integrado; en el móvil del profe el QR pequeño pasa a un botón
+PASS B7g …ampliado: el QR arriba y la lista de quién entra debajo
+PASS sin errores de página
+NOTAS {"audio15": {"dataurl_bytes": 80395, "kb": 78.5, "file_bytes": 60268, "dur": 15, "mime": "audio/webm;codecs=opus"}}
+
+59/59 correctas
+
+════════ RESUMEN (rapidas) · versión 0.40-b6 · sello cdf8c67 ════════
+✔ | 14D · bloque 2: sello, AUD-026, QR en la sala, Tenis, Flota, Pizarra y deberes con el motor común, ⏸ 🎭, axe (escritorio + móvil) | 59/59 correctas | 332 s
+
+1 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

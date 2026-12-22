@@ -199,7 +199,7 @@
   }
   /* CSV/Excel: con cabecera de claves (tipo, texto, correcta, incorrectas…) o columnas como el pegado */
   const KQ = { tipo: "tipo", type: "tipo", texto: "texto", text: "texto", pregunta: "texto", enunciado: "texto", palabra: "texto", elemento: "texto", frase: "texto",
-    texto_et: "texto_et", correcta: "correcta", respuesta: "correcta", correctas: "correcta", incorrectas: "incorrectas", incorrecta: "incorrectas", distractores: "incorrectas",
+    texto_et: "texto_et", texto_en: "texto_en", texto_ru: "texto_ru", expl_et: "expl_et", expl_en: "expl_en", expl_ru: "expl_ru", correcta: "correcta", respuesta: "correcta", correctas: "correcta", incorrectas: "incorrectas", incorrecta: "incorrectas", distractores: "incorrectas",
     grupo: "grupo", group: "grupo", vf: "vf", "verdadero/falso": "vf", pista: "pista", hint: "pista", pares: "pares", pareja: "pares", idioma: "idioma", tiempo: "tiempo", time: "tiempo",
     imagen: "imagen", image: "imagen", expl: "expl", explicacion: "expl", "explicación": "expl", puntos: "puntos", tildes: "tildes", barajar: "barajar", traduccion: "correcta", "traducción": "correcta",
     auto_incorrectas: "auto_incorrectas", opciones: "opciones", modo: "modo", idioma_o: "idioma_o", voz: "voz", audio: "audio", et: "et", en: "en", ru: "ru", art: "art", "artículo": "art", articulo: "art", syl: "syl", "sílabas": "syl", silabas: "syl", gap: "gap",
@@ -222,7 +222,7 @@
   function deObj(o, tipoDef, opc) {
     const q = {}, tipo = str(o.tipo || o.type || tipoDef || "elegir").toLowerCase();
     q.tipo = tipo === "eleccion" || tipo === "opcion" ? "elegir" : tipo === "verdaderofalso" || tipo === "v/f" ? "vf" : tipo;
-    ["texto", "texto_et", "grupo", "pista", "expl", "idioma", "idioma_o", "tildes", "opciones", "modo"].forEach(k => { if (o[k] != null && o[k] !== "") q[k] = str(o[k]); });
+    ["texto", "texto_et", "texto_en", "texto_ru", "expl_et", "expl_en", "expl_ru", "grupo", "pista", "expl", "idioma", "idioma_o", "tildes", "opciones", "modo"].forEach(k => { if (o[k] != null && o[k] !== "") q[k] = str(o[k]); });
     if (o.otras != null && o.otras !== "") q.otras = lista(o.otras);                                    // 14D
     /* b5 (fase14-b6.md §3): formas del 🎲, «mostrar cuántas letras», pregunta en texto/imagen/audio, V/F con la palabra, Clasifica con grupos, Escucha y repite */
     if (q.tipo === "voz_repite" || q.tipo === "escucha_repite") { q.tipo = "voz"; q.modo = "repite"; }
@@ -346,6 +346,14 @@ ${ej}
 Tüübid (võti "tipo"): elegir · vf · intrusa · hueco · ordena · letras · anagrama · traduce · dictado · ahorcado · clasifica · relaciona · voz · elegir_audio · escribe · auto.
 Reeglid: "correcta" võib olla mitu õiget vastust massiivina · "hueco": tühik nurksulgudes [nii] (mitu õiget: [tengo/tenía]) · "ordena": alakriips hoiab sõnad koos (dolor_de_cabeza) · "clasifica": iga element koos rühmaga, rühmad ka "grupos" all · "relaciona": 3–6 paari · "tiempo" sekundites (3–600, valikuline) · "imagen": pildi nimi hispaania keeles (valikuline) · "hueco" + "modo": "elegir" = õpilane valib lünga ja "incorrectas" vahel · "opciones": "imagen" (iga valik pildina) või "audio" (kuulatakse) · "voz": mida automaatne hääl ütleb (valikuline) · "otras": muud õiged vastused (dictado, anagrama, voz, traduce, hueco ühe lüngaga, auto) · "compara": "contiene" = õige, kui vastus sisaldab õiget vastust (vaikimisi täpselt sama; voz: sisaldab) · "escribe": õpilane kirjutab vastuse; "texto" võib olla tühi; "correcta" = täpselt sama, "contiene" = sisaldab · "relaciona": paaril võib olla pilt "imagen_a" / "imagen_b".
 Uut: [nurksulgudes] = osa, mida ei pea kirjutama ("la estantería [de libros]") · "formas" küsimuses "auto": 🎲 vormid (ipick, iwrite, etes, gap, dict, match, odd, anagrama, serpiente, escucha…) · "vf_modo": "palabra" = juhuslikult õige või vale sõnaga "correcta" · "clasifica" koos "grupos_q": rühmad oma elementidega · "voz" koos "modo": "repite" = kuula ja korda.`;
+    if (lang === "en") return `Create a set of questions for learning Spanish (VD Manager, JSON format).
+Topic: [TOPIC] · Level: [e.g. A2] · Number of questions: [e.g. 30] · Question types: [e.g. clasifica, elegir]
+Answer ONLY with valid JSON (double quotes, no comments), with exactly the keys in this example:
+${ej}
+Types (key "tipo"): elegir · vf · intrusa · hueco · ordena · letras · anagrama · traduce · dictado · ahorcado · clasifica · relaciona · voz · elegir_audio · escribe · auto.
+Rules: "correcta" can be a list with several valid answers · "hueco": the gap in brackets [like this] (several valid ones: [tengo/tenía]) · "ordena": an underscore joins words in a single tile (dolor_de_cabeza) · "clasifica": each item with its group; the groups also go in "grupos" · "relaciona": 3 to 6 pairs · "tiempo" in seconds (3–600, optional) · "imagen": name of the image in Spanish (optional) · "hueco" with "modo": "elegir" = the student chooses between the gap and the "incorrectas" · "opciones": "imagen" (each option is shown as its image) or "audio" (it is heard) · "voz": what the automatic voice says (optional) · "otras": other valid answers (dictado, anagrama, voz, traduce, hueco with a single gap, auto) · "compara": "contiene" = valid if the answer contains a valid one (exact by default; in voz, contains) · "escribe": the student types the answer; "texto" can be empty; "correcta" = is exactly, "contiene" = contains it · "relaciona": each pair can have an image in "imagen_a" / "imagen_b".
+New: [in brackets] = a part that doesn't have to be typed ("la estantería [de libros]") · "formas" in "auto": the 🎲 forms (ipick, iwrite, etes, gap, dict, match, odd, anagrama, serpiente, escucha…) · "vf_modo": "palabra" = true or false at random with the word in "correcta" · "clasifica" with "grupos_q": groups with their items · "voz" with "modo": "repite" = listen and repeat.
+For a template (word search, crossword…): "creacion": "sopa" and "palabras": ["perro", "gato", …].`;
     return `Crea un set de preguntas para aprender español (VD Manager, formato JSON).
 Tema: [TEMA] · Nivel: [p. ej. A2] · Número de preguntas: [p. ej. 30] · Tipos de pregunta: [p. ej. clasifica, elegir]
 Responde SOLO con un JSON válido (comillas dobles, sin comentarios), con exactamente las claves de este ejemplo:

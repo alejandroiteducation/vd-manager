@@ -38,6 +38,7 @@ def run(mobile):
             calls.append(urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query).get("q", [""])[0])
             route.fulfill(status=200, content_type="application/json", body='{"responseStatus":200,"responseData":{"translatedText":"maja"},"matches":[]}')
         page.route("https://api.mymemory.translated.net/**", mymemory)
+        page.route("**/data/diccionario.json.gz", lambda r: r.abort())      # b5: sin diccionario, la lista larga sigue con el banco propio y MyMemory
         page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(600)
         user = T.inject(page, {"vlib": fixture()}); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(1200)
         nav(page, "vlib", "Flashcards"); page.wait_for_selector("#pVlib")

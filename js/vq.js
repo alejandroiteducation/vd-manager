@@ -99,7 +99,7 @@
     const MAPA = { ipick: "elegir", pick: "elegir_et", mean: "elegir_et", tf: "elegir", etes: "traduce", iwrite: "escribe_img", gap: "hueco", dict: "dictado", serpiente: "letras", anagrama: "anagrama", escucha: "escucha", match: "elegir", odd: "elegir" };
     if ((q.formas || []).length) { const want = new Set(q.formas.map(f => MAPA[f]).filter(Boolean)), L2 = L.filter(x => want.has(x)); if (L2.length) L = L2; }
     let k = ctx.auto && (L.includes(ctx.auto) || ctx.auto === "elegir_et" && L.includes("elegir_et")) ? ctx.auto : L.length ? L[Math.floor(R() * L.length)] : "dictado";
-    const comunes = {}; ["tiempo", "puntos", "tildes", "barajar", "expl", "compara"].forEach(x => { if (q[x] !== undefined) comunes[x] = q[x]; });
+    const comunes = {}; ["tiempo", "puntos", "tildes", "barajar", "expl", "expl_et", "expl_en", "expl_ru", "compara"].forEach(x => { if (q[x] !== undefined) comunes[x] = q[x]; });
     const media = Object.assign({}, q.media || {}); if (img) media.img = img;
     const valid = uniq([es, w.es, ...(q.otras || [])].filter(Boolean));
     let o;
@@ -151,6 +151,7 @@
     const I = { tipo: q.tipo, src, auto: autoK, texto: q.texto || "", texto_et: q.texto_et || "", media: Object.assign({}, q.media || {}), pista: q.pista || "", expl: q.expl || "",
       idioma: q.tipo === "traduce" ? undefined : q.idioma || ctx.idioma || "es",                          // 3A-0: idioma de la respuesta (voz, teclado, reconocimiento de voz)
       tildes: q.tildes || ctx.tildes || "exigir", puntos: q.puntos || 1, tiempo: q.tiempo != null ? q.tiempo : ctx.tiempo != null ? ctx.tiempo : null, opciones: q.opciones || "" };
+    ((QM && QM.TRAD) || []).forEach(k => { if (q[k]) I[k] = q[k]; });                                  // 15E: enunciado y explicación en et, en y ru
     if (q.compara) I.compara = q.compara;
     if (q.tipo !== "hueco") I.texto = LIMP(I.texto);
     if (["hueco", "escribe", "traduce"].includes(q.tipo) && (q.nletras != null ? q.nletras : q.tipo === "hueco")) I.nletras = true;      // b5 (H4): en el hueco, por defecto                         // b5: los corchetes no se ven (en el hueco son el hueco)
@@ -339,6 +340,16 @@
   const audBtns = (I, big) => `<div class="vqaud"><button type="button" class="btn ${big ? "acc vqbig" : "small"}" data-vqplay="1">🔊 ${esc(T("vqListen"))}</button><button type="button" class="btn small" data-vqslow="1" title="${esc(T("vqSlow"))}">🐢</button></div>`;
   const langName = l => { const s = ENV.t("vlLang_" + l); return s && s !== "vlLang_" + l ? s : l.toUpperCase(); };
 
+  /* 15E · enunciado traducido (idioma de la interfaz de quien mira). Antes de contestar no se enseña si chiva la respuesta: en Traduce nunca;
+     si la pregunta es un audio o una imagen, tampoco. La explicación, siempre (sale después de contestar). */
+  const miLang = () => (ENV.lang ? ENV.lang() : "es");
+  function trad(I, campo, rv) {
+    const s = QM && QM.enIdioma ? QM.enIdioma(I, campo, miLang()) : ""; if (!s || campo !== "texto" || rv) return s;
+    if (I.tipo === "traduce" || I.preg === "audio" || I.preg === "imagen" || (I.tipo === "voz" && I.modo === "repite")) return "";
+    return I.tipo !== "vf" && QM.chiva(I.texto, s, [I.clave, I.contiene].flat(2).filter(x => typeof x === "string")) ? "" : s;
+  }
+  const explHTML = (I, cls, ico) => { if (!I.expl && !trad(I, "expl")) return ""; const x = trad(I, "expl"); return `<div class="${cls}">${ico} ${esc(I.expl || x)}${I.expl && x && x !== I.expl ? `<div class="vqtrad" lang="${miLang()}">${esc(x)}</div>` : ""}</div>`; };
+
   function render(el, I, st, o) {
     o = o || {}; st = st || {}; const IN = !!o.interactive && !o.reveal, RV = !!o.reveal, resp = o.resp, res = o.res;
     const tipo = I.tipo, h = [];
@@ -346,7 +357,8 @@
     if (prompt) h.push(`<div class="qPrompt">${esc(prompt)}</div>`);
     const showImg = I.media && I.media.img && !(tipo === "ahorcado" && !RV && st.pistaImg === false);
     const media = (showImg ? imgTag(I.media.img) : "") + (hasAud(I) && tipo !== "voz" ? audBtns(I, tipo === "dictado" || tipo === "elegir_audio") : "");
-    const texto = t2 => t2 ? `<div class="qText${t2.length > 40 ? " long" : ""}">${esc(t2)}</div>` : "";
+    let tr = trad(I, "texto", RV); const trHTML = () => { const x = tr; tr = ""; return x ? `<div class="vqtrad vqtq" lang="${miLang()}">${esc(x)}</div>` : ""; };
+    const texto = t2 => t2 ? `<div class="qText${t2.length > 40 ? " long" : ""}">${esc(t2)}</div>${trHTML()}` : "";
     const isOk = v => (I.clave || []).some(x => norm(x) === norm(v));
     switch (tipo) {
       case "elegir": case "elegir_audio": case "intrusa": {
@@ -378,7 +390,7 @@
           if (IN && I.nletras) { const w = LIMP(I.clave[i][0] || ""); return `<span class="vqgapw"><input class="typein vqgapin" data-vqg="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(st.h[i] || "")}" size="${Math.max(4, w.length + 1)}" maxlength="${w.length + 3}" aria-label="${esc(T("b5NLet", { n: Array.from(w).filter(c => /\p{L}/u.test(c)).length }))}">${rayas(w)}</span>`; }
           return IN ? `<input class="typein vqgapin" data-vqg="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(st.h[i] || "")}" size="${Math.max(4, (I.clave[i][0] || "").length + 1)}">` : `<span class="blank">___</span>`;
         };
-        h.push(`<div class="qText vqsent">${I.partes.map((p, i) => esc(p) + (i < I.clave.length ? gapHTML(i) : "")).join("")}</div>`);
+        h.push(`<div class="qText vqsent">${I.partes.map((p, i) => esc(p) + (i < I.clave.length ? gapHTML(i) : "")).join("")}</div>` + trHTML());
         if (I.pista && !RV && !o.noHint) h.push(`<div class="qHint">(${esc(I.pista)})</div>`);
         if (I.modo === "elegir" && !RV) h.push(`<div class="opts">${I.opts.map((x, i) => `<button type="button" class="opt c${i % 4}${st.h.includes(x.v) ? " sel" : ""}" data-vqho="${i}" ${IN ? "" : "disabled"}>${esc(x.v)}</button>`).join("")}</div>`);
         if (IN && I.modo !== "elegir") h.push(accKeys(langOf(I)));
@@ -470,8 +482,9 @@
       if (IN) h.push(`<input class="typein" data-vqin2="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(T("vqTypeHere"))}" value="${esc(st.a || "")}">${I.nletras ? rayas([...(I.clave || []), ...(I.contiene || [])][0] || "") : ""}${accKeys(langOf(I))}<div><button type="button" class="btn ok" data-vqok="1">✔ ${esc(T("vqCheck"))}</button></div>`);
       else if (RV && resp != null) h.push(`<div class="vqgiven">${esc(T("vqGiven", { s: textoDado(I, resp) }))}</div>`);
     }
+    { const x = trHTML(); if (x) h.splice(prompt ? 1 : 0, 0, x); }                                     // 15E: tipos sin enunciado propio (Ordena, Letras, Clasifica…): bajo el título
     if (IN) h.push(`<div class="qTip vqtip"></div>`);
-    if (RV && res) h.push(`<div class="verdict ${res.ok ? "ok" : "bad"} vqverdict">${res.ok ? "✔ " + esc(T("vqRight")) : "✘ " + esc(T("vqWrong"))}${res.aviso === "tilde" ? `<small>${esc(T(res.ok ? "vqTildeWarn" : "vqTildeBad"))}</small>` : res.aviso === "articulo" ? `<small>${esc(T("b5ArtSlip"))}</small>` : ""}${!res.ok || res.aviso ? `<div class="vqsol">${esc(T("vqSol", { s: I.sol }))}</div>` : ""}${I.expl ? `<div class="vqexpl">💬 ${esc(I.expl)}</div>` : ""}</div>`);
+    if (RV && res) h.push(`<div class="verdict ${res.ok ? "ok" : "bad"} vqverdict">${res.ok ? "✔ " + esc(T("vqRight")) : "✘ " + esc(T("vqWrong"))}${res.aviso === "tilde" ? `<small>${esc(T(res.ok ? "vqTildeWarn" : "vqTildeBad"))}</small>` : res.aviso === "articulo" ? `<small>${esc(T("b5ArtSlip"))}</small>` : ""}${!res.ok || res.aviso ? `<div class="vqsol">${esc(T("vqSol", { s: I.sol }))}</div>` : ""}${explHTML(I, "vqexpl", "💬")}</div>`);
     el.innerHTML = `<div class="vqbox${o.board ? " board" : ""}" data-vqtipo="${tipo}">${h.join("")}</div>`;
     if (ENV.hydrate) ENV.hydrate(el);
     wire(el, I, st, o);
@@ -563,6 +576,6 @@
     const f = el.querySelector("input.typein"); if (f && o.focus !== false) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
 
-  const api = { setEnv, preparar, corregir, solucion, textoDado, render, play, posiblesAuto, compara, relFallos, norm, sinTildes, rng, ESCRIBE, ORAL, vozDe, ENV, parecido, fonet, version: 3 };
+  const api = { trad, explHTML, setEnv, preparar, corregir, solucion, textoDado, render, play, posiblesAuto, compara, relFallos, norm, sinTildes, rng, ESCRIBE, ORAL, vozDe, ENV, parecido, fonet, version: 3 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.VQ = api;
 })(typeof window !== "undefined" ? window : globalThis);

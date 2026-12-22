@@ -1,9 +1,19 @@
 Pruebas de VD Manager. Desde la v0.33 van DENTRO del repositorio (carpeta pruebas/) y GitHub Actions las lanza en cada push (ver «v0.33» al final y DESPLIEGUE.md §2b).
 Todo de una vez, como en GitHub:  bash pruebas/ci.sh rapidas   ·   bash pruebas/ci.sh completas   (desde la raíz del repositorio)
 
+test-16a-demo.py [d|m|all] · v0.41-b1 (Fase 16A, 69 en ordenador + 69 en móvil desde la v0.41-b1.1): pedir acceso, en espera, sin acceso, error con Reintentar, invitaciones, correo y contraseña, 🛡 Administración, 📦 Copiar todo (con corte y reanudación), originales y borrado de un alumno. Graba lo que la app lee y escribe y lo pasa por las reglas de verdad con test-16a-reglas.js. CAPTURAS=carpeta guarda capturas.
+test-rules-16.js · reglas de la Fase 16 (targaryen, 712).   con-profs.js · pasa las pruebas de reglas anteriores con las reglas nuevas: les añade la lista de profesores.
+Estados de cuenta en el modo demo: localStorage vdmDemoGoogle = {"uid":"X","name":"X","mail":"x@gmail.com"} y «Soy profesor»; admins/X = true en vdmDemoDB = administrador. Sin eso, entra un profesor ya aceptado, como siempre.
+
 Fase 15 · traducción asistida de fichas: `node pruebas/test-traduccion.js` (11 comprobaciones aisladas, MyMemory y Google simulados; no envía solicitudes reales). Incluida también en `bash pruebas/ci.sh rapidas`.
 
 test-15a-demo.py · Fase 15A (escritorio + móvil): MyMemory simulado, banco propio sin llamada de red, persistencia de 🤖 tras cerrar/reabrir, edición manual confirma, Confirmar todo + deshacer y Google oculto.
+
+test-diccionario.js · Fase 15C (33): diccionario de verdad en los dos sentidos entre es/en/et/ru, tildes (tú ≠ tu), ruso sin tónica, «¿Querías decir…?» sin avisos falsos, filtro con letras especiales y carga única.
+test-15b-demo.py [d|m|all] · v0.40-b5 (55 en ordenador + 55 en móvil): banco propio, menú de traducciones (Flashcards, Sets, 🧲), idioma por casilla, imágenes por palabras, URL, arrastrar y varias a la vez. MyMemory y las webs de imágenes, simuladas. CAPTURAS=carpeta guarda capturas.
+test-frases.js · v0.40-b6, Fase 15E (30): TartuNLP y MyMemory simulados y su respaldo mutuo, qué se traduce, traducciones que darían la respuesta, et/en/ru en el modelo, el importador y la pieza común.
+test-15e-demo.py [d|m|all] · v0.40-b6, ampliada en la v0.41-b1.1 (28 en ordenador + 28 en móvil; también las pantallas de Cuentas en inglés): 🌐 Traducir el set, ventana de pregunta, 🤖, deshacer, partida con alumnos en et, ru y es, y recorrido de la interfaz en inglés buscando restos de español.
+preparar-diccionario.py · no es una prueba: genera data/diccionario.json.gz.
 
 test-rules.js · simulador de las reglas de Firebase (targaryen), 147 comprobaciones: Fase 5A/5B (perfiles, flashcards), 5C/5D (deberes, álbum), seguridad básica y Fase 9 (flotas secretas fleets/ y registro rooms/{pin}/fr).
   npm i targaryen@3

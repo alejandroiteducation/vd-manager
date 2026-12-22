@@ -344,9 +344,9 @@ window.VDClase = function (V) {
   }
   async function pickQImg(i) {
     const E = ST.ed, q = E.x.preguntas[i]; if (!q) return; const cur = (q.media && q.media.img) || "", key = (q.correcta || [])[0] || "";
-    const act = await V.pickImg({ label: key || t("clImg"), cand: key ? V.imgsByKey(key) : [], img: cur, imgM: !!cur, auto: false, cur });
+    const act = await V.pickImg({ words: key ? [{ l: q.idioma || "", w: key }] : [], label: key || t("clImg"), cand: key ? V.imgsByKey(key) : [], img: cur, imgM: !!cur, auto: false, cur });
     if (!act || !ST.ed) return; let img = act.img;
-    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("clImg") }); if (!ids || !ids.length) return; img = ids[0]; }
+    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("clImg"), words: act.words }); if (!ids || !ids.length) return; img = ids[0]; }
     if (act.del) { await V.deleteImgs([cur]); img = ""; }
     if (img === undefined) return; q.media = Object.assign({}, q.media || {}); if (img) { q.media.img = img; q.media.imgM = true; } else { delete q.media.img; delete q.media.imgM; }
     touch(); renderEd();
@@ -391,14 +391,21 @@ window.VDClase = function (V) {
     else { let i = +ks[1]; lines.forEach(l => { if (!x.items[i]) x.items[i] = { t: "" }; Object.assign(x.items[i], { t: l, m: x.items[i].m || "t" }); i++; }); }
     touch(); renderEd(); toast(t("clPasted", { n: lines.length }));
   }
+  /* 15D/15D2 · las dos tarjetas de una pareja con su idioma: para el menú de traducciones y para proponer imágenes */
+  const otherPath = path => /^pares\.\d+\.[ab]$/.test(path) ? path.slice(0, -1) + (path.endsWith("a") ? "b" : "a") : "";
+  function cardWords(path) { const E = ST.ed, o = otherPath(path); return [path, o].filter(Boolean).map(p => ({ l: LANGS.includes(langOfPath(p)) ? langOfPath(p) : "", w: String((getAt(E.x, p) || {}).t || "").trim() })).filter(x => x.w); }
+  if (window.VDTr) VDTr.add("#pCl [data-castx]", inp => {
+    const b = inp.closest("[data-cas]"); if (!ST.ed || !b || !ST.ed.x.lados) return null; const path = b.dataset.cas, o = otherPath(path), lang = langOfPath(path), src = o ? langOfPath(o) : "";
+    return { lang, word: o && src !== lang ? String((getAt(ST.ed.x, o) || {}).t || "").trim() : "", src, srcEl: o ? $("pCl").querySelector(`[data-cas="${o}"] [data-castx]`) : null, box: b };
+  });
   async function pickImg(path, first) {
     const E = ST.ed, c = getAt(E.x, path) || {}, key = c.t || "";
-    const act = await V.pickImg({ label: key || t("clImg"), cand: key ? V.imgsByKey(key) : [], img: c.img || "", imgM: !!c.img, auto: false, cur: c.img || "" });
+    const act = await V.pickImg({ words: cardWords(path), label: key || t("clImg"), cand: key ? V.imgsByKey(key) : [], img: c.img || "", imgM: !!c.img, auto: false, cur: c.img || "" });
     if ((!act || (act.img === undefined && !act.upload && !act.frame && !act.del)) && first && !c.img) { delete c.m; setAt(E.x, path, c); return renderEd(); }
     if (!act || !ST.ed) return; let img = act.img;
     if (act.frame) { await V.reframeImg(c.img); return renderEd(); }
     if (act.del) { await V.deleteImgs([c.img]); delete c.img; setAt(E.x, path, c); touch(); return renderEd(); }
-    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("clImg") }); if (!ids || !ids.length) return; img = ids[0]; }
+    if (act.upload) { const ids = await V.uploadFlow(act.upload, { forName: key || t("clImg"), words: act.words }); if (!ids || !ids.length) return; img = ids[0]; }
     if (img === undefined) return; if (img) { c.img = img; c.m = "img"; if (!c.t) { const im = V.imgs()[img]; if (im && (im.key || im.name)) c.t = im.key || im.name; } } else delete c.img; setAt(E.x, path, c); touch(); renderEd();
   }
   /* 📁 subir un audio (≤ 15 s, como los grabados) */

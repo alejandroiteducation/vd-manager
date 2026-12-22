@@ -97,7 +97,7 @@ def run():
         pin, s = game_with(False, ["w1", "w2"])
         g = gdb(p, f"rooms/{pin}/game") or {}
         ok("B2 la partida guarda tc = false", g.get("tc") is False, g.get("tc"))
-        def answer_txt(s, want, tries=8):
+        def answer_txt(s, want, tries=24):
             for _ in range(tries):
                 s.wait_for_selector("#qBox .vqbox", timeout=8000); s.wait_for_timeout(600); q = s.evaluate("GM._ps().g.qs[GM._ps().k]")
                 if q.get("t") == "vq" and q["I"]["tipo"] == want["tipo"]:

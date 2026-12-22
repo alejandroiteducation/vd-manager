@@ -1,6 +1,6 @@
 # Licencias de terceros · VD Manager
 
-Código de terceros incluido en este repositorio (se sirve tal cual, con su aviso de copyright en la cabecera del archivo).
+Código y datos de terceros incluidos en este repositorio (el código se sirve tal cual, con su aviso de copyright en la cabecera del archivo).
 
 ## qrcode-generator 1.4.4 — `js/qrcode.js`
 
@@ -31,3 +31,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Diccionario es · en · et · ru — `data/diccionario.json.gz`
+
+Obra derivada, publicada con la misma licencia que sus fuentes: **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/). Incluido desde la v0.40-b5. Cambios: entradas filtradas, cruzadas entre los cuatro idiomas y ordenadas (`pruebas/preparar-diccionario.py`).
+
+- **Wiktionary (en inglés)** · autores: los colaboradores de Wiktionary · https://en.wiktionary.org · extraído con los volcados de https://kaikki.org (wiktextract). Palabras y traducciones.
+- **FrequencyWords 2018** · Hermit Dave · https://github.com/hermitdave/FrequencyWords (contenido CC BY-SA 4.0, a partir de los subtítulos de OpenSubtitles). Listas de palabras más usadas, para ordenar las opciones.
+- *Pendiente:* al cruzarlo con Ekilex se añadirá aquí la cita a EKI (Eesti Keele Instituut, https://ekilex.ee, CC BY 4.0). Esta versión no contiene datos de Ekilex.
+
+## Servicios de traducción (en línea, sin código incluido)
+
+Solo se consultan cuando el profesor lo pide; se les envía el texto que se va a traducir (nunca datos de alumnos). Los alumnos no consultan nada.
+
+- **TartuNLP** · Universidad de Tartu, grupo de procesamiento del lenguaje natural · https://tartunlp.ai · API pública `https://api.tartunlp.ai/translation/v2`. Frases entre estonio, inglés y ruso, y respaldo del español. Desde la v0.40-b6.
+- **MyMemory** · Translated · https://mymemory.translated.net · frases desde el español y último recurso del menú de traducciones.

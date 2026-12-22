@@ -1,5 +1,4 @@
-/* VD Manager · interface texts · English (PENDING: copy the keys from es.js and translate).
-   Missing keys fall back to Spanish. Set _ready: true when the translation is complete. */
+/* VD Manager · interface texts · English. Base file; the rest is in en-ui.js (complete since v0.40-b6). */
 window.I18N = window.I18N || {};
 I18N.en = {
   pwaInstall: "📲 Install the app",
@@ -12,5 +11,5 @@ I18N.en = {
   pwaRowH: "Installs from this website: no store, own icon, full screen. Same data, updates itself.",
   pwaYes: "✔ You're already using it as an app.",
   _name: "English",
-  _ready: false
+  _ready: true
 };

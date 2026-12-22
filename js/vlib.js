@@ -68,48 +68,69 @@ window.VDVlib = function (V) {
   const textCols = s => colsOf(s).filter(c => c.type !== "img");
   const imgCol = s => colsOf(s).find(c => c.type === "img");
   const mainCol = s => textCols(s).find(c => c.lang === "es") || textCols(s)[0];
+  /* ---------- 15B · banco propio ----------
+     Cuentan las traducciones de tus fichas escritas, elegidas o confirmadas; las 🤖 sin confirmar, no. Encima, lo que escribiste o elegiste a mano,
+     de lo más reciente a lo más antiguo, y fuera lo marcado «🚫 no proponer esta»:
+       trmem/{origen-destino}/{palabra} = {y:{traducción: cuándo}, n:{traducción: cuándo}}   (en los dos sentidos; dentro de la cuenta del profesor)
+     Las fichas de cada set se leen una vez por sesión (RAW) y se renuevan al guardar. La palabra se compara con sus tildes (tú ≠ tu). */
+  const RAW = new Map(), MEM = new Map(), DIC = () => window.VDDic;
+  const lgOf = (c, col) => (c && c.lg && c.lg[col.id]) || col.lang || "";                 // 15D: idioma propio de la casilla (o el de su columna)
   const bankPair = (source, target) => `${source}|${target}`;
-  function bankState(source, target) {
+  function rawOf(id) {
+    if (!RAW.has(id)) RAW.set(id, B.get(P("vlib/c/" + id)).then(c => c || {}).catch(e => { RAW.delete(id); console.warn("No se pudo leer el banco propio", e); return {}; }));
+    return RAW.get(id);
+  }
+  function rawSet(id, cards) { cards ? RAW.set(id, Promise.resolve(cards)) : RAW.delete(id); BANK_INDEX.clear(); IMGW = null; }
+  async function bankFor(source, target) {
     const key = bankPair(source, target);
-    if (!BANK_INDEX.has(key)) BANK_INDEX.set(key, { source, target, byWord: new Map(), bySet: new Map(), ready: null, indexed: false, pending: new Map() });
+    if (!BANK_INDEX.has(key)) { const pr = (async () => {
+      const byWord = new Map(), sets = Object.entries(S).filter(([, s]) => textCols(s).some(c => c.lang === source) && textCols(s).some(c => c.lang === target));
+      const all = await Promise.all(sets.map(([id]) => rawOf(id)));
+      sets.forEach(([id, set], i) => { for (const card of Object.values(all[i])) { if (!card || !card.v) continue;
+        const cell = l => textCols(set).find(c => lgOf(card, c) === l && String(card.v[c.id] || "").trim()), from = cell(source), to = cell(target);
+        if (!from || !to || (card.tr && (card.tr[from.id] || card.tr[to.id]))) continue;                                   // 🤖 sin confirmar: no es tuya
+        const word = DIC().clave(card.v[from.id], source), value = String(card.v[to.id]).trim(), k = DIC().clave(value, target); if (!word || !k) continue;
+        if (!byWord.has(word)) byWord.set(word, new Map()); const m = byWord.get(word), x = m.get(k) || { value, n: 0, at: 0, setName: "" };
+        x.n++; if ((set.updatedAt || 0) >= x.at) { x.at = set.updatedAt || 0; x.setName = set.name || ""; } m.set(k, x); } });
+      return { byWord }; })(); BANK_INDEX.set(key, pr); }
     return BANK_INDEX.get(key);
   }
-  function bankAddSet(state, id, set, cards) {
-    const from = textCols(set).find(c => c.lang === state.source), to = textCols(set).find(c => c.lang === state.target);
-    if (!from || !to) { state.bySet.delete(id); return; }
-    const entries = [];
-    for (const card of Object.values(cards || {})) {
-      const word = norm(card && card.v && card.v[from.id] || ""), value = String(card && card.v && card.v[to.id] || "").trim();
-      if (word && value) entries.push({ word, value, setId: id, setName: set.name || t("vlTrOwnBank") });
+  const memKey = s => String(s).slice(0, 180).replace(/[.#$\[\]\/%\u0000-\u001f\u007f]/g, c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+  const memTxt = k => k.replace(/%([0-9a-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  function memFor(src, dst) { const k = src + "-" + dst; if (!MEM.has(k)) MEM.set(k, B.get(P("trmem/" + k)).then(v => JSON.parse(JSON.stringify(v || {}))).catch(e => { MEM.delete(k); console.warn("trmem", e); return {}; })); return MEM.get(k); }
+  const memWord = (w, l) => memKey(DIC().sinArt(DIC().clave(w, l), l));
+  async function memWrite(word, src, value, dst, fn) {          // la misma nota en los dos sentidos: perro → koer y koer → perro
+    if (!word || !value || !src || !dst || src === dst || word.length > 180 || value.length > 180) return; const up = {};
+    for (const [a, la, b, lb] of [[word, src, value, dst], [value, dst, word, src]]) {
+      const m = await memFor(la, lb), k = memWord(a, la); if (!k) continue; const e = m[k] = m[k] || {};
+      fn(e, memKey(DIC().limpio(b, lb))); up[`${la}-${lb}/${k}`] = (Object.keys(e.y || {}).length || Object.keys(e.n || {}).length) ? JSON.parse(JSON.stringify(e)) : null;
     }
-    state.bySet.set(id, entries);
+    try { await B.update(P("trmem"), up); } catch (e) { console.warn("trmem", e); }
   }
-  function bankRebuild(state) {
-    state.byWord.clear();
-    for (const entries of state.bySet.values()) for (const entry of entries) {
-      if (!state.byWord.has(entry.word)) state.byWord.set(entry.word, []);
-      state.byWord.get(entry.word).push(entry);
-    }
+  const memDel = (o, k) => { for (const x of Object.keys(o || {})) if (DIC().clave(memTxt(x)) === DIC().clave(memTxt(k))) delete o[x]; };
+  const OWN = {
+    async options(word, src, dst) {
+      const [bank, mem] = await Promise.all([bankFor(src, dst), memFor(src, dst)]), k = DIC().clave(word, src), short = DIC().sinArt(k, src), e = mem[memWord(word, src)] || {}, L = new Map();
+      for (const x of [bank.byWord.get(k), short !== k && bank.byWord.get(short)].filter(Boolean)) for (const [c, v] of x) if (!L.has(c)) L.set(c, { t: v.value, n: v.n, at: v.at, set: v.setName, y: 0 });
+      for (const [x, at] of Object.entries(e.y || {})) { const v = memTxt(x), c = DIC().clave(v, dst), o = L.get(c); if (o) o.y = +at || 1; else L.set(c, { t: v, n: 0, at: 0, set: "", y: +at || 1 }); }
+      return { yes: [...L.values()].sort((a, b) => b.y - a.y || b.n - a.n || b.at - a.at), no: Object.keys(e.n || {}).map(memTxt) };
+    },
+    async yes(word, src, value, dst, prev) {                      // prev: lo que había antes en la misma casilla (una corrección lo sustituye)
+      if (prev) await memWrite(word, src, prev, dst, (e, k) => memDel(e.y, k));
+      if (value) await memWrite(word, src, value, dst, (e, k) => { memDel(e.y, k); memDel(e.n, k); e.y = Object.assign(e.y || {}, { [k]: Date.now() }); });
+    },
+    no: (word, src, value, dst) => memWrite(word, src, value, dst, (e, k) => { memDel(e.y, k); e.n = Object.assign(e.n || {}, { [k]: Date.now() }); }),
+    back: (word, src, value, dst) => memWrite(word, src, value, dst, (e, k) => memDel(e.n, k))
+  };
+  if (window.VDTr) VDTr.init(V, OWN); if (window.VDFrases) VDFrases.init(V);
+  /* 15D2 · palabras de las fichas que usan cada imagen: {idImagen: [{l, w}]} (para las imágenes sin lista propia de palabras) */
+  let IMGW = null;
+  async function imgWords() {
+    if (!IMGW) { const L = Object.entries(S).filter(([, s]) => imgCol(s)); IMGW = Promise.all(L.map(([id]) => rawOf(id))).then(all => { const out = {};
+      all.forEach((cards, i) => { for (const c of Object.values(cards)) if (c && c.img) rowWords(L[i][1], c).forEach(x => (out[c.img] = out[c.img] || []).push(x)); }); return out; }); }
+    return IMGW;
   }
-  async function bankFor(source, target) {
-    const state = bankState(source, target);
-    if (!state.ready) state.ready = Promise.all(Object.entries(S).map(async ([id, set]) => {
-      if (!textCols(set).some(c => c.lang === source) || !textCols(set).some(c => c.lang === target)) return;
-      try { bankAddSet(state, id, set, await B.get(P("vlib/c/" + id))); } catch (e) { console.warn("No se pudo indexar el banco propio", e); }
-    })).then(() => {
-      for (const [id, update] of state.pending) bankAddSet(state, id, update.set, update.cards);
-      state.pending.clear(); bankRebuild(state); state.indexed = true; return state;
-    });
-    return state.ready;
-  }
-  function bankSavedSet(id, set, rows) {
-    for (const state of BANK_INDEX.values()) {
-      if (!state.indexed) { state.pending.set(id, { set, cards: rows }); continue; }
-      bankAddSet(state, id, set, rows);
-      bankRebuild(state);
-    }
-  }
-  function bankDropSet(id) { bankSavedSet(id, null, []); }
+  const rowWords = (s, r) => textCols(s).filter(c => !(r.tr && r.tr[c.id])).map(c => ({ l: lgOf(r, c), w: String((r.v || {})[c.id] || "").trim() })).filter(x => x.w);
   const langsOf = s => textCols(s).map(c => (c.lang || "·").toUpperCase()).join(" · ") + (imgCol(s) ? " · 🖼" : "");
   const fcOf = s => { const d = defFc(colsOf(s)), f = (s && s.fc) || {}, ids = new Set(colsOf(s).map(c => c.id)), none = f.front === undefined && f.back === undefined && f.audio === undefined;
     const au = none ? [] : arr(f.audio).filter(i => ids.has(i) && textCols(s).some(c => c.id === i && c.lang));
@@ -141,7 +162,7 @@ window.VDVlib = function (V) {
       if (v == null) delete o[rest[rest.length - 1]]; else o[rest[rest.length - 1]] = JSON.parse(JSON.stringify(v));
     }
   }
-  async function write(map) { if (!Object.keys(map).length) return; applyLocal(map); await B.update(P("vlib"), map); }
+  async function write(map) { if (!Object.keys(map).length) return; applyLocal(map); for (const k of Object.keys(map)) if (/^c\/[^/]+$/.test(k)) rawSet(k.slice(2), map[k]); await B.update(P("vlib"), map); }
   function pushUndo(label, fn) { X.undo.push({ label, fn }); if (X.undo.length > UNDO_MAX) X.undo.shift(); renderStatus(); }
   async function undo() {
     const u = X.undo.pop(); if (!u) return toast(t("vlNothingUndo"));
@@ -158,7 +179,7 @@ window.VDVlib = function (V) {
     const { fs, ss } = collect(items), map = {};
     for (const id of fs) map["f/" + id] = null;
     for (const id of ss) { if (S[id] && S[id].pub) { try { await B.remove("pub/fc/" + S[id].pub); } catch (e) {} } map["s/" + id] = null; map["c/" + id] = null; if (ED && ED.id === id) ED = null; }
-    await write(map); ss.forEach(bankDropSet);
+    await write(map);
   }
 
   /* ======================= ARRANQUE ======================= */
@@ -166,6 +187,7 @@ window.VDVlib = function (V) {
     teacherOff();
     offs.push(B.on(P("vlib/f"), v => { F = v || {}; ready.f = true; if (X.cur && !F[X.cur]) X.cur = ""; render(); }));
     offs.push(B.on(P("vlib/s"), v => {
+      const sig = o => Object.entries(o).map(([k, s]) => k + JSON.stringify(s.cols || "")).sort().join(); if (sig(S) !== sig(v || {})) { BANK_INDEX.clear(); IMGW = null; }      // 15B: sets nuevos o columnas cambiadas
       S = v || {}; ready.s = true;
       for (const k of [...X.sel]) { const p = parseKey(k); if (!getNode(p.k, p.id)) X.sel.delete(k); }
       if (ED && !ED.draft && !S[ED.id] && !ED.loading) { ED = null; }
@@ -174,7 +196,7 @@ window.VDVlib = function (V) {
   }
   function teacherOff() {
     offs.forEach(u => { try { u && u(); } catch (e) {} }); offs = [];
-    F = {}; S = {}; ED = null; BANK_INDEX.clear(); ready.f = ready.s = false; X.cur = ""; X.sel.clear(); X.undo = []; X.clip = null; X.hist = []; X.fwd = []; X.q = "";
+    F = {}; S = {}; ED = null; BANK_INDEX.clear(); RAW.clear(); MEM.clear(); IMGW = null; ready.f = ready.s = false; X.cur = ""; X.sel.clear(); X.undo = []; X.clip = null; X.hist = []; X.fwd = []; X.q = "";
   }
   const visibleNow = () => V.user && !V.user.anon && V.MAIN() === "vlib" && $("sDash").classList.contains("on");
   function expandTo(id) { fPath(id).forEach(p => X.open.add(p.id)); LSset("vlOpen", [...X.open]); }
@@ -296,19 +318,20 @@ window.VDVlib = function (V) {
           if (!src || !dst || src.id === dst.id) return;
           const rows = realRows().filter(x => (!ED.sel.size || ED.sel.has(x.id)) && String(x.v[src.id] || "").trim() && !String(x.v[dst.id] || "").trim());
           if (!rows.length) { results = []; m.querySelector("#vltStatus").textContent = t("vlTrNoRows"); paint(); return; }
-          const batch = rows.slice(0, 25), limited = rows.length > batch.length;
+          let limited = false, net = 0;                                                     // solo MyMemory va por tandas de 25
           results = []; busy = true; m.querySelector("#vltApply").disabled = true;
           m.querySelector("#vltStatus").textContent = t("vlTrWorking");
-          const own = await bankFor(src.lang, dst.lang);
           let hitLimit = false;
-          for (const row of batch) {
+          for (const row of rows) {
             if (!modalOpen()) break;
             const sourceText = ((row.a[src.id] ? row.a[src.id] + " " : "") + (row.v[src.id] || "")).trim();
-            const internal = (own.byWord.get(norm(row.v[src.id] || "")) || []).find(x => x.setId !== ED.id);
-            if (internal) { results.push({ id: row.id, sourceText, text: internal.value, provider: "own-bank", origin: internal.setName, choices: [{ text: internal.value, quality: 0 }] }); continue; }
+            const sl = lgOf(row, src), dl = lgOf(row, dst); if (!sl || !dl || sl === dl) continue;
+            const loc = (await VDTr.options(row.v[src.id], sl, dl)).list;                    // 15B/15C: tus traducciones → diccionario → MyMemory
+            if (loc.length) { results.push({ id: row.id, sourceText, text: DIC().limpio(loc[0].t, dl), provider: loc[0].own ? "own-bank" : "dict", origin: loc[0].own ? loc[0].set || t("vlTrOwnBank") : t("trDict"), choices: loc.slice(0, 8).map(x => ({ text: DIC().limpio(x.t, dl), quality: 0 })) }); continue; }
+            if (hitLimit || net++ >= 25) { limited = true; continue; }
             activeController = new AbortController();
             try {
-              const out = await VDTranslate.translate({ text: sourceText, source: src.lang, target: dst.lang, provider, signal: activeController.signal });
+              const out = await VDTranslate.translate({ text: sourceText, source: sl, target: dl, provider, signal: activeController.signal });
               const choices = [{ text: out.text, quality: 0 }, ...(out.matches || [])].filter((x, i, a) => a.findIndex(y => y.text.toLowerCase() === x.text.toLowerCase()) === i);
               results.push({ id: row.id, sourceText, text: out.text, provider: out.provider, choices });
             } catch (err) {
@@ -318,7 +341,6 @@ window.VDVlib = function (V) {
               const error = code === "mymemory_too_long" ? t("vlTrTooLong") : code === "mymemory_limit" ? t("vlTrMyMemoryLimit") : provider === "google" ? t("vlTrGoogleFail") : t("vlTrFail", { n: 1 });
               results.push({ id: row.id, sourceText, text: "", error });
             }
-            if (hitLimit) break;
           }
           activeController = null; busy = false; if (!modalOpen()) return;
           paint(); if (hitLimit) m.querySelector("#vltStatus").textContent = t("vlTrMyMemoryLimit"); else if (limited) m.querySelector("#vltStatus").textContent += " " + t("vlTrMax", { n: 25 });
@@ -725,7 +747,7 @@ window.VDVlib = function (V) {
      Fila: nº · 🖼 · palabra · traducción · 🔊 · ⋮⋮ · 🗑 · ▸. Teclado: Ctrl+Enter = tarjeta nueva debajo · Enter/Mayús+Enter = bajar/subir ·
      Alt+↑/↓ = mover · Ctrl+Z/Y. Pegar varias líneas en una casilla las reparte en filas. */
   const VI = window.VImport;
-  const normRow = r => ({ id: r.id || rid(), v: { ...(r.v || {}) }, a: { ...(r.a || {}) }, sy: { ...(r.sy || {}) }, tr: { ...(r.tr || {}) }, img: r.img || "", imgM: !!r.imgM, ex: r.ex || null, pos: r.pos || 0 });
+  const normRow = r => ({ id: r.id || rid(), v: { ...(r.v || {}) }, a: { ...(r.a || {}) }, sy: { ...(r.sy || {}) }, tr: { ...(r.tr || {}) }, lg: { ...(r.lg || {}) }, img: r.img || "", imgM: !!r.imgM, ex: r.ex || null, pos: r.pos || 0 });
   const blankRow = () => normRow({});
   const rowEmpty = r => !Object.values(r.v).some(x => String(x || "").trim());
   const snap = () => JSON.stringify(ED.rows);
@@ -855,10 +877,11 @@ window.VDVlib = function (V) {
       : `<button class="imgbtn" data-pick="1" tabindex="-1" title="${esc(t("noImage"))}">＋</button>`;
   }
   function cellHTML(c, r) {
-    const art = !c.art ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart" tabindex="-1" aria-label="${esc(t("vlColArt"))}">${ES_ARTS.map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
+    const cl = lgOf(r, c), own = cl !== (c.lang || "");
+    const art = !c.art || own ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart" tabindex="-1" aria-label="${esc(t("vlColArt"))}">${ES_ARTS.map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
       : `<input data-a="${esc(c.id)}" class="vlart" tabindex="-1" value="${esc(r.a[c.id] || "")}" placeholder="${esc(t("vlArtPh"))}" autocomplete="off" spellcheck="false">`;
     const marked = r.tr && r.tr[c.id] ? `<button type="button" class="btn small" data-tr-confirm="${esc(c.id)}" title="${esc(t("vlTrConfirm"))}" aria-label="${esc(t("vlTrConfirm"))}" style="padding:0 4px;line-height:1">🤖</button>` : "";
-    return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(c.label)}" autocomplete="off" spellcheck="false"${c.lang ? ` lang="${esc(c.lang)}"` : ""}>${marked}</div>`;
+    return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(c.label)}" autocomplete="off" spellcheck="false"${cl ? ` lang="${esc(cl)}"` : ""}>${marked}<button type="button" class="vllg${own ? " on" : ""}" data-lg="${esc(c.id)}" tabindex="-1" title="${esc(t("trCellLang", { l: langName(cl) }))}" aria-label="${esc(t("trCellLang", { l: langName(cl) }))}">${esc((cl || "·").toUpperCase())}</button></div>`;
   }
   const canMore = s => hidCols(s).length > 0 || textCols(s).some(c => c.syl);
   function hiddenN(r, s) { return hidCols(s).filter(c => String(r.v[c.id] || "").trim()).length + textCols(s).filter(c => c.syl && String(r.sy[c.id] || "").trim()).length; }
@@ -916,12 +939,13 @@ window.VDVlib = function (V) {
     ED.rows.forEach(r => {
       if (rowEmpty(r)) return; const c = { pos: n };
       const pick = o => { const out = {}; for (const [k, x] of Object.entries(o || {})) if (ids.has(k) && String(x ?? "").trim()) out[k] = String(x).trim(); return out; };
-      const v = pick(r.v), a = pick(r.a), sy = pick(r.sy), tr = {};
+      const v = pick(r.v), a = pick(r.a), sy = pick(r.sy), tr = {}, lg = {};
       if (Object.keys(v).length) c.v = v; if (Object.keys(a).length) c.a = a; if (Object.keys(sy).length) c.sy = sy;
       for (const [k, mark] of Object.entries(r.tr || {})) if (ids.has(k) && mark && typeof mark === "object") {
         tr[k] = { provider: String(mark.provider || "unknown").slice(0, 40), at: Number(mark.at) || 0 };
       }
       if (Object.keys(tr).length) c.tr = tr;
+      colsOf(s).forEach(col => { const l = (r.lg || {})[col.id]; if (l && l !== col.lang && v[col.id]) lg[col.id] = l; }); if (Object.keys(lg).length) c.lg = lg;      // 15D: idioma propio de la casilla
       if (r.img) c.img = r.img; if (r.imgM) c.imgM = true; if (r.ex) c.ex = r.ex;                  // 14.0: imgM se guarda también sin imagen («sin imagen»)
       obj[r.id] = c; n++;
     });
@@ -933,7 +957,7 @@ window.VDVlib = function (V) {
     try {
       await B.set(P("vlib/c/" + id), Object.keys(obj).length ? obj : null);
       await write(map);
-      bankSavedSet(id, S[id] || s, obj);
+      rawSet(id, obj);
       if (renamed && S[id] && S[id].pub) publish(id, { quiet: true });
       if (ED && ED.id === id) { setSave("ok", t("saved")); renderEdHead(); }
     } catch (e) { console.error(e); setSave("bad", t("saveError")); }
@@ -947,7 +971,7 @@ window.VDVlib = function (V) {
   /* ---------- columnas (idiomas) desde la cabecera ---------- */
   async function applyCols(cols, remap, swap) {
     commitPending(); const s = curS(); if (!s) return;
-    if (remap && Object.keys(remap).length) ED.rows.forEach(r => ["v", "a", "sy", "tr"].forEach(f => { const o = r[f]; for (const [a, b] of Object.entries(remap)) if (a in o) { o[b] = o[a]; delete o[a]; } }));
+    if (remap && Object.keys(remap).length) ED.rows.forEach(r => ["v", "a", "sy", "tr", "lg"].forEach(f => { const o = r[f]; for (const [a, b] of Object.entries(remap)) if (a in o) { o[b] = o[a]; delete o[a]; } }));
     const f0 = fcOf(s), ren = id => (remap && remap[id]) || (swap ? (id === swap[0] ? swap[1] : id === swap[1] ? swap[0] : id) : id), ids = new Set(cols.map(c => c.id));
     const keep = l => l.map(ren).filter(i => ids.has(i));
     let fc = { front: keep(f0.front), back: keep(f0.back), audio: keep(f0.audio).filter(i => cols.some(c => c.id === i && c.type !== "img" && c.lang)), shuf: f0.shuf };
@@ -1086,7 +1110,7 @@ window.VDVlib = function (V) {
       let r; try { r = parseJsonText(txt, ""); } catch (e) { sum.className = "msg bad"; sum.innerHTML = esc(e.json ? jsonErrMsg(e.json) : e.list ? e.list.map(cardErrMsg).join(" · ") : t("vlImpNone")); $("vlPPprev").innerHTML = ""; $("vlPPok").disabled = true; $("vlPPok").textContent = t("vlPasteAdd", { n: 0 }); return; }
       PP.json = r; errs = (r.report.errores || []).map(cardErrMsg);
       const src = r.sets[0]; if (src) { const cm = realRows().length ? mapCols(src.cols, colsOf(s)) : null; PP.rows = V.cardList(src.cards).map(c => { const x = blankRow();
-        if (cm) for (const [f, to] of Object.entries(cm)) { if (c.v && c.v[f]) x.v[to] = c.v[f]; if (c.a && c.a[f]) x.a[to] = c.a[f]; if (c.sy && c.sy[f]) x.sy[to] = c.sy[f]; }
+        if (cm) for (const [f, to] of Object.entries(cm)) { if (c.v && c.v[f]) x.v[to] = c.v[f]; if (c.a && c.a[f]) x.a[to] = c.a[f]; if (c.sy && c.sy[f]) x.sy[to] = c.sy[f]; if (c.lg && LANGS.includes(c.lg[f])) x.lg[to] = c.lg[f]; }
         else { x.v = { ...(c.v || {}) }; x.a = { ...(c.a || {}) }; x.sy = { ...(c.sy || {}) }; }
         if (c.img) { x.img = c.img; x.imgM = !!c.imgM; } return x; }).filter(x => !rowEmpty(x)); }
     } else PP.rows = linesToRows(txt.split(/\r?\n/).filter(l => l.trim()), null, $("vlPPsep").value);
@@ -1132,28 +1156,60 @@ window.VDVlib = function (V) {
   const isImgFile = f => /^image\//.test(f.type || "") || /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(f.name || "");
   async function imagesToRows(files, target) {
     files = [...files].filter(isImgFile); if (!files.length || !ED) return;
-    commitPending(); const m0 = mainCol(curS()), w0 = target && m0 ? String(target.v[m0.id] || "").trim() : "";
-    const ids = await V.uploadFlow(files, target && w0 && files.length === 1 ? { forName: w0 } : {});
+    commitPending(); const m0 = mainCol(curS()), w0 = target && m0 ? String(target.v[m0.id] || "").trim() : "", single = target && files.length === 1;
+    let ids;
+    if (single) ids = await V.uploadFlow(files, w0 ? { forName: w0, words: rowWords(curS(), target) } : {});
+    else {                                                              // 15D2: varias a la vez, emparejadas por el nombre del archivo; se revisa antes de guardar
+      if (window.VDTr) await VDTr.dic(); if (!ED) return; const rows = realRows(), s = curS();
+      ids = await V.uploadFlow(files, { pair: { cards: rows.map((r, i) => ({ id: r.id, label: (i + 1) + ". " + (m0 ? r.v[m0.id] || "" : ""), words: rowWords(s, r) })), guess: name => rowForFile(name, rows, s) } });
+    }
     if (!ids || !ids.length || !ED) return;
     await ensureImgCol(); if (!ED) return;
     const m = mainCol(curS()), all = V.imgs() || {}; pushHist(); let added = 0, put = 0; const news = [];
     for (const id of ids) {
-      const p = VI.palabraDeArchivo((all[id] || {}).name || "");
-      if (target && ids.length === 1) { target.img = id; target.imgM = true; fillWordFromImg(target, id); put++; continue; }
-      const ex = ED.rows.find(r => !rowEmpty(r) && p.w && norm(r.v[m.id] || "") === norm(p.w) && !(r.img && r.imgM));
-      if (ex) { ex.img = id; ex.imgM = true; put++; continue; }
-      if (!p.w) continue; const r = blankRow(); r.v[m.id] = p.w; if (p.art && m.art) r.a[m.id] = p.art; r.img = id; r.imgM = true; news.push(r); added++;
+      if (single) { target.img = id; target.imgM = true; fillWordFromImg(target, id); put++; continue; }
+      const to = (ids.pair || {})[id], ex = to && ED.rows.find(r => r.id === to); if (ex) { ex.img = id; ex.imgM = true; put++; continue; }
+      const p = VI.palabraDeArchivo((all[id] || {}).name || ""); if (to === "none" || !p.w) continue;
+      const r = blankRow(); r.v[m.id] = p.w; if (p.art && m.art) r.a[m.id] = p.art; r.img = id; r.imgM = true; news.push(r); added++;
     }
     if (news.length) ED.rows = [...realRows(), ...news];
     afterStructural(); toast(t("vlImgWordsDone", { n: added, m: put }));
+  }
+  /* tarjeta de un archivo: la que tiene su nombre en cualquier columna y, si no, la que lo tiene traducido («rain.jpg» → lluvia); con imagen puesta a mano, no */
+  function rowForFile(name, rows, s) {
+    const p = VI.palabraDeArchivo(name), w = norm(p.w || ""); if (!w) return "none"; const L = rows.filter(r => !(r.img && r.imgM)), d = DIC();
+    const ex = L.find(r => rowWords(s, r).some(x => norm(x.w) === w)); if (ex) return ex.id;
+    if (d && d.listo()) for (const l of d.LANGS) { const tr = L.find(r => rowWords(s, r).some(x => x.l !== l && d.buscar(p.w, l, x.l).slice(0, 4).some(y => norm(y) === norm(x.w)))); if (tr) return tr.id; }
+    return "new";
+  }
+  /* 15D2 · «🖼 Imágenes»: zona grande para arrastrar o elegir varias (también una carpeta) */
+  async function imgsZone() {
+    const f = await V.dropZone({ title: t("vlImgWords"), text: t("imZone"), help: t("imZoneH") }); if (f && f.length && ED) imagesToRows(f, null);
   }
   function impMsg(lines, bad) {
     const el = $("vlImpMsg"); if (!el) return; lines = [].concat(lines || []).filter(Boolean);
     el.innerHTML = lines.length ? `<div class="banner vlimpmsg${bad ? " bad" : ""}"><div>${lines.slice(0, 8).map(esc).join("<br>")}${lines.length > 8 ? "<br>… (+" + (lines.length - 8) + ")" : ""}</div><span class="sp"></span><button class="btn icon" id="vlImpMsgX">✕</button></div>` : "";
   }
 
+  /* 15D · idioma de una casilla suelta (excepciones): se respeta en la voz, en las flashcards y al pasar la palabra a un set */
+  function cellLang(r, btn) {
+    const c = textCols(curS()).find(x => x.id === btn.dataset.lg); if (!c) return;
+    VDTr.langPick(btn, LANGS.filter(l => l || !c.lang).map(l => [l, l === c.lang ? t("trColLang", { l: langName(l) }) : langName(l)]), lgOf(r, c), l => {
+      if (!ED || l === lgOf(r, c)) return; commitPending(); pushHist(); if (l === (c.lang || "")) delete r.lg[c.id]; else { r.lg[c.id] = l; delete r.a[c.id]; delete r.sy[c.id]; }
+      renderRows(); scheduleSave(); focusRow(r, c.id); });
+  }
+  /* 15D · menú de traducciones en las casillas del editor: la otra palabra sale de la columna principal o, si no, de la primera que tenga texto */
+  if (window.VDTr) VDTr.add("#vlTab input[data-v]", inp => {
+    const s = curS(), r = ED && !ED.loading ? rowOf(inp) : null; if (!s || !r) return null; const C = textCols(s), c = C.find(x => x.id === inp.dataset.v); if (!c) return null;
+    const lang = lgOf(r, c), m = mainCol(s), has = x => x && x !== c && String(r.v[x.id] || "").trim() && lgOf(r, x) && lgOf(r, x) !== lang, o = has(m) ? m : C.find(has);
+    return { lang, word: o ? r.v[o.id] : "", src: o ? lgOf(r, o) : "", auto: !!(o && r.tr && r.tr[o.id]), srcEl: o ? tb().querySelector(`tr[data-id="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"], tr[data-det="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"]`) : null, box: inp.closest(".vlcell") };
+  });
+
   function wireEd() {
     const ed = $("vlEd");
+    /* 15D: el idioma de cada columna, con la lista que se filtra escribiendo (con ratón; con el dedo, la del móvil) */
+    ed.addEventListener("mousedown", e => { const sel = e.target.closest && e.target.closest("#vlEdL1, #vlEdL2, select[data-xl]"); if (!sel || !fine() || e.button || !window.VDTr) return; e.preventDefault();
+      VDTr.langPick(sel, [...sel.options].map(o => [o.value, o.textContent]), sel.value, v => { if (v === sel.value) return; sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); }); });
     ed.addEventListener("click", async e => {
       if (!ED || ED.loading) return;
       const id = e.target.id || (e.target.closest("button") || {}).id;
@@ -1175,7 +1231,7 @@ window.VDVlib = function (V) {
       if (id === "vlPPok") return ppAdd();
       if (id === "vlEdImp") return $("vlEdFile").click();
       if (id === "vlEdJson") return $("vlEdJsonF").click();
-      if (id === "vlEdImgs") return $("vlEdImgF").click();
+      if (id === "vlEdImgs") return imgsZone();
       if (id === "vlEdTranslate") return translateModal();
       if (id === "vlImpMsgX") return impMsg(null);
       if (id === "vlEdSave") { commitPending(); await saveNow(); if (ED && ED.draft) toast(t("vlDraftFirst"), true); return; }
@@ -1194,8 +1250,9 @@ window.VDVlib = function (V) {
       const r = rowOf(e.target); if (!r) return;
       const trConfirm = e.target.closest("[data-tr-confirm]");
       if (trConfirm) { commitPending(); pushHist(); delete r.tr[trConfirm.dataset.trConfirm]; renderRows(); scheduleSave(); return; }
+      const lb = e.target.closest("[data-lg]"); if (lb) return cellLang(r, lb);
       if (e.target.closest("[data-pick]")) return pickImg(r);
-      if (e.target.closest("[data-say]")) { const s = curS(), m = mainCol(s); return m && speakLang(((r.a[m.id] ? r.a[m.id] + " " : "") + (r.v[m.id] || "")).trim(), m.lang); }
+      if (e.target.closest("[data-say]")) { const s = curS(), m = mainCol(s); return m && speakLang(((r.a[m.id] ? r.a[m.id] + " " : "") + (r.v[m.id] || "")).trim(), lgOf(r, m)); }
       if (e.target.closest("[data-more]")) { ED.open.has(r.id) ? ED.open.delete(r.id) : ED.open.add(r.id); renderRows(); return; }
       if (e.target.closest("[data-dup]")) { if (rowEmpty(r)) return; commitPending(); pushHist(); const c = normRow(JSON.parse(JSON.stringify(r))); c.id = rid(); ED.rows.splice(ED.rows.indexOf(r) + 1, 0, c); return afterStructural(); }
       if (e.target.closest("[data-del]")) { if (rowEmpty(r)) return; return delRows([r.id]); }
@@ -1218,7 +1275,7 @@ window.VDVlib = function (V) {
       if (d.a !== undefined) { const r = rowOf(tg); if (r) { r.a[d.a] = tg.value; scheduleSave(); } }
       if (d.v !== undefined) {                                                      // «el perro» escrito de corrido → artículo + palabra
         const r = rowOf(tg), c = textCols(curS()).find(x => x.id === d.v);
-        if (r && c && c.art && c.lang === "es" && !r.a[c.id]) { const p = VI.partirArt(tg.value); if (p.art) { r.a[c.id] = p.art; r.v[c.id] = p.w; tg.value = p.w; const sel = tg.parentNode.querySelector("select[data-a]"); if (sel) sel.value = p.art; if (autoImg(r)) { const tr = trOf(r), td = tr && tr.querySelector("td.c-img"); if (td) { td.innerHTML = imgCell(r); V.hydrate(td); } } scheduleSave(); } }
+        if (r && c && c.art && lgOf(r, c) === "es" && c.lang === "es" && !r.a[c.id]) { const p = VI.partirArt(tg.value); if (p.art) { r.a[c.id] = p.art; r.v[c.id] = p.w; tg.value = p.w; const sel = tg.parentNode.querySelector("select[data-a]"); if (sel) sel.value = p.art; if (autoImg(r)) { const tr = trOf(r), td = tr && tr.querySelector("td.c-img"); if (td) { td.innerHTML = imgCell(r); V.hydrate(td); } } scheduleSave(); } }
       }
       commitPending(); refreshUndoBtns();
     });
@@ -1277,12 +1334,12 @@ window.VDVlib = function (V) {
     });
     /* arrastrar archivos al editor: imágenes → palabras (sobre el hueco de una fila: la imagen de esa fila) · CSV/Excel/JSON → importar */
     const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
-    ed.addEventListener("dragover", e => { if (!ED || !hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; ed.classList.add("vldrop"); });
-    ed.addEventListener("dragleave", e => { if (e.target === ed) ed.classList.remove("vldrop"); });
+    ed.addEventListener("dragover", e => { if (!ED || !hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; const c = e.target.closest && e.target.closest("td.c-img"); ed.querySelectorAll("td.vldropc").forEach(x => { if (x !== c) x.classList.remove("vldropc"); }); if (c) c.classList.add("vldropc"); ed.classList.toggle("vldrop", !c); });
+    ed.addEventListener("dragleave", e => { if (e.target === ed) ed.classList.remove("vldrop"); const c = e.target.closest && e.target.closest("td.vldropc"); if (c && !c.contains(e.relatedTarget)) c.classList.remove("vldropc"); });
     ed.addEventListener("drop", async e => {
-      if (!ED || !hasFiles(e)) return; e.preventDefault(); ed.classList.remove("vldrop");
-      const files = [...e.dataTransfer.files], im = files.filter(isImgFile), other = files.filter(f => !isImgFile(f));
-      const onCell = e.target.closest && e.target.closest("td.c-img"), r = onCell ? rowOf(onCell) : null;
+      if (!ED || !hasFiles(e)) return; e.preventDefault(); ed.classList.remove("vldrop"); ed.querySelectorAll("td.vldropc").forEach(x => x.classList.remove("vldropc"));
+      const onC = e.target.closest && e.target.closest("td.c-img"), files = onC ? [...e.dataTransfer.files] : await V.filesFromDrop(e.dataTransfer), im = files.filter(isImgFile), other = files.filter(f => !isImgFile(f));
+      const onCell = onC && onC.isConnected ? onC : null, r = onCell ? rowOf(onCell) : null;
       if (im.length) await imagesToRows(im, im.length === 1 && r ? r : null);
       if (other.length) importIntoSet(other[0]);
     });
@@ -1325,30 +1382,13 @@ window.VDVlib = function (V) {
   }
   async function pickImg(r) {
     commitPending();
-    const s = curS(), m = mainCol(s), word = m ? (r.v[m.id] || "").trim() : "", cand = word ? V.imgsByKey(word) : [], all = V.imgs();
-    const btn = id => `<button data-id="${id}" class="${id === r.img ? "on" : ""}"><img data-img="${id}" alt="">${esc((all[id] || {}).name || "")}</button>`;
-    const act = await openModal(`<h2>${esc(t("imageFor", { w: word || "—" }))}</h2>
-      <div class="row"><button class="btn small acc" id="kUp">⬆ ${esc(t("uploadNew"))}</button>${r.img ? `<button class="btn small" id="kFr">✂ ${esc(t("frTitle"))}</button><button class="btn small" id="kNone">${esc(t("removeImg"))}</button><button class="btn small bad" id="kDel">🗑 ${esc(t("imgDelBtn"))}</button>` : ""}${r.imgM ? `<button class="btn small" id="kAuto">↺ ${esc(t("autoImg"))}</button>` : ""}<input type="file" id="kFile" accept="image/*" hidden></div>
-      ${r.img ? `<p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("imgNoneVsDel"))}</p>` : ""}${!word ? `<p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("vlImgNameHelp"))}</p>` : ""}
-      ${cand.length ? `<label>${esc(t("matches"))}</label><div class="pick">${cand.map(btn).join("")}</div>` : word ? `<p class="muted">${esc(t("noMatchImg"))}</p>` : ""}
-      <label>${esc(t("searchLibrary"))}</label><input class="field w" id="kQ" type="search" placeholder="${esc(t("imgSearchPh"))}"><div class="pick" id="kAll"></div>
-      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
-      { wide: true, onOpen: (mm, done) => {
-        V.hydrate(mm); const q = mm.querySelector("#kQ"), box = mm.querySelector("#kAll"); q.focus();
-        q.oninput = () => { const nq = norm(q.value); if (!nq) { box.innerHTML = ""; return; } const l = Object.keys(all).filter(id => norm(all[id].name).includes(nq)).slice(0, 60); box.innerHTML = l.length ? l.map(btn).join("") : `<p class="muted">${esc(t("noMatches"))}</p>`; V.hydrate(box); };
-        mm.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) done({ img: b.dataset.id }); });
-        mm.querySelector("#kUp").onclick = () => mm.querySelector("#kFile").click();
-        mm.querySelector("#kFile").onchange = e => done({ upload: [...e.target.files] });
-        const kn = mm.querySelector("#kNone"); if (kn) kn.onclick = () => done({ img: "" });
-        const kf = mm.querySelector("#kFr"); if (kf) kf.onclick = () => done({ frame: true });
-        const ka = mm.querySelector("#kAuto"); if (ka) ka.onclick = () => done({ auto: true });
-        const kd = mm.querySelector("#kDel"); if (kd) kd.onclick = () => done({ del: true });
-      } });
+    const s = curS(), m = mainCol(s), word = m ? (r.v[m.id] || "").trim() : "", words = rowWords(s, r);
+    const act = await V.pickImg({ label: word || "—", words, img: r.img, imgM: r.imgM, auto: true, help: word ? "" : t("vlImgNameHelp") });      // 15D2: la ventana común (4 propuestas, banco, subir, URL)
     if (!act || !ED) return;
     if (act.frame) { if (await V.reframeImg(r.img)) renderRows(); return; }                       // 13.0
     if (act.del) { await saveNow(); await V.deleteImgs([r.img]); return; }                          // 14.0: borrar de la biblioteca de imágenes (y de todas las fichas)
     let img = act.img;
-    if (act.upload) { const ids = await V.uploadFlow(act.upload, word ? { forName: word } : {}); if (!ids.length) return; img = ids[0]; }
+    if (act.upload) { const ids = await V.uploadFlow(act.upload, word ? { forName: word, words } : {}); if (!ids.length) return; img = ids[0]; }
     if (img) await ensureImgCol(); if (!ED) return;
     pushHist();
     if (act.auto) { r.imgM = false; r.img = ""; autoImg(r); } else { r.img = img || ""; r.imgM = true; if (img) fillWordFromImg(r, img); }      // 14.0: «Quitar imagen» = sin imagen a propósito
@@ -1364,12 +1404,12 @@ window.VDVlib = function (V) {
     if (!r || !ED) return;
     const src = S[ED.id], dst = S[r]; if (!dst) return;
     const cmap = mapCols(colsOf(src), colsOf(dst)), cur = await B.get(P("vlib/c/" + r)) || {}; let pos = Object.keys(cur).length; const add = {};
-    ED.rows.filter(x => ids.includes(x.id)).forEach(x => { const c = { pos: pos++ }, v = {}, a = {}, sy = {};
-      for (const [from, to] of Object.entries(cmap)) { if (x.v[from]) v[to] = x.v[from]; if (x.a[from]) a[to] = x.a[from]; if (x.sy[from]) sy[to] = x.sy[from]; }
-      if (!Object.keys(v).length) return; c.v = v; if (Object.keys(a).length) c.a = a; if (Object.keys(sy).length) c.sy = sy; if (x.img && imgCol(dst)) { c.img = x.img; if (x.imgM) c.imgM = true; } else if (x.imgM && !x.img && imgCol(dst)) c.imgM = true; if (x.ex) c.ex = x.ex;
+    ED.rows.filter(x => ids.includes(x.id)).forEach(x => { const c = { pos: pos++ }, v = {}, a = {}, sy = {}, lg = {};
+      for (const [from, to] of Object.entries(cmap)) { if (x.v[from]) v[to] = x.v[from]; if (x.a[from]) a[to] = x.a[from]; if (x.sy[from]) sy[to] = x.sy[from]; if (x.v[from]) { const l = lgOf(x, colsOf(src).find(k => k.id === from)), d = colsOf(dst).find(k => k.id === to); if (l && l !== d.lang) lg[to] = l; } }
+      if (!Object.keys(v).length) return; c.v = v; if (Object.keys(a).length) c.a = a; if (Object.keys(sy).length) c.sy = sy; if (Object.keys(lg).length) c.lg = lg; if (x.img && imgCol(dst)) { c.img = x.img; if (x.imgM) c.imgM = true; } else if (x.imgM && !x.img && imgCol(dst)) c.imgM = true; if (x.ex) c.ex = x.ex;
       add[move && !cur[x.id] ? x.id : rid()] = c; });
     const n = Object.keys(add).length; if (!n) return toast(t("vlCardsNoMatch"), true);
-    await B.update(P("vlib/c/" + r), add); await write({ [`s/${r}/n`]: (dst.n || 0) + n, [`s/${r}/updatedAt`]: B.now() });
+    await B.update(P("vlib/c/" + r), add); rawSet(r, null); await write({ [`s/${r}/n`]: (dst.n || 0) + n, [`s/${r}/updatedAt`]: B.now() });
     if (move) { pushHist(); ED.rows = ED.rows.filter(x => !ids.includes(x.id)); ED.sel.clear(); afterStructural(); }
     else { ED.sel.clear(); renderRows(); }
     toast(t(move ? "vlCardsMoved" : "vlCardsCopied", { n, name: dst.name }));
@@ -1459,7 +1499,7 @@ window.VDVlib = function (V) {
     for (const c of cards) {
       const tx = {}; for (const col of cols) if (col.type !== "img") { const v = ((c.a && c.a[col.id]) ? c.a[col.id] + " " : "") + ((c.v && c.v[col.id]) || ""); if (v.trim()) tx[col.id] = v.trim(); }
       if (!Object.keys(tx).length) continue;
-      const o = { k: c.id, t: tx }; let img = c.img && V.hasImg(c.img) ? c.img : "";
+      const o = { k: c.id, t: tx }, lg = {}; for (const col of cols) if (tx[col.id] && c.lg && c.lg[col.id] && c.lg[col.id] !== col.lang) lg[col.id] = c.lg[col.id]; if (Object.keys(lg).length) o.lg = lg; let img = c.img && V.hasImg(c.img) ? c.img : "";
       if (!img && !c.imgM && imgCol(s)) { const m = mainCol(s); img = m && c.v && c.v[m.id] ? (V.imgsByKey(c.v[m.id])[0] || "") : ""; }
       if (img && cols.some(x => x.type === "img")) { o.img = img; ids.add(img); }
       out.push(o);
@@ -1494,10 +1534,10 @@ window.VDVlib = function (V) {
     show("sVfc"); renderViewer();
   }
   const vVisible = () => VF.only ? VF.order.filter(i => VF.marks[VF.cards[i].k] === 2) : VF.order;
-  const vCol = id => VF.cols.find(c => c.id === id);
+  const vCol = id => VF.cols.find(c => c.id === id), vLang = (c, col) => (c.lg && c.lg[col.id]) || col.lang;      // 15D: idioma propio de la casilla
   function vLines(list, c, big) {
     return list.map(vCol).filter(col => col && col.type !== "img" && c.t[col.id]).map((col, i) =>
-      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${col.lang ? ` lang="${esc(col.lang)}"` : ""}>${esc(String(c.t[col.id]).replace(/[\[\]]/g, ""))}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(col.label)}</small></div>`).join("");
+      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${vLang(c, col) ? ` lang="${esc(vLang(c, col))}"` : ""}>${esc(String(c.t[col.id]).replace(/[\[\]]/g, ""))}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(col.label)}</small></div>`).join("");
   }
   function renderViewer() {
     const box = $("vfcBox"); if (!box) return;
@@ -1521,7 +1561,7 @@ window.VDVlib = function (V) {
       <div class="vfnav vftools"><label class="fcopt"><input type="checkbox" id="vfOnly" ${VF.only ? "checked" : ""}> ${esc(t("fcOnlyRev", { n: nRev }))}</label>${nKnow || nRev ? `<button class="btn small" id="vfReset">${esc(t("fcResetMarks"))}</button>` : ""}
         <span class="muted" style="font-size:13px">${esc(t("fcStats", { k: nKnow, r: nRev, n: VF.cards.length }))}</span></div>`;
     box.querySelectorAll("img[data-vimg]").forEach(async el => { const id = el.dataset.vimg; let d = VF.mem.get(id); if (!d) { d = await VF.img(id); if (d) VF.mem.set(id, d); } if (d && el.dataset.vimg === id) el.src = d; });
-    if (au.length && VF.spoken !== c.k) { VF.spoken = c.k; speakLang(c.t[au[0].id], au[0].lang); }       // «solo audio»: suena al llegar a la ficha
+    if (au.length && VF.spoken !== c.k) { VF.spoken = c.k; speakLang(c.t[au[0].id], vLang(c, au[0])); }       // «solo audio»: suena al llegar a la ficha
     const nx = vis[VF.i + 1]; if (nx != null && VF.cards[nx].img && !VF.mem.has(VF.cards[nx].img)) Promise.resolve(VF.img(VF.cards[nx].img)).then(d => d && VF.mem.set(VF.cards[nx].img, d));
   }
   const vGo = d => { const n = vVisible().length, j = VF.i + d; if (j < 0 || j >= n) return; VF.i = j; VF.rev = false; renderViewer(); };
@@ -1560,7 +1600,7 @@ window.VDVlib = function (V) {
       if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && e.target.closest("#vfCard")) vRev(); });
     scr.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.vsay) { e.stopPropagation(); const c = VF.cards[vVisible()[VF.i]], col = vCol(b.dataset.vsay); return c && col && speakLang(c.t[col.id], col.lang); }
+      if (b.dataset.vsay) { e.stopPropagation(); const c = VF.cards[vVisible()[VF.i]], col = vCol(b.dataset.vsay); return c && col && speakLang(c.t[col.id], vLang(c, col)); }
       const id = b.id;
       if (id === "vfX") { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); return VF.back0 && VF.back0(); }
       if (id === "vfPrev") return vGo(-1); if (id === "vfNext") return vGo(1); if (id === "vfRev") return vRev();
@@ -1644,7 +1684,7 @@ window.VDVlib = function (V) {
   }
   /* 14A: JSON con número de línea en los errores (js/importar.js). Formatos: el de la app (vdm-set/vdm-sets) y el de flashcards
      {"titulo", "descripcion", "idiomas": ["es","et"], "tarjetas": [{"es": "perro", "et": "koer", "imagen": "perro"}]} (o una lista de tarjetas). */
-  function oneVdm(s, base, out) { if (!s || !Array.isArray(s.cols)) return; const cards = {}; arr(s.cards).forEach((c, i) => { const o = { v: c.v || {}, pos: i }; if (c.a) o.a = c.a; if (c.sy) o.sy = c.sy; if (c.ex) o.ex = c.ex; if (c.img) { const im = V.imgsByKey(c.img)[0]; if (im) { o.img = im; o.imgM = true; } } cards[rid() + i] = o; }); out.push({ name: s.name || base, desc: s.desc || "", cols: s.cols.slice(0, MAXC), cards, fc: s.fc, path: s.path || [] }); }
+  function oneVdm(s, base, out) { if (!s || !Array.isArray(s.cols)) return; const cards = {}; arr(s.cards).forEach((c, i) => { const o = { v: c.v || {}, pos: i }; if (c.a) o.a = c.a; if (c.sy) o.sy = c.sy; if (c.lg && typeof c.lg === "object") o.lg = c.lg; if (c.ex) o.ex = c.ex; if (c.img) { const im = V.imgsByKey(c.img)[0]; if (im) { o.img = im; o.imgM = true; } } cards[rid() + i] = o; }); out.push({ name: s.name || base, desc: s.desc || "", cols: s.cols.slice(0, MAXC), cards, fc: s.fc, path: s.path || [] }); }
   function flashToSet(f, base, report) {
     const cols = [imgColDef()], idmap = {};
     f.idiomas.forEach(k => {
@@ -1713,7 +1753,7 @@ window.VDVlib = function (V) {
     const m0 = mainCol(s), have = new Set(ED.rows.map(x => norm(x.v[m0.id] || "")).filter(Boolean)); let add = 0, dup = 0;
     const rows = [];
     V.cardList(src.cards).forEach(c => { const x = blankRow();
-      for (const [f, to] of Object.entries(cm)) { if (c.v && c.v[f]) x.v[to] = c.v[f]; if (c.a && c.a[f]) x.a[to] = c.a[f]; if (c.sy && c.sy[f]) x.sy[to] = c.sy[f]; }
+      for (const [f, to] of Object.entries(cm)) { if (c.v && c.v[f]) x.v[to] = c.v[f]; if (c.a && c.a[f]) x.a[to] = c.a[f]; if (c.sy && c.sy[f]) x.sy[to] = c.sy[f]; if (c.lg && LANGS.includes(c.lg[f])) x.lg[to] = c.lg[f]; }
       if (rowEmpty(x)) return; const k = norm(x.v[m0.id] || ""); if (k && have.has(k)) { dup++; return; } if (k) have.add(k);
       if (c.img && imgCol(s)) { x.img = c.img; x.imgM = !!c.imgM; } rows.push(x); add++; });
     const errs = (r.report.errores || []).map(cardErrMsg);
@@ -1744,7 +1784,7 @@ window.VDVlib = function (V) {
       else {
         const all = V.imgs(), sets = [];
         for (const id of ids) { const s = S[id], cards = V.cardList(await B.get(P("vlib/c/" + id)));
-          sets.push({ name: s.name, path: fPath(sFol(s)).map(p => p.name), cols: colsOf(s), fc: fcOf(s), cards: cards.map(c => { const o = { v: c.v || {} }; if (c.a) o.a = c.a; if (c.sy) o.sy = c.sy; if (c.ex) o.ex = c.ex; if (c.img && all[c.img]) o.img = all[c.img].name; return o; }) }); }
+          sets.push({ name: s.name, path: fPath(sFol(s)).map(p => p.name), cols: colsOf(s), fc: fcOf(s), cards: cards.map(c => { const o = { v: c.v || {} }; if (c.a) o.a = c.a; if (c.sy) o.sy = c.sy; if (c.lg) o.lg = c.lg; if (c.ex) o.ex = c.ex; if (c.img && all[c.img]) o.img = all[c.img].name; return o; }) }); }
         const data = one ? { format: "vdm-set", version: 1, ...sets[0] } : { format: "vdm-sets", version: 1, sets };
         V.download(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }), (one ? slug(S[ids[0]].name) : "biblioteca-" + new Date().toISOString().slice(0, 10)) + ".json");
       }
@@ -1777,7 +1817,7 @@ window.VDVlib = function (V) {
   }
   function vlToWord(s, c) {                         // ficha de la Biblioteca → ficha de palabra de una actividad (copia)
     const m = mainCol(s); if (!m) return null; const es = String((c.v || {})[m.id] || "").trim(); if (!es) return null;
-    const by = l => { const col = textCols(s).find(x => x.lang === l && x.id !== m.id); return col ? String((c.v || {})[col.id] || "").trim() : ""; };
+    const by = l => { const L = textCols(s).filter(x => x.id !== m.id && lgOf(c, x) === l), col = L.find(x => String((c.v || {})[x.id] || "").trim()) || L[0]; return col ? String((c.v || {})[col.id] || "").trim() : ""; };
     const w = { type: "word", es }, art = String((c.a || {})[m.id] || "").toLowerCase();
     if (ES_ARTS.includes(art) && art) w.art = art;
     const sy = String((c.sy || {})[m.id] || "").trim(); if (sy) { w.syl = sy; w.sylM = true; }
@@ -1785,9 +1825,9 @@ window.VDVlib = function (V) {
     if (c.img && V.hasImg(c.img)) { w.img = c.img; if (c.imgM) w.imgM = true; } else if (c.imgM && !c.img) w.imgM = true;      // 14.0: «sin imagen» pasa al set
     const ex = c.ex || {}; ["gap", "hint", "tm"].forEach(k => { if (ex[k] !== undefined && ex[k] !== "") w[k] = ex[k]; });
     /* 3A-0: la palabra en cada idioma de las columnas (para elegir «Palabra en / Pareja en» al importar); en español, con su artículo */
-    const L = {}; textCols(s).forEach(col => { const l = col.lang; if (!l || L[l]) return; const v = String((c.v || {})[col.id] || "").trim(); if (!v) return;
+    const L = {}; textCols(s).forEach(col => { const l = lgOf(c, col); if (!l || L[l]) return; const v = String((c.v || {})[col.id] || "").trim(); if (!v) return;
       const a = l === "es" ? String((c.a || {})[col.id] || "").toLowerCase() : ""; L[l] = (ES_ARTS.includes(a) && a ? a + " " : "") + v; });
-    if (Object.keys(L).length) w.L = L; w.main = m.lang || "es"; w.setName = s.name || "";
+    if (Object.keys(L).length) w.L = L; w.main = lgOf(c, m) || "es"; w.setName = s.name || "";
     return w;
   }
   /* 11C · para «Crear actividad» y «Añadir palabras de la Biblioteca» */
@@ -1878,7 +1918,7 @@ window.VDVlib = function (V) {
   }
   function imgsGone(ids) { if (ED) { let ch = false; ED.rows.forEach(r => { if (ids.includes(r.img)) { r.img = ""; r.imgM = false; autoImg(r); ch = true; } }); if (ch) { renderRows(); scheduleSave(); } } }
 
-  return { teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, setRows, wordCards, pendingFc,
+  return { teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, imgWords, setRows, wordCards, pendingFc,
     newSet: pid => newSet(pid === undefined ? X.cur : pid), newFolder: pid => newFolder(pid === undefined ? X.cur : pid), openFc, publish,
     _state: () => ({ F, S, X, ED }) };
 };

@@ -4,7 +4,9 @@
    UNA PREGUNTA (teachers/{t}/setq/{set}/{id}). Mismas claves que el JSON para importar (fase14.md §3.8):
      tipo              uno de TIPOS (abajo)
      texto             enunciado / palabra / frase · «hueco»: Yo [tengo/tenía] fiebre · «ordena»: dolor_de_cabeza = un solo trozo
-     texto_et          enunciado en estonio (opcional)
+     texto_et          enunciado en estonio (opcional) · v0.40-b6 (15E): también texto_en, texto_ru y la explicación en expl_et, expl_en, expl_ru:
+                        el alumno las ve en el idioma de su interfaz, debajo del original
+     tr                15E: [claves de las anteriores] puestas por la traducción automática y sin confirmar por el profesor (🤖)
      correcta          [respuestas válidas] (elegir, intrusa = la intrusa, traduce = traducciones válidas)
      incorrectas       [incorrectas] (elegir; intrusa = las demás del banco)       auto_incorrectas  true = las pone la app
      idioma            idioma de la respuesta en «traduce» (es, et, en, ru)
@@ -41,7 +43,13 @@
     vf: ["texto", "vf", "vf_modo", "correcta", "falsas_de"], intrusa: ["texto", "correcta", "incorrectas", "auto_incorrectas", "opciones", "imgc", "imgi"], hueco: ["texto", "modo", "incorrectas", "auto_incorrectas", "nletras"], ordena: ["texto"], letras: ["texto"], anagrama: ["texto", "pista"],
     traduce: ["texto", "correcta", "idioma", "idioma_o", "nletras"], dictado: ["texto"], ahorcado: ["texto", "pista"], clasifica: ["texto", "grupo", "grupos_q"], relaciona: ["pares", "opciones"], voz: ["texto", "modo", "pista_letras"], escribe: ["texto", "correcta", "contiene", "nletras"]
   };
-  const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", "texto_et", "otras", "compara", "idioma", "pos", "x"];      // 3A-0: idioma = el de la respuesta (en Traduce, el de la traducción)
+  const COMUNES = ["media", "tiempo", "barajar", "puntos", "tildes", "expl", ...["texto", "expl"].flatMap(c => ["et", "en", "ru"].map(l => c + "_" + l)), "tr", "otras", "compara", "idioma", "pos", "x"];      // 3A-0: idioma = el de la respuesta (en Traduce, el de la traducción)
+  /* v0.40-b6 (15E) · traducciones de enunciado y explicación. enIdioma sirve para cualquier objeto con «campo» y «campo_xx» (también Historia, Fase 18) */
+  const TRAD_L = ["et", "en", "ru"], TRAD = ["texto", "expl"].flatMap(c => TRAD_L.map(l => c + "_" + l));
+  const enIdioma = (o, campo, lang) => (o && TRAD_L.includes(lang) && str(o[campo + "_" + lang])) || "";
+  /* ¿la traducción chiva la respuesta? («perro» → «koer» cuando hay que elegir «koer»). Solo si la respuesta no estaba ya en el enunciado original */
+  const plano = s => " " + str(s).toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
+  const chiva = (orig, trad, claves) => { const a = plano(orig), b = plano(trad); return (claves || []).flat().some(c => { const k = plano(c); return k.trim().length >= 2 && b.includes(k) && !a.includes(k); }); };
   const PAL = ["es", "art", "syl", "sylM", "et", "en", "ru", "gap", "hint"];
   const LANGS = ["es", "et", "en", "ru"];
   const TILDES = ["exigir", "avisar", "no"];
@@ -63,7 +71,8 @@
     if (q.tipo === "voz_repite") { q.tipo = "voz"; q.modo = "repite"; }
     o.tipo = TIPOS.includes(q.tipo) ? q.tipo : "elegir";
     if (q.texto != null) o.texto = str(q.texto);
-    if (q.texto_et != null) o.texto_et = str(q.texto_et);
+    TRAD.forEach(k => { if (q[k] != null) o[k] = str(q[k]); });
+    if (q.tr) { const L = list(q.tr).filter(k => TRAD.includes(k) && o[k]); if (L.length) o.tr = [...new Set(L)]; }
     /* 3A-0: imágenes por respuesta alineadas con su lista (se limpian juntas) */
     const alin = (L0, I0) => { const L = Array.isArray(L0) ? L0 : L0 == null || L0 === "" ? [] : typeof L0 === "object" ? Object.values(L0) : String(L0).split("|"), I = Array.isArray(I0) ? I0 : isObj(I0) ? Object.values(I0) : [];
       const t = [], im = []; L.forEach((v, i) => { const x = str(v); if (x) { t.push(x); im.push(str(I[i])); } }); return [t, im.some(Boolean) ? im : []]; };
@@ -229,7 +238,7 @@
     if (Object.keys(x).length) q.x = x;
     const p = prev ? normalizar(prev) : null;
     if (p && aLegacyTipo(p.tipo) === c.type) {                                  // lo que la ficha antigua no sabe guardar, se conserva
-      ["barajar", "puntos", "tildes", "opciones", "otras", "compara", "idioma"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
+      ["barajar", "puntos", "tildes", "opciones", "otras", "compara", "idioma", ...TRAD.filter(k => k !== "texto_et"), "tr"].forEach(k => { if (p[k] !== undefined) q[k] = p[k]; });
       if (p.tiempo === 0 && !c.tm) q.tiempo = 0;
       if (p.media && (p.media.aud || p.media.fc || p.media.voz)) q.media = clean(Object.assign({}, q.media, { aud: p.media.aud, fc: p.media.fc, voz: p.media.voz }));
       if (c.type === "q" && p.incorrectas && p.incorrectas.length > 3 && p.incorrectas.slice(0, 3).join("\n") === q.incorrectas.join("\n")) q.incorrectas = p.incorrectas;
@@ -341,6 +350,6 @@
   /* 3A-0 → 3A: «preguntas a partir de palabras de Flashcards» pasa a la pieza común «leer de un set» (js/leerset.js); aquí queda el nombre de antes */
   function desdeFlashcards(words, tipo, o) { const LS = root.LEERSET || (typeof require !== "undefined" ? require("./leerset.js") : null); return LS.desdeFlashcards(words, tipo, o); }
 
-  const api = { limpiar, sinCorchetes, sinArticulo, corta, articuloDe, opcionales, desdeFlashcards, TIPOS, ICO, USA, LANGS, ESCRIBEN, parOk, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
+  const api = { TRAD, TRAD_L, enIdioma, chiva, limpiar, sinCorchetes, sinArticulo, corta, articuloDe, opcionales, desdeFlashcards, TIPOS, ICO, USA, LANGS, ESCRIBEN, parOk, normalizar, validar, nueva, cambiarTipo, deLegacy, aLegacy, aLegacyTipo, legacyCanon, igualLegacy, stable, huecos, letrasDe, variantes, unirGenero, femenino, version: 2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.QM = api;
 })(typeof window !== "undefined" ? window : globalThis);
