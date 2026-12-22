@@ -90,6 +90,8 @@ run "v0.39-b4 · informe de la partida (resumen, % por pregunta y colores, casil
 run "v0.39-b4.1 · bolsa de preguntas (sin repetir ítem hasta acabar los demás; fallado tras otros 10)" node test-bolsa.js "$APP"
 run "v0.39-b5 · catálogo de tipos y formas (grupos) y «Las tildes cuentan» en los dos motores" node test-formas.js "$APP"
 run "v0.39-b6 · Escucha y elige (todas o ninguna en imagen, 90 % palabras) y repeticiones (ítem = palabra, distancias por tamaño, lista común)" node test-b6.js "$APP"
+run "Fase 15 · proveedor MyMemory, caché y clave local" node test-traduccion.js "$APP"
+runb "Fase 15A · persistencia 🤖, confirmar todo, Google oculto y banco propio (escritorio + móvil)" "$PY" test-15a-demo.py
 runb "14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil)" "$PY" test-14-0-demo.py all
 runb "14A · editor de Flashcards tipo Quizlet (escritorio + móvil)" "$PY" test-14a-demo.py all
 runb "14B · Sets: lista única y Crear set (escritorio + móvil)" "$PY" test-14b-demo.py all

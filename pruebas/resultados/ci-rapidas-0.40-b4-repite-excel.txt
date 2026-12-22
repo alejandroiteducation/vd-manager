@@ -1,0 +1,61 @@
+v0.40-b4 · repetición de test-14f-b4-demo.py con xlsx@0.18.5 de npm en /tmp/xl (en la pasada completa el CDN estaba bloqueado) · 2026-12-21 23:01 UTC
+VD Manager · pruebas (rapidas) · versión 0.40-b4 · sello 299dc08 · commit sin git · 2026-12-21 22:58 UTC
+✔ Sello de los archivos: 299dc08 · index.html: 299dc08 · sw.js: 299dc08
+✔ Chromium 158.0.8127.107
+
+════════ v0.39-b4 · 📊 Informe y revisión de partidas: resumen, tabla alumnos × preguntas, ficha, Excel, gamesx/, Historial (escritorio + móviles) ════════
+PASS A0 la partida lleva las 4 preguntas del set en orden
+PASS A1 los tres móviles contestan las 4 preguntas (Cris deja la 3.ª sin contestar)
+PASS A2 pantalla final con «📊 Ver informe»
+PASS B1 gamesx/{id}: las 4 preguntas (texto y solución) y las respuestas de cada alumno, aparte de games/
+PASS B2 cada respuesta: pregunta, lo que puso, ✔/✘, tiempo e intento; «ingles» con aviso de tilde
+PASS B3 la que Cris no contestó queda como «sin responder» (nr)
+PASS B4 games/{id}: resumen de la clase (64 %, 7 ✔, 4 ✘, 3 alumnos, 11 respuestas) y gx = 1
+PASS A3 RESUMEN: % de la clase, ✔ 7, ✘ 4, 3 alumnos, 11 respuestas y tiempo medio
+PASS A4 clasificación: Ana 100 % · Cris 67 % · Bea 25 %, con barra ✔/✘
+PASS A5 TABLA: % por pregunta con color (67 amarillo · 100 verde · 50 rojo · 33 rojo)
+PASS A6 casillas verde / rojo / gris (Cris en la 3.ª: gris)
+PASS A7 «las más falladas primero»: 4 · 3 · 1 · 2
+PASS A8 tocar una casilla: su respuesta, la solución, el tiempo y el aviso de tilde
+PASS A9 tocar una pregunta: respuestas de la clase con las incorrectas agrupadas (el gato/la vaca · Bea) y quién acertó
+PASS A10 pregunta 3: «ingles» entre las incorrectas y Cris «sin responder»
+PASS A11 FICHA de Bea: 25 %, ✔ 1, ✘ 3, total 4 y tiempo medio
+PASS A12 ficha: solo las falladas (3)
+PASS A13 ficha: por % de fallos de la clase (4 · 3 · 1 · 2)
+PASS A14 ficha: sus respuestas falladas con la solución («Solución: inglés»)
+PASS A15 ⬇ Excel: .xlsx con Resumen, Tabla (% por pregunta) y Respuestas (respuesta, ✔/✘, solución, tilde)
+PASS A16 axe: sin fallos graves en el informe (tabla y ficha)
+PASS A17 Esc cierra el informe y vuelve a la pantalla final
+   (contrarreloj) Locator.fill: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator("#qBox [data-vqin2]")
+
+   (contrarreloj) Locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator("#qBox [data-vqo='0']")
+    - locator resolved to <button disable
+   (contrarreloj) Locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator("#qBox [data-vqvf='false']")
+    - locator resolved to <button di
+   (contrarreloj) Locator.fill: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator("#qBox input.vqgapin").first
+
+PASS C1 contrarreloj: varias respuestas a la misma pregunta, numeradas (intento 1, 2…)
+PASS C1b contrarreloj: una columna por pregunta del set (4), aunque la partida las repita
+PASS C2 la casilla es el PRIMER intento (rojo, aunque luego acertara) y marca «×N»
+PASS B5 Historial: abre el mismo informe (resumen 64 % y la tabla con las 3 filas, leída de gamesx al abrir)
+PASS B6 partida anterior (sin gamesx): solo el resumen (70 %, 14 ✔, 6 ✘, 2 alumnos) con el aviso, sin pestaña Tabla
+PASS B7 borrar la partida del Historial borra también su detalle (games/ y gamesx/)
+PASS B8 el Historial (games/) no lleva el detalle: cada partida pesa poco
+PASS D1 estonio: «Kokkuvõte», «Tabel», «Laadi alla (Excel)»
+PASS D2 sin errores de página
+
+31/31 correctas
+
+════════ RESUMEN (rapidas) · versión 0.40-b4 · sello 299dc08 ════════
+✔ | v0.39-b4 · 📊 Informe y revisión de partidas: resumen, tabla alumnos × preguntas, ficha, Excel, gamesx/, Historial (escritorio + móviles) | 31/31 correctas | 123 s
+
+1 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

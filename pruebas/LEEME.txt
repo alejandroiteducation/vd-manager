@@ -1,6 +1,10 @@
 Pruebas de VD Manager. Desde la v0.33 van DENTRO del repositorio (carpeta pruebas/) y GitHub Actions las lanza en cada push (ver «v0.33» al final y DESPLIEGUE.md §2b).
 Todo de una vez, como en GitHub:  bash pruebas/ci.sh rapidas   ·   bash pruebas/ci.sh completas   (desde la raíz del repositorio)
 
+Fase 15 · traducción asistida de fichas: `node pruebas/test-traduccion.js` (11 comprobaciones aisladas, MyMemory y Google simulados; no envía solicitudes reales). Incluida también en `bash pruebas/ci.sh rapidas`.
+
+test-15a-demo.py · Fase 15A (escritorio + móvil): MyMemory simulado, banco propio sin llamada de red, persistencia de 🤖 tras cerrar/reabrir, edición manual confirma, Confirmar todo + deshacer y Google oculto.
+
 test-rules.js · simulador de las reglas de Firebase (targaryen), 147 comprobaciones: Fase 5A/5B (perfiles, flashcards), 5C/5D (deberes, álbum), seguridad básica y Fase 9 (flotas secretas fleets/ y registro rooms/{pin}/fr).
   npm i targaryen@3
   node test-rules.js ../vdmanager/database.rules.json

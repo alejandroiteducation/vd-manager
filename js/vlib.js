@@ -32,6 +32,7 @@ window.VDVlib = function (V) {
   const X = { cur: "", hist: [], fwd: [], sel: new Set(), anchor: null, focus: null, items: [], view: LSget("vlView", "list"), sort: LSget("vlSort", "name"),
     q: "", open: new Set(LSget("vlOpen", [])), clip: null, undo: [], selMode: false, drawer: false, drag: null, lastClick: { k: "", at: 0 } };
   let ED = null;
+  const BANK_INDEX = new Map();
   const lp = { timer: null, fired: false, touch: false, at: 0, x: 0, y: 0 };     // pulsación larga (táctil)
   document.addEventListener("click", e => { if (lp.fired && Date.now() - lp.at < 900 && !e.target.closest("#menu")) { lp.fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
@@ -67,6 +68,48 @@ window.VDVlib = function (V) {
   const textCols = s => colsOf(s).filter(c => c.type !== "img");
   const imgCol = s => colsOf(s).find(c => c.type === "img");
   const mainCol = s => textCols(s).find(c => c.lang === "es") || textCols(s)[0];
+  const bankPair = (source, target) => `${source}|${target}`;
+  function bankState(source, target) {
+    const key = bankPair(source, target);
+    if (!BANK_INDEX.has(key)) BANK_INDEX.set(key, { source, target, byWord: new Map(), bySet: new Map(), ready: null, indexed: false, pending: new Map() });
+    return BANK_INDEX.get(key);
+  }
+  function bankAddSet(state, id, set, cards) {
+    const from = textCols(set).find(c => c.lang === state.source), to = textCols(set).find(c => c.lang === state.target);
+    if (!from || !to) { state.bySet.delete(id); return; }
+    const entries = [];
+    for (const card of Object.values(cards || {})) {
+      const word = norm(card && card.v && card.v[from.id] || ""), value = String(card && card.v && card.v[to.id] || "").trim();
+      if (word && value) entries.push({ word, value, setId: id, setName: set.name || t("vlTrOwnBank") });
+    }
+    state.bySet.set(id, entries);
+  }
+  function bankRebuild(state) {
+    state.byWord.clear();
+    for (const entries of state.bySet.values()) for (const entry of entries) {
+      if (!state.byWord.has(entry.word)) state.byWord.set(entry.word, []);
+      state.byWord.get(entry.word).push(entry);
+    }
+  }
+  async function bankFor(source, target) {
+    const state = bankState(source, target);
+    if (!state.ready) state.ready = Promise.all(Object.entries(S).map(async ([id, set]) => {
+      if (!textCols(set).some(c => c.lang === source) || !textCols(set).some(c => c.lang === target)) return;
+      try { bankAddSet(state, id, set, await B.get(P("vlib/c/" + id))); } catch (e) { console.warn("No se pudo indexar el banco propio", e); }
+    })).then(() => {
+      for (const [id, update] of state.pending) bankAddSet(state, id, update.set, update.cards);
+      state.pending.clear(); bankRebuild(state); state.indexed = true; return state;
+    });
+    return state.ready;
+  }
+  function bankSavedSet(id, set, rows) {
+    for (const state of BANK_INDEX.values()) {
+      if (!state.indexed) { state.pending.set(id, { set, cards: rows }); continue; }
+      bankAddSet(state, id, set, rows);
+      bankRebuild(state);
+    }
+  }
+  function bankDropSet(id) { bankSavedSet(id, null, []); }
   const langsOf = s => textCols(s).map(c => (c.lang || "·").toUpperCase()).join(" · ") + (imgCol(s) ? " · 🖼" : "");
   const fcOf = s => { const d = defFc(colsOf(s)), f = (s && s.fc) || {}, ids = new Set(colsOf(s).map(c => c.id)), none = f.front === undefined && f.back === undefined && f.audio === undefined;
     const au = none ? [] : arr(f.audio).filter(i => ids.has(i) && textCols(s).some(c => c.id === i && c.lang));
@@ -115,7 +158,7 @@ window.VDVlib = function (V) {
     const { fs, ss } = collect(items), map = {};
     for (const id of fs) map["f/" + id] = null;
     for (const id of ss) { if (S[id] && S[id].pub) { try { await B.remove("pub/fc/" + S[id].pub); } catch (e) {} } map["s/" + id] = null; map["c/" + id] = null; if (ED && ED.id === id) ED = null; }
-    await write(map);
+    await write(map); ss.forEach(bankDropSet);
   }
 
   /* ======================= ARRANQUE ======================= */
@@ -131,7 +174,7 @@ window.VDVlib = function (V) {
   }
   function teacherOff() {
     offs.forEach(u => { try { u && u(); } catch (e) {} }); offs = [];
-    F = {}; S = {}; ED = null; ready.f = ready.s = false; X.cur = ""; X.sel.clear(); X.undo = []; X.clip = null; X.hist = []; X.fwd = []; X.q = "";
+    F = {}; S = {}; ED = null; BANK_INDEX.clear(); ready.f = ready.s = false; X.cur = ""; X.sel.clear(); X.undo = []; X.clip = null; X.hist = []; X.fwd = []; X.q = "";
   }
   const visibleNow = () => V.user && !V.user.anon && V.MAIN() === "vlib" && $("sDash").classList.contains("on");
   function expandTo(id) { fPath(id).forEach(p => X.open.add(p.id)); LSset("vlOpen", [...X.open]); }
@@ -209,6 +252,90 @@ window.VDVlib = function (V) {
     const id = await needSet(); if (!id) return; const s = S[id]; if (!s) return;
     const c = await V.pickCover(s.cover || "", s.name || ""); if (c === null) return;
     await write({ [`s/${id}/cover`]: c || null, [`s/${id}/updatedAt`]: B.now() }); renderEdHead(); toast(t(c ? "vlCoverOk" : "vlCoverOff"));
+  }
+  async function translateModal() {
+    if (!window.VDTranslate) return toast(t("vlTrNoRows"), true);
+    commitPending();
+    const cols = textCols(curS()).filter(c => c.lang);
+    if (cols.length < 2) return toast(t("vlTrNoRows"), true);
+    const first = mainCol(curS()) || cols[0], second = cols.find(c => c.id !== first.id) || cols[1];
+    const opts = (omit, selected) => cols.filter(c => c.id !== omit).map(c => `<option value="${esc(c.id)}"${c.id === selected ? " selected" : ""}>${esc(c.label || langName(c.lang))} · ${esc(c.lang.toUpperCase())}</option>`).join("");
+    const r = await openModal(`<h2>🌐 ${esc(t("vlTrTitle"))}</h2><p class="muted">${esc(t("vlTrNote"))}</p>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><label>${esc(t("vlTrSource"))}<select class="field" id="vltSource">${opts(null, first.id)}</select></label>
+      <label>${esc(t("vlTrTarget"))}<select class="field" id="vltTarget">${opts(first.id, second.id)}</select></label></div>
+      <p class="muted" id="vltProviderNote" style="font-size:13px">${esc(t("vlTrMyMemoryInfo"))}</p>
+      <div class="row"><button class="btn small acc" id="vltRun">${esc(t("vlTrRun"))}</button><span class="muted" id="vltStatus"></span></div>
+      <div id="vltResults" style="max-height:48vh;overflow:auto;margin-top:8px"></div>
+      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vltApply" disabled>${esc(t("vlTrApply"))}</button></div>`,
+      { wide: true, sticky: true, onOpen: (m, done) => {
+        let results = [], busy = false, activeController = null;
+        const closeWatch = new MutationObserver(() => { if (!m.isConnected) { if (activeController) activeController.abort(); closeWatch.disconnect(); } });
+        closeWatch.observe(document.body, { childList: true, subtree: true });
+        const source = () => cols.find(c => c.id === m.querySelector("#vltSource").value);
+        const target = () => cols.find(c => c.id === m.querySelector("#vltTarget").value);
+        const paint = () => {
+          const box = m.querySelector("#vltResults");
+          box.innerHTML = results.map((x, i) => `<div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:8px;margin:6px 0">
+            <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-vlt-use="${i}" ${x.text ? "checked" : "disabled"}>
+            <span style="flex:1;min-width:0"><small class="muted">${esc(x.sourceText)}${x.origin ? ` · ${esc(x.origin)}` : ""}</small>${x.text ? `${x.choices && x.choices.length > 1 ? `<select class="field w" data-vlt-alt="${i}" aria-label="${esc(t("vlTrAlternatives"))}">${x.choices.map((a, j) => `<option value="${j}"${j === 0 ? " selected" : ""}>${esc(a.text)}${a.quality ? ` · ${a.quality}%` : ""}</option>`).join("")}</select>` : ""}<input class="field w" data-vlt-text="${i}" value="${esc(x.text)}" aria-label="${esc(t("vlTrSuggestion"))}">` : `<span class="msg bad">${esc(x.error || t("vlTrFail", { n: 1 }))}</span>`}</span></label></div>`).join("");
+          const n = results.filter(x => x.text).length;
+          m.querySelector("#vltApply").disabled = !n || busy;
+          if (!busy && n) m.querySelector("#vltStatus").textContent = t("vlTrReady", { n });
+          box.querySelectorAll("[data-vlt-alt]").forEach(sel => { sel.onchange = () => { const i = Number(sel.dataset.vltAlt), x = results[i]; if (x && x.choices) { const input = box.querySelector(`[data-vlt-text="${i}"]`); if (input) input.value = x.choices[Number(sel.value)].text; } }; });
+        };
+        m.querySelector("#vltSource").addEventListener("change", e => {
+          const other = m.querySelector("#vltTarget"); if (other.value === e.target.value) other.innerHTML = opts(e.target.value, cols.find(c => c.id !== e.target.value)?.id);
+        });
+        m.querySelector("#vltTarget").addEventListener("change", e => {
+          const other = m.querySelector("#vltSource"); if (other.value === e.target.value) other.innerHTML = opts(e.target.value, cols.find(c => c.id !== e.target.value)?.id);
+        });
+        m.querySelector("#vltRun").onclick = async () => {
+          if (busy) return;
+          const modalOpen = () => !!m.querySelector("#vltResults");
+          const src = source(), dst = target(), provider = "mymemory";
+          if (!src || !dst || src.id === dst.id) return;
+          const rows = realRows().filter(x => (!ED.sel.size || ED.sel.has(x.id)) && String(x.v[src.id] || "").trim() && !String(x.v[dst.id] || "").trim());
+          if (!rows.length) { results = []; m.querySelector("#vltStatus").textContent = t("vlTrNoRows"); paint(); return; }
+          const batch = rows.slice(0, 25), limited = rows.length > batch.length;
+          results = []; busy = true; m.querySelector("#vltApply").disabled = true;
+          m.querySelector("#vltStatus").textContent = t("vlTrWorking");
+          const own = await bankFor(src.lang, dst.lang);
+          let hitLimit = false;
+          for (const row of batch) {
+            if (!modalOpen()) break;
+            const sourceText = ((row.a[src.id] ? row.a[src.id] + " " : "") + (row.v[src.id] || "")).trim();
+            const internal = (own.byWord.get(norm(row.v[src.id] || "")) || []).find(x => x.setId !== ED.id);
+            if (internal) { results.push({ id: row.id, sourceText, text: internal.value, provider: "own-bank", origin: internal.setName, choices: [{ text: internal.value, quality: 0 }] }); continue; }
+            activeController = new AbortController();
+            try {
+              const out = await VDTranslate.translate({ text: sourceText, source: src.lang, target: dst.lang, provider, signal: activeController.signal });
+              const choices = [{ text: out.text, quality: 0 }, ...(out.matches || [])].filter((x, i, a) => a.findIndex(y => y.text.toLowerCase() === x.text.toLowerCase()) === i);
+              results.push({ id: row.id, sourceText, text: out.text, provider: out.provider, choices });
+            } catch (err) {
+              const code = err && err.message || "";
+              if (code === "mymemory_limit") hitLimit = true;
+              if (code === "AbortError" || code === "aborted") break;
+              const error = code === "mymemory_too_long" ? t("vlTrTooLong") : code === "mymemory_limit" ? t("vlTrMyMemoryLimit") : provider === "google" ? t("vlTrGoogleFail") : t("vlTrFail", { n: 1 });
+              results.push({ id: row.id, sourceText, text: "", error });
+            }
+            if (hitLimit) break;
+          }
+          activeController = null; busy = false; if (!modalOpen()) return;
+          paint(); if (hitLimit) m.querySelector("#vltStatus").textContent = t("vlTrMyMemoryLimit"); else if (limited) m.querySelector("#vltStatus").textContent += " " + t("vlTrMax", { n: 25 });
+        };
+        m.querySelector("#vltApply").onclick = () => {
+          const dst = target(); if (!dst) return;
+          const changes = results.map((x, i) => ({ ...x, use: m.querySelector(`[data-vlt-use="${i}"]`)?.checked, value: m.querySelector(`[data-vlt-text="${i}"]`)?.value.trim() || "" })).filter(x => x.text && x.use && x.value);
+          if (!changes.length) { m.querySelector("#vltStatus").textContent = t("vlTrNoApply"); return; }
+          pushHist(); changes.forEach(x => { const row = ED.rows.find(y => y.id === x.id); if (!row || String(row.v[dst.id] || "").trim()) return;
+            let value = x.value;
+            if (dst.art && dst.lang === "es" && window.VI && VI.partirArt) { const p = VI.partirArt(value); if (p.art) { row.a[dst.id] = p.art; value = p.w; } }
+            row.v[dst.id] = value; row.tr[dst.id] = { provider: x.provider || provider, at: Date.now() };
+          });
+          const n = changes.length; afterStructural(); done(n);
+        };
+      } });
+    if (r) toast(t("vlTrDone", { n: r }));
   }
   function smallIcon(x) {
     if (x.k === "f") return folderIc(x);
@@ -598,7 +725,7 @@ window.VDVlib = function (V) {
      Fila: nº · 🖼 · palabra · traducción · 🔊 · ⋮⋮ · 🗑 · ▸. Teclado: Ctrl+Enter = tarjeta nueva debajo · Enter/Mayús+Enter = bajar/subir ·
      Alt+↑/↓ = mover · Ctrl+Z/Y. Pegar varias líneas en una casilla las reparte en filas. */
   const VI = window.VImport;
-  const normRow = r => ({ id: r.id || rid(), v: { ...(r.v || {}) }, a: { ...(r.a || {}) }, sy: { ...(r.sy || {}) }, img: r.img || "", imgM: !!r.imgM, ex: r.ex || null, pos: r.pos || 0 });
+  const normRow = r => ({ id: r.id || rid(), v: { ...(r.v || {}) }, a: { ...(r.a || {}) }, sy: { ...(r.sy || {}) }, tr: { ...(r.tr || {}) }, img: r.img || "", imgM: !!r.imgM, ex: r.ex || null, pos: r.pos || 0 });
   const blankRow = () => normRow({});
   const rowEmpty = r => !Object.values(r.v).some(x => String(x || "").trim());
   const snap = () => JSON.stringify(ED.rows);
@@ -676,6 +803,8 @@ window.VDVlib = function (V) {
         <button class="btn small" id="vlEdImp">📊 ${esc(t("vlExcelCsv"))}</button><input type="file" id="vlEdFile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
         <button class="btn small" id="vlEdJson">{ } JSON</button><input type="file" id="vlEdJsonF" accept=".json,.txt,application/json" hidden>
         <button class="btn small" id="vlEdImgs">🖼 ${esc(t("vlImgWords"))}</button><input type="file" id="vlEdImgF" accept="image/*" multiple hidden>
+        <button class="btn small" id="vlEdTranslate">🌐 ${esc(t("vlTranslate"))}</button>
+        <button class="btn small" id="vlEdTrConfirmAll" disabled>✔ ${esc(t("vlTrConfirmAll"))}</button>
         <span class="sp"></span>
         <button class="btn icon" id="vlEdUndo" title="Ctrl+Z">↶</button><button class="btn icon" id="vlEdRedo" title="Ctrl+Y">↷</button>
         <button class="btn small" id="vlEdFc">🃏 ${esc(t("vlFc"))}</button>${window.PLTS ? `<button class="btn small" id="vlEdTpl" title="${esc(t("tplPlayFc"))}">▶ 🧩</button>` : ""}
@@ -728,7 +857,8 @@ window.VDVlib = function (V) {
   function cellHTML(c, r) {
     const art = !c.art ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart" tabindex="-1" aria-label="${esc(t("vlColArt"))}">${ES_ARTS.map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
       : `<input data-a="${esc(c.id)}" class="vlart" tabindex="-1" value="${esc(r.a[c.id] || "")}" placeholder="${esc(t("vlArtPh"))}" autocomplete="off" spellcheck="false">`;
-    return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(c.label)}" autocomplete="off" spellcheck="false"${c.lang ? ` lang="${esc(c.lang)}"` : ""}></div>`;
+    const marked = r.tr && r.tr[c.id] ? `<button type="button" class="btn small" data-tr-confirm="${esc(c.id)}" title="${esc(t("vlTrConfirm"))}" aria-label="${esc(t("vlTrConfirm"))}" style="padding:0 4px;line-height:1">🤖</button>` : "";
+    return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(c.label)}" autocomplete="off" spellcheck="false"${c.lang ? ` lang="${esc(c.lang)}"` : ""}>${marked}</div>`;
   }
   const canMore = s => hidCols(s).length > 0 || textCols(s).some(c => c.syl);
   function hiddenN(r, s) { return hidCols(s).filter(c => String(r.v[c.id] || "").trim()).length + textCols(s).filter(c => c.syl && String(r.sy[c.id] || "").trim()).length; }
@@ -755,7 +885,13 @@ window.VDVlib = function (V) {
     T.querySelector("thead").innerHTML = headHTML();
     let i = 0; tb().innerHTML = ED.rows.map(r => rowHTML(r, rowEmpty(r) ? i : i++)).join("");
     V.hydrate(T); refreshEdSel(); refreshUndoBtns();
+    refreshTrConfirmAll();
     if ($("vlEdCount")) $("vlEdCount").textContent = t("vlNCards", { n: realRows().length });
+  }
+  function refreshTrConfirmAll() {
+    if (!ED) return;
+    const marked = ED.rows.some(r => Object.keys(r.tr || {}).some(k => String(r.v[k] || "").trim()));
+    const button = $("vlEdTrConfirmAll"); if (button) button.disabled = !marked;
   }
   function renumber() { let i = 0; ED.rows.forEach(r => { const tr = trOf(r); if (!tr) return; const b = rowEmpty(r); tr.querySelector(".c-num").textContent = b ? "" : ++i; }); if ($("vlEdCount")) $("vlEdCount").textContent = t("vlNCards", { n: i }); }
   const rowOf = el => { const tr = el.closest("tr[data-id], tr[data-det]"); if (!tr || !ED) return null; const id = tr.dataset.id || tr.dataset.det; return ED.rows.find(r => r.id === id) || null; };
@@ -780,8 +916,12 @@ window.VDVlib = function (V) {
     ED.rows.forEach(r => {
       if (rowEmpty(r)) return; const c = { pos: n };
       const pick = o => { const out = {}; for (const [k, x] of Object.entries(o || {})) if (ids.has(k) && String(x ?? "").trim()) out[k] = String(x).trim(); return out; };
-      const v = pick(r.v), a = pick(r.a), sy = pick(r.sy);
+      const v = pick(r.v), a = pick(r.a), sy = pick(r.sy), tr = {};
       if (Object.keys(v).length) c.v = v; if (Object.keys(a).length) c.a = a; if (Object.keys(sy).length) c.sy = sy;
+      for (const [k, mark] of Object.entries(r.tr || {})) if (ids.has(k) && mark && typeof mark === "object") {
+        tr[k] = { provider: String(mark.provider || "unknown").slice(0, 40), at: Number(mark.at) || 0 };
+      }
+      if (Object.keys(tr).length) c.tr = tr;
       if (r.img) c.img = r.img; if (r.imgM) c.imgM = true; if (r.ex) c.ex = r.ex;                  // 14.0: imgM se guarda también sin imagen («sin imagen»)
       obj[r.id] = c; n++;
     });
@@ -793,6 +933,7 @@ window.VDVlib = function (V) {
     try {
       await B.set(P("vlib/c/" + id), Object.keys(obj).length ? obj : null);
       await write(map);
+      bankSavedSet(id, S[id] || s, obj);
       if (renamed && S[id] && S[id].pub) publish(id, { quiet: true });
       if (ED && ED.id === id) { setSave("ok", t("saved")); renderEdHead(); }
     } catch (e) { console.error(e); setSave("bad", t("saveError")); }
@@ -806,7 +947,7 @@ window.VDVlib = function (V) {
   /* ---------- columnas (idiomas) desde la cabecera ---------- */
   async function applyCols(cols, remap, swap) {
     commitPending(); const s = curS(); if (!s) return;
-    if (remap && Object.keys(remap).length) ED.rows.forEach(r => ["v", "a", "sy"].forEach(f => { const o = r[f]; for (const [a, b] of Object.entries(remap)) if (a in o) { o[b] = o[a]; delete o[a]; } }));
+    if (remap && Object.keys(remap).length) ED.rows.forEach(r => ["v", "a", "sy", "tr"].forEach(f => { const o = r[f]; for (const [a, b] of Object.entries(remap)) if (a in o) { o[b] = o[a]; delete o[a]; } }));
     const f0 = fcOf(s), ren = id => (remap && remap[id]) || (swap ? (id === swap[0] ? swap[1] : id === swap[1] ? swap[0] : id) : id), ids = new Set(cols.map(c => c.id));
     const keep = l => l.map(ren).filter(i => ids.has(i));
     let fc = { front: keep(f0.front), back: keep(f0.back), audio: keep(f0.audio).filter(i => cols.some(c => c.id === i && c.type !== "img" && c.lang)), shuf: f0.shuf };
@@ -1023,12 +1164,19 @@ window.VDVlib = function (V) {
       if (id === "vlEdMore") { e.stopPropagation(); return edMore(e.target.closest("button")); }
       if (id === "vlEdUndo") return edUndo();
       if (id === "vlEdRedo") return edRedo();
+      if (id === "vlEdTrConfirmAll") {
+        commitPending();
+        const marked = ED.rows.some(r => Object.keys(r.tr || {}).some(k => String(r.v[k] || "").trim()));
+        if (!marked) return;
+        pushHist(); ED.rows.forEach(r => { r.tr = {}; }); afterStructural(); return;
+      }
       if (id === "vlEdPaste") return openPaste();
       if (id === "vlPPx") return openPaste();
       if (id === "vlPPok") return ppAdd();
       if (id === "vlEdImp") return $("vlEdFile").click();
       if (id === "vlEdJson") return $("vlEdJsonF").click();
       if (id === "vlEdImgs") return $("vlEdImgF").click();
+      if (id === "vlEdTranslate") return translateModal();
       if (id === "vlImpMsgX") return impMsg(null);
       if (id === "vlEdSave") { commitPending(); await saveNow(); if (ED && ED.draft) toast(t("vlDraftFirst"), true); return; }
       if (id === "vlEdAdd") return addRowAfter(null);
@@ -1044,6 +1192,8 @@ window.VDVlib = function (V) {
       if (id === "vlEdSelCp") return cardsToSet([...ED.sel], false);
       if (id === "vlEdSelMv") return cardsToSet([...ED.sel], true);
       const r = rowOf(e.target); if (!r) return;
+      const trConfirm = e.target.closest("[data-tr-confirm]");
+      if (trConfirm) { commitPending(); pushHist(); delete r.tr[trConfirm.dataset.trConfirm]; renderRows(); scheduleSave(); return; }
       if (e.target.closest("[data-pick]")) return pickImg(r);
       if (e.target.closest("[data-say]")) { const s = curS(), m = mainCol(s); return m && speakLang(((r.a[m.id] ? r.a[m.id] + " " : "") + (r.v[m.id] || "")).trim(), m.lang); }
       if (e.target.closest("[data-more]")) { ED.open.has(r.id) ? ED.open.delete(r.id) : ED.open.add(r.id); renderRows(); return; }
@@ -1092,6 +1242,7 @@ window.VDVlib = function (V) {
       if (d.sy) r.sy[d.sy] = tg.value;
       if (d.v) {
         const wasBlank = rowEmpty(r); r.v[d.v] = tg.value;
+        if (r.tr && r.tr[d.v]) { delete r.tr[d.v]; const mark = tr.querySelector(`[data-tr-confirm="${CSS.escape(d.v)}"]`); if (mark) mark.remove(); refreshTrConfirmAll(); }
         const det = tb().querySelector(`tr[data-det="${CSS.escape(r.id)}"]`), syl = det && det.querySelector(`[data-sy="${CSS.escape(d.v)}"]`); if (syl) syl.placeholder = autoSyl(tg.value);
         if (autoImg(r)) { const c = tr.querySelector("td.c-img"); if (c) { c.innerHTML = imgCell(r); V.hydrate(c); } }
         const blank = rowEmpty(r);

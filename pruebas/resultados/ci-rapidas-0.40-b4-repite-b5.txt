@@ -1,0 +1,57 @@
+v0.40-b4 · repetición de test-14f-b5-demo.py (B3 falló en la pasada completa; intermitente) · 2026-12-21 22:56 UTC
+VD Manager · pruebas (rapidas) · versión 0.40-b4 · sello 299dc08 · commit sin git · 2026-12-21 22:54 UTC
+✔ Sello de los archivos: 299dc08 · index.html: 299dc08 · sw.js: 299dc08
+✔ Chromium 158.0.8127.107
+
+════════ v0.39-b5 · Tipos de pregunta: grupos, «Las tildes cuentan», artículo y [ ], Elección múltiple única, V/F con la palabra, 🐍 serpiente, 🗂 tablero, 👂 escucha y repite, formas del 🎲 (escritorio + móvil) ════════
+PASS A1 el desplegable de tipos está agrupado: Elegir · Escribir · Ordenar y relacionar · Escuchar · Hablar · 🎲
+PASS A2 Ordenar y relacionar = ordena, relaciona, clasifica, intrusa, anagrama, serpiente · Escuchar = escucha y elige, escribe, repite
+PASS A3 nombres nuevos: «Escucha y elige», «Escucha y escribe», «Escucha y repite», «Serpiente de letras»
+PASS A4 sin el ajuste de tildes en cada pregunta (⚙ Reglas)
+PASS A5 Ajustes: 6 casillas de grupo; por defecto Elegir, Escribir, Ordenar y Escuchar (no Hablar ni Tildes)
+PASS A6 las formas nuevas del 🎲 (anagrama, serpiente, escucha) están marcadas por defecto
+PASS A7 tocar Hablar marca «lee en voz alta»
+PASS A8 quitar Escribir quita sus formas (imagen → escribe, traduce, hueco)
+PASS B1 «á Las tildes cuentan» en Ajustes, desmarcada por defecto
+PASS B2 la partida guarda tc = false
+PASS B3 sin la casilla: «el camion» = ✔ con «¡Cuidado con la tilde!»
+PASS C1 «la estantería [de libros]»: «estantería» vale (artículo y parte opcional)
+PASS C2 «el estantería» = fallo con «¡Ojo con el artículo!»; la solución se ve sin corchetes
+PASS B4 el informe guarda con qué regla se jugó (tc)
+PASS B5 con la casilla marcada, la partida guarda tc = true
+PASS B6 «Las tildes cuentan»: «el camion» = ✘ con el aviso de la tilde
+PASS C3 🧩 Hueco: «Mostrar cuántas letras» marcado por defecto y la vista previa enseña una raya por letra
+PASS C4 🌍 Traduce: «Mostrar cuántas letras» apagado por defecto
+PASS D1 Elección múltiple: «Pregunta: Texto · Imagen · Audio»
+PASS D2 pregunta en audio = Escucha y elige (tipo elegir_audio)
+PASS D3 respuestas en audio: 🎙 grabar y 📁 subir en cada respuesta
+PASS D4 el audio subido queda en su respuesta (▶ para escucharlo)
+PASS D5 se guarda con el audio de la respuesta incorrecta (auds_i) y el audio en la base
+PASS D6 vista previa: no se ve el texto de la pregunta; cada respuesta con 🔊 y su número
+PASS D7 V/F: «Palabra · Frase»
+PASS D8 V/F con la palabra: casilla de la palabra y «Falsas de: este set / otro»
+PASS D9 se guarda vf_modo = palabra con su palabra
+PASS E1 🐍 Serpiente: cuadrícula de letras con la casilla de salida marcada
+PASS E2 🗂 Clasifica con tablero: grupos y fichas; «Grupos con sus elementos» en el editor
+PASS E3 Clasifica: 3 de 4 bien = fallo, se marcan bien y mal y sale la solución por grupos
+PASS E4 👂 Escucha y repite: el desplegable dice «Escucha y repite», no se ve la palabra y hay pista «p _ _ _ o»
+PASS F1 🎲: «Formas: Las de la partida» con ✏ Elegir formas y ⧉ Más preguntas de esta palabra
+PASS F2 ⧉ Más preguntas de «el perro» con 🖼 → palabra y 🖼 → escribe: 2 preguntas nuevas, una por forma
+PASS F3 Crear set → Desde Flashcards con 🎲: el selector de formas con «Preguntas por palabra»
+PASS F4 «animales» solo con 🖼 → palabra y 🖼 → escribe, una de cada forma: 3 palabras × 2 = 6 preguntas 🎲
+PASS G1 Avanzadas: las formas sueltas, agrupadas como las casillas (🔀 Ordenar y relacionar: relaciona, intrusa, anagrama, serpiente)
+PASS G2 la partida trae las formas nuevas: anagrama, serpiente, escucha y elige (con imagen) y el Clasifica con tablero
+PASS G3 🗂 Clasifica con tablero en Classic: 3 de 4 bien = fallo con puntos proporcionales (75 de 100)
+PASS G4 en el móvil de 390 px se juegan la serpiente, el anagrama y «oye → elige»
+PASS G5 la serpiente cabe en el móvil (sin barra horizontal)
+PASS G6 estonio: grupos «Vali · Kirjuta · Järjesta ja seo · Kuula · Räägi · Rõhumärgid» y «Rõhumärgid loevad»
+PASS G7 axe: sin fallos graves en los Ajustes nuevos
+PASS G sin errores de página
+
+43/43 correctas
+
+════════ RESUMEN (rapidas) · versión 0.40-b4 · sello 299dc08 ════════
+✔ | v0.39-b5 · Tipos de pregunta: grupos, «Las tildes cuentan», artículo y [ ], Elección múltiple única, V/F con la palabra, 🐍 serpiente, 🗂 tablero, 👂 escucha y repite, formas del 🎲 (escritorio + móvil) | 43/43 correctas | 117 s
+
+1 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN
