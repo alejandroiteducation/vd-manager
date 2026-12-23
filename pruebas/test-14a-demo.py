@@ -76,8 +76,8 @@ def run(mobile):
         p.click("#vlNewS"); p.wait_for_timeout(500)
         ok(tag + " A1 «＋ Nuevas flashcards» abre el editor directamente (sin ventana) con el cursor en el título", p.evaluate("window.__modals") == 0 and vis(p, "#vlEdTitle") and p.evaluate("document.activeElement.id") == "vlEdTitle")
         top = p.inner_text("#vlEd")
-        ok(tag + " A2 cabecera: descripción, idiomas ES ↔ ET, 🔒 Privado / 🌐 Público, y a la vista: Pegar lista · Excel/CSV · JSON · Imágenes → palabras",
-           vis(p, "#vlEdDesc") and p.input_value("#vlEdL1") == "es" and p.input_value("#vlEdL2") == "et" and all(x in top for x in ["Privado", "Público", "Pegar lista", "Excel/CSV", "JSON", "Imágenes → palabras"]), top[:300])
+        ok(tag + " A2 cabecera: descripción, idiomas ES ↔ ET, y a la vista: Pegar lista · Excel/CSV · JSON · Imágenes → palabras",
+           vis(p, "#vlEdDesc") and p.input_value("#vlEdL1") == "es" and p.input_value("#vlEdL2") == "et" and all(x in top for x in ["Pegar lista", "Excel/CSV", "JSON", "Imágenes → palabras"]), top[:300])
         n0 = len(sets(p, u)); p.click("#vlEdBack"); p.wait_for_timeout(700)
         ok(tag + " A3 borrador vacío → al salir no queda ningún set vacío", len(sets(p, u)) == n0 and not vis(p, "#vlEdTitle"))
         # ---------- B. aceptación: 20 palabras sin ventana ----------
@@ -112,12 +112,13 @@ def run(mobile):
         # ---------- D. más de 2 idiomas ----------
         p.click("#vlEdLAdd"); p.wait_for_timeout(900)
         s = sets(p, u)[sid]
-        ok(tag + " D1 ＋ Idioma → inglés como 3.ª columna; solo 2 casillas visibles por fila", [c["id"] for c in s["cols"]] == ["img", "es", "et", "en"] and real_rows(p).nth(0).locator("input[data-v]").count() == 2 and p.locator("#vlEdLx select").count() == 1)
+        mv = p.evaluate("matchMedia('(max-width:640px)').matches")      # v0.41-b2: en el ordenador, una columna por idioma; en el móvil, 2 y el resto en ▸
+        ok(tag + " D1 ＋ Idioma → inglés como 3.ª columna; visible en el ordenador, en ▸ en el móvil", [c["id"] for c in s["cols"]] == ["img", "es", "et", "en"] and real_rows(p).nth(0).locator("input[data-v]").count() == (2 if mv else 3) and p.locator("#vlEdLx select").count() == 1)
         r0 = real_rows(p).nth(0); r0.locator("[data-more]").click(); p.wait_for_timeout(300)
         det = p.locator("#vlEd tr.vldet").first
-        ok(tag + " D2 ▸ despliega la fila: inglés y sílabas", det.locator("[data-v=en]").count() == 1 and det.locator("[data-sy=es]").count() == 1)
-        det.locator("[data-v=en]").fill("dog"); p.wait_for_timeout(1100)
-        ok(tag + " D3 lo escrito en el desplegable se guarda y el ▸ cuenta lo escondido", cards(p, u, sid)[0]["v"].get("en") == "dog" and "1" in real_rows(p).nth(0).locator("[data-more]").inner_text())
+        ok(tag + " D2 ▸ despliega la fila: sílabas y, en el móvil, inglés", det.locator("[data-v=en]").count() == (1 if mv else 0) and det.locator("[data-sy=es]").count() == 1)
+        (det if mv else r0).locator("[data-v=en]").fill("dog"); p.wait_for_timeout(1100)
+        ok(tag + " D3 lo escrito en el tercer idioma se guarda (en el móvil, el ▸ cuenta lo escondido)", cards(p, u, sid)[0]["v"].get("en") == "dog" and (not mv or "1" in real_rows(p).nth(0).locator("[data-more]").inner_text()))
         p.select_option("#vlEdL2", "en"); p.wait_for_timeout(1000); s = sets(p, u)[sid]
         ok(tag + " D4 elegir «Inglés» como 2.º idioma: se intercambia con el estonio (ninguna palabra se pierde)", [c["id"] for c in s["cols"]] == ["img", "es", "en", "et"] and real_rows(p).nth(0).locator("[data-v=en]").input_value() == "dog" and cards(p, u, sid)[0]["v"]["et"] == "koer")
         p.click("#vlEdSwap"); p.wait_for_timeout(1000); s = sets(p, u)[sid]
@@ -171,8 +172,7 @@ def run(mobile):
         C2 = cards(p, u, sid2)
         ok(tag + " F3 elegir imagen en una fila vacía → la palabra sale del nombre de la imagen («lobo»)", any(c["v"].get("es") == "lobo" and c.get("img") == "im_lobo" for c in C2), [c["v"] for c in C2])
         # ---------- G. se conserva ----------
-        p.click("[data-vis=pub]"); p.wait_for_timeout(700)
-        ok(tag + " G1 🌐 Público se guarda en el set", (sets(p, u).get(sid2) or {}).get("vis") == "pub")
+        ok(tag + " G1 🌐 Público no sale (escondido hasta la Fase 17, v0.41-b2)", p.locator("[data-vis]").count() == 0)
         p.click("#vlEdMore"); p.wait_for_timeout(200); mt = p.inner_text("#menu")
         ok(tag + " G2 ⋯: caras de las flashcards, columnas, exportar, seleccionar tarjetas, voz lenta", all(x in mt for x in ["Ajustes de flashcards", "Columnas", "Exportar", "Seleccionar", "Voz"]) or all(x in mt for x in ["⚙", "▥", "⬇", "☑", "🔊"]), mt)
         p.locator("#menu button", has_text="Seleccionar").first.click(); p.wait_for_timeout(300)
@@ -191,7 +191,7 @@ def run(mobile):
         nav(p, "vlib", "Flashcards"); p.wait_for_timeout(400)
         if vis(p, "#vlEdBack"): p.click("#vlEdBack"); p.wait_for_timeout(400)
         pane = p.inner_text("#vlPane")
-        ok(tag + " G7 explorador: «Animales de la granja» dentro de «Carpeta 7»; «Colores» con 🌐", "Colores" in pane and "🌐" in pane and (sets(p, u).get(sid) or {}).get("folder") == "fo1", pane[:300])
+        ok(tag + " G7 explorador: «Animales de la granja» dentro de «Carpeta 7»; «Colores»; sin 🌐 hasta la Fase 17", "Colores" in pane and "🌐" not in pane and (sets(p, u).get(sid) or {}).get("folder") == "fo1", pane[:300])
         p.screenshot(path="/tmp/t14a_D.png", full_page=True); b.close()
 
 def run_mobile(p, b, tag, u):

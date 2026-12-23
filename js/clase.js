@@ -82,32 +82,39 @@ window.VDClase = function (V) {
     if (tipo === "puzle") o.preguntas = keep(x.preguntas, q => Object.assign({}, q));                                                                       // también las incompletas (no salen al jugar)
     return o;
   }
-  function create(tipo, pre) {
-    pre = pre || {};
-    ST.ed = { id: null, tipo, head: { motor: "cl", creacion: "clase", tipo, titulo: pre.titulo || "", desc: "", carpeta: pre.carpeta != null ? pre.carpeta : ST.cur }, x: edNorm(tipo, pre.x || blank(tipo)), st: "", tm: null, dirty: false };
+  async function create(tipo, pre) {
+    if (window.NUEVO && !await NUEVO.salir()) return; pre = pre || {};
+    ST.ed = { id: null, nid: rid(), tipo, head: { motor: "cl", creacion: "clase", tipo, titulo: pre.titulo || "", desc: "", carpeta: pre.carpeta != null ? pre.carpeta : ST.cur }, x: edNorm(tipo, pre.x || blank(tipo)), st: "", tm: null, dirty: false };
     if (pre.x) ST.ed.dirty = true;
-    goTab(); if (pre.x && pre.titulo) save(true);
+    const E = ST.ed; await goTab(); if (ST.ed !== E) return; if (window.NUEVO) { NUEVO.nuevo("cl", E.nid); render(); } if (pre.x && pre.titulo) save(true);
     setTimeout(() => { const i = $("clEdT"); if (i && !i.value) i.focus(); }, 40);
   }
   async function edit(id) {
-    const h = SETS()[id]; if (!isCl(h)) return;
+    const h = SETS()[id]; if (!isCl(h)) return; if (window.NUEVO) { const a = NUEVO.abierto(); if (a && a.id !== id && !await NUEVO.salir()) return; }
     let x = null; try { x = await B.get(P("setx/" + id)); } catch (e) { console.error(e); return toast(t("loadError"), true); }
     ST.ed = { id, tipo: h.tipo, head: Object.assign({}, h), x: edNorm(h.tipo, x || {}), st: "saved", tm: null, dirty: false };
-    goTab();
+    await goTab(); if (window.NUEVO && ST.ed && ST.ed.id === id) { NUEVO.abre("cl", id); render(); }
   }
   async function goTab() { if (V.MAIN() !== "cl") await V.setMain("cl"); else render(); window.scrollTo(0, 0); V.navPush(); }
   async function leave() { if (ST.ed && ST.ed.dirty) await save(true); ST.ed = null; }
-  async function back() { await leave(); render(); V.navPush(); }
+  /* v0.41-b2 · lo que necesita js/nuevo.js de una actividad recién creada */
+  const idEd = E => E.id || E.nid;
+  const nuevoEd = {
+    flush: async id => { const E = ST.ed; if (E && idEd(E) === id) { if (E.dirty) await save(true); for (let i = 0; i < 40 && E.saving; i++) await new Promise(r => setTimeout(r, 50)); } return true; },
+    hay: id => ST.ed && idEd(ST.ed) === id ? !!ST.ed.id : !!SETS()[id], nombre: id => (ST.ed && idEd(ST.ed) === id ? ST.ed.head.titulo : (SETS()[id] || {}).titulo) || t("clUntitled"),
+    bib: async id => ["cl|" + id], pinta: () => { if (ST.ed) render(); }, suelta: () => { if (ST.ed) clearTimeout(ST.ed.tm); ST.ed = null; }
+  };
+  async function back() { if (window.NUEVO && !await NUEVO.salir()) return; await leave(); render(); V.navPush(); }
   const hasContent = E => !!(E.head.titulo || cuenta(E.tipo, TB().norm(E.tipo, E.x)));
   function touch() { const E = ST.ed; if (!E) return; E.dirty = true; clearTimeout(E.tm); E.tm = setTimeout(() => save(), 700); stat(); }
   async function save(now) {
     const E = ST.ed; if (!E) return true; clearTimeout(E.tm);
     if (!E.dirty) return true; if (!E.id && !hasContent(E)) return true;               // borrador: no se escribe nada hasta el título o el primer elemento
-    const id = E.id || rid(), t0 = B.now(), x = JSON.parse(JSON.stringify(E.x, (k, v) => k.charAt(0) === "_" ? undefined : v)), n = cuenta(E.tipo, TB().norm(E.tipo, x));
+    const id = E.id || E.nid || rid(), t0 = B.now(), x = JSON.parse(JSON.stringify(E.x, (k, v) => k.charAt(0) === "_" ? undefined : v)), n = cuenta(E.tipo, TB().norm(E.tipo, x));
     const head = Object.assign({}, E.head, { motor: "cl", creacion: "clase", tipo: E.tipo, titulo: E.head.titulo || t("clUntitled"), n, updatedAt: t0 });
     if (!E.id) head.createdAt = t0;
     E.saving = true; E.st = "saving"; stat();
-    try { await B.update("", { [P("sets/" + id)]: head, [P("setx/" + id)]: x }); E.id = id; E.head = head; E.dirty = false; E.st = "saved"; }
+    try { await B.update("", { [P("sets/" + id)]: head, [P("setx/" + id)]: x }); E.id = id; E.head = head; E.dirty = false; E.st = "saved"; if (window.BIB && ["relaciona", "memory"].includes(E.tipo)) BIB.tocar("cl|" + id); }
     catch (e) { console.error(e); E.st = "err"; }
     E.saving = false; stat(); return E.st === "saved";
   }
@@ -178,6 +185,7 @@ window.VDClase = function (V) {
       <div class="row cledtop"><button class="btn small" id="clBack">← ${esc(t("nv_cl"))}</button><span class="cltp">${ico(tp)} ${esc(tName(tp))}</span>
         ${two ? `<button class="btn small" id="clSwap" title="${esc(t("clSwapH"))}">⇄ ${esc(tName(tp === "relaciona" ? "memory" : "relaciona"))}</button>` : ""}
         <span class="sp"></span><span id="clEdSt" class="muted clst"></span>
+        ${window.NUEVO && NUEVO.es("cl", E.id || E.nid) ? `<button class="btn small acc" id="clSave" title="${esc(t("nuTip"))}">💾 ${esc(t("save"))}</button>` : ""}
         <button class="btn small" id="clPrev">👁 ${esc(t("clPreview"))}</button><button class="btn acc" id="clPlay"${miss.length ? " disabled" : ""}>▶ ${esc(t("bpPlay"))}</button>${E.id ? `<button class="btn icon" id="clMore" aria-label="${esc(t("actions"))}">⋯</button>` : ""}</div>
       <input class="field w cltitle" id="clEdT" maxlength="80" placeholder="${esc(t("clTitlePh"))}" value="${esc(E.head.titulo || "")}">
       ${miss.length ? `<p class="msg bad" id="clMiss">⚠ ${esc(missTxt(tp, miss))}</p>` : `<p class="msg ok" id="clMiss">✔ ${esc(t("clReady", { n }))}${n >= 30 ? " · " + t("clMany") : ""}</p>`}
@@ -200,6 +208,7 @@ window.VDClase = function (V) {
   function wireEd() {
     const el = $("pCl"), E = ST.ed, x = E.x;
     $("clBack").onclick = back;
+    if ($("clSave")) $("clSave").onclick = async () => { E.dirty = E.dirty || !E.id; if (!hasContent(E)) return toast(t("clDraft"), true); if (await save(true)) { await NUEVO.guardar(); toast("💾 " + t("savedOk")); } };
     $("clEdT").oninput = e => { E.head.titulo = e.target.value; touch(); };
     $("clTa").oninput = e => { x.tarea = e.target.value; touch(); }; $("clTaEt").oninput = e => { x.tarea_et = e.target.value; touch(); };
     $("clFb").oninput = e => { x.feedback = e.target.value; touch(); };
@@ -849,6 +858,6 @@ window.VDClase = function (V) {
 
   /* v0.39-b3: si se borra la carpeta abierta en 🧲, se vuelve a la de arriba */
   function folderGone(id, par) { if (ST.cur === id) { ST.cur = par || ""; V.LSset("vdmClFolder", ST.cur); } if (V.MAIN() === "cl" && !ST.ed) render(); }
-  return { render, create, edit, play, leave, cerrar, editing, folderGone, playing: () => !!ST.pl, navState, navRestore, indModal, indPublish, indRevoke, openInd, section, fromSet, fromFlash, toSet, copyAs, menuExtra, compatibles,
+  return { nuevoEd, render, create, edit, play, leave, cerrar, editing, folderGone, playing: () => !!ST.pl, navState, navRestore, indModal, indPublish, indRevoke, openInd, section, fromSet, fromFlash, toSet, copyAs, menuExtra, compatibles,
     _ST: ST, label, isCl };
 };

@@ -18,10 +18,11 @@ window.VDTr = (() => {
 
   /* opciones de una palabra: [{t, own, set}] ya sin las que el profesor no quiere (esas, en .no) */
   async function options(word, src, dst) {
-    const [mine, ok] = await Promise.all([own ? own.options(word, src, dst) : { yes: [], no: [] }, D() && D().usa(src) && D().usa(dst) ? dic() : false]);
+    const [mine, com, ok] = await Promise.all([own ? own.options(word, src, dst) : { yes: [], no: [] }, window.BIB ? BIB.trad(word, src, dst) : [], D() && D().usa(src) && D().usa(dst) ? dic() : false]);
     const out = [], seen = new Set(), no = new Set(mine.no.map(x => D().clave(x, dst)));
     const put = (x, o) => { const k = D().clave(x, dst); if (!k || seen.has(k) || no.has(k)) return; seen.add(k); out.push({ t: x, ...o }); };
-    mine.yes.forEach(x => put(x.t, { own: true, set: x.set || "" })); if (ok) D().buscar(word, src, dst).forEach(x => put(x, {}));
+    mine.yes.forEach(x => put(x.t, { own: true, set: x.set || "" })); com.forEach(x => put(x.t, { com: x.n, col: x.st === "col", nue: x.st === "new" }));      // 16B: tuyas → biblioteca común (por número de profesores) → diccionario
+    if (ok) D().buscar(word, src, dst).forEach(x => put(x, {}));
     return { list: out, no: mine.no, dic: ok };
   }
 
@@ -50,7 +51,7 @@ window.VDTr = (() => {
       if (typed && !F.length) { box.classList.remove("on"); box.innerHTML = ""; c.items = []; c.i = -1; c.inp.setAttribute("aria-expanded", "false"); return; }     // no está: se escribe a mano y vale
       const L = typed || c.all ? F : F.slice(0, TOP), rest = F.length - L.length; c.items = L.map(x => x.t); if (c.i >= L.length) c.i = -1;
       box.innerHTML = (L.length ? `<div role="listbox" id="trList" aria-label="${esc(t("trTitle", { w: c.word }))}">${L.map((x, i) => { const o = by.get(x.t);
-        return `<div class="tropt${i === c.i ? " on" : ""}" role="option" id="trO${i}" aria-selected="${i === c.i}" data-tri="${i}"><span lang="${esc(c.lang)}">${hl(x)}</span>${o.own ? `<small title="${esc(o.set ? t("trOwnSet", { s: o.set }) : t("trOwn"))}">★ ${esc(t("trOwn"))}</small>` : o.mt ? "<small>🌐 MyMemory</small>" : ""}<button type="button" class="trno" data-trno="${i}" tabindex="-1" title="${esc(t("trNo"))}" aria-label="${esc(t("trNo"))}">🚫</button></div>`; }).join("")}</div>`
+        return `<div class="tropt${i === c.i ? " on" : ""}" role="option" id="trO${i}" aria-selected="${i === c.i}" data-tri="${i}"><span lang="${esc(c.lang)}">${hl(x)}</span>${o.own ? `<small title="${esc(o.set ? t("trOwnSet", { s: o.set }) : t("trOwn"))}">★ ${esc(t("trOwn"))}</small>` : o.mt ? "<small>🌐 MyMemory</small>" : o.com ? `<small title="${esc(t(o.com > 1 ? "bbN" : "bbN1", { n: o.com }) + (o.nue ? " · " + t("bbSinRev") : ""))}">${o.col ? "💬 " + esc(t("bbCol")) + " · " : ""}👥 ${o.com}</small>` : ""}<button type="button" class="trno" data-trno="${i}" tabindex="-1" title="${esc(t("trNo"))}" aria-label="${esc(t("trNo"))}">🚫</button></div>`; }).join("")}</div>`
         : `<div class="trinfo">${esc(t(O.dic || !D().usa(c.src) || !D().usa(c.lang) ? "trNone" : "trNoDic"))}</div>`)
         + (rest > 0 ? `<button type="button" class="trmore" data-trall="1">${esc(t("trMore"))} (${rest})</button>` : "")
         + (!typed && !O.mt && (c.all || O.list.length < TOP) ? `<button type="button" class="trmore" data-trmt="1">🌐 ${esc(t(O.wait ? "vlTrWorking" : "trMM"))}</button>` : "")

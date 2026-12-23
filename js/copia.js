@@ -27,10 +27,10 @@ window.VDCopia = function (V) {
   /* ---------- limpieza: lo que apunta a algo publicado por la cuenta de origen ---------- */
   const PUB = ["pub", "pubAt", "pubAt0"];
   const clean = {
-    set: h => sin(h, [...PUB, "share", "ind", "com"]), fc: s => sin(s, PUB), lib: n => sin(n, [...PUB, "share"]), story: s => sin(s, ["groups", "pub", "pubAt"]), img: m => sin(m, ["osz", "oat"]), same: x => x
+    set: h => sin(h, [...PUB, "share", "ind", "com", "comu"]), fc: s => sin(s, [...PUB, "comu"]), lib: n => sin(n, [...PUB, "share"]), story: s => sin(s, ["groups", "pub", "pubAt"]), img: m => sin(m, ["osz", "oat", "bid"]), same: x => x
   };
   /* nodos de texto que se copian hijo a hijo. depth 2 = se mezcla también el segundo nivel (no borra lo que la cuenta nueva ya tenga dentro) */
-  const NODOS = [["imgfolders"], ["setfolders"], ["categories"], ["groups"], ["avatars"], ["avoff"], ["banned"], ["prefs", 2], ["trmem", 2], ["library", 1, "lib"], ["vlib/f"], ["vlib/mig", 2], ["videos/f"]];
+  const NODOS = [["imgfolders"], ["setfolders"], ["categories"], ["groups"], ["avatars"], ["avoff"], ["banned"], ["prefs", 2], ["trmem", 2], ["favcom"], ["library", 1, "lib"], ["vlib/f"], ["vlib/mig", 2], ["videos/f"]];
   /* cabecera + contenido en la misma escritura */
   const PARES = [["sets", "set", h => [h.motor === "q" ? "setq" : "setx"]], ["vlib/s", "fc", () => ["vlib/c"]], ["videos/v", "same", () => ["videos/i"]], ["story/s", "story", () => ["story/w"]]];
 
@@ -92,7 +92,7 @@ window.VDCopia = function (V) {
         for (const [id, m0] of E) {
           const m = C[k][id] = cl(m0);
           if (!(have && have[id] && canon(have[id]) === canon(m))) {
-            const d = await tries(() => rd(`${data}/${id}`)); if (!d) lost++;
+            let d = await tries(() => rd(`${data}/${id}`)); if (!d) lost++; else if (data === "imgdata") d = V.conCabecera(d);
             await tries(() => raw.update("", { [T(uid, `${data}/${id}`)]: d || null, [T(uid, `${k}/${id}`)]: m }));
           }
           tick();
@@ -198,5 +198,5 @@ window.VDCopia = function (V) {
     const now = B.now(), L = ents(V.imgs()).filter(([, m]) => m && m.oat && now - m.oat > ORIG_DAYS * DAY).map(x => x[0]); if (!L.length) return 0;
     try { await drop(L); } catch (e) { console.warn("originales", e); } return L.length;
   }
-  return { entered, adminOn, adminOff, renderAdmin, purge, NODOS, PARES };
+  return { entered, adminOn, adminOff, renderAdmin, purge, NODOS, PARES, clean };
 };

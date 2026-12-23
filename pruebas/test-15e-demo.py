@@ -65,6 +65,7 @@ def run(mobile):
         ok(tag, "T8 la lista lo marca con 🤖", "🤖" in p.inner_text("#seList [data-qid=q1]"))
         # ---------- la ventana de pregunta
         p.evaluate("SE.openWin('q1')"); p.wait_for_selector("#swTet"); ok(tag, "V1 la ventana enseña las seis casillas y sus 🤖", p.input_value("#swTen") == "Where does Ana live?" and p.locator("#seWin [data-w=trok]").count() == len(q1["tr"])); cap(p, tag + "2-ventana")
+        p.wait_for_function("document.activeElement && document.activeElement.matches('#seWin input, #seWin textarea')"); p.wait_for_timeout(60)   # la ventana pone el foco sola a los 30 ms
         p.fill("#swTet", "Kus Ana elab?"); click(p.locator("#seWin [data-w=trok][data-k=expl_en]")); p.wait_for_timeout(200)
         st["tartu"] = True; n0 = len(mm); click(p.locator("#swTrad")); p.wait_for_function("document.querySelector('#swTru') && document.querySelector('#swTru').value !== ''", timeout=15000)
         ok(tag, "V2 «Traducir lo que falta» solo rellena lo vacío", [x for x in mm[n0:]] in ([("¿Dónde vive Ana?", "ru")], []) and p.input_value("#swTet") == "Kus Ana elab?" and p.input_value("#swTru") == "(ru) ¿Dónde vive Ana?", mm[n0:])
@@ -145,7 +146,7 @@ def run(mobile):
         x.wait_for_selector("#pAdm [data-adt]"); n16 = x.locator("#pAdm [data-adt]").count()
         tx16 = ""
         for i in range(n16): x.locator("#pAdm [data-adt]").nth(i).click(); x.wait_for_timeout(350); en16(x, f"admin{i}"); tx16 += x.inner_text("#pAdm")
-        ok(tag, "I5 🛡 Administración en inglés, con la solicitud pendiente", n16 == 2 and all(w in tx16 for w in ("Nora", "Olga", "Accept")), (n16, tx16))
+        ok(tag, "I5 🛡 Administración en inglés, con la solicitud pendiente", n16 == 5 and all(w in tx16 for w in ("Nora", "Olga", "Accept")), (n16, tx16))
         if x.locator("[data-nav=settings]:visible").count(): x.locator("[data-nav=settings]:visible").first.click()
         else: x.locator("[data-nav=more]:visible").first.click(); x.wait_for_timeout(200); x.locator("#menu button[data-i]", has_text="Settings").first.click()
         x.wait_for_timeout(300); x.locator("[data-vsub=acc]:visible").click(); x.wait_for_timeout(300); en16(x, "cuenta"); ok(tag, "I6 Ajustes → Mi cuenta en inglés", "alex@x.ee" in x.inner_text("#s_acc"), x.inner_text("#s_acc"))

@@ -110,8 +110,14 @@ window.VDVlib = function (V) {
   const memDel = (o, k) => { for (const x of Object.keys(o || {})) if (DIC().clave(memTxt(x)) === DIC().clave(memTxt(k))) delete o[x]; };
   const OWN = {
     async options(word, src, dst) {
-      const [bank, mem] = await Promise.all([bankFor(src, dst), memFor(src, dst)]), k = DIC().clave(word, src), short = DIC().sinArt(k, src), e = mem[memWord(word, src)] || {}, L = new Map();
-      for (const x of [bank.byWord.get(k), short !== k && bank.byWord.get(short)].filter(Boolean)) for (const [c, v] of x) if (!L.has(c)) L.set(c, { t: v.value, n: v.n, at: v.at, set: v.setName, y: 0 });
+      const [bank, mem] = await Promise.all([bankFor(src, dst), memFor(src, dst)]), k = DIC().clave(word, src), short = DIC().sinArt(k, src), L = new Map(); let e = mem[memWord(word, src)], de = [bank.byWord.get(k), short !== k && bank.byWord.get(short)].filter(Boolean);
+      if ((!e || !de.length) && (!DIC().usa(src) || await VDTr.dic()) && DIC().suelta(word, src)) {                 // v0.41-b2: sin coincidencia exacta, por letras («camion» = «camión»)
+        const f = DIC().soloLetras(short), igual = x => DIC().soloLetras(DIC().sinArt(x, src)) === f;
+        if (!de.length) de = [...bank.byWord].filter(([w]) => igual(w)).map(x => x[1]);
+        if (!e) { e = { y: {}, n: {} }; for (const [w, x] of Object.entries(mem)) if (x && igual(memTxt(w))) { Object.assign(e.y, x.y); Object.assign(e.n, x.n); } }
+      }
+      e = e || {};
+      for (const x of de) for (const [c, v] of x) if (!L.has(c)) L.set(c, { t: v.value, n: v.n, at: v.at, set: v.setName, y: 0 });
       for (const [x, at] of Object.entries(e.y || {})) { const v = memTxt(x), c = DIC().clave(v, dst), o = L.get(c); if (o) o.y = +at || 1; else L.set(c, { t: v, n: 0, at: 0, set: "", y: +at || 1 }); }
       return { yes: [...L.values()].sort((a, b) => b.y - a.y || b.n - a.n || b.at - a.at), no: Object.keys(e.n || {}).map(memTxt) };
     },
@@ -178,7 +184,7 @@ window.VDVlib = function (V) {
   async function hardDelete(items) {
     const { fs, ss } = collect(items), map = {};
     for (const id of fs) map["f/" + id] = null;
-    for (const id of ss) { if (S[id] && S[id].pub) { try { await B.remove("pub/fc/" + S[id].pub); } catch (e) {} } map["s/" + id] = null; map["c/" + id] = null; if (ED && ED.id === id) ED = null; }
+    for (const id of ss) { if (S[id] && S[id].pub) { try { await B.remove("pub/fc/" + S[id].pub); } catch (e) {} } if (window.COM) await COM.borrado("f", id, S[id]); map["s/" + id] = null; map["c/" + id] = null; if (ED && ED.id === id) ED = null; }
     await write(map);
   }
 
@@ -191,7 +197,7 @@ window.VDVlib = function (V) {
       S = v || {}; ready.s = true;
       for (const k of [...X.sel]) { const p = parseKey(k); if (!getNode(p.k, p.id)) X.sel.delete(k); }
       if (ED && !ED.draft && !S[ED.id] && !ED.loading) { ED = null; }
-      render(); if (ED && !ED.loading) renderEdHead();
+      render(); if (ED && !ED.loading) renderEdHead(); if (window.COM) COM.cambio();
     }));
   }
   function teacherOff() {
@@ -374,10 +380,10 @@ window.VDVlib = function (V) {
     if (!ready.f || !ready.s) { $("vlPane").innerHTML = `<div class="empty muted">${esc(t("loading"))}</div>`; return; }
     if (!list.length) { $("vlPane").innerHTML = `<div class="empty muted vlempty">${esc(t(q ? "vlNoResults" : X.cur ? "vlEmptyFolder" : "vlEmptyRoot"))}</div>`; return; }
     if (X.view === "icons") $("vlPane").innerHTML = `<div class="vlgrid">${list.map(x => { const k = key(x);
-      return `<div class="${itemCls(k)} vltile" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""} title="${esc(x.name)}">${bigIcon(x)}<div class="vlnm">${esc(x.name)}${x.pub ? " 🔗" : ""}</div><div class="vlsub">${esc(q ? pathText(x) : subOf(x))}</div></div>`; }).join("")}</div>`;
+      return `<div class="${itemCls(k)} vltile" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""} title="${esc(x.name)}">${bigIcon(x)}<div class="vlnm">${esc(x.name)}${x.pub ? " 🔗" : ""}${x.comu && window.COM ? " " + esc(COM.marca(x).split(" ")[0]) : ""}</div><div class="vlsub">${esc(q ? pathText(x) : subOf(x))}</div></div>`; }).join("")}</div>`;
     else $("vlPane").innerHTML = `<div class="vlrow vlhd"><span></span><span>${esc(t("vlColName"))}</span><span>${esc(t("vlColCards"))}</span><span class="vlhm">${esc(t(q ? "vlColWhere" : "vlColLangs"))}</span><span class="vlhm">${esc(t("vlColMod"))}</span></div>` +
       list.map(x => { const k = key(x);
-        return `<div class="${itemCls(k)} vlrow" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""}><span class="vlic">${smallIcon(x)}</span><span class="vlnm">${esc(x.name)}${x.pub ? ` <span title="${esc(t("vlPublished"))}">🔗</span>` : ""}${x.vis === "pub" ? ` <span title="${esc(t("vlPubl"))}">🌐</span>` : ""}</span>
+        return `<div class="${itemCls(k)} vlrow" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""}><span class="vlic">${smallIcon(x)}</span><span class="vlnm">${esc(x.name)}${x.pub ? ` <span title="${esc(t("vlPublished"))}">🔗</span>` : ""}${x.comu && window.COM ? ` <span title="${esc(COM.marca(x))}">${esc(COM.marca(x).split(" ")[0])}</span>` : ""}</span>
           <span class="vlnum">${x.k === "s" ? (x.n || 0) : esc(t("vlNItems", { n: kidsF(x.id).length + kidsS(x.id).length }))}</span><span class="vlhm">${esc(q ? pathText(x) : x.k === "s" ? langsOf(x) : "")}</span><span class="vlhm">${esc(fmtDate(x.updatedAt))}</span></div>`; }).join("");
     V.hydrate($("vlPane"), true);
   }
@@ -405,7 +411,7 @@ window.VDVlib = function (V) {
   /* ======================= NAVEGACIÓN ======================= */
   async function go(id, { push = true } = {}) {
     id = id && F[id] ? id : "";
-    if (ED) await closeEd(true);
+    if (ED && await closeEd(true) === false) return;
     if (push && id !== X.cur) { X.hist.push(X.cur); if (X.hist.length > 50) X.hist.shift(); X.fwd = []; }
     X.cur = id; X.q = ""; if ($("vlQ")) $("vlQ").value = ""; X.sel.clear(); X.anchor = null; X.focus = null; X.selMode = false; X.drawer = false;
     expandTo(id); render(); if (push) V.navPush();
@@ -460,24 +466,26 @@ window.VDVlib = function (V) {
         if (window.PLTS) items.push({ label: "▶ 🧩 " + t("tplPlayFc"), run: () => PLTS.openFlash([one.id]) });           // 3A (E4): plantillas con sus palabras, sin copiar
         if (window.CL) items.push({ label: "🧲 " + t("clFromT"), run: () => CL.fromFlash([one.id]) });                       // 14F (P1): copia en una actividad de clase
       }
-      if (one) items.push({ label: t("rename") + sc("F2"), run: () => rename(one.k, one.id) });
-      if (one && one.k === "f") items.push({ label: "🎨 " + t("vlColor"), run: () => colorModal(one.id) });
-      items.push({ label: t("duplicate"), run: () => duplicate(sel) }, { label: "⧉ " + t("vlCopy") + sc("Ctrl+C"), run: () => setClip("copy") }, { label: "✂ " + t("vlCut") + sc("Ctrl+X"), run: () => setClip("cut") });
+      const loc = window.OFF && OFF.on(), fijo = loc && sel.some(x => OFF.orig("vlib/" + x.k, x.id));                                       // 16D: sin conexión no se publica, y lo de la copia no se toca
+      if (loc) for (let i = items.length - 1; i >= 0; i--) if ([t("vlPublish"), t("libShowQR"), t("copyLink"), t("fcUpdate"), t("fcRevoke")].some(x => items[i].label.endsWith(x))) items.splice(i, 1);
+      if (one && !fijo) items.push({ label: t("rename") + sc("F2"), run: () => rename(one.k, one.id) });
+      if (one && one.k === "f" && !fijo) items.push({ label: "🎨 " + t("vlColor"), run: () => colorModal(one.id) });
+      items.push({ label: t("duplicate"), run: () => duplicate(sel) }, { label: "⧉ " + t("vlCopy") + sc("Ctrl+C"), run: () => setClip("copy") }, ...(fijo ? [] : [{ label: "✂ " + t("vlCut") + sc("Ctrl+X"), run: () => setClip("cut") }]));
       if (X.clip && one && one.k === "f") items.push({ label: "📋 " + t("vlPasteInto"), run: () => paste(pasteTo) });
-      items.push({ label: t("moveTo"), run: () => moveModal(sel) });
+      if (!fijo) items.push({ label: t("moveTo"), run: () => moveModal(sel) });
       if (!one && sel.some(x => x.k === "s")) items.push({ label: t("exportBtn"), run: () => exportModal(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!one && sel.some(x => x.k === "s")) items.push({ label: "🎮 " + t("vlMkAct"), run: () => V.newActivity(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!one && sel.some(x => x.k === "s") && window.PLTS) items.push({ label: "▶ 🧩 " + t("tplPlayFc"), run: () => PLTS.openFlash(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!one && sel.some(x => x.k === "s") && window.CL) items.push({ label: "🧲 " + t("clFromT"), run: () => CL.fromFlash(sel.filter(x => x.k === "s").map(x => x.id)) });
       if (!fine() && !X.selMode) items.push({ label: "☑ " + t("vlSelectMode"), run: () => { X.selMode = true; refreshSel(); } });
-      items.push({ label: "🗑 " + t("delete") + sc("Supr"), bad: true, run: () => trashItems(sel) });
+      if (one && one.k === "s" && window.COM) items.push(...COM.menu("f", one.id));                                                // v0.42: 🌍 Comunidad
+      if (!fijo) items.push({ label: "🗑 " + t("delete") + sc("Supr"), bad: true, run: () => trashItems(sel) });
     }
     openMenu(anchor, items);
   }
   function moreMenu(anchor) {
     openMenu(anchor, [
-      { label: "🔄 " + t("vlMigBtn"), run: migrate },
-      { label: "💾 " + t("vlBackupFull"), run: fullBackup },
+      ...(window.OFF && OFF.on() ? [] : [{ label: "🔄 " + t("vlMigBtn"), run: migrate }, { label: "💾 " + t("vlBackupFull"), run: fullBackup }]),
       { label: "⬇ " + t("vlExportAll"), run: () => exportModal(Object.keys(S)) },
       { label: "🗑 " + t("vlTrash"), run: () => V.goTrash() }
     ]);
@@ -507,7 +515,7 @@ window.VDVlib = function (V) {
   async function createSet(pid, name, cols, cards, extra) {
     const id = rid(), now = B.now();
     const map = { ["s/" + id]: { name: uniqueName(pid, name, "s"), folder: pid, cols, fc: defFc(cols), n: Object.keys(cards || {}).length, order: nextOrd(pid), createdAt: now, updatedAt: now, ...(extra || {}) } };
-    if (cards && Object.keys(cards).length) map["c/" + id] = cards;
+    if (cards && Object.keys(cards).length) { map["c/" + id] = cards; if (window.BIB) setTimeout(() => S[id] && aBib(id, S[id], {}, cards), 0); }      // 16B
     await write(map); return id;
   }
   async function rename(k, id) {
@@ -549,7 +557,7 @@ window.VDVlib = function (V) {
     if (!items.length) return [];
     const created = [], map = {}, now = B.now(), cardsOf = {}, names = new Set(); let o = nextOrd(dest);
     const uniq = (pid, nm, k) => { let n = uniqueName(pid, nm, k); while (names.has(k + norm(n))) n = uniqueName(pid, n + " (2)", k); names.add(k + norm(n)); return n; };
-    const cpS = (sid, folder, top) => { const nid = rid(), { pub, pubAt, pubAt0, ...rest } = S[sid];
+    const cpS = (sid, folder, top) => { const nid = rid(), { pub, pubAt, pubAt0, comu, vis, ...rest } = S[sid];
       map["s/" + nid] = { ...rest, name: top ? uniq(folder, rest.name, "s") : rest.name, folder, order: top ? o++ : (rest.order ?? 0), createdAt: now, updatedAt: now };
       cardsOf[nid] = sid; if (top) created.push({ k: "s", id: nid }); };
     const cpF = (fid, parent, top) => { const nid = rid(), f = F[fid];
@@ -570,18 +578,19 @@ window.VDVlib = function (V) {
     const groups = {}; items.forEach(it => { const n = getNode(it.k, it.id); if (!n) return; const p = it.k === "f" ? fPar(it.id) : sFol(n); (groups[p] = groups[p] || []).push(it); });
     for (const [p, list] of Object.entries(groups)) await copyItems(list, p, { label: t("duplicate") });
   }
+  const veta = L => !!(window.OFF && OFF.on() && OFF.veta(L.map(x => ["vlib/" + x.k, x.id])));      // 16D
   async function trashItems(items, { ask = true } = {}) {
-    items = items.filter(it => getNode(it.k, it.id)); if (!items.length) return;
+    items = items.filter(it => getNode(it.k, it.id)); if (!items.length || veta(items)) return;
     const { fs, ss } = collect(items), one = items.length === 1 ? items[0] : null;
     if (ask) {
       const msg = one ? (one.k === "f" ? t("vlDelFolderQ", { name: nameOf(one.k, one.id), f: fs.size - 1, s: ss.size }) : t("vlDelSetQ", { name: nameOf(one.k, one.id) })) : t("vlDelManyQ", { n: items.length, s: ss.size });
-      if (!await confirmBox(msg, t("delete"))) return;
+      if (!await confirmBox(msg + (window.COM ? COM.avisoBorrar([...ss].map(id => S[id])) : ""), t("delete"))) return;
     }
-    if (ED && ss.has(ED.id)) { await saveNow(); ED = null; }
+    if (ED && ss.has(ED.id)) { await saveNow(); ED = null; } if (window.NUEVO) ss.forEach(id => NUEVO.olvida("fc", id));
     const data = { vlib: 1, roots: items.map(({ k, id }) => ({ k, id })), f: {}, s: {}, c: {} }, map = {};
     for (const id of fs) { data.f[id] = F[id]; map["f/" + id] = null; }
     for (const id of ss) {
-      data.s[id] = S[id]; const c = await B.get(P("vlib/c/" + id)); if (c) data.c[id] = c;
+      if (window.COM) await COM.borrado("f", id, S[id]); data.s[id] = { ...S[id] }; delete data.s[id].comu; if (S[id].comu) delete data.s[id].vis; const c = await B.get(P("vlib/c/" + id)); if (c) data.c[id] = c;
       map["s/" + id] = null; map["c/" + id] = null;
       if (S[id].pub) { try { await B.remove("pub/fc/" + S[id].pub); } catch (e) { console.error(e); } }
     }
@@ -752,7 +761,9 @@ window.VDVlib = function (V) {
   const rowEmpty = r => !Object.values(r.v).some(x => String(x || "").trim());
   const snap = () => JSON.stringify(ED.rows);
   const curS = () => ED ? (ED.draft || S[ED.id]) : null;                      // el set del editor (o el borrador)
-  const visCols = s => textCols(s).slice(0, 2), hidCols = s => textCols(s).slice(2);
+  const MOV = window.matchMedia("(max-width:640px)"), nVis = () => MOV.matches ? 2 : MAXC;                      // v0.41-b2: en el ordenador, una columna por idioma; en el móvil, dos y el resto en ▸
+  const visCols = s => textCols(s).slice(0, nVis()), hidCols = s => textCols(s).slice(nVis());
+  MOV.addEventListener && MOV.addEventListener("change", () => { if (ED && !ED.loading && $("vlTab")) { commitPending(); renderRows(); } });
   const realRows = () => ED.rows.filter(r => !rowEmpty(r));
   function ensureBlank() { const l = ED.rows[ED.rows.length - 1]; if (!l || !rowEmpty(l)) ED.rows.push(blankRow()); }
   const autoSyl = s => s && window.Silabeo ? window.Silabeo.split(s).syl : "";
@@ -764,11 +775,11 @@ window.VDVlib = function (V) {
   const newED = (id, extra) => Object.assign({ id, draft: null, rows: [], hist: [], fut: [], pre: null, timer: null, sel: new Set(), last: null, loading: false, open: new Set(), selMode: false, metaP: null, panel: false }, extra || {});
   async function newSet(pid) {
     pid = pid && F[pid] ? pid : "";
-    if (ED) await closeEd(true);
+    if (window.NUEVO && !await NUEVO.salir()) return; if (ED && await closeEd(true) === false) return;
     const ll = LSget("vlLangs", ["es", "et"]), l1 = LANGS.includes(ll[0]) && ll[0] ? ll[0] : "es", l2 = LANGS.includes(ll[1]) && ll[1] && ll[1] !== l1 ? ll[1] : (l1 === "et" ? "es" : "et");
     const cols = [imgColDef(), mkCol(l1), mkCol(l2)];
-    ED = newED(rid(), { draft: { name: "", desc: "", vis: "", folder: pid, cols, fc: defFc(cols) } });
-    X.cur = pid; X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(pid); ensureBlank(); render(); buildEd(); V.navPush(); window.scrollTo(0, 0);
+    ED = newED(rid(), { u0: X.undo.length, draft: { name: "", desc: "", vis: "", folder: pid, cols, fc: defFc(cols) } });
+    X.cur = pid; X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(pid); ensureBlank(); if (window.NUEVO) NUEVO.nuevo("fc", ED.id); render(); buildEd(); V.navPush(); window.scrollTo(0, 0);
     setTimeout(() => { const ti = $("vlEdTitle"); if (ti) ti.focus(); }, 30);
   }
   /* el borrador pasa a ser un set de verdad (al escribir el título o la primera palabra) */
@@ -785,21 +796,29 @@ window.VDVlib = function (V) {
   }
   async function openEd(id, { push = true } = {}) {
     const s = S[id]; if (!s) return;
-    if (ED) await closeEd(true);
-    ED = newED(id, { loading: true });
+    if (ED && await closeEd(true) === false) return;
+    ED = newED(id, { loading: true }); if (window.NUEVO) NUEVO.abre("fc", id);
     X.cur = sFol(s); X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(X.cur); render(); if (push) V.navPush();
     $("vlEd").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
     const cards = await B.get(P("vlib/c/" + id)) || {};
     if (!ED || ED.id !== id) return;
+    ED.bib0 = JSON.parse(JSON.stringify(cards));
     ED.rows = Object.entries(cards).map(([cid, c]) => normRow({ ...c, id: cid })).sort((a, b) => (a.pos || 0) - (b.pos || 0));
     ED.loading = false; ensureBlank();
     let ch = false; ED.rows.forEach(r => { if (r.img && !V.hasImg(r.img)) { r.img = ""; r.imgM = false; ch = true; } if (autoImg(r)) ch = true; });
     buildEd(); window.scrollTo(0, 0); if (ch) scheduleSave();
   }
   async function closeEd(silent) {
-    if (!ED) return; commitPending(); if (ED.timer || ED.draft || ED.metaP) await saveNow();
+    if (!ED) return; if (window.NUEVO && !await NUEVO.salir()) return false; if (!ED) { render(); if (!silent) V.navPush(); return; }
+    commitPending(); if (ED.timer || ED.draft || ED.metaP) await saveNow();
     ED = null; render(); if (!silent) V.navPush();
   }
+  /* v0.41-b2 · lo que necesita js/nuevo.js de unas flashcards recién creadas */
+  const nuevoEd = {
+    flush: async id => { if (ED && ED.id === id) { commitPending(); if (ED.timer || ED.draft || ED.metaP) await saveNow(); } return true; }, hay: id => !!S[id], nombre: id => nameOf("s", id), pinta: () => {},
+    bib: async id => Object.keys((await rawOf(id)) || {}).map(c => `fc|${id}|${c}|pi`),
+    borrar: async id => { if (ED && ED.id === id) { clearTimeout(ED.timer); if (ED.u0 !== undefined) X.undo.length = Math.min(X.undo.length, ED.u0); ED = null; } await hardDelete([{ k: "s", id }]); rawSet(id, null); render(); }
+  };
   const tb = () => $("vlTab") && $("vlTab").querySelector("tbody");
   const trOf = r => tb() && tb().querySelector(`tr[data-id="${CSS.escape(r.id)}"]`);
   function setSave(cls, txt) { const e = $("vlSave"); if (e) { e.className = "vlsave " + cls; e.textContent = txt; } }
@@ -815,7 +834,6 @@ window.VDVlib = function (V) {
           <div class="vllangs"><span class="muted">${esc(t("vlLangs"))}</span><select class="field" id="vlEdL1" aria-label="${esc(t("vlLang1"))}"></select><button class="btn icon" id="vlEdSwap" title="${esc(t("vlSwap"))}">⇄</button><select class="field" id="vlEdL2" aria-label="${esc(t("vlLang2"))}"></select><span id="vlEdLx" class="vlxls"></span><button class="btn small" id="vlEdLAdd">＋ ${esc(t("vlLangAdd"))}</button></div>
           <button class="btn small" id="vlEdCover" title="${esc(t("vlCoverH"))}">🖼 ${esc(t("vlCover"))}<span id="vlEdCovI"></span></button>
           <span class="sp"></span>
-          <div class="vlvis" role="group" title="${esc(t("vlVisHelp"))}"><button class="btn small" data-vis="">🔒 ${esc(t("vlPriv"))}</button><button class="btn small" data-vis="pub">🌐 ${esc(t("vlPubl"))}</button></div>
         </div>
         <div class="muted vlmeta" id="vlEdMeta"></div>
       </div>
@@ -840,7 +858,15 @@ window.VDVlib = function (V) {
       <div class="row vladd"><button class="btn" id="vlEdAdd">＋ ${esc(t("vlAddCard"))}</button><span class="muted vlkbd">Ctrl+Enter</span><span class="sp"></span><span class="muted" id="vlEdCount"></span></div>
       <p class="muted" style="font-size:13px">${esc(t("vlEdHelp14"))}</p>`;
     renderEdHead(); renderRows();
-    if (ED.panel) openPaste(true);
+    if (ED.panel) openPaste(true); soloVer();
+  }
+  /* 16D · sin conexión, las Flashcards de la copia se ven, se oyen y se juegan, pero para cambiarlas se duplican */
+  function soloVer() {
+    const el = $("vlEd"); if (el._ro) { el._ro.disconnect(); el._ro = null; } el.classList.toggle("rover", RO()); if (!RO()) return;
+    el.insertAdjacentHTML("afterbegin", `<div class="banner cubar" id="vlRo"><span>🔒 ${esc(t("ofOrig"))}</span> <button class="btn small acc" id="vlRoD">⧉ ${esc(t("ofDup"))}</button></div>`);
+    $("vlRoD").onclick = async () => { const id = ED.id, c = await copyItems([{ k: "s", id }], sFol(S[id]), { label: t("duplicate") }); if (c && c[0]) { ED = null; await openEd(c[0].id); } };
+    const pon = () => el.querySelectorAll("input, select, textarea, button").forEach(x => { if (!x.disabled && !x.matches("#vlEdBack, #vlEdFc, #vlEdTpl, #vlRoD, [data-say], [data-more]")) x.disabled = true; });
+    pon(); el._ro = new MutationObserver(pon); el._ro.observe(el, { childList: true, subtree: true });
   }
   function renderEdHead() {
     if (!ED || !$("vlEdTitle")) return; const s = curS(); if (!s) return;
@@ -869,7 +895,7 @@ window.VDVlib = function (V) {
   function headHTML() {
     const s = curS(), vc = visCols(s);
     const th = c => c ? `${esc(c.label)} <small class="muted">${esc((c.lang || "").toUpperCase())}</small>` : "";
-    return `<tr><th class="c-chk"><input type="checkbox" id="vlSelAll" aria-label="${esc(t("selAllTitle"))}"></th><th class="c-num">#</th><th class="c-img">🖼</th><th class="c-l1">${th(vc[0])}</th><th class="c-l2">${th(vc[1])}</th><th class="c-acts" colspan="4"></th></tr>`;
+    return `<tr><th class="c-chk"><input type="checkbox" id="vlSelAll" aria-label="${esc(t("selAllTitle"))}"></th><th class="c-num">#</th><th class="c-img">🖼</th>${[...vc, ...Array(Math.max(0, 2 - vc.length)).fill(null)].map((c, k) => `<th class="c-l${k + 1}">${th(c)}</th>`).join("")}<th class="c-acts" colspan="3"></th></tr>`;
   }
   function imgCell(r) {
     return r.img && V.hasImg(r.img) ? `<button class="imgbtn has" data-pick="1" tabindex="-1" title="${esc(t("vlColImg"))}"><img data-img="${r.img}" alt=""></button>`
@@ -881,7 +907,7 @@ window.VDVlib = function (V) {
     const art = !c.art || own ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart" tabindex="-1" aria-label="${esc(t("vlColArt"))}">${ES_ARTS.map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
       : `<input data-a="${esc(c.id)}" class="vlart" tabindex="-1" value="${esc(r.a[c.id] || "")}" placeholder="${esc(t("vlArtPh"))}" autocomplete="off" spellcheck="false">`;
     const marked = r.tr && r.tr[c.id] ? `<button type="button" class="btn small" data-tr-confirm="${esc(c.id)}" title="${esc(t("vlTrConfirm"))}" aria-label="${esc(t("vlTrConfirm"))}" style="padding:0 4px;line-height:1">🤖</button>` : "";
-    return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(c.label)}" autocomplete="off" spellcheck="false"${cl ? ` lang="${esc(cl)}"` : ""}>${marked}<button type="button" class="vllg${own ? " on" : ""}" data-lg="${esc(c.id)}" tabindex="-1" title="${esc(t("trCellLang", { l: langName(cl) }))}" aria-label="${esc(t("trCellLang", { l: langName(cl) }))}">${esc((cl || "·").toUpperCase())}</button></div>`;
+    return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(own ? langName(cl) : c.label)}" autocomplete="off" spellcheck="false"${cl ? ` lang="${esc(cl)}"` : ""}>${marked}${cl ? `<button type="button" class="vlsay" data-say="${esc(c.id)}" tabindex="-1" title="${esc(t("vzSay", { l: langName(cl) }))}" aria-label="${esc(t("vzSay", { l: langName(cl) }))}">🔊</button>` : ""}<button type="button" class="vllg${own ? " on" : ""}" data-lg="${esc(c.id)}" tabindex="-1" title="${esc(t("trCellLang", { l: langName(cl) }))}" aria-label="${esc(t("trCellLang", { l: langName(cl) }))}">${esc((cl || "·").toUpperCase())}</button></div>`;
   }
   const canMore = s => hidCols(s).length > 0 || textCols(s).some(c => c.syl);
   function hiddenN(r, s) { return hidCols(s).filter(c => String(r.v[c.id] || "").trim()).length + textCols(s).filter(c => c.syl && String(r.sy[c.id] || "").trim()).length; }
@@ -890,8 +916,8 @@ window.VDVlib = function (V) {
     const s = curS(), blank = rowEmpty(r), sel = ED.sel.has(r.id), vc = visCols(s), op = ED.open.has(r.id);
     let h = `<tr data-id="${r.id}" class="vlr${blank ? " blank" : ""}${sel ? " selrow" : ""}${op ? " open" : ""}">
       <td class="c-chk"><input type="checkbox" data-sel="1" tabindex="-1" ${blank ? "disabled" : ""}${sel ? " checked" : ""} aria-label="${esc(t("selRow"))}"></td><td class="c-num">${blank ? "" : i + 1}</td><td class="c-img">${imgCell(r)}</td>`;
-    h += [0, 1].map(k => `<td class="c-t c-l${k + 1}">${vc[k] ? cellHTML(vc[k], r) : ""}</td>`).join("");
-    h += `<td class="act c-say"><button data-say="1" tabindex="-1" title="${esc(t("listen"))}">🔊</button></td><td class="drag c-drag" ${blank ? "" : 'data-drag="1"'} title="${esc(t("vlDragRow"))}">${blank ? "" : "⋮⋮"}</td>
+    h += Array.from({ length: Math.max(2, vc.length) }, (_, k) => `<td class="c-t c-l${k + 1}">${vc[k] ? cellHTML(vc[k], r) : ""}</td>`).join("");
+    h += `<td class="drag c-drag" ${blank ? "" : 'data-drag="1"'} title="${esc(t("vlDragRow"))}">${blank ? "" : "⋮⋮"}</td>
       <td class="act c-del"><button data-del="1" tabindex="-1" title="${esc(t("deleteRow"))}">🗑</button></td><td class="act c-more">${moreBtn(r, s)}</td></tr>`;
     if (op && canMore(s)) h += detHTML(r, s);
     return h;
@@ -899,7 +925,7 @@ window.VDVlib = function (V) {
   function detHTML(r, s) {
     const it = hidCols(s).map(c => `<label class="vldl"><span>${esc(c.label)} <small>${esc((c.lang || "").toUpperCase())}</small></span>${cellHTML(c, r)}</label>`).join("")
       + textCols(s).filter(c => c.syl).map(c => `<label class="vldl"><span>${esc(t("vlSyl"))} · ${esc(c.label)}</span><input data-sy="${esc(c.id)}" value="${esc(r.sy[c.id] || "")}" placeholder="${esc(autoSyl(r.v[c.id]))}" autocomplete="off" spellcheck="false"></label>`).join("");
-    return `<tr class="vldet" data-det="${r.id}"><td colspan="9"><div class="vldetin">${it}<span class="sp"></span><button class="btn small" data-dup="1">⧉ ${esc(t("dupRow"))}</button></div></td></tr>`;
+    return `<tr class="vldet" data-det="${r.id}"><td colspan="${6 + Math.max(2, visCols(s).length)}"><div class="vldetin">${it}<span class="sp"></span><button class="btn small" data-dup="1">⧉ ${esc(t("dupRow"))}</button></div></td></tr>`;
   }
   function renderRows() {
     if (!ED || !$("vlTab")) return;
@@ -929,13 +955,14 @@ window.VDVlib = function (V) {
   function edUndo() { if (!ED) return; commitPending(); if (!ED.hist.length) return; ED.fut.push(snap()); ED.rows = JSON.parse(ED.hist.pop()); afterStructural(); }
   function edRedo() { if (!ED) return; commitPending(); if (!ED.fut.length) return; ED.hist.push(snap()); ED.rows = JSON.parse(ED.fut.pop()); afterStructural(); }
   function afterStructural() { ensureBlank(); renderRows(); renderEdHead(); scheduleSave(); }
-  function scheduleSave() { if (!ED) return; setSave("wait", t("saving")); clearTimeout(ED.timer); ED.timer = setTimeout(saveNow, 600); }
+  const RO = () => !!(ED && window.OFF && OFF.orig("vlib/s", ED.id));                      // 16D: lo que venía en la copia solo se ve
+  function scheduleSave() { if (!ED || RO()) return; setSave("wait", t("saving")); clearTimeout(ED.timer); ED.timer = setTimeout(saveNow, 600); }
   async function saveNow() {
-    if (!ED || ED.loading) return; clearTimeout(ED.timer); ED.timer = null;
+    if (!ED || ED.loading) return; clearTimeout(ED.timer); ED.timer = null; if (RO()) return;
     if (ED.draft) { let made; try { made = await materialize(); } catch (e) { console.error(e); return setSave("bad", t("saveError")); } if (!made) { setSave("wait", t("vlDraftNote")); return; } }
     if (!ED) return;
     const id = ED.id, s = S[id]; if (!s) return;
-    const ids = new Set(colsOf(s).map(c => c.id)), obj = {}; let n = 0;
+    const ids = new Set(colsOf(s).map(c => c.id)), obj = {}, prev0 = ED.bib0 || {}; let n = 0;
     ED.rows.forEach(r => {
       if (rowEmpty(r)) return; const c = { pos: n };
       const pick = o => { const out = {}; for (const [k, x] of Object.entries(o || {})) if (ids.has(k) && String(x ?? "").trim()) out[k] = String(x).trim(); return out; };
@@ -957,11 +984,19 @@ window.VDVlib = function (V) {
     try {
       await B.set(P("vlib/c/" + id), Object.keys(obj).length ? obj : null);
       await write(map);
-      rawSet(id, obj);
+      rawSet(id, obj); aBib(id, s, prev0, obj);
       if (renamed && S[id] && S[id].pub) publish(id, { quiet: true });
       if (ED && ED.id === id) { setSave("ok", t("saved")); renderEdHead(); }
     } catch (e) { console.error(e); setSave("bad", t("saveError")); }
   }
+  /* 16B · a la biblioteca común va solo lo que ha cambiado: parejas de palabras nuevas o corregidas (sin las 🤖) y la imagen recién puesta */
+  function aBib(id, s, a, b) {
+    if (ED && ED.id === id) ED.bib0 = JSON.parse(JSON.stringify(b)); if (!window.BIB) return; const w = c => JSON.stringify(c ? rowWords(s, c) : []), L = [];
+    for (const [cid, c] of Object.entries(b)) { const o = a[cid], p = w(o) !== w(c) && rowWords(s, c).length > 1, i = c.img && (!o || o.img !== c.img); if (p || i) L.push(`fc|${id}|${cid}|${p ? "p" : ""}${i ? "i" : ""}`); } if (L.length) BIB.tocar(L);
+  }
+  async function bibCard(sid, cid) { const s = S[sid], c = s && ((await rawOf(sid)) || {})[cid]; return c ? { words: rowWords(s, c), img: c.img && c.img !== "" ? c.img : "" } : null; }
+  async function bibAll() { const out = []; for (const [id, s] of Object.entries(S)) if (!(window.NUEVO && NUEVO.es("fc", id))) for (const c of Object.values(await rawOf(id))) if (c) { const w = rowWords(s, c); if (w.length > 1) out.push(w); } return out; }
+  const bibEditing = () => { const tr = ED && document.activeElement && document.activeElement.closest && document.activeElement.matches("input,textarea") && document.activeElement.closest("#vlEd tr[data-id]"); return tr ? ED.id + "|" + tr.dataset.id : ""; };
   async function flush() { if (ED) { commitPending(); if (ED.timer || ED.metaP) await saveNow(); } }
   /* el borrador se convierte en set para lo que lo necesita (flashcards, enlace, columnas…) */
   async function needSet() { commitPending(); await saveNow(); if (!ED || ED.draft) { toast(t("vlDraftFirst"), true); return null; } return ED.id; }
@@ -1010,7 +1045,7 @@ window.VDVlib = function (V) {
     const s = curS(), cols = colsOf(s).map(c => ({ ...c })); if (cols.length >= MAXC) return;
     const used = new Set(cols.map(c => c.lang)), l = ["es", "et", "en", "ru", "fr", "de", "it", "pt", "fi"].find(x => !used.has(x)) || "";
     const c = mkCol(l); if (cols.some(x => x.id === c.id)) c.id = "c" + rid().slice(-6); cols.push(c);
-    toast(t("vlLangAdded", { l: c.label })); return applyCols(cols);
+    toast(t(MOV.matches ? "vlLangAdded" : "vlLangAddedD", { l: c.label })); return applyCols(cols);
   }
   async function rmLang(colId) {
     const s = curS(), c = colsOf(s).find(x => x.id === colId); if (!c) return;
@@ -1210,6 +1245,7 @@ window.VDVlib = function (V) {
     /* 15D: el idioma de cada columna, con la lista que se filtra escribiendo (con ratón; con el dedo, la del móvil) */
     ed.addEventListener("mousedown", e => { const sel = e.target.closest && e.target.closest("#vlEdL1, #vlEdL2, select[data-xl]"); if (!sel || !fine() || e.button || !window.VDTr) return; e.preventDefault();
       VDTr.langPick(sel, [...sel.options].map(o => [o.value, o.textContent]), sel.value, v => { if (v === sel.value) return; sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); }); });
+    ed.addEventListener("mousedown", e => { if (e.target.closest && e.target.closest("[data-say]")) e.preventDefault(); });      // 🔊: sin cambiar el foco (en el móvil movería la casilla y se perdería el toque)
     ed.addEventListener("click", async e => {
       if (!ED || ED.loading) return;
       const id = e.target.id || (e.target.closest("button") || {}).id;
@@ -1234,7 +1270,7 @@ window.VDVlib = function (V) {
       if (id === "vlEdImgs") return imgsZone();
       if (id === "vlEdTranslate") return translateModal();
       if (id === "vlImpMsgX") return impMsg(null);
-      if (id === "vlEdSave") { commitPending(); await saveNow(); if (ED && ED.draft) toast(t("vlDraftFirst"), true); return; }
+      if (id === "vlEdSave") { commitPending(); await saveNow(); if (ED && ED.draft) toast(t("vlDraftFirst"), true); else if (ED && window.NUEVO && NUEVO.es("fc", ED.id)) { await NUEVO.guardar(); toast("💾 " + t("savedOk")); } return; }
       if (id === "vlEdAdd") return addRowAfter(null);
       if (id === "vlEdSwap") return swapLangs();
       if (id === "vlEdCover" || e.target.closest("#vlEdCover")) return setCover();
@@ -1252,7 +1288,7 @@ window.VDVlib = function (V) {
       if (trConfirm) { commitPending(); pushHist(); delete r.tr[trConfirm.dataset.trConfirm]; renderRows(); scheduleSave(); return; }
       const lb = e.target.closest("[data-lg]"); if (lb) return cellLang(r, lb);
       if (e.target.closest("[data-pick]")) return pickImg(r);
-      if (e.target.closest("[data-say]")) { const s = curS(), m = mainCol(s); return m && speakLang(((r.a[m.id] ? r.a[m.id] + " " : "") + (r.v[m.id] || "")).trim(), lgOf(r, m)); }
+      const sb = e.target.closest("[data-say]"); if (sb) { const c = textCols(curS()).find(x => x.id === sb.dataset.say); return c && speakLang(((r.a[c.id] ? r.a[c.id] + " " : "") + (r.v[c.id] || "")).trim(), lgOf(r, c)); }      // cada casilla, en su idioma
       if (e.target.closest("[data-more]")) { ED.open.has(r.id) ? ED.open.delete(r.id) : ED.open.add(r.id); renderRows(); return; }
       if (e.target.closest("[data-dup]")) { if (rowEmpty(r)) return; commitPending(); pushHist(); const c = normRow(JSON.parse(JSON.stringify(r))); c.id = rid(); ED.rows.splice(ED.rows.indexOf(r) + 1, 0, c); return afterStructural(); }
       if (e.target.closest("[data-del]")) { if (rowEmpty(r)) return; return delRows([r.id]); }
@@ -1371,6 +1407,7 @@ window.VDVlib = function (V) {
       { label: "⚙ " + t("vlFcCfg"), run: async () => { const id = await needSet(); if (id) fcCfgModal(id); } },
       { label: "▥ " + t("vlCols"), run: async () => { const id = await needSet(); if (id) colsModal(id); } },
       { label: "⬇ " + t("exportBtn"), run: async () => { const id = await needSet(); if (id) exportModal([id]); } },
+      ...(window.COM && ED && !ED.draft ? COM.menu("f", ED.id) : []),
       { label: "☑ " + t(ED.selMode ? "vlSelRowsEnd" : "vlSelRows"), run: () => { ED.selMode = !ED.selMode; if (!ED.selMode) ED.sel.clear(); renderRows(); } },
       { label: "🔊 " + t(slow ? "vlRateNormal" : "vlRateSlow"), run: () => { LSset("vdmRate", slow ? 1 : 0.7); toast("🔊 " + t(slow ? "rateNormal" : "rateSlow")); } }
     ]);
@@ -1537,7 +1574,7 @@ window.VDVlib = function (V) {
   const vCol = id => VF.cols.find(c => c.id === id), vLang = (c, col) => (c.lg && c.lg[col.id]) || col.lang;      // 15D: idioma propio de la casilla
   function vLines(list, c, big) {
     return list.map(vCol).filter(col => col && col.type !== "img" && c.t[col.id]).map((col, i) =>
-      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${vLang(c, col) ? ` lang="${esc(vLang(c, col))}"` : ""}>${esc(String(c.t[col.id]).replace(/[\[\]]/g, ""))}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(col.label)}</small></div>`).join("");
+      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${vLang(c, col) ? ` lang="${esc(vLang(c, col))}"` : ""}>${esc(String(c.t[col.id]).replace(/[\[\]]/g, ""))}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(vLang(c, col) !== col.lang ? langName(vLang(c, col)) : col.label)}</small></div>`).join("");
   }
   function renderViewer() {
     const box = $("vfcBox"); if (!box) return;
@@ -1548,7 +1585,7 @@ window.VDVlib = function (V) {
     const au = c ? VF.audio.map(vCol).filter(col => col && col.lang && c.t[col.id]) : [], al = c ? vLines(VF.audio, c, true) : "";
     const hasBack = !!(bl || imgB || au.length), rev = VF.rev || (!fl && !imgF && !au.length);
     const nRev = VF.cards.filter(x => VF.marks[x.k] === 2).length, nKnow = VF.cards.filter(x => VF.marks[x.k] === 1).length;
-    box.innerHTML = `<div class="vftop"><button class="btn small" id="vfX">${esc(VF.teacher ? "← " + t("back") : "✕ " + t("close"))}</button><div class="vftitle">🃏 ${esc(VF.title)}</div><span class="vfcount">${n ? VF.i + 1 : 0} / ${n}</span>
+    box.innerHTML = `<div class="vftop"><button class="btn small" id="vfX">${esc(VF.teacher ? t("back") : "✕ " + t("close"))}</button><div class="vftitle">🃏 ${esc(VF.title)}</div><span class="vfcount">${n ? VF.i + 1 : 0} / ${n}</span>
         <button class="btn icon${VF.shuf ? " on" : ""}" id="vfShuf" title="${esc(t("fcShuffle"))}">🔀</button><button class="btn icon" id="vfCols" title="${esc(t("vlFcCfg"))}">⚙</button><button class="btn icon" id="vfFull" title="${esc(t("fcFull"))}">⛶</button></div>
       ${c ? `<div class="vfcard" id="vfCard" tabindex="0">
           ${imgF ? `<div class="vfimg"><img data-vimg="${esc(c.img)}" alt=""></div>` : ""}
@@ -1584,11 +1621,13 @@ window.VDVlib = function (V) {
     if (r.def) { try { localStorage.removeItem("vdmVfcCols:" + VF.key); } catch (e) {} toast(t("vlFcViewReset")); return; }
     VF.front = r.f; VF.back = r.b; VF.audio = r.a; VF.spoken = ""; LSset("vdmVfcCols:" + VF.key, { f: r.f, b: r.b, a: r.a }); VF.rev = false; renderViewer();
   }
+  const sinVoz = new Set();
   function speakLang(text, lang) {
     text = String(text || "").replace(/[\[\]]/g, "").trim();                   // b5: sin los corchetes
     if (!text) return; if (!("speechSynthesis" in window)) return toast(t("noVoice"), true);
     const code = VOICE[lang] || lang || "es-ES", vs = speechSynthesis.getVoices(), pre = (lang || "es").toLowerCase();
     const v = vs.find(x => x.lang.replace("_", "-").toLowerCase() === code.toLowerCase()) || vs.find(x => x.lang.toLowerCase().startsWith(pre));
+    if (vs.length && !v && !sinVoz.has(pre)) { sinVoz.add(pre); toast("🔇 " + t("vzNo", { l: V.lang && V.lang() === "en" ? langName(lang || "es") : langName(lang || "es").toLowerCase() }), true); }      // una vez por idioma
     const u = new SpeechSynthesisUtterance(text); u.lang = code; if (v) u.voice = v; u.rate = +LSget("vdmRate", 1);
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
@@ -1918,7 +1957,7 @@ window.VDVlib = function (V) {
   }
   function imgsGone(ids) { if (ED) { let ch = false; ED.rows.forEach(r => { if (ids.includes(r.img)) { r.img = ""; r.imgM = false; autoImg(r); ch = true; } }); if (ch) { renderRows(); scheduleSave(); } } }
 
-  return { teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, imgWords, setRows, wordCards, pendingFc,
-    newSet: pid => newSet(pid === undefined ? X.cur : pid), newFolder: pid => newFolder(pid === undefined ? X.cur : pid), openFc, publish,
+  return { nuevoEd, has: id => !!S[id], teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, imgWords, bibCard, bibAll, bibEditing, setRows, wordCards, pendingFc,
+    abrir: id => openEd(id), newSet: pid => newSet(pid === undefined ? X.cur : pid), newFolder: pid => newFolder(pid === undefined ? X.cur : pid), openFc, publish,
     _state: () => ({ F, S, X, ED }) };
 };

@@ -907,6 +907,7 @@ window.VDGame = function (V) {
     }
     const upd = { game, gimg: Object.keys(gimg).length ? gimg : null, gaud: Object.keys(gaud).length ? gaud : null, sc: null, ans: null, live: null, md: null, fr: null, fx: null, feed: null, pev: null, role: null };
     B.remove("fleets/" + pin).catch(() => {}); H.flFix = {}; H.flW = {};
+    if (window.SUG) await SUG.suelta(); upd.sug = null;                                                  // 16C: las sugerencias de la partida anterior se agrupan antes de borrarla
     await B.update("rooms/" + pin, upd);
     H.reset(); H.mode = "game"; showHost();
     return true;
@@ -1010,7 +1011,8 @@ window.VDGame = function (V) {
   /* volver al vestíbulo: se borra la partida (los alumnos siguen en la sala) */
   async function toVestibule(ask) {
     if (ask && !await confirmBox(t("cancelGameConfirm"), t("cancelGame"))) return;
-    await B.update("rooms/" + PIN(), { game: null, gimg: null, gaud: null, sc: null, ans: null, live: null, md: null, fr: null, fx: null, feed: null, pev: null, role: null, wait: null }); B.remove("fleets/" + PIN()).catch(() => {});
+    if (window.SUG) await SUG.suelta();
+    await B.update("rooms/" + PIN(), { sug: null, game: null, gimg: null, gaud: null, sc: null, ans: null, live: null, md: null, fr: null, fx: null, feed: null, pev: null, role: null, wait: null }); B.remove("fleets/" + PIN()).catch(() => {});
     closeChest(); V.backToDash("live");
   }
 
@@ -1277,7 +1279,7 @@ window.VDGame = function (V) {
       if (prev) Object.keys(prev).sort().forEach(id => { const a = prev[id]; const q = a.k != null ? g.qs[a.k] : null;
         if (a.ok && a.k != null && g.rit === "race") PS.solved.add(a.k);
         if (a.k != null && g.rit === "dir") PS.applied.add(a.k);
-        if (q) PS.log.push({ q, given: parseGv(q, a.gv), gt: a.g, ok: !!a.ok, ms: a.ms || 0 }); });
+        if (q) PS.log.push({ q, k: a.k, given: parseGv(q, a.gv), gt: a.g, ok: !!a.ok, ms: a.ms || 0 }); });
     } catch (e) { console.error(e); }
     if (PS.dp && me().stu) { try { const m = await B.get("uidmap/" + uid); if (m && m.sid && PS) PS.sid = m.sid; } catch (e) {} }     // cromos de clase con perfil (Fase 5D)
     PS.pk = QG.picker(g.qs);                                     // sorteo por alumno (Fase 4); tras recargar se reconstruye con lo ya contestado
@@ -1368,7 +1370,7 @@ window.VDGame = function (V) {
   /* b7 · 🎁 Pick a Box: al fallar se pierde el 5 % de los puntos (nunca por debajo de 0); sin contestar no resta */
   function pickFail() { if (!isPick() || !(PS.score > 0)) return 0; const n = Math.max(1, Math.round(PS.score * .05)); PS.score = Math.max(0, PS.score - n); gtoast(`💸 ${esc(t("b7Fail5", { n }))}`, "bad"); return n; }
   function logAnswer(q, given, ok, ms, k, nr) {                                  // b4: nr = no contestó (ritmo dirigido) → casilla gris del informe
-    const gt = nr ? "" : givenOf(q, given, PS.st); PS.log.push({ q, given, gt, ok, ms }); PS.ms += ms; PS.na++;
+    const gt = nr ? "" : givenOf(q, given, PS.st); PS.log.push({ q, k, given, gt, ok, ms }); PS.ms += ms; PS.na++;
     const gv = packGv(q, given);
     B.push(`rooms/${PS.pin}/ans/${PS.uid}`, { k: k ?? null, l: q.lbl || q.t, ok, g: gt, ms, gv, ...(nr ? { nr: true } : {}), ...(PS.wh && PS.wh[k] > 1 ? { w: PS.wh[k] } : {}) });
   }
@@ -1471,7 +1473,7 @@ window.VDGame = function (V) {
       const sol = sh === "all";
       if (sol) {                                                                   // v0.39-b3: la correcta se queda a la vista hasta «Continuar ▶» (mín. 1,5 s; sigue sola a los 12 s)
         showWrong(q, given, pts, (dr.shield ? `<div class="verdict wait" style="font-size:17px">🛡 ${esc(t("powShieldUsed"))}</div>` : "") + `<div class="row c b3nx"><button class="btn acc" id="qNext" title="${esc(t("b3NextH"))}">${esc(t("b3Next"))}</button></div><div class="lockbar"><div id="lockFill"></div></div>`);
-        return contWait(PS.k, 12, 1.5);
+        sugPon(q, given, PS.k); return contWait(PS.k, 12, 1.5);
       }
       else { renderQ($("qBox"), q, PS.st, { interactive: false }); $("qFeedback").className = "on"; $("qFeedback").innerHTML = verdictHTML(q, false, given, pts, "", true) + `<div class="lockbar"><div id="lockFill"></div></div>`; }
       const lk = sol ? 3 : 1.5, lf = $("lockFill"); lf.style.transition = "none"; lf.style.width = "100%"; requestAnimationFrame(() => requestAnimationFrame(() => { lf.style.transition = `width ${lk}s linear`; lf.style.width = "0%"; }));
@@ -1505,10 +1507,15 @@ window.VDGame = function (V) {
     const go = force => { if (done || !PS || PS.over || PS.k !== k) return off(); if (!force && Date.now() - t0 < minS * 1000) return; done = true; off(); nextQ(); };
     const key = e => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("input,textarea")) { e.preventDefault(); go(); } };
     const off = () => { document.removeEventListener("keydown", key); clearTimeout(tm); };
-    const tm = setTimeout(() => go(true), maxS * 1000);
+    const auto = () => { if (!done && window.SUG && SUG.abierta()) { tm = setTimeout(auto, 1000); return; } go(true); };      // 16C: con la casilla «también vale» abierta, espera
+    let tm = setTimeout(auto, maxS * 1000);
     if (b) { b.onclick = () => go(); setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 60); }
     setTimeout(() => document.addEventListener("keydown", key), 50);
   }
+  /* 16C · «💡 Mi respuesta también vale»: tras la solución y, al final, en «Tus respuestas» */
+  const sugCtx = (pin, uid, g, q, given, k) => ({ base: `rooms/${pin}/sug/${uid}`, sala: g.id, k, q, given });
+  function sugPon(q, given, k) { if (window.SUG && PS && k != null && !PS.practice) SUG.pon($("qFeedback"), { ...sugCtx(PS.pin, PS.uid, PS.g, q, given, k), antes: ".b3nx" }); }
+  function sugFinal(root, S, L) { if (window.SUG) root.querySelectorAll("[data-sugf]").forEach(el => { const x = L[+el.dataset.sugf], j = x && x.k == null ? JSON.stringify(x.q) : "", k = !x ? -1 : x.k != null ? x.k : S.g.qs.findIndex(y => JSON.stringify(y) === j); if (k >= 0) SUG.pon(el, sugCtx(S.pin, S.uid, S.g, x.q, x.given, k)); }); }
   function showWrong(q, given, pts, extra) {
     renderQ($("qBox"), q, PS.st, { interactive: false, reveal: true });
     $("qFeedback").className = "on"; $("qFeedback").innerHTML = verdictHTML(q, false, given, pts) + (extra || "");
@@ -1560,7 +1567,7 @@ window.VDGame = function (V) {
     $("qFeedback").className = "on";
     if (ok) { $("qFeedback").innerHTML = verdictHTML(q, true, pend.given, pts, (wm > 1 ? "🎡 ×" + wm + " · " : "") + (pw === "x2" ? "✖️2 · " : "") + (dmg ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) + " (×" + multOf(PS.str, true) + ")" : "")), sh !== "all");
       if (isPick()) setTimeout(() => { if (PS && PS.g.cur && PS.g.cur.k === k && PS.g.cur.st === "closed") openChest(() => {}); }, 900); }
-    else if (pend) $("qFeedback").innerHTML = verdictHTML(q, false, pend.given, pts, "", sh !== "all");
+    else if (pend) { $("qFeedback").innerHTML = verdictHTML(q, false, pend.given, pts, "", sh !== "all"); if (sh === "all") sugPon(q, pend.given, k); }
     else $("qFeedback").innerHTML = `<div class="verdict bad">⏰ ${esc(t("noAnswerYou"))}</div>${sh === "all" ? solutionHTML(q) : ""}`;
     if (dr.shield) $("qFeedback").insertAdjacentHTML("beforeend", `<div class="verdict wait" style="font-size:17px">🛡 ${esc(t("powShieldUsed"))}</div>`);
   }
@@ -1790,11 +1797,11 @@ window.VDGame = function (V) {
     if (above && g.mod !== "boss") h += `<div class="card" style="max-width:620px;font-size:18px">🎯 ${esc(t("gapTo", { n: g.rit === "race" ? (above.prog || 0) - PS.solved.size : (above.score || 0) - PS.score, u: g.rit === "race" ? t("kSolved") : t("pts"), name: above.name }))}</div>`;
     const fails = PS.log.filter(x => !x.ok), oks = PS.log.filter(x => x.ok);
     h += `<div class="card" style="text-align:left;max-width:640px">${fails.length ? `<button class="btn acc" id="prBtn" style="width:100%;margin-bottom:12px">🔁 ${esc(t("practiceBtn", { n: fails.length }))}</button>` : `<h2>${esc(t("noFails"))} 👏</h2>`}
-      <h2>${esc(t("yourAnswers"))}</h2>${[...fails, ...oks].map(x => `<div class="arow ${x.ok ? "y" : "n"}"><b>${x.ok ? "✔" : "✘"} ${esc(x.q.lbl || "")}</b>
+      <h2>${esc(t("yourAnswers"))}</h2>${[...fails, ...oks].map((x, xi) => `<div class="arow ${x.ok ? "y" : "n"}"><b>${x.ok ? "✔" : "✘"} ${esc(x.q.lbl || "")}</b>
         <div class="muted">${esc(t("youPut"))}: <b>${esc(x.gt || "—")}</b>${x.ok ? "" : ` · ${esc(t("rightIs"))}: <b>${esc(rText(x.q))}</b>`} · ${(x.ms / 1000).toFixed(1)} s</div>
-        ${x.ok ? "" : `<details><summary>${esc(t("seeWhy"))}</summary><div class="mq">${solutionHTML(x.q)}</div></details>`}</div>`).join("")}</div>
+        ${x.ok ? "" : `<details><summary>${esc(t("seeWhy"))}</summary><div class="mq">${solutionHTML(x.q)}</div></details><div data-sugf="${xi}"></div>`}</div>`).join("")}</div>
       <p class="muted" style="text-align:center">${esc(t("waitTeacher"))}</p>`;
-    $("pEnd").innerHTML = h; hydrateQ($("pEnd"));
+    $("pEnd").innerHTML = h; hydrateQ($("pEnd")); sugFinal($("pEnd"), PS, fails);
     const pb = $("prBtn"); if (pb) pb.onclick = () => startPractice(fails.map(x => x.q));
     if (i === 0 || (g.mod === "boss" && /🏆/.test(title))) confetti();
   }
@@ -2091,11 +2098,13 @@ window.VDGame = function (V) {
     if (q.sp && (MS.g.voice || q.t === "dict" || q.t === "repetir")) say(q.sp);
     $("hPos").textContent = i < n ? t("qNofN", { k: i + 1, n }) : "⚡";
   }
+  /* 16C: en los partidos no hay tiempo de proponer nada entre preguntas: los fallos de palabra o traducción salen al final */
+  function duelLog(q, given, ok, timeout) { if (!ok && !timeout && given != null && window.SUGL && SUGL.de(q)) (MS.fails = MS.fails || []).push({ q, given }); }
   function duelSubmit(ans, timeout) {
     if (!MS || MS.busy || !MS.q) return;
     if (MS.g.pz && !timeout) return;                                                       // 14D·b2: en pausa no se contesta
     const q = MS.q, ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, EN(MS.g) - MS.qStart), i = MS.i, mid = MS.mid;
-    MS.busy = true;
+    MS.busy = true; duelLog(q, ans, ok, timeout);
     B.set(`rooms/${MS.pin}/md/${mid}/${MS.uid}/${i}`, { ok, ms, g: timeout ? "⏰" : givenOf(q, ans, MS.st) });
     if (MS.g.sfx) sfx(ok ? "ok" : "bad");
     renderQ($("qBox"), q, MS.st, { interactive: false, reveal: true });
@@ -2199,6 +2208,7 @@ window.VDGame = function (V) {
     const fan = (MS.S[MS.uid] || {}).fan; if (fan) h += `<p style="font-size:20px">📣 ⭐ ${esc(t("fanPts", { n: fan }))}</p>`;
     $("mHead").innerHTML = ""; $("pSide").innerHTML = ""; $("qFeedback").innerHTML = "";
     $("qBox").innerHTML = `<div class="center" style="min-height:40vh">${h}<p class="muted">${esc(t("waitTeacher"))}</p></div>`;
+    const F = MS.fails || []; if (F.length) { $("pSide").innerHTML = `<div class="card" style="text-align:left;max-width:640px"><h2>${esc(t("sgFails"))}</h2>${F.map((x, i) => `<div class="arow n"><b>✘ ${esc(x.q.lbl || "")}</b><div class="muted">${esc(t("youPut"))}: <b>${esc(gText(x.q, x.given))}</b> · ${esc(t("rightIs"))}: <b>${esc(rText(x.q))}</b></div><div data-sugf="${i}"></div></div>`).join("")}</div>`; sugFinal($("pSide"), MS, F); }
   }
 
   /* ===================== HUNDIR LA FLOTA (Fase 9) =====================
@@ -2486,7 +2496,7 @@ window.VDGame = function (V) {
     const r = MS && MS.r; if (!MS || !MS.q || !r || !r.nx || MS.flAns[r.nx.k]) return;
     if (MS.g.pz && !timeout) return;                                                       // 14D·b2: en pausa no se contesta
     const q = MS.q, nx = r.nx, now = EN(MS.g), ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, Math.min(now - MS.qStart, shotSec(MS.g, nx, q) * 1000)), gv = timeout ? "⏰" : givenOf(q, ans, MS.st);
-    const rec = { ok, ms, g: gv, at: now }; MS.flAns[nx.k] = rec; MS.q = null;
+    const rec = { ok, ms, g: gv, at: now }; MS.flAns[nx.k] = rec; MS.q = null; duelLog(q, ans, ok, timeout);
     B.set(`rooms/${MS.pin}/md/${MS.mid}/${MS.uid}/${nx.k}`, rec);
     if (MS.g.sfx) sfx(ok ? "ok" : "bad");
     renderQ($("flQq") || $("flQ"), q, MS.st, { interactive: false, reveal: true });
@@ -2670,7 +2680,7 @@ window.VDGame = function (V) {
     if (MS.g.pz && !timeout) return;                                                       // 14D·b2: en pausa no se contesta
     const q = MS.q, nx = r.nx, i = r.i, now = EN(MS.g);
     const ok = !timeout && isRight(q, ans, MS.st), ms = Math.max(0, Math.min(now - MS.qStart, shotSec(MS.g, nx, q) * 1000)), gv = timeout ? "⏰" : givenOf(q, ans, MS.st);
-    MS.sub = i; MS.mine[i] = { st: MS.st, g: gv };
+    MS.sub = i; MS.mine[i] = { st: MS.st, g: gv }; duelLog(q, ans, ok, timeout);
     B.set(`rooms/${MS.pin}/md/${MS.mid}/${MS.uid}/${i}`, { ok, ms, g: gv, at: now });
     if (MS.g.sfx) sfx(ok ? "ok" : "bad");
     MS.shown = "pre:" + MS.mid + ":" + i; MS.q = null;
@@ -2753,7 +2763,7 @@ window.VDGame = function (V) {
     $("rLobby").onclick = () => toVestibule(false);
     $("rCopy").onclick = () => copyText(reportText(g, D));
     $("rCsv").onclick = () => downloadCSV(g, D);
-    const REP = repOf(g, D); $("rInf").onclick = () => openReport(REP.rec, REP.gx, g.id);
+    const REP = repOf(g, D); $("rInf").onclick = () => openReport(REP.rec, REP.gx, g.id); $("rInf").dataset.g = g.id; if (window.SUG) SUG.marca(g.id);
     el.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-rt]").forEach(x => x.classList.toggle("on", x === b)); ["hard", "grid"].forEach(k => { const d = $("rt_" + k); if (d) d.style.display = k === b.dataset.rt ? "" : "none"; }); });
     if (!g.saved) saveOutcome(g, D, REP);
     if (g.mod === "ffa" || g.mod === "league") { if (D.list.length) confetti(); if (g.sfx) sfx("win"); }
@@ -2903,7 +2913,7 @@ window.VDGame = function (V) {
     if (r.tc != null) extra += `<p class="infextra">á ${esc(t(r.tc ? "b5TcYes" : "b5TcNo"))}</p>`;            // b5
     if (!gx && (r.hard || []).length) extra += `<h3>${esc(t("hardest"))}</h3>${r.hard.map(x => `<div class="muted">${esc(x.w)}: ${x.f}/${x.t}</div>`).join("")}`;
     const text = `${r.title || t("mod_" + r.mod)} · ${new Date(r.at).toLocaleString(V.locale())}\n` + (r.rank || []).map(x => `${x.pos} ${x.n} ${x.s ?? ""}`).join("\n");
-    INF.abrir({ gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
+    INF.abrir({ sug: id || "", gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
       title: (MOD_ICO[r.mod] || "🎮") + " " + (r.title || t("mod_" + r.mod)), sub: [new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" }), r.group, (r.banks || []).join(", ")].filter(Boolean).join(" · "),
       file: new Date(r.at || Date.now()).toISOString().slice(0, 10) + "-" + (r.title || r.mod || id || ""), copy: text });
   }
@@ -3090,7 +3100,7 @@ window.VDGame = function (V) {
         <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""} · ${esc(t("nPlayers", { n: (r.rank || []).length }))}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
         <button class="btn icon" data-hdel="${id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t("historyEmpty"))}</p>`}</div>`;
     el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => historyView(b.dataset.hg));
-    el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) { const id = b.dataset.hdel; await B.remove(TP("gamesx/" + id)); await B.remove(TP("games/" + id)); } });     // b4: el detalle se borra con la partida
+    el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) { const id = b.dataset.hdel; await B.remove(TP("gamesx/" + id)); if (window.SUG) await B.update("", SUG.olvida(id)); await B.remove(TP("games/" + id)); } });     // b4: el detalle se borra con la partida
   }
   async function historyView(id) {                                   // b4: el informe (resumen, tabla y ficha); el detalle se lee al abrir (gamesx/{id})
     const r = HIST[id]; if (!r) return;
@@ -3312,6 +3322,7 @@ window.VDGame = function (V) {
       if (np >= 60 && !H.connWarn) { H.connWarn = 1; gtoast("⚠ " + t("connWarn", { n: np }), "bad"); } else if (np < 50) H.connWarn = 0;
     }
     if (g && g.gm === "video") return;
+    if (window.SUG) SUG.sala(v);                                   // 16C: sugerencias de los alumnos, al terminar
     if (g && me() && !me().anon && v.owner === me().uid) {
       if ((g.mod === "league" || g.lg) && g.st !== "end") leagueVerify(g).catch(e => console.error(e));
       if (g.mod === "teams" && g.st !== "end" && g.teams) { const tm = g.tm || {}; if (curPlayers().some(p => !tm[p.uid] || !g.teams[tm[p.uid]])) shuffleTeams(false); }

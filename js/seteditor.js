@@ -34,9 +34,11 @@ window.VDSetEd = function (V) {
 
   /* ===================== abrir y cerrar ===================== */
   async function open(id, o = {}) {
+    if (window.NUEVO) { const a = NUEVO.abierto(); if (a && a.id !== id && !await NUEVO.salir()) return; }
     if (W && !(await closeWin())) return;
     const h = await waitFor(() => V.sets()[id]); if (!h || h.motor !== "q") return;
     S = { id, qs: {}, order: [], sel: new Set(), selMode: false, loading: true, imp: null };
+    if (window.NUEVO) NUEVO.abre("q", id);
     V.goEditor(); render();
     let qs = {}; try { qs = await B.get(P("setq/" + id)) || {}; } catch (e) { console.error(e); }
     if (!S || S.id !== id) return;
@@ -45,7 +47,13 @@ window.VDSetEd = function (V) {
     if (o.push !== false) V.navPush();
     window.scrollTo(0, 0);
   }
-  async function close(o = {}) { if (W && !(await closeWin())) return false; S = null; V.leftEditor(o); return true; }
+  /* v0.41-b2 · lo que necesita js/nuevo.js de un set recién creado */
+  const nuevoEd = {
+    flush: async id => !(S && S.id === id && W) || !!(await closeWin()), hay: id => !!V.sets()[id], nombre: id => (V.sets()[id] || {}).titulo || "", pinta: () => { if (S) renderSide(); },
+    bib: async id => Object.entries((S && S.id === id ? S.qs : await B.get(P("setq/" + id))) || {}).filter(([, q]) => q && (q.tipo === "auto" || q.tipo === "traduce")).map(([k]) => `q|${id}|${k}`),
+    suelta: async id => { if (S && S.id === id) { if (W) closeWinNow(); S = null; } }
+  };
+  async function close(o = {}) { if (window.NUEVO && !await NUEVO.salir()) return false; if (W && !(await closeWin())) return false; S = null; V.leftEditor(o); return true; }
   async function leave() { if (W) closeWinNow(); S = null; }                                   // sin navegar (lo llama index.html al cambiar de sección)
   const cur = () => S ? S.id : null;
   function onHead() { if (!S) return; if (!V.sets()[S.id]) { S = null; return V.leftEditor({ silent: true }); } renderSide(); if (!S.loading && !drag) renderList(); }      // tiempo del set, grupos…
@@ -66,7 +74,8 @@ window.VDSetEd = function (V) {
     Object.entries(map).forEach(([k, v]) => { up[P("setq/" + id + "/" + k)] = v === undefined ? null : v; });
     const c = counts(), now = B.now(); Object.entries(Object.assign(c, extraHead || {}, { updatedAt: now })).forEach(([k, v]) => { up[P("sets/" + id + "/" + k)] = v === undefined ? null : v; });
     setSave("wait", t("saving"));
-    try { await B.update("", up); setSave("ok", "✔ " + t("saved")); if (V.dropCards) V.dropCards(id); return true; }
+    try { await B.update("", up); setSave("ok", "✔ " + t("saved")); if (V.dropCards) V.dropCards(id);
+      if (window.BIB) { const L = Object.entries(map).filter(([k, v]) => !k.includes("/") && v && (v.tipo === "auto" || v.tipo === "traduce")).map(([k]) => `q|${id}|${k}`); if (L.length) BIB.tocar(L); } return true; }      // 16B
     catch (e) {
       console.error(e); setSave("bad", t("saveError")); if (!o.quiet) toast(t("seNotSaved"), true);
       if (S && S.id === id && o.snap) { restore(o.snap); if (!drag) renderList(); }
@@ -97,12 +106,12 @@ window.VDSetEd = function (V) {
       <button class="secover" data-se="info" title="${esc(t("seInfo"))}">${cov}</button>
       <h2 class="setitle" data-se="info" title="${esc(t("seInfo"))}">${esc(h.titulo || "—")}</h2>
       ${h.desc ? `<p class="muted sedesc">${esc(h.desc)}</p>` : ""}
-      <div class="semeta">${esc(t("s14NQ", { n: L.length }))} · ${esc(V.qName(h.tipo || "elegir"))} · ⏱ ${esc(h.tiempo === 0 ? t("s14bNoLimit") : t("s14bSecs", { n: h.tiempo != null ? h.tiempo : 20 }))}${h.vis === "pub" ? " · 🌐" : ""}</div>
+      <div class="semeta">${esc(t("s14NQ", { n: L.length }))} · ${esc(V.qName(h.tipo || "elegir"))} · ⏱ ${esc(h.tiempo === 0 ? t("s14bNoLimit") : t("s14bSecs", { n: h.tiempo != null ? h.tiempo : 20 }))}</div>
       <div class="sebtns"><button class="btn" data-se="info">✏ ${esc(t("seInfo"))}</button><button class="btn" data-se="timeall">⏱ ${esc(t("seTimeAll"))}</button><button class="btn" data-se="trad">🌐 ${esc(t("vlTranslate"))}</button>
         <button class="btn acc seadd" data-se="add">➕ ${esc(t("seAdd"))}</button></div>
       <div class="seimpb"><b>${esc(t("seImportFrom"))}</b><button class="btn small" data-se="impfc">🃏 ${esc(t("nv_vlib"))}</button><button class="btn small" data-se="imppaste">📋 ${esc(t("seImpList"))}</button><button class="btn small" data-se="impset">🎮 ${esc(t("seImpSet"))}</button></div>
       <div class="seplay"><button class="btn acc" data-se="play">▶ ${esc(t("bpPlay"))}</button><button class="btn" data-se="assign">📝 ${esc(t("s14bAssign"))}</button><button class="btn icon" data-se="more" title="${esc(t("actions"))}" aria-label="${esc(t("actions"))}">⋯</button></div>
-      <div class="sesave" id="seSave"></div>`;
+      ${window.NUEVO && NUEVO.es("q", S.id) ? `<button class="btn acc" data-se="guardar" title="${esc(t("nuTip"))}">💾 ${esc(t("save"))}</button>` : ""}<div class="sesave" id="seSave"></div>`;
     V.hydrate(el);
     const n = $("seN"); if (n) n.textContent = t("seQuestions", { n: L.length });
   }
@@ -180,6 +189,7 @@ window.VDSetEd = function (V) {
     }
     if (!b) return; const k = b.dataset.se;
     if (k === "back") return close();
+    if (k === "guardar") { await NUEVO.guardar(); return toast("💾 " + t("savedOk")); }
     if (k === "info") return info();
     if (k === "trad") return traducirSet();
     if (k === "timeall") return timeAll();
@@ -245,7 +255,7 @@ window.VDSetEd = function (V) {
         <label>${esc(t("s14bTiempo"))}${V.tiempoInput("siTm", h.tiempo != null ? h.tiempo : 20)}</label>
         <label>🗣 ${esc(t("seIdiomaSet"))}<select class="field" id="siIdi">${LANGS.map(l => `<option value="${l}"${(h.idioma || "es") === l ? " selected" : ""}>${esc(langName(l))}</option>`).join("")}</select></label></div>
       <label>🗂 ${esc(t("seGroups"))} <small class="muted">${esc(t("seGroupsH"))}</small></label><input class="field w" id="siG" value="${esc((h.grupos || []).join(", "))}">
-      <label style="margin-top:10px"><input type="checkbox" id="siV" ${h.vis === "pub" ? "checked" : ""}> 🌐 ${esc(t("vlPubl"))}</label><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("vlVisHelp"))}</p>
+      <input type="checkbox" id="siV" hidden ${h.vis === "pub" ? "checked" : ""}>${/* 🌐 Público: escondido hasta que publique algo (Fase 17); se conserva lo marcado */ ""}
       ${ai ? `<p class="muted" id="siAud" style="font-size:14px;margin:8px 0 0">🎙 ${esc(ai)}</p>` : ""}
       <p class="msg bad" id="siE"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="siOk">${esc(t("save"))}</button></div>`,
       { wide: true, sticky: true, onOpen: (m, done) => { V.hydrate(m); const i = m.querySelector("#siT"); i.focus();
@@ -1041,5 +1051,5 @@ window.VDSetEd = function (V) {
   }
   wire();
   const draftAud = id => id === "__new" && W && W.aud ? W.aud.data : W && W.baud && W.baud[id] ? W.baud[id].data : null;
-  return { open, close, leave, cur, onHead, openWin, closeWin: () => closeWin(), renderList, draftAud, _print: (qs, g) => V.printCards(qs, g), isOpen: () => !!S, win: () => !!W, _st: () => ({ S, W }) };
+  return { nuevoEd, open, close, leave, cur, onHead, openWin, closeWin: () => closeWin(), renderList, draftAud, _print: (qs, g) => V.printCards(qs, g), isOpen: () => !!S, win: () => !!W, _st: () => ({ S, W }) };
 };

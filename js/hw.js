@@ -82,7 +82,7 @@ window.VDHw = function (V) {
     teacherOff();
     TH.offs.push(B.on(`hwl/${me().uid}`, v => { const L = {};
       ents(v).forEach(([gid, items]) => ents(items).forEach(([id, x]) => { if (!L[id]) L[id] = { id, ...x, gids: [] }; L[id].gids.push(gid); }));
-      TH.list = L; syncRes(); render(); }));
+      TH.list = L; syncRes(); render(); if (window.SUG) SUG.plazos(); }));
   }
   function teacherOff() { unsubDetail(); TH.offs.forEach(u => { try { u(); } catch (e) {} }); TH.offs = []; ents(TH.resOffs).forEach(([, u]) => { try { u(); } catch (e) {} });
     Object.assign(TH, { list: {}, res: {}, resOffs: {}, view: "list", cur: null, full: {}, perQ: null, form: null }); }
@@ -345,7 +345,8 @@ window.VDHw = function (V) {
   async function removeHw(id) {
     const h = TH.list[id]; if (!h) return;
     if (!await confirmBox(t("hwDeleteQ", { name: h.title }), t("delete"))) return;
-    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwaud/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null, ["hwsug/" + id]: null, [`teachers/${me().uid}/hwg/${id}`]: null };
+    if (window.SUG) try { await SUG.deberes(id, TH.full[id], true); } catch (e) { console.warn(e); }                        // 16C: lo que falte por enviar, antes de borrar
+    const upd = { ["hw/" + id]: null, ["hwimg/" + id]: null, ["hwaud/" + id]: null, ["hwres/" + id]: null, ["hwans/" + id]: null, ["hwsug/" + id]: null, [`teachers/${me().uid}/hwg/${id}`]: null, ...(window.SUG ? SUG.olvida(id) : {}) };
     (h.gids || []).forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = null);
     try { await B.update("", upd); toast(t("hwDeleted")); if (TH.cur === id) { TH.view = "list"; TH.cur = null; } render(); } catch (e) { console.error(e); toast(t("saveError"), true); }
   }
@@ -358,6 +359,7 @@ window.VDHw = function (V) {
     try { TH.full[id] = await B.get("hw/" + id); } catch (e) { console.error(e); }
     if (!TH.full[id]) { TH.view = "list"; TH.cur = null; return render(); }
     subDetail(id); render();
+    if (window.SUG) SUG.deberes(id, TH.full[id], B.now() > TH.full[id].dueAt).then(() => { const el2 = $("hdSug"); if (el2 && TH.cur === id) SUG.pinta(el2, id); }).catch(e => console.warn("sugerencias", e));      // 16C: se ven ya; a 🛡 van al pasar el plazo
   }
   /* 13.0: mientras está abierto el detalle, sus respuestas (para corregir con la clave) y las notas a mano */
   function unsubDetail() { (TH.dOffs || []).forEach(f => { try { f(); } catch (e) {} }); TH.dOffs = []; TH.ans = null; TH.grades = {}; }
@@ -401,6 +403,7 @@ window.VDHw = function (V) {
           <span><button class="btn small hwgr${gt ? " set" : ""}" data-hgrade="${esc(x.sid)}" title="${esc(gt ? t("hwGradeAdj") : t("hwGradeSet"))}">${gt ? esc(gt) + " ✏" : "✏"}</button></span></div>`; }).join("")}</div>`
         : `<p class="muted">${esc(t("hwNoStudents"))}</p>`}
       <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(t("hwGradeNote"))}</p>
+      <div id="hdSug"></div>
       <h3>${esc(t("hwPerQ"))}</h3>
       <div id="hdPerQ">${TH.perQ ? perQHTML(h) : `<button class="btn small" id="hdLoadQ">📊 ${esc(t("hwPerQLoad"))}</button>`}</div>`;
     $("hdBack").onclick = () => { TH.view = "list"; TH.cur = null; unsubDetail(); render(); };
@@ -408,6 +411,7 @@ window.VDHw = function (V) {
     $("hdEdit").onclick = () => editHw(id); if ($("hdReopen")) $("hdReopen").onclick = () => editHw(id, true);
     $("hdQR").onclick = () => showQR(hwLink(id), h.title);
     $("hdCSV").onclick = () => csv(id);
+    if (window.SUG) SUG.pinta($("hdSug"), id);
     const lq = $("hdLoadQ"); if (lq) lq.onclick = async () => { lq.disabled = true; try { TH.perQ = { id, a: await B.get("hwans/" + id) || {} }; } catch (e) { console.error(e); }
       try { const hw = TH.full[id] || await B.get("hw/" + id), byK = {}; Object.values(TH.perQ.a).forEach(S => ansList(S).forEach(x => { if (x.k == null || !hw.qs[x.k]) return; const c = byK[x.k] = byK[x.k] || { n: 0, ok: 0 }; c.n++; if (judge(hw.qs[x.k], x, hw.tc).ok) c.ok++; })); if (hw) await K().statsFromHw(id, hw, byK); } catch (e) { console.error(e); }   // 10C: alimenta la dificultad real de cada ficha
       render(); };
@@ -661,7 +665,7 @@ window.VDHw = function (V) {
     const now = B.now();
     if (now < hw.openAt) return msgScreen("⏳ " + esc(hw.title), t("hwOpensAt", { d: fmtWhen(hw.openAt) }));
     if (now > hw.dueAt) return closedScreen(hw, res);
-    K().setImgSrc(async im => { const k = "h/" + id + "/" + im; let d = await V.IDB.get(k); if (!d) { d = await B.get(`hwimg/${id}/${im}`); if (d) V.IDB.set(k, d); } return d; });
+    K().setImgSrc(async im => { const k = "h/" + id + "/" + im; let d = V.conCabecera(await V.IDB.get(k)); if (!d) { d = V.conCabecera(await B.get(`hwimg/${id}/${im}`)); if (d) V.IDB.set(k, d); } return d; });
     if (K().setAudSrc) { K().setAudSrc(async a => { const k = "ha/" + id + "/" + a; let d = await V.IDB.get(k); if (!d) { try { d = await B.get(`hwaud/${id}/${a}`); } catch (e) { d = null; }      // 14D: audios de los deberes
       if (!d && hw.owner) { try { d = await B.get(`teachers/${hw.owner}/auddata/${a}`); } catch (e) { d = null; } } if (d) V.IDB.set(k, d); } return d; }); K().vqStudentEnv(); }
     TH._pendingHw = hw;
@@ -759,6 +763,7 @@ window.VDHw = function (V) {
       $("hwFb").className = "on";
       $("hwFb").innerHTML = K().verdictHTML(q, false, given, pts) + (dr.shield ? `<div class="verdict wait" style="font-size:17px">🛡 ${esc(t("powShieldUsed"))}</div>` : "")
         + `<button class="btn acc" id="hwNext" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
+      if (window.SUG && !HP.timeout) SUG.pon($("hwFb"), { base: `hwsug/${HP.id}/${HP.sid}`, sala: HP.id, k, q, given, antes: "#hwNext" });      // 16C
       const b = $("hwNext"); b.onclick = () => { b.disabled = true; after(); }; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 50);
     }
   }
@@ -785,7 +790,7 @@ window.VDHw = function (V) {
     show("sAlb"); const box = $("albBox"); box.innerHTML = `<p class="muted center" style="margin-top:40px">${esc(t("loading"))}</p>`;
     let sid = "", A = {}, owner = SM.s && SM.s.t;
     try { sid = await mySid(); A = await B.get("album/" + sid) || {}; if (!owner) { const s = await B.get("students/" + sid); owner = s && s.t; } } catch (e) { console.error(e); }
-    K().setImgSrc(async im => { const k = "g/" + owner + "/" + im; let d = await V.IDB.get(k); if (!d && owner) { try { d = await B.get(`teachers/${owner}/imgdata/${im}`); } catch (e) { d = null; } if (d) V.IDB.set(k, d); } return d; });
+    K().setImgSrc(async im => { const k = "g/" + owner + "/" + im; let d = V.conCabecera(await V.IDB.get(k)); if (!d && owner) { try { d = V.conCabecera(await B.get(`teachers/${owner}/imgdata/${im}`)); } catch (e) { d = null; } if (d) V.IDB.set(k, d); } return d; });
     const pages = ents(A).map(([bk, p]) => ({ bk, m: p.m || {}, c: ents(p.c).map(([k, x]) => ({ k, ...x })) })).filter(p => p.c.length)
       .sort((a, b) => String(a.m.name || "").localeCompare(String(b.m.name || ""), "es", { sensitivity: "base" }));
     const tot = pages.reduce((a, p) => a + p.c.length, 0), full = pages.filter(p => p.m.n && p.c.length >= p.m.n).length;
@@ -898,5 +903,5 @@ window.VDHw = function (V) {
     $("indR0").onclick = indHome; $("indR1").onclick = () => { IP.ok = 0; IP.bad = 0; IP.n = 0; indHud(); indNext(); };
   }
   function relang() { if (V.MAIN && V.MAIN() === "hw") { if (TH.view === "form") { readForm(); renderForm(); } else render(); } meList(); }
-  return { teacherOn, teacherOff, render, create, quick, openDetail, meRender, stuOff, openPlay, openAlbum, relang, indModal, indPublish, indRevoke, openInd, _ip: () => IP, _test: { stateOf, toInput, fromInput, play: () => HP, judge, recalc, diffOf, packAns } };
+  return { lista: () => TH.list, teacherOn, teacherOff, render, create, quick, openDetail, meRender, stuOff, openPlay, openAlbum, relang, indModal, indPublish, indRevoke, openInd, _ip: () => IP, _test: { stateOf, toInput, fromInput, play: () => HP, judge, recalc, diffOf, packAns } };
 };

@@ -32,7 +32,7 @@ window.VDCuentas = function (V, X) {
   const fail = (el, e, k) => { console.error(e); const a = authErr(e); a ? msg(el, a, "bad") : msg(el, t(k || "cuFail") + " " + ((e && (e.code || e.message)) || ""), "bad", false); };
 
   /* ======================= PUERTA ======================= */
-  function stop() { G.seq++; clearTimeout(G.tm); offs(G.offs); adminOff(); G.in = false; G.u = null; G.prof = G.req = undefined; G.view = ""; G.busy = false; }
+  function stop() { if (window.BIB) BIB.off(); if (window.SUG) SUG.off(); if (window.COM) COM.off(); G.seq++; clearTimeout(G.tm); offs(G.offs); adminOff(); G.in = false; G.u = null; G.prof = G.req = undefined; G.view = ""; G.busy = false; }
   /* quiet = ha llegado con un enlace de sala (?pin=): si no es profesor aceptado, se queda en la pantalla del alumno */
   async function check(u, o = {}) {
     stop(); const s = G.seq; G.u = u; G.quiet = !!o.quiet; G.inv = ss.get("vdmProfe"); if (!G.quiet) view("load");
@@ -59,8 +59,9 @@ window.VDCuentas = function (V, X) {
     if (ss.get("vdmProfe")) { ss.set("vdmProfe", ""); if (!G.redeemed) toast(t("cuInvHave")); G.inv = ""; } G.redeemed = false;
     try { if (/[?&](profe|copia)=/.test(location.search)) history.replaceState(null, "", location.pathname); } catch (e) {}
     X.enter({ ...u, name: u.name || p.name || (u.mail || "").split("@")[0], anon: false, teacher: true, cand: false });
+    if (window.OFF && OFF.on()) return;                                              // 16D: trabajando con una copia, sin internet: nada de administración, biblioteca ni avisos
     const s = G.seq; if (u.prov === "google.com") G.offs.push(B.on("admins/" + u.uid, x => { if (s === G.seq) x === true ? adminOn() : adminOff(); }, () => {}));
-    setTimeout(() => { if (s === G.seq) { hint(); if (window.CP) CP.entered(); } }, 0);
+    setTimeout(() => { if (s === G.seq) { hint(); if (window.CP) CP.entered(); if (window.BIB) BIB.on(); if (window.SUG) SUG.on(); if (window.COM) COM.on(); if (window.OFF) OFF.entrar(); } }, 0);
   }
   /* cuenta sin ficha: confirmar correo → canjear invitación → pedir acceso / en espera */
   function gate() {
@@ -187,19 +188,19 @@ window.VDCuentas = function (V, X) {
   /* ======================= 🛡 ADMINISTRACIÓN ======================= */
   function adminOn() {
     if (A.on) return; A.on = true; const w = k => [k, v => { A[k === "profreq" ? "req" : k === "tinv" ? "inv" : k] = v || {}; if (k === "profs") A.ready = true; X.nav(); adminDraw(); }, e => console.warn(k, e)];
-    ["profs", "profreq", "tinv"].forEach(k => A.offs.push(B.on(...w(k)))); hideHint(); if (window.CP) CP.adminOn(); X.nav(); renderAcc($("s_acc"));
+    ["profs", "profreq", "tinv"].forEach(k => A.offs.push(B.on(...w(k)))); hideHint(); if (window.CP) CP.adminOn(); if (window.BIB) BIB.adminOn(); if (window.SUG) SUG.adminOn(); if (window.COM) COM.adminOn(); X.nav(); renderAcc($("s_acc"));
   }
-  function adminOff() { offs(A.offs); const was = A.on; A.on = false; A.profs = {}; A.req = {}; A.inv = {}; A.ready = false; if (window.CP) CP.adminOff(); if (was) X.nav(true); }
-  const pending = () => A.on ? Object.keys(A.req).filter(k => !A.profs[k]).length : 0;
+  function adminOff() { offs(A.offs); const was = A.on; A.on = false; A.profs = {}; A.req = {}; A.inv = {}; A.ready = false; if (window.CP) CP.adminOff(); if (window.BIB) BIB.adminOff(); if (window.SUG) SUG.adminOff(); if (window.COM) COM.adminOff(); if (was) X.nav(true); }
+  const reqs = () => A.on ? Object.keys(A.req).filter(k => !A.profs[k]).length : 0, pending = () => reqs() + (A.on && window.BIB ? BIB.pending() : 0) + (A.on && window.SUG ? SUG.pending() : 0) + (A.on && window.COM ? COM.pending() : 0);      // solicitudes + biblioteca (16B) + sugerencias (16C)
   const adminDraw = () => { if (A.on && V.MAIN() === "admin") render(); };
   const invState = x => x.used ? "used" : (x.exp || 0) <= B.now() ? "old" : "pend";
   const invLink = c => site() + "?profe=" + c;
   function render() {
     const el = $("pAdm"); if (!el || !A.on) return;
     const act = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : "";
-    el.innerHTML = `<h2>🛡 ${esc(t("nv_admin"))}</h2><div class="subtabs"><button class="tab${A.tab === "profs" ? " on" : ""}" data-adt="profs">👥 ${esc(t("cuTeachers"))}${pending() ? ` <span class="cubadge">${pending()}</span>` : ""}</button><button class="tab${A.tab === "copy" ? " on" : ""}" data-adt="copy">📦 ${esc(t("cpTab"))}</button></div><div id="adBody"></div>`;
+    el.innerHTML = `<h2>🛡 ${esc(t("nv_admin"))}</h2><div class="subtabs"><button class="tab${A.tab === "profs" ? " on" : ""}" data-adt="profs">👥 ${esc(t("cuTeachers"))}${reqs() ? ` <span class="cubadge">${reqs()}</span>` : ""}</button><button class="tab${A.tab === "bib" ? " on" : ""}" data-adt="bib">📚 ${esc(t("bbTab"))}${window.BIB && BIB.pending() ? ` <span class="cubadge">${BIB.pending()}</span>` : ""}</button><button class="tab${A.tab === "sug" ? " on" : ""}" data-adt="sug">💡 ${esc(t("sgTab"))}${window.SUG && SUG.pending() ? ` <span class="cubadge">${SUG.pending()}</span>` : ""}</button><button class="tab${A.tab === "com" ? " on" : ""}" data-adt="com">🌍 ${esc(t("nv_com"))}${window.COM && COM.pending() ? ` <span class="cubadge">${COM.pending()}</span>` : ""}</button><button class="tab${A.tab === "copy" ? " on" : ""}" data-adt="copy">📦 ${esc(t("cpTab"))}</button></div><div id="adBody"></div>`;
     el.querySelectorAll("[data-adt]").forEach(b => b.onclick = () => { A.tab = b.dataset.adt; render(); });
-    if (A.tab === "copy") { if (window.CP) CP.renderAdmin($("adBody")); } else drawProfs($("adBody"));
+    if (A.tab === "copy") { if (window.CP) CP.renderAdmin($("adBody")); } else if (A.tab === "com") { if (window.COM) COM.renderAdmin($("adBody")); } else if (A.tab === "sug") { if (window.SUG) SUG.renderAdmin($("adBody")); } else if (A.tab === "bib") { if (window.BIB) BIB.renderAdmin($("adBody")); } else drawProfs($("adBody"));
     if (act && $(act)) $(act).focus({ preventScroll: true });
   }
   function drawProfs(el) {
@@ -243,6 +244,7 @@ window.VDCuentas = function (V, X) {
       { onOpen: m => { m.querySelector("#lkC").onclick = () => copyText(url); m.querySelector("#lkQ").onclick = () => V.showQR(url, title); } });
   }
 
-  function relang() { if (G.view) view(G.view); if ($("sProf") && $("sProf").classList.contains("on")) drawPw(); if (G.in) { adminDraw(); renderAcc($("s_acc")); hint(); } }
-  return { check, stop, openPw, render, renderAcc, relang, linkBox, code20, site, isAdmin: () => A.on, pending, inside: () => G.in, info: () => G.u, retry: () => { if (G.u) { if (G.view && !G.in) { G.quiet = false; view(G.view); } else check(G.u, {}); } } };
+  function relang() { if (G.view) view(G.view); if ($("sProf") && $("sProf").classList.contains("on")) drawPw(); if (G.in) { adminDraw(); renderAcc($("s_acc")); hint(); if (window.BIB) BIB.relang(); if (window.COM) COM.relang(); } }
+  const quien = u => { const p = A.profs[u] || {}; return p.name || p.mail || (V.user && u === V.user.uid ? V.user.name : ""); };
+  return { quien, check, stop, openPw, render, renderAcc, relang, linkBox, code20, site, isAdmin: () => A.on, pending, inside: () => G.in, info: () => G.u, retry: () => { if (G.u) { if (G.view && !G.in) { G.quiet = false; view(G.view); } else check(G.u, {}); } } };
 };

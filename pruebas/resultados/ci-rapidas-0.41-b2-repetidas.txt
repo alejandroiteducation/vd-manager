@@ -1,0 +1,133 @@
+Después de las rápidas (sello 03c1765) solo cambió css/se.css: los botones ▶ · 📝 · ⋯ de la columna del editor del set. Repetidas las que lo usan:
+== test-14c-demo.py all
+PASS D A1 ✏ abre el editor nuevo (no el antiguo): columna izquierda con portada, título, Info, Tiempo para todas, Añadir pregunta, Importar de (Flashcards · Lista · Otro set), Jugar, Asignar, ⋯
+PASS D A2 lista: nº · tipo · contenido · tiempo (15 s propio en negrita) · ⧉ · 🗑 · ⋮⋮
+PASS D A3 «Atrás» del navegador vuelve a la lista de Sets
+PASS D A4 «Crear set» manual → se abre el editor nuevo, vacío
+PASS D B-elegir se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-vf se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-intrusa se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-hueco se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda · «Marcar hueco» pone los corchetes
+PASS D B-ordena se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-letras se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-anagrama se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-traduce se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-dictado se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-ahorcado se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-clasifica se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-relaciona se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-voz se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B-elegir_audio se crea en la ventana, la vista previa corrige con la clave (correcta ✔, otra ✘) y se guarda
+PASS D B15 🎲 automático: ficha de palabra con imagen automática; la vista previa enseña un ejemplo y 🔄 otro
+PASS D B15b 🎲: se guardan artículo, palabra y traducción (escribir la palabra no hace perder lo que se escribe después)
+PASS D B16 ACEPTACIÓN: 14/14 tipos creados, previsualizados y corregidos con la clave · en setq los 15 tipos en el modelo único y todos validan
+PASS D B17 cabecera al día: n = 3 (🎲 y Elegir) + nx = 12 (tipos nuevos) · grupos ESTAR y TENER
+PASS D B18 se guarda lo de cada tipo: hueco [tengo/tenía], ordena con _, relaciona 3 parejas, traduce es → et, elegir con audio (opciones audio, voz automática), dictado con voz automática
+PASS D B19 al reabrir una pregunta, la ventana trae lo guardado (Relaciona: las 3 parejas)
+PASS D C1 cambiar de tipo conserva lo que encaja: Elegir → Traduce (enunciado y la correcta como traducción) → Intrusa (la correcta como intrusa)
+PASS D C2 Esc con cambios: pregunta antes de salir sin guardar y no cambia nada
+PASS D C3 incorrectas automáticas: 4 opciones, la correcta + 3 del set, sin repetir
+PASS D C4 🎲 Sugerir rellena las incorrectas con respuestas del set (se pueden retocar)
+PASS D C5 si falta algo no se guarda y dice qué falta
+PASS D C6 imagen: la ventana de imágenes sale encima de la de la pregunta y la imagen elegida queda puesta
+PASS D C7 audio grabado (micrófono de prueba): se graba, se guarda en auddata y la pregunta lo usa
+PASS D C8 reglas y tiempo propio guardados (puntos ×2, explicación, 30 s; b5: sin tildes por pregunta) y la fila lo enseña (×2, 30 s en negrita, 🖼)
+PASS D C9 🃏 desde Flashcards: copia la palabra (la correcta) y su imagen; se guarda con la ficha de origen
+PASS D D1 ⧉ duplicar y 🗑 borrar con ↩ Deshacer (vuelve en su sitio)
+PASS D D2 Alt+↓ cambia el orden (se guarda pos)
+PASS D D3 ⏱ tiempo para todas: el set pasa a 45 s y ninguna pregunta se queda con tiempo propio
+PASS D D4 ✏ Info: título y grupos del set (y la columna izquierda se actualiza)
+PASS D D5 seleccionar y cambiar en bloque (2 preguntas → puntos 👑 jefe)
+PASS D D6 Importar de una lista (panel dentro del editor, con el tipo): «Añadir 2 preguntas» → +2 Traduce
+PASS D D7 Importar de Flashcards con el tipo elegido (Ordena las letras): las palabras se copian
+PASS D D8 Importar de otro set (Capitales: sus 3 preguntas)
+PASS D E1 compartir con código: el paquete (v2) lleva todas las preguntas con sus tipos y el audio grabado (y las fichas antiguas para las versiones anteriores)
+PASS D E2 recibir con el código: set nuevo con las mismas preguntas y tipos (también los nuevos), audio copiado, y se abre en el editor
+PASS D E3 exportar JSON: paquete v2 con todas las preguntas
+PASS D E4 importar ese JSON: el set vuelve con todos sus tipos
+PASS D E5 exportar CSV: una fila por pregunta con las columnas del importador (tipo, texto, correcta…)
+PASS D E6 importar ese CSV: las mismas preguntas, campo a campo (tipos, huecos, parejas, reglas…)
+PASS D E8 imprimir (Word/PDF/PowerPoint): 🎲 y Elegir como siempre y cada tipo nuevo como «enunciado → solución»
+PASS D E7 Pizarra (sin conexión) con los tipos nuevos: la configuración dice qué usa del set (motor común, bloque 2), se dibujan con la pieza común, las de tocar se puntúan solas y las de escribir/hablar las marca el profesor
+PASS M M1 editor en el móvil: columna izquierda arriba, lista debajo, sin barra horizontal
+PASS M M2 la ventana de pregunta ocupa toda la pantalla
+PASS M M3 V/F: vista previa ✔ y se guarda
+PASS M M4 «Atrás» del móvil cierra la ventana de pregunta (avisa si hay cambios) y se queda en el editor
+PASS sin errores de página
+
+54/54 correctas
+errores de página: ninguno
+== test-16b2-demo.py all
+PASS D A1 webp, png y jpg sin cabecera: se añade al leer; las buenas no cambian
+PASS D A2 y se ve en la tarjeta
+PASS D A3 en la biblioteca común entra con su cabecera
+PASS D B1 un 🔊 por casilla, cada una en su idioma
+PASS D B2 sin voz en estonio: avisa, y solo una vez
+PASS D B3 el texto gris de la casilla dice su idioma
+PASS D B4 🃏 Flashcards: «← Volver» con una flecha y la etiqueta del idioma propio
+PASS D C1 ＋ Idioma: columna visible con su cabecera
+PASS D C2 con su menú de traducciones
+PASS D C3 lo que ya existía se guarda solo y no pregunta
+PASS D D1 se guarda mientras se escribe, pero no va a la biblioteca común
+PASS D D2 al salir, pregunta
+PASS D D3 Seguir editando: se queda
+PASS D D4 también al ir a otra sección
+PASS D D5 Descartar: fuera del todo, sin papelera ni biblioteca
+PASS D D6 Guardar: se queda y sus palabras entran en la biblioteca
+PASS D D7 si ya pulsé Guardar, no pregunta
+PASS D D8 sin escribir nada: ni pregunta ni deja nada
+PASS D D9 si se cierra la pestaña, se conserva; la biblioteca sigue esperando
+PASS D D10 «Atrás» del navegador: pregunta y, si sigo editando, no me mueve
+PASS D D11 y al guardar, entra
+PASS D E1 Set: pregunta y Descartar lo borra
+PASS D E2 «💾 Guardar» en el editor: después no pregunta
+PASS D E3 al ir a otra sección pregunta; Guardar sigue el camino
+PASS D E4 Plantilla cerrada sin guardar: pregunta, deja seguir y Descartar la borra
+PASS D E5 con su «💾 Guardar», no pregunta
+PASS D F1 Actividad sin nada escrito: no pregunta ni deja nada
+PASS D F2 Actividad: pregunta y Descartar la borra
+PASS D F3 con «💾 Guardar», no pregunta
+PASS D G1 «camion» encuentra lo de «camión» (y sigue avisando)
+PASS D G2 la exacta manda: «tu» no se mezcla con «tú»
+PASS D G3 lo tuyo y 🚫, también sin tildes
+PASS D G4 buscar «rain»: lluvia antes que Ucrania
+PASS D G5 🗑 Papelera, con un solo icono
+PASS D G6 🌐 Público, escondido hasta la Fase 17
+PASS M A1 webp, png y jpg sin cabecera: se añade al leer; las buenas no cambian
+PASS M A2 y se ve en la tarjeta
+PASS M A3 en la biblioteca común entra con su cabecera
+PASS M B1 un 🔊 por casilla, cada una en su idioma
+PASS M B2 sin voz en estonio: avisa, y solo una vez
+PASS M B3 el texto gris de la casilla dice su idioma
+PASS M B4 🃏 Flashcards: «← Volver» con una flecha y la etiqueta del idioma propio
+PASS M C1 ＋ Idioma en el móvil: sigue en ▸
+PASS M C2 con su menú de traducciones
+PASS M C3 lo que ya existía se guarda solo y no pregunta
+PASS M D1 se guarda mientras se escribe, pero no va a la biblioteca común
+PASS M D2 al salir, pregunta
+PASS M D3 Seguir editando: se queda
+PASS M D4 también al ir a otra sección
+PASS M D5 Descartar: fuera del todo, sin papelera ni biblioteca
+PASS M D6 Guardar: se queda y sus palabras entran en la biblioteca
+PASS M D7 si ya pulsé Guardar, no pregunta
+PASS M D8 sin escribir nada: ni pregunta ni deja nada
+PASS M D9 si se cierra la pestaña, se conserva; la biblioteca sigue esperando
+PASS M D10 «Atrás» del navegador: pregunta y, si sigo editando, no me mueve
+PASS M D11 y al guardar, entra
+PASS M E1 Set: pregunta y Descartar lo borra
+PASS M E2 «💾 Guardar» en el editor: después no pregunta
+PASS M E3 al ir a otra sección pregunta; Guardar sigue el camino
+PASS M E4 Plantilla cerrada sin guardar: pregunta, deja seguir y Descartar la borra
+PASS M E5 con su «💾 Guardar», no pregunta
+PASS M F1 Actividad sin nada escrito: no pregunta ni deja nada
+PASS M F2 Actividad: pregunta y Descartar la borra
+PASS M F3 con «💾 Guardar», no pregunta
+PASS M G1 «camion» encuentra lo de «camión» (y sigue avisando)
+PASS M G2 la exacta manda: «tu» no se mezcla con «tú»
+PASS M G3 lo tuyo y 🚫, también sin tildes
+PASS M G4 buscar «rain»: lluvia antes que Ucrania
+PASS M G5 🗑 Papelera, con un solo icono
+PASS M G6 🌐 Público, escondido hasta la Fase 17
+PASS · sin errores en la página
+
+71/71 correctas

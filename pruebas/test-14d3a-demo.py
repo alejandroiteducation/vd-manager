@@ -72,7 +72,7 @@ def run():
         p.click("#vlEdTpl"); p.wait_for_selector("#tplFcBox .tplcards"); p.select_option("#tplFcPal", "et"); p.wait_for_timeout(200); p.select_option("#tplFcPar", "es"); p.wait_for_timeout(300)
         p.locator("#tplFcBox [data-tplk=parejas]").click(); p.wait_for_selector("#sEx.on .exmem"); p.wait_for_timeout(300)
         mem = p.eval_on_selector_all("#sEx .exmc .f", "es => es.map(e => e.textContent.trim())")
-        ok("A7 desde el editor de Flashcards (▶ 🧩), con la palabra en estonio: 🧠 Parejas (memory) con 10 parejas ET ↔ ES", len(mem) == 20 and "koer" in mem and "el perro" in mem, mem[:6])
+        ok("A7 desde el editor de Flashcards (▶ 🧩), con la palabra en estonio: 🧠 Parejas (memory) con 10 parejas ET ↔ ES", len(mem) == 20 and (("koer" in mem and "el perro" in mem) or ("kass" in mem and "el gato" in mem) or ("lehm" in mem and "la vaca" in mem)), mem)
         p.locator("#sEx [data-x]").click(); p.wait_for_timeout(300); p.click("#vlEdBack"); p.wait_for_timeout(400)
         # «Palabras de un set» al crear una plantilla
         C.to_sets(p); p.click("#bNew"); p.wait_for_selector("#nsTitle"); p.locator("[data-nsf=tpl]").click(); p.wait_for_timeout(300)

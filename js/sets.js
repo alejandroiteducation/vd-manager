@@ -29,7 +29,7 @@ window.VDSets = (function () {
   const NEWH = ["motor", "creacion", "tipo", "tiempo", "grupos", "idioma"];                  // solo en la cabecera nueva (fav sí pasa a lo antiguo)
   /* 14B: campos de la cabecera que el código antiguo no conoce. Al reescribir un set entero (editor de plantillas, parejas, set) se conservan;
      en las plantillas (ex/pz) no pasan a la forma antigua. nx = nº de preguntas de tipos nuevos (no caben en la ficha antigua): n + nx = total. */
-  const KEEP = ["fav", "carpeta", "portada", "desc", "vis", "nx", "tipo", "tiempo", "grupos", "idioma"], NEWONLY = ["carpeta", "portada", "desc", "vis", "nx"];
+  const KEEP = ["fav", "carpeta", "portada", "desc", "vis", "comu", "de", "nx", "tipo", "tiempo", "grupos", "idioma"], NEWONLY = ["carpeta", "portada", "desc", "vis", "comu", "de", "nx"];      // comu y de: 🌍 Comunidad (js/com.js)
   const keepFrom = (h, prev) => { if (h && prev) KEEP.forEach(k => { if (h[k] === undefined && prev[k] !== undefined) h[k] = prev[k]; }); return h; };
   const HEAD_EX = new Set(["name", "createdAt", "updatedAt", "com", "fav", "pub", "pubAt", "pubAt0"]);
   const HEAD_PZ = new Set(["name", "parent", "order", "pub", "pubAt", "pubAt0", "createdAt", "updatedAt", "fav"]);
@@ -282,7 +282,7 @@ window.VDSets = (function () {
     await R.raw.set(TP("bak/" + bak2), Object.assign({ at, ver: "0.37", motivo: "antes-de-deshacer" }, old, Object.keys(nuevos).length ? { setqNuevas: nuevos } : {}));      // 14C: también las preguntas de tipos nuevos
     const banks = {}, cards = {}, ex = {}, libUpd = {}, skipped = [];
     ents(S).forEach(([id, h]) => {
-      if (h.motor === "q") { const b = toBank(h); NEWH.forEach(k => delete b[k]); ["vis", "nx"].forEach(k => delete b[k]); banks[id] = b; const m = {}; ents((Q || {})[id]).forEach(([cid, q]) => { const c = cardOf(q); if (c) m[cid] = c; else skipped.push(h.titulo + " · " + (q.texto || cid)); }); if (Object.keys(m).length) cards[id] = m; }
+      if (h.motor === "q") { const b = toBank(h); NEWH.forEach(k => delete b[k]); ["vis", "comu", "de", "nx"].forEach(k => delete b[k]); banks[id] = b; const m = {}; ents((Q || {})[id]).forEach(([cid, q]) => { const c = cardOf(q); if (c) m[cid] = c; else skipped.push(h.titulo + " · " + (q.texto || cid)); }); if (Object.keys(m).length) cards[id] = m; }
       else if (h.motor === "ex") ex[id] = toEx(h, (X || {})[id]);
       else if (h.motor === "pz") libUpd[id] = toLib(h, (X || {})[id]);
     });

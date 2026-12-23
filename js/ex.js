@@ -60,7 +60,7 @@ window.VDEx = function (V) {
     const e = S.ex[id]; if (!e) return [];
     const cp = X.compat(e).filter(k => k !== e.tpl);
     return [{ label: "🔀 " + t("exConvert"), run: () => convertModal(id), disabled: !cp.length }, { label: "🔗 " + t("exLink"), run: () => publish(id) }, { label: "📊 " + t("exResults"), run: () => tasksModal(id) },
-      { label: "💾 " + t("exHtml"), run: () => exportHtml(id) }, { label: "🌍 " + t(e.com ? "exComUpd" : "exComPub"), run: () => comPublish(id) }];
+      { label: "💾 " + t("exHtml"), run: () => exportHtml(id) }];      // 🌍 publicar: v0.42, en el menú común (js/com.js)
   }
   /* ======================= CATÁLOGO «➕ Crear» ======================= */
   function catalog(cb) {

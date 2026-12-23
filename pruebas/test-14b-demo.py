@@ -121,8 +121,8 @@ def run(mobile):
         # ---------- B. Crear set ----------
         p.evaluate("window.__modals = 0"); new_set(p)
         page = p.inner_text("#pNewSet")
-        ok(tag + " B1 «+ Nuevo set» abre la pantalla Crear set (sin ventana): 4 formas, portada, título, descripción, carpeta, tipo, tiempo, 🔒/🌐",
-           p.evaluate("window.__modals") == 0 and p.locator("[data-nsf]").count() == 4 and all(vis(p, x) for x in ["#nsCover", "#nsTitle", "#nsDesc", "#nsFold", "#nsTipo", "#nsTime", "[data-nsvis=pub]"]), page[:300])
+        ok(tag + " B1 «+ Nuevo set» abre la pantalla Crear set (sin ventana): 4 formas, portada, título, descripción, carpeta, tipo, tiempo (sin 🔒/🌐 hasta la Fase 17)",
+           p.evaluate("window.__modals") == 0 and p.locator("[data-nsf]").count() == 4 and all(vis(p, x) for x in ["#nsCover", "#nsTitle", "#nsDesc", "#nsFold", "#nsTipo", "#nsTime"]), page[:300])
         p.click("#nsGo"); p.wait_for_timeout(300)
         ok(tag + " B2 sin título no se crea nada", "obligatorio" in p.inner_text("#nsTErr") and vis(p, "#nsTitle"))
         n0 = len(sets(p, u)); p.fill("#nsTitle", "Vacío"); p.select_option("#nsFold", "f1"); p.fill("#nsTime", "30"); p.locator("#nsTime").dispatch_event("change"); p.click("#nsGo"); p.wait_for_timeout(1200)

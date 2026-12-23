@@ -143,6 +143,7 @@
       d.querySelectorAll("[data-infu]").forEach(b => b.onclick = () => { if (!ST.M || !ST.M.a.some(a => a.uid === b.dataset.infu)) return; ST.uid = b.dataset.infu; ST.tab = "alu"; ST.solo = false; pintar(); });
       d.querySelectorAll("[data-infq]").forEach(b => b.onclick = () => verPregunta(+b.dataset.infq));
       d.querySelectorAll("[data-infc]").forEach(b => b.onclick = () => { const [u, k] = b.dataset.infc.split("|"); verCasilla(u, +k); });
+      const sg = d.querySelector("#infSug"); if (sg && G.SUG) G.SUG.pinta(sg, o.sug);                                       // 16C
       const mf = d.querySelector("#infMf"); if (mf) mf.onchange = () => { ST.mf = mf.checked; pintar(); };
       const so = d.querySelector("#infSolo"); if (so) so.onchange = () => { ST.solo = so.value === "f"; pintar(); };
       const or = d.querySelector("#infOrd"); if (or) or.onchange = () => { ST.orden = or.value; pintar(); };
@@ -151,7 +152,7 @@
       const M = ST.M, S = M ? M.clase : resumenDeRec(ST.rec), cl = clasificacion(M, ST.rec);
       return `<div class="infsum"><div class="infbig ${color(S.pct)}"><b>${esc(pctTxt(S.pct))}</b><span>${esc(t("infPctClase"))}</span>${bar(S.c, S.w)}</div>
           <div class="inftiles">${tile("✔", S.c, t("infCorrectas"), "v")}${tile("✘", S.w, t("infIncorrectas"), "r")}${tile("👥", S.np, t("infAlumnos"))}${tile("📝", S.na, t("infRespuestas"))}${tile("⏱", L.segs(S.ms), t("infTiempoMedio"))}</div></div>
-        ${ST.o.extra || ""}
+        ${ST.o.extra || ""}${ST.o.sug ? `<div id="infSug"></div>` : ""}
         ${M || !ST.o.nota ? "" : `<p class="muted inftip">${esc(t(ST.o.nota))}</p>`}
         ${cl.length ? `<h3>${esc(t("infClasif"))}</h3><table class="rtab infrank"><tr><th>#</th><th>${esc(t("name"))}</th><th>%</th><th>✔ / ✘</th><th>${esc(t("pts"))}</th></tr>
           ${cl.map(x => `<tr${x.uid ? ` class="infrow" data-infu="${esc(x.uid)}" tabindex="0" title="${esc(t("infVerFicha"))}"` : ""}><td>${esc(String(x.p))}${typeof x.p === "number" ? ".º" : ""}</td><td><b>${esc(x.n)}</b></td><td class="infp ${color(x.pct)}">${esc(pctTxt(x.pct))}</td>

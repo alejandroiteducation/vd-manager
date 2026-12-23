@@ -139,7 +139,7 @@ table.ed .vlcell .vlart{flex:0 0 auto;width:68px;min-width:58px;padding:7px 4px}
 .vlkbd{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
 table.vltab:not(.selmode) .c-chk{display:none}
 table.vltab td.act{width:40px;padding:2px}
-table.vltab th.c-acts{width:150px}
+table.vltab th.c-acts{width:112px}
 table.vltab td.c-t input{min-width:120px}
 table.vltab tr.blank .imgbtn{visibility:visible;opacity:.45}
 table.vltab td.c-more button b{font-size:11px;background:var(--accent);color:var(--dark);border-radius:999px;padding:0 5px;margin-left:2px;vertical-align:middle}
@@ -151,10 +151,10 @@ table.vltab tr.vldet td{border-top:none;background:rgba(255,255,255,.03)}
 @media(max-width:640px){
   table.vltab,table.ed.vltab{min-width:0}
   table.vltab thead{display:none}
-  table.vltab tbody tr.vlr{display:grid;grid-template-columns:auto 20px 52px minmax(0,1fr) 34px 34px;grid-template-areas:"chk num img l1 say del" "chk num img l2 drag more";align-items:center;gap:2px 4px;border-top:1px solid var(--line);padding:5px 2px}
+  table.vltab tbody tr.vlr{display:grid;grid-template-columns:auto 20px 52px minmax(0,1fr) 34px 34px;grid-template-areas:"chk num img l1 drag del" "chk num img l2 drag more";align-items:center;gap:2px 4px;border-top:1px solid var(--line);padding:5px 2px}
   table.vltab tbody tr.vlr td{border:none;padding:1px;width:auto}
   table.vltab td.c-chk{grid-area:chk}table.vltab td.c-num{grid-area:num}table.vltab td.c-img{grid-area:img;width:auto}table.vltab td.c-l1{grid-area:l1}table.vltab td.c-l2{grid-area:l2}
-  table.vltab td.c-say{grid-area:say}table.vltab td.c-del{grid-area:del}table.vltab td.c-drag{grid-area:drag}table.vltab td.c-more{grid-area:more}
+  table.vltab td.c-del{grid-area:del}table.vltab td.c-drag{grid-area:drag}table.vltab td.c-more{grid-area:more}
   table.vltab td.c-t input{min-width:0}
   table.ed.vltab .vlcell .vlart{width:54px;min-width:50px;padding:7px 2px}
   table.vltab tr.vldet,table.vltab tr.vldet td{display:block}
@@ -221,8 +221,11 @@ table.vltab tr.vldet td{border-top:none;background:rgba(255,255,255,.03)}
 .clrow>.trdym{flex-basis:100%}
 .vllg{flex:0 0 auto;border:1px solid transparent;background:none;color:var(--muted);font-size:11px;font-weight:800;border-radius:6px;padding:4px 5px;cursor:pointer;opacity:.45}
 .vlcell:hover .vllg,.vllg:focus-visible,.vlcell:focus-within .vllg{opacity:1;border-color:var(--line)}
+.vlsay{flex:0 0 auto;border:none;background:none;color:var(--ink);font-size:15px;line-height:1;border-radius:6px;padding:4px 3px;cursor:pointer;opacity:.5}
+.vlcell:hover .vlsay,.vlsay:focus-visible,.vlcell:focus-within .vlsay{opacity:1}
+tr.blank .vlsay{visibility:hidden}
 .vllg.on{opacity:1;background:var(--accent);color:var(--dark)}
-@media(max-width:640px){.vllg:not(.on){display:none}.vlcell:focus-within .vllg{display:block;padding:8px 6px}.trmenu .trno{opacity:.8}.tropt{min-height:44px}}
+@media(max-width:640px){.vlsay{opacity:.8;padding:8px 4px}.vllg:not(.on){display:none}.vlcell:focus-within .vllg{display:block;padding:8px 6px}.trmenu .trno{opacity:.8}.tropt{min-height:44px}}
 table.vltab td.vldropc{outline:3px dashed var(--ok);outline-offset:-2px;border-radius:8px}
 .imzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:min(300px,40vh);cursor:default}
 .imzone>span{font-size:54px;line-height:1}.imzone b{font-size:19px}

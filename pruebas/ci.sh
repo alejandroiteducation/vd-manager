@@ -31,6 +31,7 @@ shutil.copytree(os.path.join(ci, "vdmanager"), os.path.join(ci, "site"))
 p = os.path.join(ci, "site", "index.html"); s = open(p, encoding="utf-8").read()
 s2 = re.sub(r"const FIREBASE_CONFIG = \{.*?\n\};", "const FIREBASE_CONFIG = null;", s, count=1, flags=re.S)
 if s2 == s: sys.exit("No encuentro FIREBASE_CONFIG en index.html")
+s2 = s2.replace("<head>", "<head><script>window.VDM_NUEVO = \"g\"</script>", 1)      # v0.41-b2: al salir de algo recién creado, «Guardar» sin preguntar (js/nuevo.js)
 open(p, "w", encoding="utf-8").write(s2)
 PYEOF
 [ $? -eq 0 ] || exit 1
@@ -75,6 +76,7 @@ run "Reglas · Fase 12 (Historia, salas, bloqueo)" node con-profs.js test-rules-
 run "Reglas · 13.0 (borrado completo, respuestas sin veredicto)" node con-profs.js test-rules-13.js "$RULES"
 run "Reglas · 14D (audios para los alumnos; bloque 2: unirse tarde en las reglas, wait/)" node con-profs.js test-rules-14.js "$RULES"
 run "Reglas · v0.39-b6 (↩ volver desde otro móvil, apodos en el servidor, avatares propios y ocultos)" node con-profs.js test-rules-b6.js "$RULES"
+run "Reglas · Fase 17 (Comunidad: publicar, ver, denunciar, retirar)" node test-rules-17.js "$RULES"
 run "Reglas · Fase 16 (cuentas, invitaciones, copia, biblioteca común, sugerencias)" node test-rules-16.js "$RULES"
 run "Filtro de apodos (app y reglas)" node test-apodos.js "$APP"
 run "Motor del Tenis (bloque 2: preguntas del motor, troleadas, reloj efectivo)" node test-tenis.js
@@ -94,6 +96,11 @@ run "v0.39-b6 · Escucha y elige (todas o ninguna en imagen, 90 % palabras) y re
 run "Fase 15 · proveedor MyMemory, caché y clave local" node test-traduccion.js "$APP"
 run "v0.40-b5 · diccionario es·en·et·ru: dos sentidos, tildes, ¿Querías decir…?, filtro" node test-diccionario.js "$APP"
 run "v0.40-b6 · frases: TartuNLP y MyMemory con respaldo, qué se traduce, chivatos, et/en/ru en la pregunta y el importador" node test-frases.js "$APP"
+runb "v0.42-b1 · 17 Comunidad: pregunta única, publicar, actualizar, catálogo, ver antes, copiar, ⭐ de compañeros, retirar, ⚑, 🛡 → 🌍; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-17-demo.py
+runb "v0.41-b4 · 16D copia sin conexión: exportar, abrir sin sesión, duplicar y crear, 🖥 Pizarra y 🧲, subir lo nuevo, restaurar, archivos dañados y la red cortada de verdad (escritorio + móvil)" "$PY" test-16d-demo.py
+runb "v0.41-b4 · 16C sugerencias de los alumnos: partida, contrarreloj, partido y deberes, límite de 5, palabrotas, envío sin nombres, informe, 🛡 → 💡; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-16c-demo.py
+runb "v0.41-b2 · arreglos de la b1.1: imágenes sin cabecera, lo recién creado (Guardar · Descartar · Seguir), 🔊 por casilla, columnas de idiomas, búsquedas sin tildes (escritorio + móvil)" "$PY" test-16b2-demo.py
+runb "v0.41-b2 · 16B biblioteca común: palabras (diccionario, nuevas, faltas, coloquial), imágenes (repetidas, parecidas, 🔒, copiar, ⚑, retiradas), lo que ya había, sin conexión, 🛡 → 📚; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-16b-demo.py
 runb "v0.41-b1 · 16A cuentas: pedir acceso, en espera, sin acceso, error, invitaciones, contraseña, 🛡, 📦 Copiar todo, originales; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-16a-demo.py
 runb "Fase 15A · persistencia 🤖, confirmar todo, Google oculto y banco propio (escritorio + móvil)" "$PY" test-15a-demo.py
 runb "v0.40-b5 · 15B banco propio, 15C diccionario, 15D menú de traducciones, 15D2 imágenes por palabras (escritorio + móvil)" "$PY" test-15b-demo.py

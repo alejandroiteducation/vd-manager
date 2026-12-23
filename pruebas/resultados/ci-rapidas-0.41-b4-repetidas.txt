@@ -1,0 +1,51 @@
+Repeticiones tras la pasada entera (sello 0f91679: 54 ✔ · 4 ❌). Sello de estas: 2b01cb8, el de este zip.
+
+### Repetición 1
+════════ RESUMEN (rapidas) · versión 0.41-b4 · sello 2b01cb8 ════════
+✔ | Estático: sintaxis, JSON, versión, enlaces, textos | 17/17 correctas | 3 s
+✔ | v0.41-b4 · 16C sugerencias de los alumnos: partida, contrarreloj, partido y deberes, límite de 5, palabrotas, envío sin nombres, informe, 🛡 → 💡; lo grabado, con las reglas de verdad (escritorio + móvil) | 104/104 correctas | 104 s
+❌ | v0.40-b6 · 15E enunciados y explicaciones en et, en y ru (set, ventana, alumno en su idioma) y 15F interfaz en inglés (escritorio + móvil) | 53/56 correctas | 138 s
+      FAIL M V2 «Traducir lo que falta» solo rellena lo vacío · [('Kus Ana elab?¿Dónde vive Ana?', 'ru')]
+      FAIL M V3 editar o tocar 🤖 confirma; lo demás sigue marcado · {'tipo': 'elegir', 'texto': 'Kus Ana elab?¿Dónde vive Ana?', 'texto_et': '(et) ¿Dónde vive Ana?', 'texto_en': 'Where does Ana live?', 'texto_ru': '(ru) Kus Ana elab?¿Dónde vive Ana?', 'expl_et': '(et) Vive viene de vivir.', 'expl_en': '(en) Vive viene de vivir.', 'expl_ru': '(ru) Vive viene de vivir.', 'tr': ['texto_et', 'expl_et', 'expl_ru', 'texto_ru'], 'correcta': ['En Tallin'], 'incorrectas': ['En Tartu', 'En Narva'], 'expl': 'Vive viene de vivir.', 'pos': 0, 'barajar': False}
+      FAIL M A1 cada alumno ve el enunciado en su idioma (et, ru) y en español nada de más · {'q1': {'et': ['(et) ¿Dónde vive Ana?'], 'ru': ['(ru) Kus Ana elab?¿Dónde vive Ana?'], 'es': []}, 'q2': {'et': ['Mul on palavik'], 'ru': ['(ru) Yo ___ fiebre'], 'es': []}, 'q3': {'et': [], 'ru': [], 'es': []}, 'q4': {'et': [], 'ru': ['собака'], 'es': []}}
+✔ | 14D · bloque 3A: plantillas que leen sets (🧩), 👤 Individual de los sets manuales, vídeo de la sala | 28/28 correctas | 58 s
+✔ | v0.39-b5 · Tipos de pregunta: grupos, «Las tildes cuentan», artículo y [ ], Elección múltiple única, V/F con la palabra, 🐍 serpiente, 🗂 tablero, 👂 escucha y repite, formas del 🎲 (escritorio + móvil) | 43/43 correctas | 140 s
+✔ | PWA | 15/15 correctas | 9 s
+✔ | 13.0 · sin conexión | 17/17 correctas | 16 s
+
+6 ✔ · 1 ❌ · 0 ⏭
+1 PRUEBAS CON FALLOS
+
+### Repetición 2
+════════ RESUMEN (rapidas) · versión 0.41-b4 · sello 2b01cb8 ════════
+❌ | v0.40-b6 · 15E enunciados y explicaciones en et, en y ru (set, ventana, alumno en su idioma) y 15F interfaz en inglés (escritorio + móvil) | 53/56 correctas | 138 s
+      FAIL D V2 «Traducir lo que falta» solo rellena lo vacío · [('Kus Ana elab?¿Dónde vive Ana?', 'ru')]
+      FAIL D V3 editar o tocar 🤖 confirma; lo demás sigue marcado · {'tipo': 'elegir', 'texto': 'Kus Ana elab?¿Dónde vive Ana?', 'texto_et': '(et) ¿Dónde vive Ana?', 'texto_en': 'Where does Ana live?', 'texto_ru': '(ru) Kus Ana elab?¿Dónde vive Ana?', 'expl_et': '(et) Vive viene de vivir.', 'expl_en': '(en) Vive viene de vivir.', 'expl_ru': '(ru) Vive viene de vivir.', 'tr': ['texto_et', 'expl_et', 'expl_ru', 'texto_ru'], 'correcta': ['En Tallin'], 'incorrectas': ['En Tartu', 'En Narva'], 'expl': 'Vive viene de vivir.', 'pos': 0, 'barajar': False}
+      FAIL D A1 cada alumno ve el enunciado en su idioma (et, ru) y en español nada de más · {'q1': {'et': ['(et) ¿Dónde vive Ana?'], 'ru': ['(ru) Kus Ana elab?¿Dónde vive Ana?'], 'es': []}, 'q2': {'et': ['Mul on palavik'], 'ru': ['(ru) Yo ___ fiebre'], 'es': []}, 'q3': {'et': [], 'ru': [], 'es': []}, 'q4': {'et': [], 'ru': ['собака'], 'es': []}}
+
+0 ✔ · 1 ❌ · 0 ⏭
+1 PRUEBAS CON FALLOS
+
+### Repetición 3
+════════ RESUMEN (rapidas) · versión 0.41-b4 · sello 2b01cb8 ════════
+✔ | v0.41-b2 · 16B biblioteca común: palabras (diccionario, nuevas, faltas, coloquial), imágenes (repetidas, parecidas, 🔒, copiar, ⚑, retiradas), lo que ya había, sin conexión, 🛡 → 📚; lo grabado, con las reglas de verdad (escritorio + móvil) | 90/90 correctas | 122 s
+✔ | v0.40-b6 · 15E enunciados y explicaciones en et, en y ru (set, ventana, alumno en su idioma) y 15F interfaz en inglés (escritorio + móvil) | 56/56 correctas | 138 s
+✔ | 14D · bloque 1: Jugar, Classic, Ruleta, deberes, ⚙ 🎭 ⋯ (escritorio + móvil) | 65/65 correctas | 148 s
+✔ | 14D · bloque 2: sello, AUD-026, QR en la sala, Tenis, Flota, Pizarra y deberes con el motor común, ⏸ 🎭, axe (escritorio + móvil) | 59/59 correctas | 313 s
+✔ | v0.39-b4 · 📊 Informe y revisión de partidas: resumen, tabla alumnos × preguntas, ficha, Excel, gamesx/, Historial (escritorio + móviles) | 31/31 correctas | 122 s
+✔ | v0.39-b6 · Partidas a prueba de clase: Escucha y elige, repeticiones (carrera, aviso), ↩ Volver (mismo y otro móvil), apodos (trozos, palabra entera / contiene), avatares propios y ocultos (escritorio + móvil) | 40/40 correctas | 191 s
+✔ | 13.0 · borrado del alumno y deberes | 50/50 correctas | 57 s
+✔ | 6B · partida y menús (humo) | 92/92 correctas | 48 s
+
+8 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN
+
+### Repetición 4
+════════ RESUMEN (rapidas) · versión 0.41-b4 · sello 2b01cb8 ════════
+✔ | v0.41-b4 · 16D copia sin conexión: exportar, abrir sin sesión, duplicar y crear, 🖥 Pizarra y 🧲, subir lo nuevo, restaurar, archivos dañados y la red cortada de verdad (escritorio + móvil) | 83/83 correctas | 57 s
+✔ | v0.40-b6 · 15E enunciados y explicaciones en et, en y ru (set, ventana, alumno en su idioma) y 15F interfaz en inglés (escritorio + móvil) | 56/56 correctas | 136 s
+
+2 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN
+
+15E: el fallo era de la prueba (escribía antes de los 30 ms en que la ventana pone el foco sola). Arreglada; la repetición 4 ya la lleva.

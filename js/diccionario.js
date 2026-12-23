@@ -3,11 +3,11 @@
    - Datos: {palabra_es: {en:[…], et:[…], ru:[…], g}} + la clave "" = {v, fr:{idioma: "palabra palabra…"}} (las más usadas, de más a menos).
      Se cambia de archivo sin tocar este código (pruebas/preparar-diccionario.py). Licencias: THIRD_PARTY_LICENSES.md.
    - Se busca en los dos sentidos; entre en/et/ru, a través del español.
-   - Las tildes distinguen palabras (tú/tu, más/mas): la búsqueda es exacta; «parecida» solo avisa. */
+   - Las tildes distinguen palabras (tú/tu, más/mas): primero la búsqueda exacta y, solo si no hay ninguna, por letras («camion» → «camión»; v0.41-b2). «parecida» solo avisa. */
 window.VDDic = (() => {
   "use strict";
   const URL_DATOS = "data/diccionario.json.gz", LANGS = ["es", "en", "et", "ru"];
-  let D = null, prom = null, low = null, rank = {}, inv = {}, folds = {};
+  let D = null, prom = null, low = null, rank = {}, inv = {}, folds = {}, lets = {};
   const usa = l => LANGS.includes(l);
   const fold = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   /* texto que se escribe en la casilla: el ruso va sin la marca de la sílaba tónica (U+0301), que no se escribe */
@@ -16,14 +16,14 @@ window.VDDic = (() => {
   const sinArt = (k, l) => { const m = l === "es" ? /^(?:el|la|los|las|un|una|unos|unas) (.+)$/.exec(k) : l === "en" ? /^(?:the|a|an|to) (.+)$/.exec(k) : null; return m ? m[1] : k; };
 
   async function leer() {
-    const r = await fetch(URL_DATOS); if (!r.ok) throw new Error("dic_http_" + r.status);
-    const buf = await r.arrayBuffer(), b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+    let buf = null; try { const r = await fetch(URL_DATOS); if (!r.ok) throw new Error("dic_http_" + r.status); buf = await r.arrayBuffer(); } catch (e) { buf = window.OFF ? await OFF.dic() : null; if (!buf) throw e; }      // 16D: sin red, el de la copia
+    const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
     if (!(b[0] === 0x1f && b[1] === 0x8b)) return JSON.parse(new TextDecoder().decode(buf));             // el servidor ya lo ha descomprimido
     if (!window.DecompressionStream) throw new Error("dic_navegador");
     return JSON.parse(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
   }
   function usar(datos) {
-    const meta = datos[""] || {}; delete datos[""]; D = datos; low = new Map(); rank = {}; inv = {}; folds = {};
+    const meta = datos[""] || {}; delete datos[""]; D = datos; low = new Map(); rank = {}; inv = {}; folds = {}; lets = {};
     for (const k of Object.keys(D)) { const c = clave(k, "es"); low.has(c) ? low.get(c).push(k) : low.set(c, [k]); }
     for (const l of LANGS) { rank[l] = new Map(); String((meta.fr || {})[l] || "").split(" ").forEach((w, i) => { if (w) rank[l].set(w, i); }); }
     return true;
@@ -39,16 +39,26 @@ window.VDDic = (() => {
   }
   const esAfijo = w => /^-|-$/.test(w);
   function unicas(L, l, w) { const seen = new Set(), out = []; for (const x of L) { const k = clave(x, l); if (!k || seen.has(k) || (esAfijo(x) && !esAfijo(w))) continue; seen.add(k); out.push(x); } return out; }
-  /* traducciones de una palabra, las más comunes primero: orden del diccionario + frecuencia de uso */
-  function buscar(word, src, dst) {
+  /* v0.41-b2 · sin mayúsculas, tildes ni símbolos. letras(palabra, idioma) = las del diccionario con las mismas letras, solo si la palabra exacta no está */
+  const soloLetras = s => fold(s).replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
+  const claves = l => l === "es" ? low : inversa(l);
+  /* ¿se puede buscar por letras? No, si la palabra exacta está o si con y sin tilde son dos palabras (tu ≠ tú, mas ≠ más…) */
+  function suelta(word, l) { const full = clave(word, l), corto = sinArt(full, l); if (l === "es" && PARES.test(fold(corto))) return false; return !D || !usa(l) || !(claves(l).has(full) || claves(l).has(corto)); }
+  function letras(word, l) {
+    if (!D || !usa(l) || !suelta(word, l)) return []; const full = clave(word, l), corto = sinArt(full, l), m = claves(l);
+    if (!lets[l]) { lets[l] = new Map(); for (const k of m.keys()) { const f = soloLetras(k), x = lets[l].get(f); if (f) x ? x.push(k) : lets[l].set(f, [k]); } }
+    return (lets[l].get(soloLetras(full)) || lets[l].get(soloLetras(corto)) || []).slice().sort((a, b) => frec(l, b) - frec(l, a));
+  }
+  /* traducciones de una palabra, las más comunes primero: orden del diccionario + frecuencia de uso. exacta: sin buscar por letras */
+  function buscar(word, src, dst, exacta) {
     if (!D || !usa(src) || !usa(dst) || src === dst) return [];
-    const full = clave(word, src), corto = sinArt(full, src), w = (src === "es" ? low : inversa(src)).has(full) ? full : corto;
+    const full = clave(word, src), corto = sinArt(full, src), w = claves(src).has(full) ? full : corto, otras = exacta ? [] : letras(word, src);
     if (src === "es") {
-      const ks = low.get(w) || []; if (!ks.length) return []; const L = [];
+      const ks = low.get(w) || otras.flatMap(k => low.get(k)); if (!ks.length) return []; const L = [];
       [...ks].sort((a, b) => (b === word) - (a === word)).forEach((k, j) => (D[k][dst] || []).forEach((x, i) => L.push([x, i + j * 2 - 3 * frec(dst, x)])));
       return unicas(L.sort((a, b) => a[1] - b[1]).map(x => x[0]), dst, word);
     }
-    const hits = inversa(src).get(w) || []; if (!hits.length) return [];
+    const hits = inversa(src).get(w) || otras.flatMap(k => inversa(src).get(k)); if (!hits.length) return [];
     if (dst === "es") return unicas(hits.map(([e, p]) => [e, (.2 + frec("es", e)) / (p + 1)]).sort((a, b) => b[1] - a[1]).map(x => x[0]), dst, word).slice(0, 24);
     const sc = new Map();
     for (const [e, p] of hits) (D[e][dst] || []).forEach((x, q) => sc.set(x, (sc.get(x) || 0) + (.15 + frec("es", e)) / ((p + 1) * (q + 1))));
@@ -115,5 +125,5 @@ window.VDDic = (() => {
     });
     return out.sort((x, y) => x.o - y.o || x.i - y.i).map(({ t, a, b }) => ({ t, a, b }));
   }
-  return { LANGS, usa, cargar, listo: () => !!D, buscar, parecida, filtrar, clave, limpio, fold, sinArt, _usar: usar };
+  return { LANGS, usa, cargar, listo: () => !!D, buscar, suelta, letras, soloLetras, parecida, filtrar, clave, limpio, fold, sinArt, _usar: usar };
 })();

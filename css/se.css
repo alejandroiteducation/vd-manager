@@ -244,3 +244,5 @@ body.sewin-open{overflow:hidden}
 .frit .field{width:100%;min-width:0}
 .frdst{display:inline-flex;align-items:center;gap:4px;margin:0}
 @media(max-width:640px){.swtrg{grid-template-columns:1fr}}
+/* v0.41-b2: ▶ Jugar · 📝 Asignar · ⋯ caben en la columna (si no, bajan) */
+.seplay{flex-wrap:wrap}.seplay .btn{padding-left:10px;padding-right:10px;min-width:0}.seplay [data-se=more]{margin-left:auto}

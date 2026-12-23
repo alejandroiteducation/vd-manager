@@ -1,0 +1,62 @@
+// Fase 17 · Comunidad: cat (fichas), catm (miniaturas), catd (contenido), catx (imágenes y audios), catq (denuncias), catr (retiradas) y favcom.
+// node test-rules-17.js database.rules.json   (targaryen@3.1.0)
+// AD administrador+profesor · T1, T2 aceptados (T2 con nombre en su ficha) · TP con contraseña · OF retirado · ES en espera · A1 alumno con cuenta · P1 alumno con PIN
+const T = require("targaryen"), rules = require(require("path").resolve(process.argv[2]));
+const tk = (uid, p, x) => ({ uid, provider: p, token: Object.assign({ firebase: { sign_in_provider: p } }, x) });
+const G = uid => tk(uid, "google.com", { email: uid.toLowerCase() + "@gmail.com", email_verified: true, name: "Nombre " + uid });
+const FUERA = { "en espera": G("ES"), "retirado": G("OF"), "cuenta nueva": G("NU"), "alumno con cuenta": tk("A1", "password", { email: "s1.1@alumnos.vd-manager.app" }), "alumno con PIN": tk("P1", "anonymous", {}) };
+const now = Date.now(), W = "data:image/webp;base64,AAAA", AU = "data:audio/webm;base64,AAAA", ID = "T1_f_v1", I2 = "T1_s_q1", ID3 = "T2_s_z", IR = "T1_s_ret";
+const F = (o = {}) => Object.assign({ k: "fc", owner: "T1", oname: "Nombre T1", t: "El cuerpo", n: 10, lg: "es,et", ni: 1, na: 0, size: 900, at: now, at0: now }, o);
+const base = { admins: { AD: true }, profs: { AD: { st: "ok" }, T1: { st: "ok" }, T2: { st: "ok", name: "Dos" }, TP: { st: "ok", name: "Pe" }, OF: { st: "off", name: "Nombre OF" } }, uidmap: { A1: { sid: "s1aaaaaaaa", t: "T1", v: 1 } }, students: { s1aaaaaaaa: { t: "T1", u: "ana", grp: "g", v: 1 } },
+  cat: { [ID]: F({ at: now - 9000, at0: now - 9000 }), [I2]: F({ k: "set", at: now - 9000, at0: now - 9000, st: "den" }), [ID3]: F({ k: "cl", owner: "T2", oname: "Dos", at: now - 9000, at0: now - 9000 }), "OF_s_x": F({ k: "set", owner: "OF", oname: "Nombre OF", at: now - 9, at0: now - 9 }) },
+  catm: { [ID]: W, [I2]: W, [ID3]: W }, catd: { [ID]: "{}", [I2]: "{}", [ID3]: "{}", "OF_s_x": "{}" }, catx: { [ID]: { i0: W }, [I2]: { i0: W } }, catq: { [I2]: { T2: { why: "der", at: now - 100 } } }, catr: { [IR]: { why: "ina", at: now - 50, t: "Feo" } },
+  teachers: { AD: { favcom: { a: 1 } }, T1: { favcom: { a: 1 } } } };
+const mk = d => T.database(rules, d).with({ debug: false }), mod = f => { const d = JSON.parse(JSON.stringify(base)); f(d); return mk(d); };
+const db = mk(base); let ok = 0, bad = 0; const SI = true, NO = false;
+const chk = (n, r, w) => { if (r.allowed === w) { ok++; console.log("PASS " + n); } else { bad++; console.log("FAIL " + n + " → " + r.allowed + ", esperado " + w); } };
+const rd = (n, u, p, w, b = db) => chk(n, b.as(u).read(p, { now: Date.now() }), w), wr = (n, u, p, v, w, b = db) => chk(n, b.as(u).write(p, v), w), up = (n, u, v, w, b = db) => chk(n, b.as(u).update("", v), w);
+const pub = (id, f, x) => Object.assign({ ["cat/" + id]: f, ["catm/" + id]: W, ["catd/" + id]: "{\"v\":1}", ["catx/" + id]: { i0: W, a0: AU } }, x), nada = id => ({ ["cat/" + id]: null, ["catm/" + id]: null, ["catd/" + id]: null, ["catx/" + id]: null });
+
+// A · quién ve qué
+for (const [k, u] of Object.entries(FUERA)) { for (const p of ["cat", "cat/" + ID, "catm/" + ID, "catd/" + ID, "catx/" + ID, "catx/" + ID + "/i0", "catq", "catr"]) rd(`A1 ${k}: no lee ${p}`, u, p, NO); const i = u.uid + "_s_n"; up(`A2 ${k}: no publica`, u, pub(i, F({ k: "set", owner: u.uid, oname: "Nombre " + u.uid })), NO); up(`A3 ${k}: no denuncia`, u, { [`cat/${ID}/st`]: "den", [`catq/${ID}/${u.uid}`]: { why: "der", at: now } }, NO); }
+up("A4 retirado: tampoco cambia ni borra lo suyo", G("OF"), nada("OF_s_x"), NO);
+for (const p of ["cat", "catm/" + ID, "catd/" + ID, "catx/" + ID]) { rd("A5 un profesor lee " + p, G("T2"), p, SI); rd("A5 el administrador lee " + p, G("AD"), p, SI); }
+for (const p of ["catm", "catd", "catx"]) { rd(`A6 nadie lista ${p} entero`, G("T2"), p, NO); rd(`A6 denunciada (${p}): los demás no la abren`, G("T2"), `${p}/${I2}`, NO); rd(`A6 … su autor sí (${p})`, G("T1"), `${p}/${I2}`, SI); rd(`A6 … y el administrador (${p})`, G("AD"), `${p}/${I2}`, SI); rd(`A6 lo que no existe no se lee (${p})`, G("T2"), `${p}/T1_f_no`, NO); }
+rd("A7 el administrador con contraseña no abre lo denunciado", tk("AD", "password", { email: "ad@gmail.com" }), "catd/" + I2, NO);
+
+// B · publicar
+const N = "T1_f_new", P = (x, y) => pub(N, F(x), y);
+up("B1 publicar lo mío", G("T1"), P(), SI); up("B2 con todos los datos", G("T1"), P({ d: "hola", lvl: "A1", tema: "la clase", tp: "sopa" }), SI); up("B3 sin miniatura ni archivos", G("T1"), { ["cat/" + N]: F({ ni: 0 }), ["catd/" + N]: "{}" }, SI);
+up("B4 sin contenido no", G("T1"), { ["cat/" + N]: F() }, NO); up("B5 contenido sin ficha no", G("T1"), { ["catd/" + N]: "{}" }, NO); wr("B5 ni archivos sueltos", G("T1"), "catx/" + N, { i0: W }, NO); wr("B5 ni miniatura", G("T1"), "catm/" + N, W, NO);
+up("B6 con el identificador de otro no", G("T1"), pub("T2_f_new", F()), NO); up("B6 ni a nombre de otro", G("T1"), P({ owner: "T2" }), NO); up("B7 con un nombre inventado no", G("T1"), P({ oname: "La directora" }), NO); up("B7 quien tiene nombre en su ficha usa ese", G("T2"), pub("T2_f_n", F({ owner: "T2", oname: "Dos" })), SI); up("B7 … y no el de Google", G("T2"), pub("T2_f_n", F({ owner: "T2", oname: "Nombre T2" })), NO);
+const SN = tk("T1", "google.com", { email: "t1@gmail.com", email_verified: true }); up("B7 sin nombre en ningún sitio: «—»", SN, P({ oname: "—" }), SI); up("B7 … y nada más", SN, P({ oname: "Otro" }), NO);
+up("B8 profesor con contraseña", tk("TP", "password", { email: "tp@x.ee", email_verified: true }), pub("TP_s_1", F({ k: "set", owner: "TP", oname: "Pe" })), SI);
+for (const [k, x] of Object.entries({ "tipo desconocido": { k: "mundo" }, "título vacío": { t: "" }, "título largo": { t: "x".repeat(81) }, "descripción larga": { d: "x".repeat(301) }, "nivel raro": { lvl: "Z9" }, "idiomas raros": { lg: "es;et" }, "fecha futura": { at: now + 9e6 }, "0 elementos": { n: 0 }, "demasiado peso": { size: 9e6 }, "estado puesto por el autor": { st: "den" }, "campo de más": { grupo: "7A" }, "publicada antes de existir": { at0: now + 5 } })) up("B9 " + k + ": no", G("T1"), P(x), NO);
+for (const [k, x] of Object.entries({ "contenido que no es JSON": { ["catd/" + N]: "hola" }, "contenido enorme": { ["catd/" + N]: "{" + "x".repeat(1000001) }, "imagen que no lo es": { ["catx/" + N]: { i0: "http://x" } }, "archivo con otro nombre": { ["catx/" + N]: { i300: W } }, "101 audios": { ["catx/" + N]: { a100: AU } }, "audio como imagen": { ["catx/" + N]: { i0: AU } }, "imagen enorme": { ["catx/" + N]: { i0: W + "A".repeat(560000) } }, "miniatura enorme": { ["catm/" + N]: W + "A".repeat(12000) } })) up("B10 " + k + ": no", G("T1"), P({}, x), NO);
+up("B11 i299 y a99, sí", G("T1"), P({}, { ["catx/" + N]: { i299: W, a99: AU } }), SI);
+const TV = mod(d => { d.cfg = { tv: 1 }; }), TV2 = mod(d => { d.cfg = { tv: 1 }; d.terms = { T1: { v: 1, at: now } }; }); up("B12 con términos sin aceptar no se publica", G("T1"), P(), NO, TV); up("B12 aceptados, sí", G("T1"), P(), SI, TV2); up("B12 sin aceptarlos, retirar sí", G("T1"), nada(ID), SI, TV);
+up("B13 lo retirado por el administrador no se vuelve a publicar", G("T1"), pub(IR, F({ k: "set" })), NO); up("B13 ni borrando la marca", G("T1"), { ...pub(IR, F({ k: "set" })), ["catr/" + IR]: null }, NO);
+
+// C · actualizar y retirar
+const A = (x, y) => pub(ID, F({ at0: now - 9000, ...x }), y);
+up("C1 actualizar lo mío", G("T1"), A(), SI); up("C2 sin fecha nueva no", G("T1"), A({ at: now - 9000 }), NO); up("C2 ni cambiando el tipo", G("T1"), A({ k: "set" }), NO); up("C2 ni la primera fecha", G("T1"), A({ at0: now }), NO);
+wr("C3 cambiar solo el contenido no", G("T1"), "catd/" + ID, "{\"x\":1}", NO); wr("C3 ni solo un archivo", G("T1"), "catx/" + ID + "/i1", W, NO); wr("C3 ni borrar solo el contenido", G("T1"), "catd/" + ID, null, NO); up("C4 actualizar quitando los archivos y la miniatura", G("T1"), A({}, { ["catx/" + ID]: null, ["catm/" + ID]: null }), SI);
+up("C5 otro profesor no la cambia", G("T2"), A(), NO); up("C5 ni la borra", G("T2"), nada(ID), NO); up("C5 ni le cambia un dato", G("T2"), { [`cat/${ID}/t`]: "x" }, NO); up("C6 el administrador tampoco la cambia", G("AD"), A(), NO); wr("C6 ni un dato", G("AD"), `cat/${ID}/t`, "x", NO); wr("C6 ni el contenido", G("AD"), "catd/" + ID, "{}", NO);
+up("C7 retirar lo mío", G("T1"), nada(ID), SI); up("C7 dejando restos no", G("T1"), { ["cat/" + ID]: null }, NO); up("C7 ni dejando solo los archivos", G("T1"), { ["cat/" + ID]: null, ["catd/" + ID]: null, ["catm/" + ID]: null }, NO);
+const RET = { ...nada(ID), ["catr/" + ID]: { why: "der", at: now, t: "El cuerpo", oname: "Nombre T1" } }; up("C8 el administrador retira la de otro con motivo", G("AD"), RET, SI); up("C8 y la denunciada", G("AD"), { ...nada(I2), ["catr/" + I2]: { why: "per", at: now, t: "x" }, ["catq/" + I2]: null }, SI); up("C8 dejando restos no", G("AD"), { ["cat/" + ID]: null, ["catr/" + ID]: { why: "der", at: now, t: "x" } }, NO); up("C8 un profesor no puede", G("T2"), RET, NO); up("C8 con contraseña no", tk("AD", "password", { email: "ad@gmail.com" }), RET, NO);
+wr("C9 no se marca como retirada algo que sigue publicado", G("AD"), "catr/" + ID, { why: "der", at: now, t: "x" }, NO); wr("C9 motivo de la lista", G("AD"), "catr/T1_s_q", { why: "porque sí", at: now, t: "x" }, NO); wr("C10 permitir de nuevo", G("AD"), "catr/" + IR, null, SI); wr("C10 su autor no puede", G("T1"), "catr/" + IR, null, NO);
+rd("C11 el autor lee si se la han retirado", G("T1"), "catr/" + IR, SI); rd("C11 también si no hay nada", G("T1"), "catr/T1_f_zz", SI); rd("C11 otro no", G("T2"), "catr/" + IR, NO); rd("C11 ni la lista", G("T1"), "catr", NO); rd("C11 el administrador, la lista", G("AD"), "catr", SI);
+up("C12 retirar algo que no existe: no hace nada, no se permite", G("T1"), nada("T1_f_no"), NO);
+
+// D · denunciar
+const den = (u, id = ID, x = {}) => ({ [`cat/${id}/st`]: "den", [`catq/${id}/${u}`]: Object.assign({ why: "der", at: now }, x) });
+up("D1 denunciar la de otro", G("T2"), den("T2"), SI); up("D1 la mía no", G("T1"), den("T1"), NO); wr("D2 sin motivo no", G("T2"), `cat/${ID}/st`, "den", NO); wr("D2 ni solo el motivo", G("T2"), `catq/${ID}/T2`, { why: "der", at: now }, NO); up("D3 a nombre de otro no", G("T2"), den("T3"), NO); up("D4 una ya denunciada no", G("TP"), den("TP", I2), NO); up("D5 motivo de la lista", G("T2"), den("T2", ID, { why: "x" }), NO); up("D5 fecha vieja no", G("T2"), den("T2", ID, { at: now - 10000 }), NO); wr("D6 otro estado no", G("T2"), `cat/${ID}/st`, "ok", NO); up("D7 una que no existe no", G("T2"), den("T2", "T1_f_no"), NO);
+const YA = mod(d => { d.catq[ID] = { T2: { why: "der", at: now - 100 } }; }), RE = mod(d => { d.catq[ID] = { T2: { why: "der", at: now - 99999 } }; }); up("D8 el mismo profesor no repite la que se dejó", G("T2"), den("T2"), NO, YA); up("D8 otro sí", G("TP"), den("TP"), SI, YA); up("D8 si el autor la cambia, se puede otra vez", G("T2"), den("T2"), SI, RE);
+up("D9 denunciada: su autor no la cambia", G("T1"), pub(I2, F({ k: "set", at0: now - 9000 })), NO); up("D9 ni la borra", G("T1"), nada(I2), NO); wr("D9 ni quita la denuncia", G("T1"), `cat/${I2}/st`, null, NO); wr("D9 ni quien denunció", G("T2"), `cat/${I2}/st`, null, NO); wr("D10 el administrador la deja", G("AD"), `cat/${I2}/st`, null, SI); wr("D10 pero no denuncia así", G("AD"), `cat/${ID}/st`, "den", NO);
+rd("D11 el administrador lee las denuncias", G("AD"), "catq", SI); rd("D11 cada uno, la suya", G("T2"), `catq/${I2}/T2`, SI); rd("D11 el autor no sabe quién", G("T1"), "catq/" + I2, NO); wr("D12 el administrador las borra", G("AD"), "catq/" + I2, null, SI); wr("D12 quien denunció no", G("T2"), `catq/${I2}/T2`, null, NO);
+
+// E · favoritos, comunidad antigua y «Copiar todo»
+wr("E1 mis favoritos", G("T1"), "teachers/T1/favcom/" + ID3, now, SI); wr("E1 los de otro no", G("T2"), "teachers/T1/favcom/x", now, NO); rd("E2 los de otro no se leen", G("T2"), "teachers/T1/favcom", NO);
+const CP = mod(d => { d.copia = { AD: { c: "a".repeat(20), exp: now + 9e6, ok: true, pet: { uid: "T2", mail: "t2@gmail.com", c: "a".repeat(20) } } }; }); rd("E3 «Copiar todo» confirmado: lee favcom", G("T2"), "teachers/AD/favcom", SI, CP); rd("E3 otro no", G("T1"), "teachers/AD/favcom", NO, CP);
+wr("E4 la comunidad antigua sigue valiendo para la web anterior", G("T1"), "com/z", { owner: "T1", name: "x", tpl: "sopa", ex: 1 }, SI);
+console.log(`\n${ok}/${ok + bad} correctas`); process.exit(bad ? 1 : 0);

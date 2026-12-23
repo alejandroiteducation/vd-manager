@@ -3,7 +3,7 @@
 const T = require("targaryen"), fs = require("fs"), rules = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), ops = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
 let ok = 0, bad = 0; const kinds = {};
 for (const o of ops) {
-  const u = o.u, prov = u.prov || "google.com", au = { uid: u.uid, provider: prov, token: { email: u.mail, email_verified: !!u.verified, firebase: { sign_in_provider: prov } } };
+  const u = o.u, prov = u.prov || (u.anon && !u.cand ? (u.stu ? "password" : "anonymous") : "google.com"), au = { uid: u.uid, provider: prov, token: { email: u.mail, email_verified: !!u.verified, firebase: { sign_in_provider: prov } } };
   // la base demo guarda objetos vacíos y null; Firebase no
   const lim = v => { if (v === null || typeof v !== "object") return v; const r = Array.isArray(v) ? v.map(lim) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, lim(x)]).filter(([, x]) => x !== null && x !== undefined)); return Array.isArray(r) || Object.keys(r).length ? r : null; };
   const db = T.database(rules, lim(o.db) || {}).with({ debug: false }).as(au);

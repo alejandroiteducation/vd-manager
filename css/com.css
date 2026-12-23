@@ -1,0 +1,29 @@
+/* VD Manager · Fase 17: 🌍 Comunidad (catálogo, ver antes, publicar) */
+.cmf{gap:8px;margin:8px 0}.cmf .field{flex:1 1 130px;min-width:0}
+.cmfav{margin:0!important}
+.cmlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:8px 0}
+.cmlist .empty{grid-column:1/-1}
+.cmcard{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+.cmcard.den{border-style:dashed}
+.cmth{flex:0 0 64px;width:64px;height:64px;border:0;border-radius:10px;background:var(--panel);font-size:32px;display:grid;place-items:center;padding:0;cursor:pointer;overflow:hidden;color:inherit}
+.cmth img{width:100%;height:100%;object-fit:contain;background:#fff}
+.cmin{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.cmin small{font-size:14px}
+.cmt{background:none;border:0;color:var(--ink);font:inherit;font-weight:800;font-size:17px;text-align:left;padding:2px 0;cursor:pointer;overflow-wrap:anywhere}
+.cmt:hover{text-decoration:underline}
+.cmst{flex:0 0 auto}
+.cmw{color:var(--warn)}.cmok{color:var(--ok)}
+.cmform{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
+.cmrows{max-height:52vh;overflow:auto;border:2px solid var(--line);border-radius:12px;margin:8px 0}
+.cmrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:16px;overflow-wrap:anywhere}
+.cmrow:last-child{border-bottom:0}
+.cmrow>small{min-width:22px;color:var(--muted)}
+.cmrow .cmq{min-width:0}
+.cmrow img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:8px}
+.cmrow img.no{opacity:.35}
+.cmrow .b{font-weight:700}.cmrow .ok{color:var(--ok)}.cmrow .ok::before{content:"✔ "}
+.cmsay{background:none;border:0;padding:4px 6px;cursor:pointer;font-size:16px;min-width:32px;min-height:32px}
+.cmacts{flex-wrap:wrap}
+#comWait .cpprog{margin-top:10px}
+#pCom label.cuchk,#mbox label.cuchk{display:flex;align-items:center;gap:10px}
+#pCom label.cuchk input,#mbox label.cuchk input{margin:0}
