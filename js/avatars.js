@@ -1,4 +1,4 @@
-/* VD Manager · avatares predeterminados (archivos en avatars/ID.webp). Animales: Noto Emoji (Apache 2.0). Banderas: flag-icons (MIT); 13.0: f-pe, f-dk, f-ps, f-ir, f-in, f-un y f-paz = imágenes aportadas por el propietario (ver LICENCIAS.txt). */
+/* VD Manager · avatares predeterminados (archivos en avatars/ID.webp). Animales: Noto Emoji (Apache 2.0). Banderas: flag-icons (MIT); 13.0: f-pe, f-dk, f-ps, f-ir, f-in, f-un y f-paz = imágenes aportadas por el propietario (ver LICENCIAS.txt). Personas (p01–p12, v0.43-b1): dibujos propios. */
 window.AVATARS = {
  "normal": [
   {
@@ -180,6 +180,80 @@ window.AVATARS = {
    "es": "Tiburón",
    "et": "Hai",
    "en": "Shark"
+  }
+ ],
+ "people": [
+  {
+   "id": "p01",
+   "es": "Niño",
+   "et": "Poiss",
+   "en": "Boy"
+  },
+  {
+   "id": "p02",
+   "es": "Niña",
+   "et": "Tüdruk",
+   "en": "Girl"
+  },
+  {
+   "id": "p03",
+   "es": "Chico",
+   "et": "Noormees",
+   "en": "Teenage boy"
+  },
+  {
+   "id": "p04",
+   "es": "Chica",
+   "et": "Neiu",
+   "en": "Teenage girl"
+  },
+  {
+   "id": "p05",
+   "es": "Hombre",
+   "et": "Mees",
+   "en": "Man"
+  },
+  {
+   "id": "p06",
+   "es": "Mujer",
+   "et": "Naine",
+   "en": "Woman"
+  },
+  {
+   "id": "p07",
+   "es": "Hombre mayor",
+   "et": "Eakas mees",
+   "en": "Older man"
+  },
+  {
+   "id": "p08",
+   "es": "Mujer mayor",
+   "et": "Eakas naine",
+   "en": "Older woman"
+  },
+  {
+   "id": "p09",
+   "es": "Niño rubio",
+   "et": "Blond poiss",
+   "en": "Blond boy"
+  },
+  {
+   "id": "p10",
+   "es": "Niña rubia",
+   "et": "Blond tüdruk",
+   "en": "Blonde girl"
+  },
+  {
+   "id": "p11",
+   "es": "Chico rubio",
+   "et": "Blond noormees",
+   "en": "Blond teenage boy"
+  },
+  {
+   "id": "p12",
+   "es": "Chica rubia",
+   "et": "Blond neiu",
+   "en": "Blonde teenage girl"
   }
  ],
  "flags": [

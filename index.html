@@ -47,6 +47,7 @@
 <script src="i18n/s41b4.js"></script>
 <script src="i18n/s42b1.js"></script>
 <script src="i18n/s42b12.js"></script>
+<script src="i18n/s43b1.js"></script>
 <script src="i18n/en-ui.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
@@ -84,6 +85,7 @@
 <script src="js/informe.js"></script>
 <script src="js/story-core.js"></script>
 <script src="js/story-lesson.js"></script>
+<script src="js/story-vista.js"></script>
 <script src="js/story.js"></script>
 <script src="js/story-rewards.js"></script>
 <script src="js/story-stats.js"></script>
@@ -470,7 +472,7 @@
   <h1 data-i18n="avTitle"></h1>
   <p class="muted" id="avHello" style="font-size:19px;margin:0 0 10px"></p>
   <div class="card" style="max-width:640px">
-    <div class="subtabs" style="justify-content:center"><button class="tab on" data-avtab="normal" data-i18n="avNormal"></button><button class="tab" data-avtab="flags" data-i18n="avFlags"></button><button class="tab" data-avtab="u" id="avTabU" style="display:none" data-i18n="b6AvOwnTab"></button></div>
+    <div class="subtabs" style="justify-content:center"><button class="tab on" data-avtab="normal" data-i18n="avNormal"></button><button class="tab" data-avtab="people" data-i18n="avPeople"></button><button class="tab" data-avtab="flags" data-i18n="avFlags"></button><button class="tab" data-avtab="u" id="avTabU" style="display:none" data-i18n="b6AvOwnTab"></button></div>
     <div class="avgrid" id="avGrid"></div>
     <button class="btn acc" id="avGo" style="width:100%;margin-top:12px" disabled data-i18n="avGo"></button>
     <p class="msg" id="avMsg"></p>
@@ -744,8 +746,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.42-b1.2";
-const APP_BUILD = "44ae96e";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.43-b1";
+const APP_BUILD = "46aeef0";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -4385,12 +4387,12 @@ async function copyCardsModal(opts = {}) {
    La comprobación de apodos prohibidos la hace el navegador del profesor: marca rej y el alumno tiene que escribir otro. */
 let groups = {}, banned = {}, room = null, roomPin = "", roomOff = null;
 const LV = { sub: "room", focus: "" };
-const AVS = window.AVATARS || { normal: [], flags: [] };
+const AVS = window.AVATARS || { normal: [], people: [], flags: [] };
 /* b6 (§2.50 G6) · avatares propios del profe («u-…», teachers/{t}/avatars) y ocultos (teachers/{t}/avoff), copiados a la sala (rooms/{pin}/avs y avoff).
    AVX = los de la sala en la que se está (alumno) o los del profe; un avatar oculto se ve neutro en esa sala. */
 const AVX = { avs: {}, off: {} };
 const AV_NEUTRO = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#d7dbe2"/><circle cx="32" cy="25" r="11" fill="#9aa3b2"/><path d="M12 56c3-12 11-18 20-18s17 6 20 18z" fill="#9aa3b2"/></svg>');
-const avBase = id => AVS.normal.some(a => a.id === id) || AVS.flags.some(a => a.id === id);
+const avBase = id => ["normal", "people", "flags"].some(k => (AVS[k] || []).some(a => a.id === id));
 const avOk = id => !AVX.off[id] && (avBase(id) || !!(String(id || "").startsWith("u-") && AVX.avs[id]));
 const avSrc = id => AVX.off[id] ? AV_NEUTRO : String(id || "").startsWith("u-") ? ((AVX.avs[id] && AVX.avs[id].d) || AV_NEUTRO) : "avatars/" + (avBase(id) ? id : "a01") + ".webp";
 const avSetX = (avs, off) => { AVX.avs = avs || {}; AVX.off = off || {}; };
@@ -4663,7 +4665,7 @@ function renderListEditor(kind) {
 }
 /* b6 (§2.50 G6) · Ajustes → Avatares: 🖼 Todos · ➕ Añadir · 🚫 Ocultos.
    ➕ = imagen recortada en cuadrado (✂), 256 px, WebP ≤ 30 KB, con nombre → teachers/{t}/avatars/{u-id} = {n, d, createdAt} (máx. 30, D9)
-   🚫 = ocultar (no se borra: los 67 de la app son comunes; se recupera aquí) → teachers/{t}/avoff/{id}. Todo se copia a la sala abierta. */
+   🚫 = ocultar (no se borra: los de la app son comunes; se recupera aquí) → teachers/{t}/avoff/{id}. Todo se copia a la sala abierta. */
 const AV_MAX = 30;
 let AVT = "all";
 function renderAvPreview() {
@@ -4676,8 +4678,8 @@ function renderAvPreview() {
   const tab = (k, lbl) => `<button class="tab${AVT === k ? " on" : ""}" data-avt="${k}" aria-pressed="${AVT === k}">${lbl}</button>`;
   const nOff = Object.keys(off).filter(id => off[id]).length;
   let body = "";
-  if (AVT === "all") body = ownSet(id => !off[id]) + set("normal", "avNormal", id => !off[id]) + set("flags", "avFlags", id => !off[id]);
-  else if (AVT === "off") body = nOff ? `<p class="muted" style="font-size:14px">${esc(t("b6AvOffH"))}</p>` + ownSet(id => off[id]) + set("normal", "avNormal", id => off[id]) + set("flags", "avFlags", id => off[id]) : `<p class="muted">${esc(t("b6AvOffNone"))}</p>`;
+  if (AVT === "all") body = ownSet(id => !off[id]) + set("normal", "avNormal", id => !off[id]) + set("people", "avPeople", id => !off[id]) + set("flags", "avFlags", id => !off[id]);
+  else if (AVT === "off") body = nOff ? `<p class="muted" style="font-size:14px">${esc(t("b6AvOffH"))}</p>` + ownSet(id => off[id]) + set("normal", "avNormal", id => off[id]) + set("people", "avPeople", id => off[id]) + set("flags", "avFlags", id => off[id]) : `<p class="muted">${esc(t("b6AvOffNone"))}</p>`;
   else body = own.length >= AV_MAX ? `<p class="msg bad" style="display:block">${esc(t("b6AvMax", { n: AV_MAX }))}</p>` : `<p class="muted" style="font-size:14px">${esc(t("b6AvAddH"))}</p>
     <div class="row"><input class="field" id="avNewN" maxlength="30" placeholder="${esc(t("b6AvName"))}" aria-label="${esc(t("b6AvName"))}"><input type="file" id="avNewF" accept="image/*" hidden>
     <button class="btn acc" id="avNewGo">📁 ${esc(t("b6AvPick"))}</button></div><p class="msg" id="avNewMsg"></p>`;

@@ -2,6 +2,7 @@ Avatares predeterminados de VD Manager
 
 Animales (a01–a30): Noto Emoji, © Google LLC, licencia Apache 2.0
   https://github.com/googlefonts/noto-emoji  (obtenidos del paquete @svgmoji/noto)
+Personas (p01–p12, v0.43-b1): dibujos originales hechos para VD Manager (23/12/2026)
 Banderas (f-xx): flag-icons, © Panayiotis Lipiridis, licencia MIT
   https://github.com/lipis/flag-icons
 

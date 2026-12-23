@@ -45,3 +45,16 @@ button.slch{background:var(--panel2);color:var(--ink);border:2px solid var(--lin
 .slfl .flgrid{max-width:100%}
 @media (max-width:640px){.slprompt{font-size:20px}.slbigtxt{font-size:22px}.slopt{font-size:18px;padding:12px 8px}.sllabel{grid-template-columns:1fr}.slstars{font-size:54px}}
 .slcard{background:var(--panel2);border:2px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--ink);min-height:40vh;justify-content:center;width:100%}
+/* ===== v0.43-b1 (18A) · 📜 teoría ===== */
+.teotit{flex:1;font-size:18px;overflow-wrap:anywhere}
+.teolang{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.teolang .tab{padding:6px 12px;font-size:15px}
+.teotxt{line-height:1.6;font-size:18px;overflow-wrap:anywhere}.teotxt.grande{font-size:20px}.teotxt p{margin:0 0 12px}.teotxt ul,.teotxt ol{margin:0 0 12px;padding-left:26px}.teotxt li{margin:4px 0}
+.teotxt.caja{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:50vh;overflow:auto}
+.teotab{overflow-x:auto;margin:0 0 12px}.teotxt table{border-collapse:collapse}.teotxt th,.teotxt td{border:1px solid var(--line);padding:6px 12px;text-align:left}.teotxt th{background:var(--panel2)}
+.teoimg{display:block;max-width:100%;max-height:44vh;border-radius:14px;background:#fff;margin:0 auto 12px}.teoimg.ed{max-height:160px;margin:6px 0}
+.teoauto{font-size:13px;color:var(--muted);margin:0 0 8px !important}
+.slwrap.teo .slmain{justify-content:flex-start}.slwrap.teo.prot{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.slwrap.teo.prot input,.slwrap.teo.prot textarea{user-select:text;-webkit-user-select:text}
+.teorel{font-size:18px;font-weight:700}.teoq{font-size:22px;min-width:70px;text-align:right}.teoq.poco{color:#ff8a95}
+.teoreg{display:inline-block;text-align:left;font-size:18px;line-height:1.7;list-style:none;padding:0;margin:8px 0}
+.teonota{font-size:24px}.teosol{text-align:left;background:var(--panel2);border-radius:14px;padding:10px 16px;margin:12px auto;max-width:560px}.teosol ul{margin:6px 0 0;padding-left:20px;line-height:1.6}
+.slpbox.c{text-align:center}.slpanel.con .slpbox{max-height:86vh;overflow:auto}.slsuelto{position:fixed;top:8px;right:60px;z-index:95}.slsuelto .slpanel{z-index:96}

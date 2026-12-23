@@ -64,8 +64,8 @@ window.VDOff = function (V) {
   /* lo de la cuenta, sin enlaces publicados ni grupos */
   async function nodos() {
     const raw = VDSets._raw(), u = V.user.uid, g = p => raw.get(`teachers/${u}/${p}`), C = CP.clean, N = {}, limpia = (o, f) => Object.fromEntries(ents(o).filter(([, x]) => x).map(([k, x]) => [k, f(x)]));
-    const [sets, setq, setx, setfolders, vs, vc, vf, images, auds, imgfolders, trmem, def, rec, library, categories, vv, vi, vfo, st, sw] = await Promise.all(["sets", "setq", "setx", "setfolders", "vlib/s", "vlib/c", "vlib/f", "images", "auds", "imgfolders", "trmem", "prefs/def", "prefs/rec", "library", "categories", "videos/v", "videos/i", "videos/f", "story/s", "story/w"].map(g));
-    Object.assign(N, { sets: limpia(sets, C.set), setq, setx, setfolders, vlib: { s: limpia(vs, C.fc), c: vc || {}, f: vf || {} }, images: limpia(images, x => C.img(x)), auds, imgfolders, trmem, prefs: { def, rec }, library: limpia(library, C.lib), categories, videos: { v: vv || {}, i: vi || {}, f: vfo || {} }, story: { s: limpia(st, C.story), w: sw || {} } });
+    const [sets, setq, setx, setfolders, vs, vc, vf, images, auds, imgfolders, trmem, def, rec, library, categories, vv, vi, vfo, st, sw, sw2] = await Promise.all(["sets", "setq", "setx", "setfolders", "vlib/s", "vlib/c", "vlib/f", "images", "auds", "imgfolders", "trmem", "prefs/def", "prefs/rec", "library", "categories", "videos/v", "videos/i", "videos/f", "story/s", "story/w", "story/w2"].map(g));
+    Object.assign(N, { sets: limpia(sets, C.set), setq, setx, setfolders, vlib: { s: limpia(vs, C.fc), c: vc || {}, f: vf || {} }, images: limpia(images, x => C.img(x)), auds, imgfolders, trmem, prefs: { def, rec }, library: limpia(library, C.lib), categories, videos: { v: vv || {}, i: vi || {}, f: vfo || {} }, story: { s: limpia(st, C.story), w: sw || {}, w2: sw2 || {} } });
     return Object.fromEntries(NODOS.map(k => [k, N[k] || {}]));
   }
   const cuenta = N => { const S = Object.values(N.sets || {}); return { fc: Object.keys((N.vlib || {}).s || {}).length, sets: S.filter(h => h && h.motor !== "cl").length, cl: S.filter(h => h && h.motor === "cl").length, img: Object.keys(N.images || {}).length, aud: Object.keys(N.auds || {}).length }; };
@@ -197,7 +197,9 @@ window.VDOff = function (V) {
   }
 
   /* ======================= AÑADIR A LA CUENTA: ⬆ subir y ♻ restaurar ======================= */
-  const TIPOS = { "vlib/s": { cl: "fc", name: "name", dir: ["vlib/f", "folder"], cuerpos: () => ["vlib/c"] }, sets: { cl: "set", name: "titulo", dir: ["setfolders", "carpeta"], cuerpos: h => [h.motor === "q" ? "setq" : "setx"] }, "videos/v": { cl: "same", name: "name", dir: ["videos/f", "folder"], cuerpos: () => ["videos/i"] }, "story/s": { cl: "story", name: "name", dir: null, cuerpos: () => ["story/w"] } };
+  const TIPOS = { "vlib/s": { cl: "fc", name: "name", dir: ["vlib/f", "folder"], cuerpos: () => ["vlib/c"] }, sets: { cl: "set", name: "titulo", dir: ["setfolders", "carpeta"], cuerpos: h => [h.motor === "q" ? "setq" : "setx"] }, "videos/v": { cl: "same", name: "name", dir: ["videos/f", "folder"], cuerpos: () => ["videos/i"] }, "story/s": { cl: "story", name: "name", dir: null, cuerpos: h => [h.fmt === 2 ? "story/w2" : "story/w"] } };
+  /* mundos de una Historia para compararlos, vengan en el formato que vengan (una copia de antes de la 18A contra la misma Historia ya convertida) */
+  const mundos = m => Object.fromEntries(ents(VDStoryCore.convierte(m || {}).W).map(([k, w]) => [k, { ...w, updatedAt: null }]));
   const nodo = (N, p) => p.split("/").reduce((o, k) => (o || {})[k], N) || {};
   /* cadenas que son identificadores de una imagen o un audio de la copia */
   function usados(o, N, out) { if (typeof o === "string") { if (N.images[o]) out.i.add(o); else if (N.auds[o]) out.a.add(o); } else if (o && typeof o === "object") Object.values(o).forEach(x => usados(x, N, out)); return out; }
@@ -210,9 +212,10 @@ window.VDOff = function (V) {
     async function audio(id) { if (ma[id]) return; const d = await C.aud(id); if (!d) { R.falta++; return; } await raw.update("", { [T("auds/" + id)]: N.auds[id], [T("auddata/" + id)]: d }); ma[id] = 1; }
     for (const x of lista) {
       const Q = TIPOS[x.p], h0 = nodo(N, x.p)[x.id]; if (!Q || !h0 || !ID.test(x.id)) { i++; continue; } const h = clon(CP.clean[Q.cl](h0)), cs = Q.cuerpos(h).map(b => [b, nodo(N, b)[x.id]]).filter(([, v]) => v != null), viejo = await raw.get(T(`${x.p}/${x.id}`)); let id = x.id;
+      if (x.p === "story/s" && !cs.length && nodo(N, "story/w")[x.id]) { delete h.fmt; delete h.mig; cs.push(["story/w", nodo(N, "story/w")[x.id]]); }
       if (viejo) {
-        const mm = y => { const z = { ...CP.clean[Q.cl](y) }; ["updatedAt", "order", "fav", "pa", "paAt", Q.dir && Q.dir[1]].forEach(k => delete z[k]); return canon(z); }; let igual = mm(viejo) === mm(h0); for (const [b, v] of cs) if (igual && canon(await raw.get(T(`${b}/${x.id}`))) !== canon(v)) igual = false;
-        if (igual) { R.igual++; if (o.hecho) await o.hecho(x); if (o.prog) o.prog(++i / tot); continue; } id = rid(); h[Q.name] = (h[Q.name] || "—").slice(0, 60) + suf; h.createdAt = h.updatedAt = V.B.now(); R.copia++;
+        const mm = y => { const z = { ...CP.clean[Q.cl](y) }; ["updatedAt", "order", "fav", "pa", "paAt", "fmt", "mig", Q.dir && Q.dir[1]].forEach(k => delete z[k]); return canon(z); }; let igual = mm(viejo) === mm(h0); if (x.p === "story/s") { if (igual && canon(mundos(await raw.get(T(`${viejo.fmt === 2 ? "story/w2" : "story/w"}/${x.id}`)))) !== canon(mundos((cs[0] || [])[1]))) igual = false; } else for (const [b, v] of cs) if (igual && canon(await raw.get(T(`${b}/${x.id}`))) !== canon(v)) igual = false;
+        if (igual) { R.igual++; if (o.hecho) await o.hecho(x); if (o.prog) o.prog(++i / tot); continue; } id = rid(); h[Q.name] = (h[Q.name] || "—").slice(0, 60) + suf; h.createdAt = h.updatedAt = V.B.now(); if (h.fmt === 2) h.mig = h.createdAt; R.copia++;
       }
       const us = usados([h, ...cs.map(c => c[1])], N, { i: new Set(), a: new Set() }); for (const y of us.i) await imagen(y); for (const y of us.a) await audio(y); if (Q.dir) h[Q.dir[1]] = await carpeta(Q.dir[0], h[Q.dir[1]], "parent");
       await raw.update("", { [T(`${x.p}/${id}`)]: h, ...Object.fromEntries(cs.map(([b, v]) => [T(`${b}/${id}`), v])) }); R.n++; if (o.hecho) await o.hecho(x);

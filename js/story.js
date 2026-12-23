@@ -1,61 +1,80 @@
-/* VD Manager · 🗺 Historia (Fase 12). Etapa 12A: editor del profesor.
-   Historias por curso → mundos (temas) → 5 submundos en orden (Vocabulario, Gramática, Comprensión escrita/auditiva en orden sorteado o fijo, Pruebas finales)
-   → camino de nodos (lecciones con preguntas de 15 tipos y nivel N1–N4, lecturas, escuchas, vídeos, pausas de juego, flashcards, cofres).
-   ⚡ Generar el Vocabulario desde sets de la Biblioteca · ⬆ JSON (historia o mundo) + 🤖 instrucciones para ChatGPT · ▶ Vista previa del alumno.
-   El núcleo (tipos, niveles, JSON, generación) está en js/story-core.js. Las lecciones se juegan con el motor de la 12B; aquí se juegan ya las pausas de juego. */
+/* VD Manager · 🗺 Historia: editor del profesor (12A; etapas libres, 📜 Teoría, flechas y conversión, 18A).
+   Historias por curso → mundos (temas) → ETAPAS (las que se quieran, en orden o libres) → pasos: lecciones con preguntas de 15 tipos y nivel N1–N4, lecturas, escuchas, vídeos, pausas de juego,
+   flashcards, cofres, 🏁 pruebas, 👹 jefes y 📜 teoría. En pantalla se llaman Mundo → Etapa → Subetapa → Base (fase17-historia.md §19.1).
+   ⚡ Generar Vocabulario desde sets de la Biblioteca · ⬆ JSON (historia o mundo) + 🤖 instrucciones para ChatGPT · ▶ Vista previa del alumno.
+   El núcleo (tipos, niveles, conversión, apertura, JSON) está en js/story-core.js; lo que se ve igual que en el alumno, en js/story-vista.js; las lecciones, en js/story-lesson.js. */
 window.VDStory = function (V) {
   "use strict";
   const B = new Proxy({}, { get: (_, k) => V.B[k] });
   const { $, esc, t, toast, openModal, confirmBox, openMenu, rid, norm, copyText } = V;
-  const C = window.VDStoryCore, vals = C.vals, P = p => `teachers/${V.user.uid}/${p}`;
-  if (window.VDLesson) VDLesson.setT(V.t);
+  const C = window.VDStoryCore, VI = window.VDStoryVista(V), vals = C.vals, P = p => `teachers/${V.user.uid}/${p}`;
+  if (window.VDLesson) VDLesson.setT(V.t, () => V.lang ? V.lang() : "es");
   const clone = o => JSON.parse(JSON.stringify(o == null ? null : o));
-  const S = { st: {}, w: {}, offs: [], offW: null, view: "list", sid: "", wid: "", sub: "voc", W: null, timer: null, pv: { w: "", s: "" } };
+  const S = { st: {}, w: {}, offs: [], offW: null, view: "list", sid: "", wid: "", et: "", W: null, timer: null, pv: { w: "", s: "" }, mig: {} };
   const ICONS = ["🏝", "🏠", "🏫", "👪", "🍎", "🌦", "✈️", "🛒", "🍽", "🏥", "⚽", "🎮", "🌎", "🇪🇸", "🇪🇪", "🧑‍🤝‍🧑", "🐾", "🎉", "🚌", "🏖", "📺", "🎵", "🌋", "🏰"];
   const COLS = ["#4d96ff", "#f4a261", "#e63946", "#2ec4b6", "#9b5de5", "#ffd166", "#e76f51", "#06d6a0", "#ef476f", "#118ab2"];
   const CURSOS = ["5", "6", "7", "8", "9"];
-  const qn = k => t("syQ_" + k), kn = k => t("syK_" + k), sn = k => t(k === "final" ? "syS_final" : "stS_" + k);
+  const qn = k => t("syQ_" + k), kn = k => t("syK_" + k), en = (w, e) => VI.etName(w, e);
+  const pasos = w => C.nodos(w), etDe = id => S.W && S.W.et.find(e => e.nodes.some(n => n.id === id));
   const lvTag = (n, auto) => `<span class="sylv l${n}" title="${esc(t(auto ? "syLvAuto" : "syLvMan"))}">N${n}${auto ? "" : "✎"}</span>`;
 
   /* ======================= datos ======================= */
   function teacherOn() {
     teacherOff();
-    S.offs.push(B.on(P("story/s"), v => { S.st = v || {}; if (S.sid && !S.st[S.sid]) { S.sid = ""; S.view = "list"; } live(); }));
+    S.offs.push(B.on(P("story/s"), v => { S.st = v || {}; if (S.sid && !S.st[S.sid]) { S.sid = ""; S.view = "list"; } convierteTodo(); live(); }));
     if (S.sid) watchWorlds(S.sid);
     if (ST) ST.on();
   }
-  function teacherOff() { S.offs.forEach(f => { try { f(); } catch (e) {} }); S.offs = []; if (S.offW) { try { S.offW(); } catch (e) {} S.offW = null; } S.st = {}; S.w = {}; if (ST) ST.off(); }
+  function teacherOff() { S.offs.forEach(f => { try { f(); } catch (e) {} }); S.offs = []; if (S.offW) { try { S.offW(); } catch (e) {} S.offW = null; } S.st = {}; S.w = {}; S.mig = {}; if (ST) ST.off(); }
   function watchWorlds(sid) {
     if (S.offW) { try { S.offW(); } catch (e) {} }
-    S.w = {}; S.offW = B.on(P("story/w/" + sid), v => { S.w = v || {}; live(); });
+    S.w = {}; S.offW = B.on(P("story/w2/" + sid), v => { S.w = v || {}; live(); });
+  }
+  /* ---------- conversión al formato por etapas (18A, §18.4) ----------
+     Sola, la primera vez que se abre 🗺 Historia. Una Historia cada vez y de golpe: story/w2 y la marca fmt van en la misma escritura. story/w no se toca. Lo que no cuadra se queda como estaba y se avisa.
+     Una copia hecha con la web anterior DESPUÉS de convertir trae fmt: 2 y los mundos en el sitio viejo: también se convierte (createdAt posterior a mig). */
+  const vieja = s => !!s && (s.fmt !== 2 || (s.createdAt || 0) > (s.mig || 0));
+  let migra = null;
+  function convierteTodo() {
+    if (migra || !isOn()) return; const L = Object.keys(S.st).filter(id => vieja(S.st[id]) && !S.mig[id]); if (!L.length) return;
+    migra = (async () => { for (const sid of L) { S.mig[sid] = "va"; try { S.mig[sid] = await convierteUna(sid); } catch (e) { console.error("conversión", sid, e); S.mig[sid] = "mal"; } } })().finally(() => { migra = null; const n = L.filter(id => S.mig[id] === "mal").length; if (n) toast(t("syMigBad", { n }), true); live(); });
+  }
+  async function convierteUna(sid) {
+    const raw = await B.get(P("story/w/" + sid)) || {}, R = C.convierte(raw); if (R.mal.length) { console.error("conversión: no cuadra", sid, R.mal); return "mal"; }
+    const s = await B.get(P("story/s/" + sid)); if (!s || !vieja(s)) return "ok";                                       // otro dispositivo se ha adelantado: no se pisa lo suyo
+    if (s.fmt === 2 && Object.keys(await B.get(P("story/w2/" + sid)) || {}).length) { await B.update(P("story/s/" + sid), { mig: B.now() }); return "ok"; }                  // ya tenía los suyos: solo se apunta
+    const now = B.now(), up = {}; Object.entries(R.W).forEach(([id, w]) => { if (R.copias.includes(id)) w.updatedAt = now; up[P(`story/w2/${sid}/${id}`)] = clone(w); });
+    up[P(`story/s/${sid}/fmt`)] = 2; up[P(`story/s/${sid}/mig`)] = now; await B.update("", up); return "ok";
   }
   const isOn = () => V.MAIN && V.MAIN() === "story" && $("pStory");
-  const ST = window.VDStoryStats ? window.VDStoryStats(V, { S, C, worldsOf: sid => worldsOf(sid), qText: q => qText(q), go: (v, x) => go(v, x), rerender: () => { if (isOn() && S.view !== "world" && S.view !== "preview") render(); } }) : null;
-  function live() { if (!isOn()) return; if (S.view === "world" && S.W) return; render(); }           // mientras se edita un mundo no se repinta desde fuera
+  const ST = window.VDStoryStats ? window.VDStoryStats(V, { S, C, VI, qText: q => qText(q), go: (v, x) => go(v, x), rerender: () => { if (isOn() && S.view !== "world" && S.view !== "preview") render(); } }) : null;
+  let mueve = false;                                                                       // mientras se arrastra una fila no se repinta
+  function live() { if (!isOn() || mueve) return; if (S.view === "world" && S.W) return; render(); }           // mientras se edita un mundo no se repinta desde fuera
   const stories = () => Object.entries(S.st).map(([id, s]) => ({ id, ...s })).sort((a, b) => String(a.curso || "").localeCompare(String(b.curso || ""), "es", { numeric: true }) || (a.name || "").localeCompare(b.name || "", "es"));
   function worldIds(sid) {
     const s = S.st[sid] || {}, ids = Object.keys(S.w), ord = vals(s.order).filter(id => S.w[id]);
     return [...ord, ...ids.filter(id => !ord.includes(id)).sort((a, b) => (S.w[a].createdAt || 0) - (S.w[b].createdAt || 0))];
   }
-  const worldsOf = sid => worldIds(sid).map(id => ({ id, ...C.normWorld(S.w[id]) }));
+  const worldsOf = sid => worldIds(sid).map(id => ({ id, ...C.normWorld(S.w[id], id) }));
   async function saveStory(sid, patch) { await B.update(P("story/s/" + sid), Object.assign({}, patch, { updatedAt: B.now() })); }
   function saveW(now) {
     if (!S.W || !S.sid || !S.wid) return Promise.resolve();
     clearTimeout(S.timer);
-    const go = () => { const w = clone(C.normWorld(S.W)); w.updatedAt = B.now(); S.w[S.wid] = w; return B.set(P(`story/w/${S.sid}/${S.wid}`), w).catch(e => { console.error(e); toast(t("saveError"), true); }); };
+    const go = () => { const w = clone(C.normWorld(S.W, S.wid)); w.updatedAt = B.now(); S.w[S.wid] = w; return B.set(P(`story/w2/${S.sid}/${S.wid}`), w).catch(e => { console.error(e); toast(t("saveError"), true); }); };
     if (now) return go();
     S.timer = setTimeout(go, 500); return Promise.resolve();
   }
   async function newWorldRec(sid, w) {
-    const id = rid(), now = B.now(), o = clone(C.normWorld(w)); o.createdAt = o.updatedAt = now;
-    await B.set(P(`story/w/${sid}/${id}`), o);
-    const ord = vals((S.st[sid] || {}).order).filter(x => x !== id); ord.push(id); await saveStory(sid, { order: ord });
-    S.w[id] = o; return id;
+    const id = rid(), now = B.now(), o = clone(C.normWorld(w, id)); o.createdAt = o.updatedAt = now;
+    await B.set(P(`story/w2/${sid}/${id}`), o);
+    const ws = sid === S.sid ? S.w : await B.get(P("story/w2/" + sid)) || {}, ord = vals((S.st[sid] || {}).order).filter(x => x !== id && ws[x]);
+    Object.keys(ws).filter(x => x !== id && !ord.includes(x)).sort((a, b) => (ws[a].createdAt || 0) - (ws[b].createdAt || 0)).forEach(x => ord.push(x)); ord.push(id);
+    await saveStory(sid, { order: ord }); if (S.st[sid]) S.st[sid].order = ord; if (sid === S.sid) S.w[id] = o; return id;
   }
 
   /* ======================= pintar ======================= */
   function render() {
-    const el = $("pStory"); if (!el) return;
+    const el = $("pStory"); if (!el) return; convierteTodo();
     if (S.view === "world" && S.W) return renderWorld(el);
     if (S.view === "preview" && S.st[S.sid]) return renderPreview(el);
     if (S.view === "story" && S.st[S.sid]) return renderStory(el);
@@ -64,15 +83,32 @@ window.VDStory = function (V) {
   }
   function go(view, extra) { if (S.view === "world" && view !== "world") { saveW(true); S.W = null; } Object.assign(S, { view }, extra || {}); render(); window.scrollTo(0, 0); }
 
+  /* ---------- ‹ › entre historias, mundos y pasos (js/nav.js) · mover con ⋮⋮ o Alt+↑/↓ ---------- */
+  NAV.def("st", { hay: id => !!S.st[id], nombre: id => (S.st[id] || {}).name || "", ids: () => stories().map(s => s.id), abrir: id => { openStory(id); } });
+  NAV.def("stw", { hay: id => !!S.w[id], nombre: id => (S.w[id] || {}).name || "", ids: () => worldIds(S.sid), abrir: id => { saveW(true); openWorld(id); } });
+  NAV.def("stn", { hay: id => !!etDe(id), nombre: id => { const e = etDe(id), n = e && e.nodes.find(x => x.id === id); return n ? VI.nomPaso(n) : ""; }, ids: id => { const e = etDe(id); return e ? e.nodes.map(n => n.id) : []; }, abrir: id => { editNode(id); } });
+  /* filas de caja con data-{at}=id. pon(ids) guarda el orden nuevo y repinta */
+  function ordenable(caja, at, pon) {
+    const ids = () => [...caja.children].map(x => x.dataset[at]).filter(Boolean), sel = id => `#pStory [data-${at}="${CSS.escape(id)}"]`;
+    caja.addEventListener("pointerdown", e => { const h = e.target.closest("[data-qdrag]"), fila = h && h.closest(`[data-${at}]`); if (!fila || fila.parentNode !== caja || h.dataset.qdrag !== at) return; const id = fila.dataset[at], antes = ids().join(), y0 = fila.getBoundingClientRect().top; mueve = true; caja.classList.add("symueve"); window.scrollBy(0, fila.getBoundingClientRect().top - y0);      // la etapa desplegada se pliega mientras se arrastra: la fila sigue bajo el dedo
+      NAV.arrastra(e, { caja, fila, sel: `[data-${at}]`, fin: () => { mueve = false; caja.classList.remove("symueve"); const L = ids(); const ver = () => { const f = document.querySelector(sel(id)); if (f) f.scrollIntoView({ block: "nearest" }); }; if (L.join() === antes) { live(); return ver(); } pon(L); ver(); NAV.brilla(sel(id)); } }); });
+    caja.addEventListener("keydown", e => { if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return; const fila = e.target.closest(`[data-${at}]`); if (!fila || fila.parentNode !== caja) return; e.preventDefault(); e.stopPropagation(); unPaso(ids(), fila.dataset[at], e.key === "ArrowUp" ? -1 : 1, at, pon); });
+  }
+  function unPaso(L, id, d, at, pon) { const i = L.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; pon(L); const f = `#pStory [data-${at}="${CSS.escape(id)}"]`; NAV.brilla(f); const b = document.querySelector(`${f} [data-mv="${d}"]:not([disabled])`) || document.querySelector(`${f} [data-mv]:not([disabled])`); if (b) b.focus({ preventScroll: true }); }
+  const asa = at => `<span class="sedrag" data-qdrag="${at}" title="${esc(t("seDrag"))}">⋮⋮</span>`;
+  const quita = msg => confirmBox(msg, t("nvSi"), true, t("nvNoB"));
+  /* deberes todavía abiertos de un mundo (o de una de sus etapas) */
+  async function deberesDe(wid, eid) { try { const H = await B.get(PUB(S.sid + "/hw")) || {}, now = B.now(); return Object.values(H).filter(h => h && h.w === wid && (!eid || h.sub === eid) && (h.dueAt || 0) > now).length; } catch (e) { return 0; } }
+
   /* ---------- lista de historias ---------- */
   function renderList(el) {
-    const L = stories();
+    const L = stories(); NAV.orden("st", L.map(s => s.id));
     el.innerHTML = `<div class="row"><h2 style="margin:0">🗺 ${esc(t("stTitle"))}</h2><span class="sp"></span>
         <button class="btn small" id="syGpt">🤖 ${esc(t("vdGptBtn"))}</button><button class="btn small" id="syImp">⬆ ${esc(t("import"))}</button><button class="btn acc" id="syNew">➕ ${esc(t("syNewStory"))}</button></div>
       <p class="muted" style="margin-top:4px">${esc(t("syHelp"))}</p>
       <div class="sylist">${L.map(s => { const n = s.id === S.sid ? Object.keys(S.w).length : vals(s.order).length;
         return `<div class="sycard"><div class="syico" data-open="${s.id}">🗺</div><div class="syinfo"><b data-open="${s.id}">${esc(s.name || "—")}</b>
-          <small>${s.curso ? esc(t("syCursoN", { n: s.curso })) + " · " : ""}${esc(t("syNWorlds", { n }))} · ${esc(groupNames(s) || t("syNoGroups"))}</small></div>
+          <small>${s.curso ? esc(t("syCursoN", { n: s.curso })) + " · " : ""}${esc(t("syNWorlds", { n }))} · ${esc(groupNames(s) || t("syNoGroups"))}${S.mig[s.id] === "mal" ? ` · <span class="sywarn">⚠ ${esc(t("syMigOld"))}</span>` : ""}</small></div>
           <div class="syacts"><button class="btn small acc" data-open="${s.id}">✏ ${esc(t("edit"))}</button><button class="btn small" data-pv="${s.id}">▶ ${esc(t("syPreview"))}</button><button class="btn small" data-smenu="${s.id}">⋯</button></div></div>`; }).join("")
         || `<div class="syempty"><p>${esc(t("syEmpty"))}</p></div>`}</div>`;
     el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openStory(b.dataset.open));
@@ -107,42 +143,47 @@ window.VDStory = function (V) {
         m.querySelector("#nsOk").onclick = () => done({ curso: cur, name: m.querySelector("#nsN").value.trim() || t("syStoryDef", { n: cur || "?" }), temas: m.querySelector("#nsT").checked }); } });
     if (!r) return;
     const sid = rid(), now = B.now();
-    await B.set(P("story/s/" + sid), { name: r.name.slice(0, 80), curso: r.curso, groups: {}, cfg: C.CFG0(), order: [], createdAt: now, updatedAt: now });
-    S.st[sid] = { name: r.name, curso: r.curso, order: [] }; S.sid = sid; watchWorlds(sid);
+    await B.set(P("story/s/" + sid), { name: r.name.slice(0, 80), curso: r.curso, groups: {}, cfg: C.CFG0(), order: [], createdAt: now, updatedAt: now, fmt: 2, mig: now });
+    S.st[sid] = { name: r.name, curso: r.curso, order: [], createdAt: now, fmt: 2, mig: now }; S.sid = sid; watchWorlds(sid);
     if (r.temas) await addTemas(sid);
     toast("✔ " + r.name); go("story");
   }
-  async function addTemas(sid) { for (const [name, ico, col] of C.TEMAS) await newWorldRec(sid, { name, ico, col }); }
+  async function addTemas(sid) { for (const [name, ico, col] of C.TEMAS) await newWorldRec(sid, { fmt: 2, name, ico, col, et: C.plantilla("curr") }); }
   async function dupStory(sid) {
-    const s = clone(S.st[sid]), ws = await B.get(P("story/w/" + sid)) || {}, nid = rid(), now = B.now(), map = {};
-    const nw = {}; Object.keys(ws).forEach(id => { const k = rid(); map[id] = k; nw[k] = Object.assign(ws[id], { createdAt: now, updatedAt: now }); });
-    s.name = (s.name || "") + " (" + t("copyOf") + ")"; s.order = vals(s.order).map(id => map[id]).filter(Boolean); s.createdAt = s.updatedAt = now;
-    await B.set(P("story/w/" + nid), nw); await B.set(P("story/s/" + nid), s); toast("⧉ " + s.name);
+    const s = clone(S.st[sid]), ws = await B.get(P("story/w2/" + sid)) || {}, nid = rid(), now = B.now(), map = {};
+    const nw = {}; Object.keys(ws).forEach(id => { const k = rid(); map[id] = k; nw[k] = Object.assign(C.newIds(ws[id], id), { createdAt: ws[id].createdAt || now, updatedAt: now }); });
+    s.name = (s.name || "") + " (" + t("copyOf") + ")"; s.order = vals(s.order).map(id => map[id]).filter(Boolean); s.createdAt = s.updatedAt = now; s.fmt = 2; s.mig = now; delete s.pub; delete s.pubAt;      // la copia no está publicada
+    await B.set(P("story/w2/" + nid), nw); await B.set(P("story/s/" + nid), s); toast("⧉ " + s.name);
   }
   async function delStory(sid) {
     const s = S.st[sid]; if (!s) return;
-    if (!await confirmBox(t("syDelStoryQ", { name: s.name || "" }), t("delete"))) return;
+    if (!await quita(t("syDelStoryQ", { name: s.name || "" }))) return;
     if (s.pub) await unpublish(sid, true);
-    await B.remove(P("story/w/" + sid)); await B.remove(P("story/s/" + sid));
+    await B.remove(P("story/w2/" + sid)); await B.remove(P("story/w/" + sid)); await B.remove(P("story/s/" + sid));
     if (S.sid === sid) { S.sid = ""; S.view = "list"; } toast("🗑 " + (s.name || "")); render();
   }
 
   /* ---------- una historia: sus mundos ---------- */
   function renderStory(el) {
-    const s = S.st[S.sid], W = worldsOf(S.sid), cfg = C.normCfg(s.cfg);
-    el.innerHTML = `<div class="row"><button class="btn small" id="syBack">← ${esc(t("stTitle"))}</button><h2 style="margin:0">🗺 ${esc(s.name || "")}</h2><span class="sp"></span>
+    const s = S.st[S.sid], W = worldsOf(S.sid), cfg = C.normCfg(s.cfg); NAV.orden("stw", W.map(w => w.id));
+    if (vieja(s)) {                                                                                         // sin convertir: no se edita ni se publica (saldría vacía)
+      const mal = S.mig[S.sid] === "mal"; el.innerHTML = `<div class="row"><button class="btn small" id="syBack">← ${esc(t("stTitle"))}</button>${NAV.html("st", S.sid)}<h2 style="margin:0">🗺 ${esc(s.name || "")}</h2></div>
+        ${mal ? `<div class="symig"><span>⚠ ${esc(t("syMigBadH"))}</span><button class="btn small" id="syMig">↻ ${esc(t("syMigRetry"))}</button></div>` : `<p class="muted">⏳ ${esc(t("syMigGo"))}</p>`}`;
+      $("syBack").onclick = () => go("list"); if ($("syMig")) $("syMig").onclick = () => { delete S.mig[S.sid]; convierteTodo(); render(); }; return;
+    }
+    el.innerHTML = `<div class="row"><button class="btn small" id="syBack">← ${esc(t("stTitle"))}</button>${NAV.html("st", S.sid)}<h2 style="margin:0">🗺 ${esc(s.name || "")}</h2><span class="sp"></span>
         <button class="btn small" id="sySet">⚙ ${esc(t("sySettings"))}</button><button class="btn small" id="syPv">▶ ${esc(t("syPreview"))}</button>
         ${s.pub && ST ? `<button class="btn small" id="syStats">📊 ${esc(t("sstTitle"))}${ST.unseen(S.sid) ? ` <b class="sstbadge" title="${esc(t("sstTRep"))}">📥 ${ST.unseen(S.sid)}</b>` : ""}</button>` : ""}<button class="btn small ${s.pub ? "" : "acc"}" id="syPub">${s.pub ? "🔄 " + esc(t("syRepub")) : "📤 " + esc(t("syPublish"))}</button><button class="btn small" id="syMore">⋯</button></div>
       <div class="sychips">${s.curso ? `<span class="chip">🎓 ${esc(t("syCursoN", { n: s.curso }))}</span>` : ""}<span class="chip">👥 ${esc(groupNames(s) || t("syNoGroups"))}</span>
         <span class="chip">❤ ${esc(livesTxt(cfg.lives))}</span><span class="chip">🔥 ${esc(streakTxt(cfg.streak))}</span><span class="chip">⭐ ${cfg.stars.join(" / ")} %</span>
-        <span class="chip ${s.pub ? (pubStale(s) ? "warn" : "okc") : ""}">${s.pub ? (pubStale(s) ? "⚠ " + esc(t("syPubStale")) : "✔ " + esc(t("syPubOk", { d: new Date(s.pubAt).toLocaleString() }))) : "✏ " + esc(t("syNotPub"))}</span></div>
+        <span class="chip ${s.pub ? (pubStale(s) ? "warn" : "okc") : ""}">${s.pub ? (pubStale(s) ? "⚠ " + esc(t("syPubStale")) : "✔ " + esc(t("syPubOk", { d: new Date(s.pubAt).toLocaleString(V.locale ? V.locale() : undefined, { dateStyle: "medium", timeStyle: "short" }) }))) : "✏ " + esc(t("syNotPub"))}</span></div>
       ${s.pub ? openPanel(s, W) : ""}
       <div class="row" style="margin:12px 0 4px"><h3 style="margin:0">🏝 ${esc(t("syWorlds"))} (${W.length})</h3><span class="sp"></span>
         <button class="btn small" id="syWImp">⬆ ${esc(t("import"))}</button><button class="btn small" id="syWLib">⚡ ${esc(t("syFromSets"))}</button><button class="btn acc small" id="syWNew">➕ ${esc(t("syNewWorld"))}</button></div>
-      <div class="sywlist">${W.map((w, i) => { const c = C.SUBS.map(k => `<span title="${esc(sn(k))}">${C.SUBICO[k]} ${w.subs[k].nodes.length}</span>`).join(""), lv = C.levels(C.SUBS.flatMap(k => w.subs[k].nodes.flatMap(n => vals(n.items))));
-        return `<div class="sywrow" style="--c:${w.col}"><span class="sywn">${i + 1}</span><span class="sywico" data-wed="${w.id}">${esc(w.ico)}</span><div class="syinfo"><b data-wed="${w.id}">${esc(w.name)}</b><small class="sycnt">${c}<span class="sylvs">${lv.map((n, k) => n ? lvTag(k + 1, true).replace("</span>", ` ${n}</span>`) : "").join("")}</span></small></div>
-          <div class="syacts"><button class="btn icon small" data-wup="${i}" ${i ? "" : "disabled"} title="↑">↑</button><button class="btn icon small" data-wdn="${i}" ${i < W.length - 1 ? "" : "disabled"} title="↓">↓</button>
-          <button class="btn small acc" data-wed="${w.id}">✏</button><button class="btn small" data-wmenu="${w.id}">⋯</button></div></div>`; }).join("")
+      <div class="sywlist" id="syWL">${W.map((w, i) => { const L = pasos(w), c = w.et.slice(0, 8).map(e => `<span title="${esc(en(w, e))}">${esc(e.ico)} ${e.nodes.length}</span>`).join("") + (w.et.length > 8 ? "<span>…</span>" : ""), lv = C.levels(L.flatMap(n => vals(n.items))), mal = L.filter(n => C.falla(w, n)).length;
+        return `<div class="sywrow" data-wrow="${w.id}" style="--c:${w.col}">${asa("wrow")}<span class="sywn">${i + 1}</span><span class="sywico" data-wed="${w.id}">${esc(w.ico)}</span><div class="syinfo"><b data-wed="${w.id}">${esc(w.name)}</b><small class="sycnt">${c}<span class="sylvs">${lv.map((n, k) => n ? lvTag(k + 1, true).replace("</span>", ` ${n}</span>`) : "").join("")}</span>${mal ? `<span class="sywarn" title="${esc(t("syFallaH"))}">⚠ ${esc(t("syFallaN", { n: mal }))}</span>` : ""}</small></div>
+          <div class="syacts"><button class="btn icon small" data-mv="-1" data-wup="${i}" ${i ? "" : "disabled"} title="↑" aria-label="↑">↑</button><button class="btn icon small" data-mv="1" data-wdn="${i}" ${i < W.length - 1 ? "" : "disabled"} title="↓" aria-label="↓">↓</button>
+          <button class="btn small acc" data-wed="${w.id}" aria-label="${esc(t("edit"))}">✏</button><button class="btn small" data-wmenu="${w.id}">⋯</button></div></div>`; }).join("")
         || `<div class="syempty"><p>${esc(t("syNoWorlds"))}</p><button class="btn acc" id="syTemas">🏫 ${esc(t("syTemasBtn"))}</button></div>`}</div>`;
     $("syBack").onclick = () => go("list"); $("sySet").onclick = () => settingsModal(S.sid); $("syPub").onclick = () => publish(S.sid);
     el.querySelectorAll("[data-og]").forEach(b => b.onclick = () => toggleOpen(S.sid, b.dataset.og, b.dataset.ow, b.classList.contains("on")));
@@ -153,9 +194,10 @@ window.VDStory = function (V) {
     if ($("syTemas")) $("syTemas").onclick = async () => { await addTemas(S.sid); toast("🏫 " + t("syTemasOk")); };
     el.querySelectorAll("[data-wed]").forEach(b => b.onclick = () => openWorld(b.dataset.wed));
     el.querySelectorAll("[data-wmenu]").forEach(b => b.onclick = e => { e.stopPropagation(); worldMenu(b, b.dataset.wmenu); });
-    const mv = async (i, d) => { const ids = worldIds(S.sid); [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; S.st[S.sid].order = ids; await saveStory(S.sid, { order: ids }); };
-    el.querySelectorAll("[data-wup]").forEach(b => b.onclick = () => mv(+b.dataset.wup, -1));
-    el.querySelectorAll("[data-wdn]").forEach(b => b.onclick = () => mv(+b.dataset.wdn, 1));
+    const pon = ids => { S.st[S.sid].order = ids; saveStory(S.sid, { order: ids }).catch(e => { console.error(e); toast(t("saveError"), true); }); render(); };
+    ordenable($("syWL"), "wrow", pon);
+    el.querySelectorAll("[data-wup]").forEach(b => b.onclick = () => unPaso(worldIds(S.sid), W[+b.dataset.wup].id, -1, "wrow", pon));
+    el.querySelectorAll("[data-wdn]").forEach(b => b.onclick = () => unPaso(worldIds(S.sid), W[+b.dataset.wdn].id, 1, "wrow", pon));
   }
   const livesTxt = l => l.mode === "none" ? t("syLivesNone") : l.mode === "global" ? t("syLivesGlobalTxt", { n: l.n, m: l.refill }) : t("syLivesLessonTxt", { n: l.n });
   const streakTxt = k => k.mode === "none" ? t("syStreakNone") : k.mode === "day" ? t("syStreakDayTxt") + (k.skipWe ? " · " + t("syStreakSkipWe") : "") : t("syStreakWeekTxt", { n: k.n });
@@ -163,18 +205,29 @@ window.VDStory = function (V) {
     const w = S.w[wid]; if (!w) return;
     openMenu(anchor, [
       { label: "✏ " + t("edit"), run: () => openWorld(wid) }, { label: "▶ " + t("syPreview"), run: () => { S.pv = { w: wid, s: "" }; go("preview"); } },
-      { label: "⧉ " + t("duplicate"), run: async () => { const n = clone(w); n.name += " (" + t("copyOf") + ")"; await newWorldRec(S.sid, n); toast("⧉ " + n.name); } },
+      { label: "⧉ " + t("syDupW"), run: () => dupMundo(wid) },
       { label: "💾 " + t("syExport"), run: () => exportWorld(wid) },
-      { label: "🗑 " + t("delete"), bad: true, run: async () => { if (!await confirmBox(t("syDelWorldQ", { name: w.name || "" }), t("delete"))) return;
-        await B.remove(P(`story/w/${S.sid}/${wid}`)); await saveStory(S.sid, { order: worldIds(S.sid).filter(x => x !== wid) }); } }]);
+      { label: "🗑 " + t("delete"), bad: true, run: async () => { const h = await deberesDe(wid); if (!await quita(t("syDelWorldQ", { name: w.name || "" }) + (h ? " " + t("syDelHw", { n: h }) : ""))) return;
+        await B.remove(P(`story/w2/${S.sid}/${wid}`)); await saveStory(S.sid, { order: worldIds(S.sid).filter(x => x !== wid) }); } }]);
+  }
+  /* ⧉ copia independiente, en esta Historia o en otra: identificadores nuevos, así que empieza de cero y cerrada para los grupos */
+  async function dupMundo(wid) {
+    if (S.view === "world") await saveW(true); const w = S.w[wid]; if (!w) return; const L = stories().filter(s => !vieja(s) || s.id === S.sid);
+    const r = await openModal(`<h2>⧉ ${esc(t("syDupW"))}</h2><label class="lbl">${esc(t("name"))}</label><input class="field w" id="dwN" maxlength="80" value="${esc(((w.name || "") + " (" + t("copyOf") + ")").slice(0, 80))}">
+      <label class="lbl">${esc(t("syDupTo"))}</label><select class="field w" id="dwS">${L.map(s => `<option value="${s.id}"${s.id === S.sid ? " selected" : ""}>${esc(s.name || "—")}${s.id === S.sid ? " · " + esc(t("syDupThis")) : ""}</option>`).join("")}</select>
+      <p class="muted" style="font-size:14px">${esc(t("syDupH"))}</p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="dwOk">⧉ ${esc(t("duplicate"))}</button></div>`,
+      { onOpen: (m, done) => { const ok = () => done({ n: m.querySelector("#dwN").value.trim() || w.name, s: m.querySelector("#dwS").value }); m.querySelector("#dwOk").onclick = ok; m.querySelector("#dwN").onkeydown = e => { if (e.key === "Enter") ok(); }; m.querySelector("#dwN").select(); } });
+    if (!r) return; const c = C.newIds(w, wid); c.name = r.n; const id = await newWorldRec(r.s, c); toast("⧉ " + r.n + (r.s === S.sid ? "" : " → " + ((S.st[r.s] || {}).name || "")));
+    if (r.s === S.sid) { if (S.view === "world") openWorld(id); else { render(); NAV.brilla(`#pStory [data-wrow="${CSS.escape(id)}"]`); } }
   }
   async function newWorld() {
     const k = await openModal(`<h2>➕ ${esc(t("syNewWorld"))}</h2><div class="sybig">
+        <button class="extpl" data-k="curr"><span>🏫</span><b>${esc(t("syWCurr"))}</b><small>${esc(t("syWCurrH"))}</small></button>
         <button class="extpl" data-k="empty"><span>🏝</span><b>${esc(t("syWEmpty"))}</b><small>${esc(t("syWEmptyH"))}</small></button>
         <button class="extpl" data-k="sets"><span>⚡</span><b>${esc(t("syFromSets"))}</b><small>${esc(t("syFromSetsH"))}</small></button>
         <button class="extpl" data-k="json"><span>⬆</span><b>${esc(t("syFromJson"))}</b><small>${esc(t("syFromJsonH"))}</small></button></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`, { wide: true, onOpen: (m, done) => m.querySelectorAll("[data-k]").forEach(b => b.onclick = () => done(b.dataset.k)) });
-    if (k === "empty") { const n = worldIds(S.sid).length; const id = await newWorldRec(S.sid, { name: t("syWorldN", { n: n + 1 }), ico: ICONS[n % ICONS.length], col: COLS[n % COLS.length] }); openWorld(id); }
+    if (k === "empty" || k === "curr") { const n = worldIds(S.sid).length; const id = await newWorldRec(S.sid, { fmt: 2, et: C.plantilla(k), name: t("syWorldN", { n: n + 1 }), ico: ICONS[n % ICONS.length], col: COLS[n % COLS.length] }); openWorld(id); }
     else if (k === "sets") setTimeout(() => fromSetsModal(null), 50);
     else if (k === "json") setTimeout(() => importModal(), 50);
   }
@@ -185,26 +238,27 @@ window.VDStory = function (V) {
   const pubStale = s => s.pub && (s.updatedAt || 0) > (s.pubAt || 0) + 1500 || Object.values(S.w).some(w => (w.updatedAt || 0) > (s.pubAt || 0) + 1500);
   const PUB = p => `story/${V.user.uid}/${p}`;
   async function publish(sid) {
-    const s = S.st[sid]; if (!s) return;
+    const s = S.st[sid]; if (!s) return; if (vieja(s)) return toast(t("syMigBadH"), true);
     if (!Object.keys(s.groups || {}).length) { toast(t("syPubNoGroups"), true); return settingsModal(sid); }
     toast("📤 " + t("syPublishing"));
     try {
-      const ws = await B.get(P("story/w/" + sid)) || {}, ids = [...vals(s.order).filter(id => ws[id]), ...Object.keys(ws).filter(id => !vals(s.order).includes(id))];
+      if (S.sid === sid && S.W) await saveW(true); const ws = await B.get(P("story/w2/" + sid)) || {}, ids = [...vals(s.order).filter(id => ws[id]), ...Object.keys(ws).filter(id => !vals(s.order).includes(id))];
       const cfg = C.normCfg(s.cfg), imgs = new Set(), vids = {}, worlds = {}, meta = [];
       for (const id of ids) {
-        const w = C.normWorld(ws[id]);
-        for (const sub of C.SUBS) for (const n of w.subs[sub].nodes) {
-          vals(n.items).forEach(q => { if (q.img) imgs.add(q.img); });
+        const w = C.normWorld(ws[id], id);
+        for (const e of w.et) for (const n of e.nodes) {
+          if (n.img) imgs.add(n.img); vals(n.items).forEach(q => { if (q.img) imgs.add(q.img); });
           if (n.k === "cards" && n.set && window.VL) { const cs = (await VL.wordCards([n.set])).map(c => ({ a: ((c.art ? c.art + " " : "") + c.es).trim(), b: c[cfg.langB] || c.et || c.en || c.ru || "", img: c.img || "" })); n.cards = cs; cs.forEach(c => { if (c.img) imgs.add(c.img); }); }
-          if (n.k === "game" && !vals(n.items).length) n.items = C.subWords(w, sub);
-          vals(n.k === "game" ? n.items : []).forEach(x => { if (x.img) imgs.add(x.img); });
+          if (n.k === "game" && !vals(n.items).length) { n.items = C.gameWords(w, e.id); n.items.forEach(x => { if (x.img) imgs.add(x.img); }); }
           if (n.k === "video" && n.vid && !vids[n.vid]) { const v = await B.get(P("videos/v/" + n.vid)); if (v) vids[n.vid] = { name: v.name || "", vid: v, imgs: await B.get(P("videos/i/" + n.vid)) || {} }; }
         }
         worlds[id] = clone(w);
-        meta.push({ id, name: w.name, ico: w.ico, col: w.col, ord: C.subOrder(w, id), n: Object.fromEntries(C.SUBS.map(k => [k, w.subs[k].nodes.length])), ...(w.lives ? { lives: w.lives } : {}) });
+        /* et[].ids = los pasos que cuentan para terminarla · op = los demás · bs = jefes. Con esto el alumno ve su avance sin bajar los mundos */
+        const L = (e, f) => { const x = e.nodes.filter(f).map(n => n.id); return x.length ? x : null; }, no0 = o => { Object.keys(o).forEach(k => o[k] == null && delete o[k]); return o; };
+        meta.push(no0({ id, name: w.name, ico: w.ico, col: w.col, lib: w.lib || null, lives: w.lives || null, et: w.et.map(e => no0({ id: e.id, name: e.name || null, ico: e.ico, fin: e.fin || null, ids: L(e, n => !C.opcional(n)), op: L(e, n => C.opcional(n)), bs: L(e, n => n.k === "boss") })) }));
       }
       const old = await B.get(PUB(sid + "/m")), now = B.now();
-      const m = { name: s.name || "", curso: s.curso || "", groups: s.groups || {}, cfg, worlds: meta, v: ((old && old.v) || 0) + 1, at: now };
+      const m = { fmt: 2, name: s.name || "", curso: s.curso || "", groups: s.groups || {}, cfg, worlds: meta, v: ((old && old.v) || 0) + 1, at: now };
       await B.set(PUB(sid + "/w"), worlds); await B.set(PUB(sid + "/vid"), Object.keys(vids).length ? vids : null);
       const im = {}; for (const k of imgs) { const d = await V.getImg(k); if (d) im[k] = d; }
       await B.set(`storyimg/${V.user.uid}/${sid}`, Object.keys(im).length ? im : null);
@@ -273,94 +327,118 @@ window.VDStory = function (V) {
     await saveStory(sid, r); Object.assign(S.st[sid], r); toast("💾 " + r.name); render();
   }
 
-  /* ---------- un mundo: submundos y nodos ---------- */
+  /* ---------- un mundo: sus etapas y los pasos de la que está desplegada ---------- */
   function openWorld(wid) {
     if (!S.w[wid]) return;
-    S.wid = wid; S.W = C.normWorld(clone(S.w[wid])); S.sub = "voc"; S.view = "world"; render(); window.scrollTo(0, 0);
+    S.wid = wid; S.W = C.normWorld(clone(S.w[wid]), wid); S.et = S.W.et[0].id; S.view = "world"; render(); window.scrollTo(0, 0);
   }
   function renderWorld(el) {
-    const W = S.W, ord = C.subOrder(W, S.wid), lv = C.levels(C.SUBS.flatMap(k => W.subs[k].nodes.flatMap(n => vals(n.items))));
-    if (!ord.includes(S.sub)) S.sub = "voc";
-    el.innerHTML = `<div class="row"><button class="btn small" id="swBack">← ${esc((S.st[S.sid] || {}).name || "")}</button><span class="sp"></span>
+    const W = S.W, lv = C.levels(C.allItems(W)); if (S.et && !W.et.some(e => e.id === S.et)) S.et = W.et[0].id;
+    const LV = { none: "syLivesNone", lesson: "syLivesLesson", global: "syLivesGlobal" };
+    el.innerHTML = `<div class="row"><button class="btn small" id="swBack">← ${esc((S.st[S.sid] || {}).name || "")}</button>${NAV.html("stw", S.wid)}<span class="sp"></span>
         <button class="btn small" id="swPv">▶ ${esc(t("syPreview"))}</button><button class="btn small" id="swMore">⋯</button></div>
       <div class="row swhead" style="--c:${W.col}"><button class="swico" id="swIco" title="${esc(t("syIcon"))}">${esc(W.ico)}</button>
         <input class="field" id="swName" maxlength="80" value="${esc(W.name)}" style="flex:1;min-width:180px;font-size:20px;font-weight:700">
         <input type="color" id="swCol" value="${W.col}" title="${esc(t("syColor"))}">
-        <label>${esc(t("syOrder34"))} <select class="field" id="swO">${["rand", "read", "listen"].map(k => `<option value="${k}"${W.order34 === k ? " selected" : ""}>${esc(t("syO_" + k))}</option>`).join("")}</select></label>
-        <label>❤ <select class="field" id="swL"><option value="">${esc(t("syLivesInherit"))}</option>${["none", "lesson", "global"].map(k => `<option value="${k}"${W.lives && W.lives.mode === k ? " selected" : ""}>${esc(t(k === "none" ? "syLivesNone" : k === "lesson" ? "syLivesLesson" : "syLivesGlobal"))}</option>`).join("")}</select></label>
+        <label>❤ <select class="field" id="swL"><option value="">${esc(t("syLivesInherit"))}</option>${Object.keys(LV).map(k => `<option value="${k}"${W.lives && W.lives.mode === k ? " selected" : ""}>${esc(t(LV[k]))}</option>`).join("")}</select></label>
         ${W.lives ? `<label>× <input class="field num" type="number" min="1" max="10" id="swLn" value="${W.lives.n}"></label>` : ""}</div>
       <div class="sylvbar">${esc(t("syBank"))}: ${lv.map((n, k) => lvTag(k + 1, true).replace("</span>", ` ${n}</span>`)).join(" ")}</div>
-      <div class="subtabs sysubs">${ord.map((k, i) => { const n = k === "final" ? "" : ` <small>${W.subs[k].nodes.length}</small>`;
-        return `<button class="tab${S.sub === k ? " on" : ""}" data-sub="${k}">${i + 1} · ${C.SUBICO[k]} ${esc(sn(k))}${n}</button>`; }).join("")}</div>
-      ${W.order34 === "rand" && (S.sub === "read" || S.sub === "listen") ? `<p class="muted" style="margin:0 0 8px;font-size:13px">🎲 ${esc(t("syRandNote"))}</p>` : ""}
-      <div id="swBody"></div>`;
+      <div class="row syetbar"><h3 style="margin:0">${esc(t("syEts"))} (${W.et.length})</h3>
+        <span class="syseg" role="group" aria-label="${esc(t("syEts"))}"><button class="tgl${W.lib ? "" : " on"}" id="swOrd">🔗 ${esc(t("syEtOrd"))}</button><button class="tgl${W.lib ? " on" : ""}" id="swLib">🔓 ${esc(t("syEtLib"))}</button></span><small class="muted">${esc(t(W.lib ? "syEtLibH" : "syEtOrdH"))}</small>
+        <span class="sp"></span><button class="btn small acc" id="swEtAdd" ${W.et.length < C.MAX_ET ? "" : "disabled"}>➕ ${esc(t("syEtAdd"))}</button></div>
+      <div class="syets" id="swEts">${W.et.map((e, i) => etRow(W, e, i)).join("")}</div>`;
     $("swBack").onclick = () => go("story"); $("swPv").onclick = async () => { await saveW(true); S.pv = { w: S.wid, s: "" }; go("preview"); };
-    $("swMore").onclick = e => { e.stopPropagation(); openMenu($("swMore"), [{ label: "💾 " + t("syExport"), run: async () => { await saveW(true); exportWorld(S.wid); } },
+    $("swMore").onclick = e => { e.stopPropagation(); openMenu($("swMore"), [{ label: "⧉ " + t("syDupW"), run: () => dupMundo(S.wid) }, { label: "💾 " + t("syExport"), run: async () => { await saveW(true); exportWorld(S.wid); } },
       { label: "⬆ " + t("syImpNodes"), run: () => importModal(true) }, { label: "🤖 " + t("vdGptBtn"), run: () => gptHelp() }]); };
     $("swIco").onclick = e => { e.stopPropagation(); openMenu($("swIco"), ICONS.map(i => ({ label: i, run: () => { W.ico = i; saveW(); render(); } }))); };
     $("swName").oninput = e => { W.name = e.target.value; saveW(); };
     $("swCol").oninput = e => { W.col = e.target.value; saveW(); el.querySelector(".swhead").style.setProperty("--c", W.col); };
-    $("swO").onchange = e => { W.order34 = e.target.value; saveW(); render(); };
     $("swL").onchange = e => { const v = e.target.value; if (v) W.lives = C.normLives({ mode: v, n: W.lives ? W.lives.n : 3 }); else delete W.lives; saveW(); render(); };
     if ($("swLn")) $("swLn").onchange = e => { W.lives.n = Math.max(1, Math.min(10, +e.target.value || 3)); saveW(); };
-    el.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { S.sub = b.dataset.sub; render(); });
-    if (S.sub === "final") renderFinal($("swBody")); else renderNodes($("swBody"), S.sub);
+    $("swOrd").onclick = () => { delete W.lib; saveW(); render(); }; $("swLib").onclick = () => { W.lib = true; saveW(); render(); };
+    $("swEtAdd").onclick = () => { const e = C.normEt({ ico: "⭐" }); W.et.push(e); S.et = e.id; saveW(); render(); const i = el.querySelector(`[data-ename="${e.id}"]`); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } };
+    const pon = ids => { W.et = ids.map(id => W.et.find(e => e.id === id)); cambiado(); };
+    ordenable($("swEts"), "et", pon);
+    el.querySelectorAll("[data-eop]").forEach(b => b.onclick = () => { S.et = S.et === b.dataset.eop ? "" : b.dataset.eop; render(); });
+    el.querySelectorAll("[data-emv]").forEach(b => b.onclick = () => unPaso(W.et.map(e => e.id), b.dataset.emv, +b.dataset.mv, "et", pon));
+    el.querySelectorAll("[data-eico]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = W.et.find(x => x.id === b.dataset.eico); openMenu(b, EICOS.map(i => ({ label: i, run: () => { e.ico = i; saveW(); render(); } }))); });
+    el.querySelectorAll("[data-emenu]").forEach(b => b.onclick = ev => { ev.stopPropagation(); etMenu(b, b.dataset.emenu); });
+    const e = W.et.find(x => x.id === S.et); if (e) renderNodes(el.querySelector(".syetb"), e);
   }
+  const EICOS = ["⭐", "📚", "🧩", "📖", "🎧", "🏁", "👋", "🗣", "✍️", "🔢", "🎨", "👪", "🏠", "🍎", "⏰", "🌦", "🎵", "🧠", "💬", "🎯", "🏆", "👑"];
+  /* tras mover o quitar algo: una teoría que bloqueaba todo el mundo y ya no va la primera pasa a bloquear solo su etapa */
+  function cambiado() { if (C.blOk(S.W)) toast("📜 " + t("syTeoBl"), true); saveW(); render(); }
+  function etRow(W, e, i) {
+    const on = S.et === e.id, mal = e.nodes.filter(n => C.falla(W, n)).length, L = W.et.length;
+    return `<div class="syet${on ? " on" : ""}" data-et="${esc(e.id)}"><div class="syeth">${asa("et")}<span class="synn">${i + 1}</span><button class="syetico" data-eico="${esc(e.id)}" title="${esc(t("syIcon"))}">${esc(e.ico)}</button>
+        <button class="syetn" data-eop="${esc(e.id)}" aria-expanded="${on}"><b>${esc(en(W, e))}</b><small>${esc(t(e.nodes.length === 1 ? "syNBase1" : "syNBases", { n: e.nodes.length }))}${W.lib && e.fin ? " · 🔒 " + esc(t("syEtFinS")) : ""}${mal ? ` · <span class="sywarn">⚠ ${mal}</span>` : ""}</small></button>
+        <div class="syacts"><button class="btn icon small" data-mv="-1" data-emv="${esc(e.id)}" ${i ? "" : "disabled"} title="↑" aria-label="↑">↑</button><button class="btn icon small" data-mv="1" data-emv="${esc(e.id)}" ${i < L - 1 ? "" : "disabled"} title="↓" aria-label="↓">↓</button><button class="btn small" data-emenu="${esc(e.id)}">⋯</button><button class="btn icon small" data-eop="${esc(e.id)}" aria-hidden="true" tabindex="-1">${on ? "▴" : "▾"}</button></div></div>
+      ${on ? `<div class="syetb"></div>` : ""}</div>`;
+  }
+  function etMenu(anchor, id) {
+    const W = S.W, i = W.et.findIndex(e => e.id === id), e = W.et[i]; if (!e) return;
+    openMenu(anchor, [{ label: "✏ " + t("syEtRen"), run: () => { S.et = id; render(); const x = document.querySelector(`[data-ename="${CSS.escape(id)}"]`); if (x) { x.focus(); x.select(); } } },
+      ...(W.et.length < C.MAX_ET ? [{ label: "⧉ " + t("duplicate"), run: () => { const c = C.normEt(clone(e)); c.id = rid(); c.name = (en(W, e) + " (" + t("copyOf") + ")").slice(0, 60); C.nuevosIds(c.nodes); W.et.splice(i + 1, 0, c); S.et = c.id; cambiado(); NAV.brilla(`#pStory [data-et="${CSS.escape(c.id)}"]`); } }] : []),
+      ...(W.et.length > 1 ? [{ label: "🗑 " + t("delete"), bad: true, run: async () => { const h = await deberesDe(S.wid, id), n = e.nodes.length;
+        if (!await quita(t("syDelEtQ", { name: en(W, e) }) + (n ? " " + t("syDelEtN", { n }) : "") + (h ? " " + t("syDelHw", { n: h }) : "")) || S.W !== W) return;
+        W.et = W.et.filter(x => x !== e); if (S.et === id) S.et = (W.et[i] || W.et[i - 1]).id; cambiado(); } }] : [])]);
+  }
+  const lvTags = L => C.levels(L).map((x, k) => x ? lvTag(k + 1, true).replace("</span>", ` ${x}</span>`) : "").join("");
   function nodeSummary(n) {
-    if (C.KINDS[n.k].items) { const c = C.levels(n.items), bad = vals(n.items).filter(q => C.need(q)).length;
-      return `${esc(t("syNQ", { n: vals(n.items).length }))} ${c.map((x, k) => x ? lvTag(k + 1, true).replace("</span>", ` ${x}</span>`) : "").join("")}${bad ? ` <span class="sywarn">⚠ ${bad}</span>` : ""}${n.k === "read" && n.text ? ` · 📄 ${n.text.split(/\s+/).length} ${esc(t("syWordsW"))}` : ""}${n.k === "listen" ? ` · ${n.yt ? "▶ YouTube" : "🔊 " + esc(t("syTTS"))}` : ""}`; }
+    if (n.k === "teo") { const w = n.text ? n.text.split(/\s+/).filter(Boolean).length : 0, tr = C.TRAD.filter(l => n["text_" + l]);
+      return `📄 ${w} ${esc(t("syWordsW"))}${tr.length ? " · " + tr.map(l => l.toUpperCase() + (n.tr && n.tr[l] ? " 🤖" : "")).join(" ") : ""} · ⏱ ${n.min} s · ${n.nq ? "❓ " + n.nq + "/" + vals(n.items).filter(C.vale).length + " · " + n.pass + " %" : esc(t("teoNoQ"))}${n.prot ? " · 🛡" : ""}${n.con ? " · 📖" : ""}`; }
+    if (n.k === "test" || n.k === "boss") { const r = C.reserva(S.W, n); return `${n.k === "boss" ? esc(t("syBoss_" + n.mode)) + " · " + n.pass + " %" : esc(t("syPLv" + n.lv))} · ${esc(t("syNQ", { n: n.n }))} · ${esc(t(n.de === "mundo" ? "syDeW" : "syDeH"))} (${r.have})`; }
+    if (C.KINDS[n.k].items) { const bad = vals(n.items).filter(q => q.t && C.need(q)).length, st = vals(n.items).filter(q => !q.t).length;
+      return `${esc(t("syNQ", { n: vals(n.items).length }))} ${lvTags(vals(n.items).filter(q => q.t))}${bad ? ` <span class="sywarn">⚠ ${bad}</span>` : ""}${st ? ` · ${esc(t("syQSets", { n: st }))}` : ""}${n.k === "read" && n.text ? ` · 📄 ${n.text.split(/\s+/).length} ${esc(t("syWordsW"))}` : ""}${n.k === "listen" ? ` · ${n.yt ? "▶ YouTube" : "🔊 " + esc(t("syTTS"))}` : ""}`; }
     if (n.k === "game") return `${esc(t("exT_" + n.tpl))} · ${n.items ? esc(t("syNWords", { n: n.items.length })) : esc(t("syAutoWords"))}`;
     if (n.k === "video") return n.vid ? esc(videoName(n.vid) || "🎬") : n.yt ? "▶ YouTube" : `<span class="sywarn">⚠ ${esc(t("syNoVideo"))}</span>`;
     if (n.k === "cards") { const r = setRow(n.set); return r ? esc(r.name) + ` (${r.n})` : `<span class="sywarn">⚠ ${esc(t("syNoSet"))}</span>`; }
     return esc(t("syChestH"));
   }
-  function renderNodes(box, sub) {
-    const L = S.W.subs[sub].nodes;
-    box.innerHTML = `<div class="row"><span class="muted">${esc(t("syH_" + sub))}</span><span class="sp"></span>
-        ${sub === "voc" ? `<button class="btn small" id="snGen">⚡ ${esc(t("syFromSets"))}</button>` : ""}<button class="btn acc small" id="snAdd">➕ ${esc(t("syAddNode"))}</button></div>
-      <div class="synodes">${L.map((n, i) => `<div class="synrow k-${n.k}"><span class="synn">${i + 1}</span><span class="synico" data-ned="${i}">${C.KINDS[n.k].ico}</span>
-        <div class="syinfo"><b data-ned="${i}">${esc(n.name || kn(n.k))}</b><small>${esc(kn(n.k))} · ${nodeSummary(n)}</small></div>
-        <div class="syacts"><button class="btn icon small" data-nup="${i}" ${i ? "" : "disabled"}>↑</button><button class="btn icon small" data-ndn="${i}" ${i < L.length - 1 ? "" : "disabled"}>↓</button>
-          ${n.k !== "chest" ? `<button class="btn small" data-nplay="${i}" title="${esc(t("vdTest"))}">▶</button>` : ""}<button class="btn small acc" data-ned="${i}">✏</button><button class="btn small" data-nmenu="${i}">⋯</button></div></div>`).join("")
+  /* aviso de lo que un alumno no podría terminar, y cómo cuenta el paso */
+  function nodeTags(e, n) {
+    const f = C.falla(S.W, n), r = f && (n.k === "test" || n.k === "boss") ? C.reserva(S.W, n) : null, x = n.fuera && n.tras && e.nodes.find(y => y.id === n.tras);
+    return `${n.fuera ? `<span class="sytag">🎈 ${esc(x ? t("syFueraTras", { n: VI.nomPaso(x) }) : t("syFuera"))}</span>` : C.opcional(n) ? `<span class="sytag">${esc(t("ssOpt"))}</span>` : ""}${n.k === "teo" && n.bl === "mundo" ? `<span class="sytag">🔒 ${esc(t("syTeoBlW"))}</span>` : ""}${f ? `<span class="sywarn">⚠ ${esc(r ? t("syFalla_banco", r) : t("syFalla_" + f))}</span>` : ""}`;
+  }
+  function renderNodes(box, e) {
+    const L = e.nodes, W = S.W; let k = 0;
+    box.innerHTML = `<div class="row syeto"><label>${esc(t("name"))} <input class="field" data-ename="${esc(e.id)}" maxlength="60" value="${esc(e.name || "")}" placeholder="${esc(en(W, Object.assign({}, e, { name: "" })))}"></label>
+        ${W.lib ? `<label><input type="checkbox" id="snFin" ${e.fin ? "checked" : ""}> 🔒 ${esc(t("syEtFin"))}</label>` : ""}</div>
+      <div class="row"><span class="muted">${esc(C.SUBS.includes(e.id) && !e.name ? t("syH_" + e.id) : "")}</span><span class="sp"></span>
+        <button class="btn small" id="snGen">⚡ ${esc(t("syFromSets"))}</button><button class="btn acc small" id="snAdd">➕ ${esc(t("syAddNode"))}</button></div>
+      <div class="synodes">${L.map((n, i) => `<div class="synrow k-${n.k}${n.fuera ? " fuera" : ""}" data-nid="${esc(n.id)}">${asa("nid")}<span class="synn">${n.fuera ? "🎈" : ++k}</span><span class="synico" data-ned="${i}">${VI.icoPaso(n)}</span>
+        <div class="syinfo"><b data-ned="${i}">${esc(VI.nomPaso(n))}</b><small>${esc(kn(n.k))} · ${nodeSummary(n)}</small><small class="sytags">${nodeTags(e, n)}</small></div>
+        <div class="syacts"><button class="btn icon small" data-mv="-1" data-nup="${i}" ${i ? "" : "disabled"} title="↑" aria-label="↑">↑</button><button class="btn icon small" data-mv="1" data-ndn="${i}" ${i < L.length - 1 ? "" : "disabled"} title="↓" aria-label="↓">↓</button>
+          ${n.k !== "chest" ? `<button class="btn small" data-nplay="${i}" title="${esc(t("vdTest"))}">▶</button>` : ""}<button class="btn small acc" data-ned="${i}" aria-label="${esc(t("edit"))}">✏</button><button class="btn small" data-nmenu="${i}">⋯</button></div></div>`).join("")
         || `<div class="syempty"><p>${esc(t("syNoNodes"))}</p></div>`}</div>`;
-    box.querySelector("#snAdd").onclick = e => { e.stopPropagation(); addMenu(box.querySelector("#snAdd"), sub); };
-    if (box.querySelector("#snGen")) box.querySelector("#snGen").onclick = () => fromSetsModal(S.wid);
-    box.querySelectorAll("[data-ned]").forEach(b => b.onclick = () => editNode(sub, +b.dataset.ned));
-    box.querySelectorAll("[data-nplay]").forEach(b => b.onclick = async () => { await saveW(true); playNode(S.W, sub, L[+b.dataset.nplay]); });
-    const mv = (i, d) => { [L[i], L[i + d]] = [L[i + d], L[i]]; saveW(); render(); };
-    box.querySelectorAll("[data-nup]").forEach(b => b.onclick = () => mv(+b.dataset.nup, -1));
-    box.querySelectorAll("[data-ndn]").forEach(b => b.onclick = () => mv(+b.dataset.ndn, 1));
-    box.querySelectorAll("[data-nmenu]").forEach(b => b.onclick = e => { e.stopPropagation(); const i = +b.dataset.nmenu;
-      openMenu(b, [{ label: "✏ " + t("edit"), run: () => editNode(sub, i) },
-        { label: "⧉ " + t("duplicate"), run: () => { const c = clone(L[i]); c.id = rid(); c.name = (c.name || kn(c.k)) + " (" + t("copyOf") + ")"; L.splice(i + 1, 0, c); saveW(); render(); } },
-        ...C.SUBS.filter(s => s !== sub).map(s => ({ label: "➜ " + C.SUBICO[s] + " " + sn(s), run: () => { S.W.subs[s].nodes.push(L.splice(i, 1)[0]); saveW(); render(); toast("➜ " + sn(s)); } })),
-        { label: "🗑 " + t("delete"), bad: true, run: async () => { if (await confirmBox(t("syDelNodeQ", { name: L[i].name || kn(L[i].k) }), t("delete"))) { L.splice(i, 1); saveW(); render(); } } }]); });
+    const q = x => box.querySelector(x), pon = ids => { e.nodes = ids.map(id => L.find(n => n.id === id)); cambiado(); };
+    NAV.orden("stn", L.map(n => n.id)); ordenable(q(".synodes"), "nid", pon);
+    q("[data-ename]").oninput = ev => { const v = ev.target.value.trim(); if (v) e.name = v; else delete e.name; saveW(); const b = box.parentNode.querySelector(".syetn b"); if (b) b.textContent = en(W, e); };
+    if (q("#snFin")) q("#snFin").onchange = ev => { if (ev.target.checked) e.fin = true; else delete e.fin; saveW(); render(); };
+    q("#snAdd").onclick = ev => { ev.stopPropagation(); addMenu(q("#snAdd"), e); }; q("#snGen").onclick = () => fromSetsModal(S.wid, e.id);
+    box.querySelectorAll("[data-ned]").forEach(b => b.onclick = () => editNode(L[+b.dataset.ned].id));
+    box.querySelectorAll("[data-nplay]").forEach(b => b.onclick = async () => { const n = L[+b.dataset.nplay]; await saveW(true); playNode(S.W, e, n); });
+    box.querySelectorAll("[data-nup]").forEach(b => b.onclick = () => unPaso(L.map(n => n.id), L[+b.dataset.nup].id, -1, "nid", pon));
+    box.querySelectorAll("[data-ndn]").forEach(b => b.onclick = () => unPaso(L.map(n => n.id), L[+b.dataset.ndn].id, 1, "nid", pon));
+    box.querySelectorAll("[data-nmenu]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const i = +b.dataset.nmenu, n = L[i];
+      openMenu(b, [{ label: "✏ " + t("edit"), run: () => editNode(n.id) },
+        { label: "⧉ " + t("duplicate"), run: () => { const c = clone(n); c.id = rid(); c.name = (VI.nomPaso(n) + " (" + t("copyOf") + ")").slice(0, 80); L.splice(i + 1, 0, c); cambiado(); NAV.brilla(`#pStory [data-nid="${CSS.escape(c.id)}"]`); } },
+        ...(n.fuera ? [] : [{ label: (n.ob === 0 ? "🔒 " : "🔓 ") + t(n.ob === 0 ? "syObOn" : "syObOff"), run: () => { if (n.ob === 0) delete n.ob; else n.ob = 0; cambiado(); } }]),
+        { label: (n.fuera ? "🛤 " : "🎈 ") + t(n.fuera ? "syFueraOff" : "syFueraOn"), run: () => { if (n.fuera) { delete n.fuera; delete n.tras; } else { n.fuera = true; delete n.ob; L.forEach(x => { if (x.tras === n.id) delete x.tras; }); } cambiado(); } },
+        ...(W.et.length > 1 ? [{ label: "➜ " + t("syMoveTo"), run: () => mueveA(e, n) }] : []),
+        { label: "🗑 " + t("delete"), bad: true, run: async () => { if (!await quita(t("syDelNodeQ", { name: VI.nomPaso(n) })) || S.W !== W) return; e.nodes = e.nodes.filter(x => x !== n); e.nodes.forEach(x => { if (x.tras === n.id) delete x.tras; }); cambiado(); } }]); });
   }
-  function addMenu(anchor, sub) {
-    const ks = ["lesson", ...(sub === "read" ? ["read"] : []), ...(sub === "listen" ? ["listen"] : []), "video", "game", "cards", "chest", ...(sub !== "read" ? ["read"] : []), ...(sub !== "listen" ? ["listen"] : [])];
+  /* ➜ llevar un paso a otra etapa (al final) */
+  async function mueveA(e, n) {
+    const W = S.W, id = await openModal(`<h2>➜ ${esc(t("syMoveTo"))}</h2><p class="muted">${esc(VI.nomPaso(n))}</p><div class="symv">${W.et.filter(x => x !== e).map(x => `<button class="btn" data-to="${esc(x.id)}">${esc(x.ico)} ${esc(en(W, x))} <small>${x.nodes.length}</small></button>`).join("")}</div><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
+      { onOpen: (m, done) => m.querySelectorAll("[data-to]").forEach(b => b.onclick = () => done(b.dataset.to)) });
+    const d = id && S.W === W && W.et.find(x => x.id === id); if (!d) return; e.nodes = e.nodes.filter(x => x !== n); e.nodes.forEach(x => { if (x.tras === n.id) delete x.tras; }); delete n.tras; d.nodes.push(n); cambiado(); toast("➜ " + en(W, d));
+  }
+  function addMenu(anchor, e) {
+    const ks = ["lesson", ...(e.id === "read" ? ["read"] : e.id === "listen" ? ["listen"] : []), "teo", ...["read", "listen"].filter(k => k !== e.id), "video", "game", "cards", "chest", "test", "boss"];
     openMenu(anchor, ks.map(k => ({ label: C.KINDS[k].ico + " " + kn(k), run: () => {
-      const n = C.normNode({ k, name: k === "chest" ? kn(k) : "", tpl: "globos" }); S.W.subs[sub].nodes.push(n); saveW(); render();
-      if (k !== "chest") editNode(sub, S.W.subs[sub].nodes.length - 1, true); } })));
-  }
-
-  /* ---------- Pruebas finales ---------- */
-  function renderFinal(box) {
-    const F = S.W.final, bk = C.bank(S.W), cnt = [1, 2, 3, 4].map(l => bk[l].length);
-    box.innerHTML = `<p class="muted">${esc(t("syFinalH"))}</p>
-      <div class="syfinal">${[0, 1, 2, 3].map(i => `<div class="syptest"><b>🏁 P${i + 1}</b><small>${esc(t("syPLv" + (i + 1)))}</small>
-        <label>${esc(t("syQuestions"))} <input class="field num" type="number" min="3" max="30" data-pt="${i}" value="${F.tests[i]}"></label>
-        ${cnt[i] ? "" : `<span class="sywarn">⚠ ${esc(t("syNoLv", { n: i + 1 }))}</span>`}</div>`).join("")}
-      <div class="syptest boss"><b>👹 ${esc(t("stBoss"))}</b><small>${esc(t("syBossH"))}</small>
-        <label>${esc(t("syBossMode"))} <select class="field" id="sfM">${C.BOSS.map(k => `<option value="${k}"${F.boss.mode === k ? " selected" : ""}>${esc(t("syBoss_" + k))}</option>`).join("")}</select></label>
-        <label>${esc(t("syQuestions"))} <input class="field num" type="number" min="5" max="40" id="sfN" value="${F.boss.n}"></label>
-        <label>${esc(t("syPass"))} <input class="field num" type="number" min="30" max="100" id="sfP" value="${F.boss.pass}"> %</label>
-        ${F.boss.mode !== "test" ? `<label>🤖 <select class="field" id="sfL">${["easy", "mid", "hard"].map(k => `<option value="${k}"${F.boss.lvl === k ? " selected" : ""}>${esc(t("syBot_" + k))}</option>`).join("")}</select></label>` : ""}</div></div>
-      <p class="muted" style="font-size:13px">${esc(t("syFinalNote"))}</p>`;
-    box.querySelectorAll("[data-pt]").forEach(i => i.onchange = () => { F.tests[+i.dataset.pt] = Math.max(3, Math.min(30, +i.value || 8)); saveW(); });
-    $("sfM").onchange = e => { F.boss.mode = e.target.value; saveW(); render(); };
-    $("sfN").onchange = e => { F.boss.n = Math.max(5, Math.min(40, +e.target.value || 15)); saveW(); };
-    $("sfP").onchange = e => { F.boss.pass = Math.max(30, Math.min(100, +e.target.value || 70)); saveW(); };
-    if ($("sfL")) $("sfL").onchange = e => { F.boss.lvl = e.target.value; saveW(); };
+      const lvs = e.nodes.filter(x => x.k === "test").map(x => x.lv), n = C.normNode({ k, name: k === "chest" ? kn(k) : "", tpl: "globos", lv: Math.min(4, Math.max(0, ...lvs) + 1), con: k === "teo" ? 1 : 0 });
+      e.nodes.push(n); saveW(); render(); if (k !== "chest") editNode(n.id, true); } })));
   }
 
   /* ======================= editor de un nodo ======================= */
@@ -370,13 +448,36 @@ window.VDStory = function (V) {
   const setRow = id => (window.VL ? VL.setRows() : []).find(r => r.id === id);
   const thumbs = {};
   async function thumb(k) { if (!k) return ""; if (thumbs[k] == null) thumbs[k] = await V.getImg(k) || ""; return thumbs[k]; }
-  async function editNode(sub, idx, fresh) {
-    const orig = S.W.subs[sub].nodes[idx]; if (!orig) return;
-    const N = clone(orig); N.items = vals(N.items);
-    await loadVids(); await Promise.all(N.items.map(q => thumb(q.img)));
-    const isQ = !!C.KINDS[N.k].items, langB = C.normCfg((S.st[S.sid] || {}).cfg).langB.toUpperCase();
-    const body = () => `<h2>${C.KINDS[N.k].ico} ${esc(kn(N.k))}</h2>
+  async function editNode(id, fresh) {
+    const W = S.W, e0 = etDe(id), orig = e0 && e0.nodes.find(n => n.id === id); if (!orig) return;
+    const N = clone(orig), foto = JSON.stringify(C.normNode(orig)), veci = NAV.lista("stn", id).slice(); N.items = vals(N.items);
+    await loadVids(); await Promise.all([N.img, ...N.items.map(q => q.img)].map(k => thumb(k)));
+    const isQ = !!C.KINDS[N.k].items, langB = C.normCfg((S.st[S.sid] || {}).cfg).langB.toUpperCase(), primero = e0 === W.et[0] && e0.nodes[0] === orig, global = (W.lives || C.normCfg((S.st[S.sid] || {}).cfg).lives).mode === "global";
+    let TL = "es", autoMin = N.k === "teo" && (fresh || N.min === C.leeMin(N.text)), verTeo = false, paso = null;      // teoría: idioma que se está escribiendo, tiempo propuesto y vista
+    const tk = l => l === "es" ? "text" : "text_" + l, sel = (id, L, v) => `<select class="field" id="${id}">${L.map(([k, x]) => `<option value="${k}"${String(k) === String(v) ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`, numI = (id, v, a, b) => `<input class="field num" type="number" min="${a}" max="${b}" id="${id}" value="${v}">`;
+    const deSel = () => `<label>${esc(t("syDe"))} ${sel("neDe", [["hasta", t("syDeH")], ["mundo", t("syDeW")]], N.de)}</label>`;
+    const teoBody = () => `<div class="row teoed"><span class="subtabs">${["es", ...C.TRAD].map(l => `<button type="button" class="tab${TL === l ? " on" : ""}" data-tl="${l}">${l.toUpperCase()}${l !== "es" ? (N[tk(l)] ? (N.tr && N.tr[l] ? " 🤖" : " ✔") : " —") : ""}</button>`).join("")}</span><span class="sp"></span>
+          ${TL === "es" ? `<button type="button" class="btn small" id="neTrad">🌐 ${esc(t("teoTrAll"))}</button>` : `<button type="button" class="btn small" id="neTrad">🌐 ${esc(t("teoTrOne"))}</button>${N.tr && N.tr[TL] ? `<button type="button" class="btn small acc" id="neTrOk">✔ ${esc(t("teoTrOk"))}</button>` : ""}`}</div>
+        ${TL !== "es" && N.tr && N.tr[TL] ? `<p class="sywarn" style="margin:4px 0">🤖 ${esc(t("teoTrRev"))}</p>` : ""}
+        <div class="row teotools"><button type="button" class="btn small" data-fm="b" title="${esc(t("teoFmB"))}"><b>N</b></button><button type="button" class="btn small" data-fm="ul" title="${esc(t("teoFmL"))}">• ${esc(t("teoFmL"))}</button><button type="button" class="btn small" data-fm="tab" title="${esc(t("teoFmT"))}">▦ ${esc(t("teoFmT"))}</button>
+          <button type="button" class="btn small" id="neImg">🖼 ${esc(t("vdImg"))}</button><span class="sp"></span><button type="button" class="btn small" id="neVer">${verTeo ? "✏ " + esc(t("teoEscr")) : "👁 " + esc(t("teoVer"))}</button></div>
+        ${N.img && thumbs[N.img] ? `<img class="teoimg ed" src="${thumbs[N.img]}" alt="">` : ""}
+        <textarea class="field w" id="neText" rows="10" lang="${TL}" ${verTeo ? "hidden" : ""} placeholder="${esc(t("teoPh"))}">${esc(N[tk(TL)] || "")}</textarea>${verTeo ? `<div class="teotxt caja" lang="${TL}">${C.md(N[tk(TL)] || "") || `<p class="muted">—</p>`}</div>` : ""}<p class="muted" style="font-size:13px;margin:4px 0">${esc(t("teoFmH"))}</p>
+        <div class="row syops"><label>⏱ ${esc(t("teoMin"))} ${numI("neMin", autoMin ? C.leeMin(N.text) : N.min, 0, 3600)} s</label><small class="muted" id="neMinH">${esc(t("teoMinH", { n: C.leeMin(N.text) }))}</small></div>
+        <div class="row syops"><label>❓ ${esc(t("teoNq"))} ${numI("neNq", N.nq, 0, 30)}</label><label>${esc(t("teoPass"))} ${numI("nePass", N.pass, 10, 100)} %</label><label>${esc(t("teoTq"))} ${numI("neTq", N.tq, 0, 600)} s</label></div><p class="muted" style="font-size:13px;margin:0">${esc(t("teoQH"))}</p>
+        <div class="row syops"><label><input type="checkbox" id="neProt" ${N.prot ? "checked" : ""}> 🛡 ${esc(t("teoProtL"))}</label><label>${esc(t("teoSal"))} ${sel("neSal", [["aviso", t("teoSal_aviso")], ...(global ? [["vida", t("teoSal_vida")]] : []), ["leer", t("teoSal_leer")]], N.sal)}</label></div><p class="muted" style="font-size:13px;margin:0">${esc(t("teoProtH"))}</p>
+        <div class="row syops"><label><input type="checkbox" id="neCon" ${N.con ? "checked" : ""}> 📖 ${esc(t("teoConL"))}</label><label id="neCon2W"><input type="checkbox" id="neCon2" ${N.con === 2 ? "checked" : ""}> ${esc(t("teoCon2L"))}</label></div>
+        ${primero ? `<div class="row syops"><label>🔒 ${esc(t("teoBl"))} ${sel("neBl", [["et", t("teoBl_et")], ["mundo", t("teoBl_mundo")]], N.bl)}</label></div>` : ""}`;
+    /* cómo cuenta en el camino: obligatoria · fuera del camino (siempre abierta o al llegar a una base) */
+    const camBody = () => `<div class="sycam"><label><input type="checkbox" id="neOb" ${N.fuera || N.ob === 0 ? "" : "checked"} ${N.fuera ? "disabled" : ""}> <b>${esc(t("syOb"))}</b></label> <label><input type="checkbox" id="neFu" ${N.fuera ? "checked" : ""}> 🎈 ${esc(t("syFuera"))}</label>
+        <label id="neTrW" ${N.fuera ? "" : "hidden"}>${esc(t("syTras"))} ${sel("neTr", [["", t("syTrasNo")], ...e0.nodes.filter(n => n !== orig && !n.fuera).map(n => [n.id, t("syTrasN", { n: VI.nomPaso(n) })])], N.tras || "")}</label><small class="muted">${esc(t(N.fuera ? "syFueraH" : "syObH"))}</small></div>`;
+    const body = () => `${NAV.html("stn", id, { propio: true })}<h2>${C.KINDS[N.k].ico} ${esc(kn(N.k))}</h2>
       <div class="row"><input class="field" id="neName" maxlength="80" style="flex:1;min-width:200px;font-size:18px" placeholder="${esc(t("syNodeNamePh"))}" value="${esc(N.name)}"></div>
+      ${N.k === "teo" ? teoBody() : ""}
+      ${N.k === "test" ? `<div class="row syops"><label>${esc(t("syLvSel"))} ${sel("neLv", [1, 2, 3, 4].map(k => [k, "P" + k + " · " + t("syPLv" + k)]), N.lv)}</label><label>${esc(t("syQuestions"))} ${numI("neN", N.n, 3, 30)}</label>${deSel()}</div>` : ""}
+      ${N.k === "boss" ? `<p class="muted">${esc(t("syBossH"))}</p><div class="row syops"><label>${esc(t("syBossMode"))} ${sel("neMode", C.BOSS.map(k => [k, t("syBoss_" + k)]), N.mode)}</label><label id="neNW">${esc(t("syQuestions"))} ${numI("neN", N.n, 5, 40)}</label><label>${esc(t("syPass"))} ${numI("nePass", N.pass, 30, 100)} %</label>
+          <label id="neLvlW">🤖 ${sel("neLvl", ["easy", "mid", "hard"].map(k => [k, t("syBot_" + k)]), N.lvl)}</label>${deSel()}</div>` : ""}
+      ${N.k === "test" || N.k === "boss" ? `<p id="neBk"></p><p class="muted" style="font-size:13px">${esc(t("syDeNote"))}</p>` : ""}
       ${N.k === "read" ? `<label class="lbl">📄 ${esc(t("syReadText"))}</label><textarea class="field w" id="neText" rows="8" placeholder="${esc(t("syReadTextPh"))}">${esc(N.text || "")}</textarea>` : ""}
       ${N.k === "listen" ? `<label class="lbl">🔊 ${esc(t("syListenText"))}</label><textarea class="field w" id="neText" rows="5" placeholder="${esc(t("syListenTextPh"))}">${esc(N.text || "")}</textarea>
         <div class="row"><label>${esc(t("syVoice"))} <select class="field" id="neLang">${["es", "et", "en", "ru"].map(l => `<option value="${l}"${(N.lang || "es") === l ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select></label>
@@ -391,12 +492,19 @@ window.VDStory = function (V) {
       ${N.k === "cards" ? `<label class="lbl">🃏 ${esc(t("sySetPick"))}</label><select class="field w" id="neSet"><option value="">—</option>${(window.VL ? VL.setRows() : []).map(r => `<option value="${r.id}"${N.set === r.id ? " selected" : ""}>${esc((r.path ? r.path + " › " : "") + r.name)} (${r.n})</option>`).join("")}</select>` : ""}
       ${N.k === "chest" ? `<p class="muted">${esc(t("syChestH"))}</p>` : ""}
       ${isQ ? `<div class="row" style="margin-top:12px"><h3 style="margin:0">❓ ${esc(t("syQuestionsT"))} (${N.items.length})</h3><span class="sp"></span>
-          <button class="btn small" id="neTryL">▶ ${esc(t("vdTest"))}</button><button class="btn small" id="neLib">⚡ ${esc(t("syQFromSet"))}</button><button class="btn small" id="nePaste">📋 ${esc(t("syQPaste"))}</button><button class="btn small acc" id="neAdd">➕ ${esc(t("syAddQ"))}</button></div>
+          ${N.k === "teo" ? "" : `<button class="btn small" id="neTryL">▶ ${esc(t("vdTest"))}</button>`}<button class="btn small" id="neLib">⚡ ${esc(t("syQFromSet"))}</button><button class="btn small" id="nePaste">📋 ${esc(t("syQPaste"))}</button><button class="btn small acc" id="neAdd">➕ ${esc(t("syAddQ"))}</button></div>
         <div class="syqs">${N.items.map((q, i) => qRow(q, i, langB)).join("") || `<p class="muted">${esc(t("syNoQs"))}</p>`}</div>` : ""}
-      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="neOk">💾 ${esc(t("save"))}</button></div>`;
+      ${camBody()}
+      <div class="mbtns">${["teo", "test", "boss"].includes(N.k) ? `<button class="btn small" id="neTryL">▶ ${esc(t("vdTest"))}</button><span class="sp"></span>` : ""}<button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="neOk">💾 ${esc(t("save"))}</button></div>`;
     const read = m => {
       const v = s => m.querySelector(s); N.name = v("#neName").value.trim();
-      if (v("#neText")) N.text = v("#neText").value; if (v("#neLang")) N.lang = v("#neLang").value;
+      if (N.k === "teo") {
+        const x = v("#neText").value, k = tk(TL); if (x !== (N[k] || "")) { N[k] = x; if (TL !== "es" && N.tr) delete N.tr[TL]; }                         // lo que toca el profesor queda revisado
+        if (!autoMin) N.min = v("#neMin").value; else N.min = C.leeMin(N.text); N.nq = v("#neNq").value; N.pass = v("#nePass").value; N.tq = v("#neTq").value; N.prot = v("#neProt").checked; N.sal = v("#neSal").value; N.con = v("#neCon").checked ? (v("#neCon2").checked ? 2 : 1) : 0; if (v("#neBl")) N.bl = v("#neBl").value;
+      } else if (v("#neText")) N.text = v("#neText").value;
+      if (N.k === "test") { N.lv = +v("#neLv").value; N.n = v("#neN").value; } if (N.k === "boss") { N.mode = v("#neMode").value; N.n = v("#neN").value; N.pass = v("#nePass").value; N.lvl = v("#neLvl").value; } if (v("#neDe")) N.de = v("#neDe").value;
+      if (v("#neFu").checked) { N.fuera = true; delete N.ob; N.tras = v("#neTr").value; } else { delete N.fuera; delete N.tras; if (v("#neOb").checked) delete N.ob; else N.ob = 0; }
+      if (v("#neLang")) N.lang = v("#neLang").value;
       if (N.k === "listen") { N.yt = v("#neYt").value.trim(); N.a = +v("#neA").value || 0; N.b = +v("#neB").value || 0; }
       if (N.k === "video") { N.vid = v("#neVid").value; N.yt = N.vid ? ((VIDS[N.vid] || {}).src || {}).url || "" : v("#neYt").value.trim(); }
       if (N.k === "game") { N.tpl = v("#neTpl").value; N.items = v("#neAuto").checked ? [] : v("#neWords").value.split(/\n/).map(l => l.split(/=|\t|;/).map(x => x.trim())).filter(p => p[0]).map(p => ({ a: p[0], b: p[1] || "" })); }
@@ -415,6 +523,11 @@ window.VDStory = function (V) {
       const re = () => { const ov = m.parentNode, sc = ov.scrollTop; m.innerHTML = `<button class="xbtn" data-close>✕</button>` + body(); m.querySelectorAll("[data-close]").forEach(b => b.onclick = () => done(null)); wire(); ov.scrollTop = sc; };
       const wire = () => {
         const q = s => m.querySelector(s);
+        m.querySelectorAll("[data-nvd]").forEach(b => b.onclick = () => { if (document.querySelector(".slwrap")) return; paso = NAV.lado("stn", id, +b.dataset.nvd); if (!paso) return; read(m); const o = out(); done(fresh || JSON.stringify(o) !== foto ? o : null); });      // antes de pasar, guarda
+        q("#neFu").onchange = () => { read(m); re(); };
+        if (q("#neBk")) { const bk = () => { read(m); const o = out(), r = C.reserva(W, o); q("#neBk").innerHTML = `<span class="${r.falta ? "sywarn" : "muted"}">${r.falta ? "⚠ " : "✔ "}${esc(t("syFalla_banco", r))}</span>`; if (q("#neLvlW")) { q("#neLvlW").hidden = o.mode === "test"; q("#neNW").hidden = o.mode !== "test"; } };
+          ["#neLv", "#neN", "#neDe", "#neMode", "#nePass", "#neLvl"].forEach(x => q(x) && (q(x).onchange = bk)); bk(); }
+        if (N.k === "teo") wireTeo(m, q, re);
         if (q("#neAdd")) q("#neAdd").onclick = e => { e.stopPropagation(); read(m); openMenu(q("#neAdd"), C.QORDER.map(k => ({ label: C.QT[k].ico + " " + qn(k) + " · N" + C.lvAuto({ t: k }), run: () => {
           N.items.push(k === "tf" ? { t: k, a: true } : k === "writeimg" ? { t: k, help: "letters" } : { t: k }); re(); const rows = m.querySelectorAll("[data-q]"); const last = rows[rows.length - 1]; if (last) { last.scrollIntoView({ block: "center" }); const i = last.querySelector("input,textarea"); if (i) i.focus(); } } }))); };
         if (q("#neLib")) q("#neLib").onclick = async () => { read(m); const its = await qFromSet(); if (its && its.length) { N.items.push(...its); await Promise.all(its.map(x => thumb(x.img))); re(); } };
@@ -431,20 +544,45 @@ window.VDStory = function (V) {
           const msg = C.need(it), w = row.querySelector(".syqmsg"); if (w) { w.textContent = msg ? "⚠ " + t("syNeed_" + msg) : ""; }
           const tag = row.querySelector(".syqlv"); if (tag) tag.innerHTML = lvTag(C.lvOf(it), !(it.lv >= 1)); }));
         if (q("#neSay")) q("#neSay").onclick = () => { read(m); speak(N.text, N.lang); };
-        if (q("#neAuto")) q("#neAuto").onchange = e => { q("#neOwn").style.display = e.target.checked ? "none" : ""; if (!e.target.checked && !q("#neWords").value.trim()) q("#neWords").value = C.subWords(S.W, sub).map(x => x.a + (x.b ? " = " + x.b : "")).join("\n"); };
-        if (q("#neTry")) q("#neTry").onclick = () => { read(m); playGame(S.W, sub, out()); };
-        if (q("#neTryL")) q("#neTryL").onclick = () => { read(m); playNode(S.W, sub, out()); };
+        if (q("#neAuto")) q("#neAuto").onchange = e => { q("#neOwn").style.display = e.target.checked ? "none" : ""; if (!e.target.checked && !q("#neWords").value.trim()) q("#neWords").value = C.gameWords(S.W, e0.id).map(x => x.a + (x.b ? " = " + x.b : "")).join("\n"); };
+        if (q("#neTry")) q("#neTry").onclick = () => { read(m); playNode(S.W, e0, out()); };
+        if (q("#neTryL")) q("#neTryL").onclick = () => { read(m); playNode(S.W, e0, out()); };
         q("#neOk").onclick = () => { read(m); done(out()); };
       };
       wire();
     });
-    if (!r) { if (fresh && !orig.name && !vals(orig.items).length && orig.k !== "chest") { S.W.subs[sub].nodes.splice(idx, 1); saveW(); render(); } return; }
+    const pasa = () => { if (paso) setTimeout(() => NAV.salta("stn", paso, veci), 0); };
+    if (S.W !== W) return;
+    if (!r) { if (fresh && !paso && foto === JSON.stringify(C.normNode(orig))) { e0.nodes = e0.nodes.filter(n => n !== orig); saveW(); render(); } return pasa(); }      // recién añadido y cancelado: no se queda
     if (r.k === "video" && !r.vid && r.yt) { const id = await makeVideo(r.yt, r.name); if (id) { r.vid = id; await loadVids(); } else toast(t("vdBadUrl"), true); }
     if (!r.name) r.name = r.k === "game" ? kn("game") + " · " + t("exT_" + r.tpl) : r.k === "video" && r.vid ? videoName(r.vid) : "";
-    S.W.subs[sub].nodes[idx] = r; saveW(); render(); toast("💾 " + (r.name || kn(r.k)));
+    if (r.k === "teo" && orig.text && r.text !== orig.text) { const L = C.TRAD.filter(l => r[tk(l)] && r[tk(l)] === orig[tk(l)]); if (L.length) { r.tr = Object.assign({}, r.tr, Object.fromEntries(L.map(l => [l, 1]))); toast("🌐 " + t("teoTrCamb", { l: L.map(l => l.toUpperCase()).join(", ") }), true); } }      // ha cambiado el español: esas traducciones hay que revisarlas
+    const i = e0.nodes.indexOf(orig); if (i < 0) return pasa(); e0.nodes[i] = r; if (r.fuera) e0.nodes.forEach(x => { if (x.tras === r.id) delete x.tras; }); cambiado(); toast("💾 " + VI.nomPaso(r)); pasa();
+
+    /* lo propio de la 📜 Teoría: idiomas, formato, traducción y tiempo propuesto */
+    function wireTeo(m, q, re) {
+      const ta = q("#neText"), c2 = () => { q("#neCon2W").hidden = !q("#neCon").checked; }; q("#neCon").onchange = c2; c2();
+      m.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { read(m); TL = b.dataset.tl; re(); }); q("#neVer").onclick = () => { read(m); verTeo = !verTeo; re(); };
+      q("#neMin").oninput = () => { autoMin = false; }; ta.oninput = () => { if (TL !== "es") return; const n = C.leeMin(ta.value); q("#neMinH").textContent = t("teoMinH", { n }); if (autoMin) q("#neMin").value = n; };
+      q("#neImg").onclick = async () => { read(m); const k = await pickImg(); if (k == null) return; N.img = k; if (k) await thumb(k); re(); };
+      m.querySelectorAll("[data-fm]").forEach(b => b.onclick = () => { if (verTeo) return; const a = ta.selectionStart, z = ta.selectionEnd, x = ta.value, s0 = x.slice(a, z), k = b.dataset.fm;
+        const y = k === "b" ? "**" + (s0 || t("teoFmB").toLowerCase()) + "**" : k === "ul" ? (s0 || t("teoFmL")).split("\n").map(l => "- " + l.replace(/^\s*-\s+/, "")).join("\n") : "| ser | estar |\n| --- | --- |\n| soy | estoy |\n| eres | estás |";
+        const pre = k !== "b" && a > 0 && x[a - 1] !== "\n" ? "\n" : "", pos = k === "tab" ? "\n" : ""; ta.value = x.slice(0, a) + pre + y + pos + x.slice(z); ta.focus(); const d = a + pre.length; k === "b" ? ta.setSelectionRange(d + 2, d + y.length - 2) : ta.setSelectionRange(d + y.length + pos.length, d + y.length + pos.length); ta.dispatchEvent(new Event("input")); });
+      if (q("#neTrOk")) q("#neTrOk").onclick = () => { read(m); if (N.tr) delete N.tr[TL]; re(); };
+      q("#neTrad").onclick = async () => {
+        read(m); if (!String(N.text || "").trim()) return toast(t("syFalla_text"), true); const b = q("#neTrad"), L = TL === "es" ? C.TRAD.filter(l => !N[tk(l)]) : [TL]; if (!L.length) return toast(t("teoTrYa"));
+        if (TL !== "es" && N[tk(TL)] && !await confirmBox(t("teoTrQ", { l: TL.toUpperCase() }), t("teoTrOne"), false)) return;
+        b.disabled = true; b.textContent = "⏳ " + t("vlTrWorking"); const { L: F, T } = C.trozos(N.text), base = N.text; let R = [];
+        try { R = await VDFrases.traducir(T.map((text, i) => ({ id: i, campo: "teo", text, have: {} })), { source: "es", targets: L }); } catch (e) { console.warn("teoría", e); }
+        if (!m.isConnected) return; read(m); let mal = 0;
+        if (N.text === base) L.forEach(l => { const M = R.filter(r => r.lang === l), ok = M.filter(r => r.text); mal += M.length - ok.length; if (!ok.length) return; const X = T.slice(); ok.forEach(r => { X[r.id] = r.text; }); N[tk(l)] = C.une(F, X); N.tr = Object.assign({}, N.tr, { [l]: 1 }); });
+        if (!R.length) toast(t("vlTrFail", { n: T.length }), true); else if (mal) toast(t("teoTrMal", { n: mal }), true); else toast("🌐 " + t("teoTrHecho")); re();
+      };
+    }
   }
   /* una fila de pregunta con los campos de su tipo */
   function qRow(q, i, langB) {
+    if (q.tipo && !q.t) return `<div class="syq" data-qs="${i}"><div class="row syqh"><b>${i + 1}. 📦 ${esc(t("syQSet1"))}</b><small class="muted">${esc(q.tipo)}${q.texto ? " · " + esc(String(q.texto).slice(0, 80)) : ""}</small><span class="sp"></span><button class="btn icon small" data-qdel="${i}">✕</button></div><small class="muted">${esc(t("syQSetH"))}</small></div>`;      // de los Sets: se guarda, se jugará en la 18B
     const T = C.QT[q.t]; if (!T) return "";
     const lbl = f => t("syF_" + q.t + "_" + f) !== "syF_" + q.t + "_" + f ? t("syF_" + q.t + "_" + f) : t("syF_" + f).replace("{l}", langB);
     const fld = ([f, kind]) => {
@@ -472,7 +610,7 @@ window.VDStory = function (V) {
     return new Promise(res => {
       const ov = document.createElement("div"); ov.className = "exsheet syshe"; ov.innerHTML = `<div class="mbox wide exsheetbox"><button class="xbtn" data-close>✕</button>${html}</div>`; document.body.append(ov);
       const m = ov.firstChild; let fin = false; const done = v => { if (fin) return; fin = true; ov.remove(); document.removeEventListener("keydown", k); res(v); };
-      const k = e => { if (e.key === "Escape" && !document.querySelector("#modal.on") && !document.querySelector("#menu.on")) done(null); }; document.addEventListener("keydown", k);
+      const k = e => { if (e.key === "Escape" && !document.querySelector(".slwrap") && !document.querySelector("#modal.on") && !document.querySelector("#menu.on")) done(null); }; document.addEventListener("keydown", k);
       m.querySelectorAll("[data-close]").forEach(b => b.onclick = () => done(null)); onOpen(m, done);
     });
   }
@@ -531,14 +669,6 @@ window.VDStory = function (V) {
     if (V.speak && (lang || "es") === "es") return V.speak(txt);
     try { const u = new SpeechSynthesisUtterance(txt); u.lang = { es: "es-ES", et: "et-EE", en: "en-GB", ru: "ru-RU" }[lang] || "es-ES"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
-  async function playGame(w, sub, n, onEnd) {
-    if (!window.EX) return;
-    const items = vals(n.items).length ? vals(n.items) : C.subWords(w, sub);
-    if (items.length < 3) return toast(t("syGameFew"), true);
-    const imgs = {}; for (const it of items) if (it.img && !imgs[it.img]) { const s = await V.getImg(it.img); if (s) imgs[it.img] = s; }
-    EX.tryPlay({ name: n.name || t("exT_" + n.tpl), tpl: n.tpl, style: "pizarra", lang: "es", items: items.map(x => ({ a: x.a, b: x.b || x.a, img: x.img || "" })), groups: [], text: "", extra: [], diag: { img: "", pins: [] }, opts: {}, imgs }, false,
-      onEnd ? r => { const tot = r.tot || (r.ok || 0) + (r.bad || 0), pct = tot ? Math.round(100 * (r.ok || 0) / tot) : 0; onEnd({ pct, ok: r.ok || 0, bad: r.bad || 0, tot, ms: r.ms || 0, out: "done" }); } : undefined);
-  }
   async function makeVideo(url, name) {
     const ps = window.VID && VID._ && VID._.parseSrc; const src = ps ? ps(url) : null; if (!src) return "";
     const id = rid(), now = B.now();
@@ -549,7 +679,7 @@ window.VDStory = function (V) {
   const imgName = id => { const m = (V.imgs() || {})[id]; return m ? (m.name || m.key || id) : id; };
 
   /* ======================= ⚡ generar desde sets de la Biblioteca ======================= */
-  async function fromSetsModal(wid) {
+  async function fromSetsModal(wid, eid) {
     const rows = window.VL ? VL.setRows() : []; if (!rows.length) return toast(t("vdNoSets"), true);
     const r = await openModal(`<h2>⚡ ${esc(t("syFromSets"))}</h2><p class="muted" style="font-size:14px">${esc(t(wid ? "syGenInto" : "syGenNew"))}</p>
       <input class="field w" id="fsQ" type="search" placeholder="${esc(t("searchPh"))}">
@@ -564,10 +694,10 @@ window.VDStory = function (V) {
     if (!r) return;
     const lb = C.normCfg((S.st[S.sid] || {}).cfg).langB, names = { words: t("syGenWords"), write: t("syGenWrite"), chest: kn("chest"), game: kn("game"), review: t("syGenReview") };
     const gen = async ids => C.genVocab(await VL.wordCards(ids), { per: r.per, langB: lb, names });
-    if (wid) { const nodes = await gen(r.ids); S.W.subs.voc.nodes.push(...nodes); saveW(); render(); return toast("⚡ " + t("syGenOk", { n: nodes.length })); }
+    if (wid) { const nodes = await gen(r.ids); const e = S.W && (S.W.et.find(x => x.id === eid) || S.W.et[0]); if (!e) return; e.nodes.push(...nodes); S.et = e.id; cambiado(); return toast("⚡ " + t("syGenOk", { n: nodes.length })); }
     const groups = r.sep ? r.ids.map(id => [id]) : [r.ids]; let last = "", n = worldIds(S.sid).length;
     for (const g of groups) { const nodes = await gen(g); const nm = rows.find(x => x.id === g[0]).name + (g.length > 1 ? " +" + (g.length - 1) : "");
-      last = await newWorldRec(S.sid, { name: nm, ico: ICONS[n % ICONS.length], col: COLS[n % COLS.length], subs: { voc: { nodes } } }); n++; }
+      const et = C.plantilla("curr"); et[0].nodes = nodes; last = await newWorldRec(S.sid, { fmt: 2, name: nm, ico: ICONS[n % ICONS.length], col: COLS[n % COLS.length], et }); n++; }
     toast("⚡ " + t("syGenWorldsOk", { n: groups.length })); if (groups.length === 1) openWorld(last); else render();
   }
 
@@ -586,12 +716,15 @@ window.VDStory = function (V) {
     if (!R.worlds.length) return toast(t("vdBadJson"), true);
     let made = 0;
     for (const v of R.videos) { const id = await makeVideo(v.yt, v.node.name); if (id) { v.node.vid = id; made++; } }
-    const nNodes = R.worlds.reduce((a, w) => a + C.SUBS.reduce((b, s) => b + w.subs[s].nodes.length, 0), 0), nQ = R.worlds.reduce((a, w) => a + C.SUBS.reduce((b, s) => b + w.subs[s].nodes.reduce((c, n) => c + vals(n.items).length, 0), 0), 0);
-    if (intoWorld && S.W) { C.SUBS.forEach(s => R.worlds.forEach(w => S.W.subs[s].nodes.push(...w.subs[s].nodes))); saveW(); render(); }
+    const nNodes = R.worlds.reduce((a, w) => a + pasos(w).length, 0), nQ = R.worlds.reduce((a, w) => a + pasos(w).reduce((b, n) => b + vals(n.items).length, 0), 0);
+    if (intoWorld && S.W) {                                                                              // a la etapa que se llama igual (o la misma de siempre); si no está, se añade
+      const W = S.W, tiene = pasos(W).some(n => n.k === "test" || n.k === "boss"), nk = (w, e) => norm(en(w, e));
+      R.worlds.forEach(w => w.et.forEach(e => { if (!e.nodes.length || (R.viejo && e.id === "final" && tiene)) return; const d = W.et.find(x => (C.BASE_ET.includes(e.id) && x.id === e.id) || nk(W, x) === nk(w, e));
+        if (d) d.nodes.push(...e.nodes); else if (W.et.length < C.MAX_ET) { if (W.et.some(x => x.id === e.id)) e.id = rid(); W.et.push(e); } else W.et[W.et.length - 1].nodes.push(...e.nodes); })); cambiado(); }
     else if (S.view === "list" || !S.sid || !S.st[S.sid] || (R.story && S.view === "list")) {
       const sid = rid(), now = B.now(), st = R.story || { name: R.worlds[0].name, curso: "" };
-      await B.set(P("story/s/" + sid), { name: (st.name || R.worlds[0].name).slice(0, 80), curso: st.curso || "", groups: {}, cfg: C.CFG0(), order: [], createdAt: now, updatedAt: now });
-      S.st[sid] = { name: st.name, order: [] }; S.sid = sid; watchWorlds(sid);
+      await B.set(P("story/s/" + sid), { name: (st.name || R.worlds[0].name).slice(0, 80), curso: st.curso || "", groups: {}, cfg: C.CFG0(), order: [], createdAt: now, updatedAt: now, fmt: 2, mig: now });
+      S.st[sid] = { name: st.name, order: [], createdAt: now, fmt: 2, mig: now }; S.sid = sid; watchWorlds(sid);
       for (const w of R.worlds) await newWorldRec(sid, w);
       S.view = "story"; render();
     } else { for (const w of R.worlds) await newWorldRec(S.sid, w); if (S.view !== "world") render(); }
@@ -604,13 +737,13 @@ window.VDStory = function (V) {
   function dl(obj, name) { const b = new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" }); (V.download || ((bl, n) => { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = n; a.click(); }))(b, name); }
   const fname = s => String(s || "historia").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
   async function exportStory(sid) {
-    const s = S.st[sid]; if (!s) return; const ws = await B.get(P("story/w/" + sid)) || {};
+    const s = S.st[sid]; if (!s) return; if (vieja(s)) return toast(t("syMigBadH"), true); const ws = await B.get(P("story/w2/" + sid)) || {};
     const ids = [...vals(s.order).filter(id => ws[id]), ...Object.keys(ws).filter(id => !vals(s.order).includes(id))];
-    await loadVids(); const W = ids.map(id => videoUrls(C.normWorld(ws[id])));
+    await loadVids(); const W = ids.map(id => ({ id, ...videoUrls(C.normWorld(ws[id], id)) }));
     dl(C.storyJSON(s, W, imgName), fname(s.name) + ".json");
   }
-  async function exportWorld(wid) { const w = S.w[wid]; if (!w) return; await loadVids(); dl(C.toJSON(videoUrls(C.normWorld(w)), imgName), fname(w.name) + ".json"); }
-  function videoUrls(w) { C.SUBS.forEach(s => w.subs[s].nodes.forEach(n => { if (n.k === "video" && n.vid && VIDS[n.vid]) n.yt = ((VIDS[n.vid].src || {}).url) || n.yt || ""; })); return w; }
+  async function exportWorld(wid) { const w = S.w[wid]; if (!w) return; await loadVids(); dl(C.toJSON(videoUrls(C.normWorld(w, wid)), imgName, wid), fname(w.name) + ".json"); }
+  function videoUrls(w) { pasos(w).forEach(n => { if (n.k === "video" && n.vid && VIDS[n.vid]) n.yt = ((VIDS[n.vid].src || {}).url) || n.yt || ""; }); return w; }
   function gptHelp() {
     const txt = t("syGptPrompt");
     openModal(`<h2>🤖 ${esc(t("vdGptT"))}</h2><p class="muted" style="font-size:14px">${esc(t("syGptH"))}</p>
@@ -619,77 +752,28 @@ window.VDStory = function (V) {
       { wide: true, onOpen: m => { m.querySelector("#gpC").onclick = () => copyText(txt); } });
   }
 
-  /* ======================= ▶ vista previa del alumno ======================= */
+  /* ======================= ▶ vista previa del alumno ======================= (mismas pantallas que el alumno, js/story-vista.js; todo abierto y sin guardar nada) */
   function renderPreview(el) {
-    const s = S.st[S.sid], W = worldsOf(S.sid), cfg = C.normCfg(s.cfg);
-    const top = `<div class="stbanner">👁 ${esc(t("syPvBanner"))}</div>`;
-    const w = W.find(x => x.id === S.pv.w);
+    const s = S.st[S.sid], W = worldsOf(S.sid), cfg = C.normCfg(s.cfg), top = `<div class="stbanner">👁 ${esc(t("syPvBanner"))}</div>`, w = W.find(x => x.id === S.pv.w), arriba = () => { render(); window.scrollTo(0, 0); };
     if (!w) {
-      const pos = i => ({ x: [8, 52, 20, 64, 30, 72, 10, 54][i % 8], y: 4 + i * (86 / Math.max(1, W.length)) });
       el.innerHTML = `${top}<div class="row"><button class="btn small" id="pvBack">← ${esc(s.name || "")}</button><h2 style="margin:0">🗺 ${esc(s.name || "")}</h2><span class="sp"></span>
-          <span class="stchar">🧑‍🎓 · ⭐ 0 · ❤ ${cfg.lives.mode === "none" ? "∞" : cfg.lives.n} · 🔥 0</span><button class="btn small" disabled>🔁 ${esc(t("syRepasar"))}</button></div>
-        <div class="stmap" style="height:${Math.max(420, W.length * 90 + 80)}px">${W.map((x, i) => { const p = pos(i);
-          return `<button class="stisle" data-pw="${x.id}" style="--c:${x.col};--x:${p.x}%;--y:${p.y}%"><span class="sti">${esc(x.ico)}</span><b>${esc(x.name)}</b><i style="--p:0%"></i></button>`; }).join("") || `<p style="padding:40px;color:#fff">${esc(t("syNoWorlds"))}</p>`}
-          ${W.length > 1 ? `<svg class="stpath" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${W.map((x, i) => { const p = pos(i); return (p.x + 8) + "," + (p.y + 5); }).join(" ")}" /></svg>` : ""}</div>`;
-      $("pvBack").onclick = () => go("story");
-      el.querySelectorAll("[data-pw]").forEach(b => b.onclick = () => { S.pv = { w: b.dataset.pw, s: "" }; render(); window.scrollTo(0, 0); });
-      return;
+          <span class="stchar">🧑‍🎓 · ⭐ 0 · ❤ ${cfg.lives.mode === "none" ? "∞" : cfg.lives.n} · 🔥 0</span><button class="btn small" disabled>🔁 ${esc(t("syRepasar"))}</button></div>${VI.mapa(W, { abierto: () => true, pct: () => 0 })}`;
+      $("pvBack").onclick = () => go("story"); el.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { S.pv = { w: b.dataset.sw, s: "" }; arriba(); }); return;
     }
-    const ord = C.subOrder(w, w.id); if (!ord.includes(S.pv.s)) S.pv.s = "voc";
-    const sub = S.pv.s, L = sub === "final" ? [...[0, 1, 2, 3].map(i => ({ id: "p" + i, k: "test", name: "P" + (i + 1) + " · N" + (i + 1), n: w.final.tests[i] })), { id: "boss", k: "boss", name: t("stBoss"), n: w.final.boss.n }] : w.subs[sub].nodes;
-    el.innerHTML = `${top}<div class="row"><button class="btn small" id="pvBack">← ${esc(t("syMap"))}</button><h2 style="margin:0">${esc(w.ico)} ${esc(w.name)}</h2><span class="sp"></span>
-        <button class="btn small" id="pvEd">✏ ${esc(t("edit"))}</button></div>
-      <div class="subtabs stsubs">${ord.map((k, i) => `<button class="tab${sub === k ? " on" : ""}" data-ps="${k}">${i + 1} · ${C.SUBICO[k]} ${esc(sn(k))}</button>`).join("")}</div>
-      <div class="stroad" style="--c:${w.col}">${L.map((n, i) => { const ico = n.k === "boss" ? (w.final.boss.mode === "flota" ? "🚢" : w.final.boss.mode === "tenis" ? "🎾" : "👹") : n.k === "test" ? "🏁" : C.KINDS[n.k].ico;
-        return `<div class="stnode ${i === 0 ? "now" : ""} ${n.k === "boss" ? "boss" : n.k === "chest" ? "chest" : "lesson"}" style="--o:${Math.round(Math.sin(i * 1.1) * 90)}px"><button data-pn="${i}">${ico}</button>${i === 0 ? `<span class="stme">🧑‍🎓</span>` : ""}<small>${esc(n.name || kn(n.k))}</small></div>`; }).join("") || `<p class="muted">${esc(t("syNoNodes"))}</p>`}</div>`;
-    $("pvBack").onclick = () => { S.pv = { w: "", s: "" }; render(); };
-    $("pvEd").onclick = () => openWorld(w.id);
-    el.querySelectorAll("[data-ps]").forEach(b => b.onclick = () => { S.pv.s = b.dataset.ps; render(); });
-    el.querySelectorAll("[data-pn]").forEach(b => b.onclick = () => nodeInfo(w, sub, L[+b.dataset.pn]));
+    const V0 = VI.visibles(w); if (V0.length === 1) S.pv.s = V0[0].id; const i = w.et.findIndex(e => e.id === S.pv.s), e = w.et[i], ed = `<button class="btn small" id="pvEd">✏ ${esc(t("edit"))}</button>`;
+    el.innerHTML = `${top}<div class="row"><button class="btn small" id="pvBack">← ${esc(e && V0.length > 1 ? w.name : t("syMap"))}</button><h2 style="margin:0">${esc(w.ico)} ${esc(w.name)}</h2><span class="sp"></span>${ed}</div>
+      ${e ? `${V0.length > 1 ? `<h3 class="c ssh">${esc(e.ico)} ${esc(en(w, e))}</h3>` : ""}${VI.camino(w, i, { libre: true })}` : VI.etapas(w, { libre: true })}`;
+    $("pvBack").onclick = () => { S.pv = { w: e && V0.length > 1 ? w.id : "", s: "" }; arriba(); }; $("pvEd").onclick = () => { openWorld(w.id); if (e) { S.et = e.id; render(); } };
+    el.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { S.pv.s = b.dataset.ss; arriba(); });
+    el.querySelectorAll("[data-sn]").forEach(b => b.onclick = () => playNode(w, e, e.nodes.find(n => n.id === b.dataset.sn)));
   }
-  /* ▶ jugar un paso con el motor de la 12B (vista previa del profesor: no se guarda nada). ctx.onDone(res con estrellas) lo usará el alumno en la 12C */
-  function heartsOf(w, cfg) { const l = w.lives || cfg.lives; return l.mode === "none" ? 0 : l.n; }
-  async function playNode(w, sub, n, cfg, ctx = {}) {
-    cfg = cfg || C.normCfg((S.st[S.sid] || {}).cfg);
-    const done = r => { if (!r || r.out === "quit" || r.out === "empty") { ctx.onDone && ctx.onDone(r); return; }
-      if (r.stars == null) r.stars = C.starsOf(r.pct || 0, cfg.stars); if (r.passed == null) r.passed = r.stars > 0;
-      if (ctx.onDone) ctx.onDone(r); else if (n.k === "game" || n.k === "video") toast(`${"★".repeat(r.stars) || "☆"} · ${r.pct} %`); };
-    const base = { title: n.name || kn(n.k), tildeFrom: cfg.tildeFrom, langB: cfg.langB, pool: C.allItems(w), getImg: k => (ctx.getImg || V.getImg)(k), stars: cfg.stars, hearts: heartsOf(w, cfg), onEnd: done };
-    if (n.k === "lesson" || n.k === "read" || n.k === "listen")
-      return VDLesson.play(Object.assign(base, { items: clone(vals(n.items)), kind: n.k, text: n.text, audio: n.k === "listen" ? { text: n.text, lang: n.lang || "es", yt: n.yt, a: n.a, b: n.b } : null }));
-    if (n.k === "test") { const k = +n.id.slice(1) + 1; return VDLesson.play(Object.assign(base, { title: "🏁 P" + k, items: C.testItems(w, k, w.final.tests[k - 1]), kind: "test", requeue: false })); }
-    if (n.k === "boss") { const B0 = w.final.boss;
-      if (B0.mode === "test") return VDLesson.play(Object.assign(base, { title: "👹 " + t("stBoss"), items: C.bossItems(w, B0.n), kind: "boss", requeue: false, pass: B0.pass }));
-      return VDLesson.boss(Object.assign(base, { title: t("syBoss_" + B0.mode), mode: B0.mode, lvl: B0.lvl, items: C.bossItems(w, 40), name: t("stBoss"),
-        onEnd: r => { if (r && r.out === "done") r.stars = r.passed ? Math.max(1, r.stars) : 0; done(r); } })); }
-    if (n.k === "game") return playGame(w, sub, n, done);
-    if (n.k === "video") return playVideo(n, ctx, done);
-    if (n.k === "cards") { if (ctx.cards) return ctx.cards(n, done); if (window.VL && n.set && setRow(n.set)) { VL.openFc(n.set); return; } return toast(t("syNoSet"), true); }
-    if (n.k === "chest") { if (ctx.chest) return ctx.chest(n, done); return toast("🎁 " + t("syChestH")); }
-  }
-  async function playVideo(n, ctx, done) {
-    if (!window.VID || !VID.runTask) return;
-    let d = ctx.video ? await ctx.video(n) : null;
-    if (!d && n.vid) { const v = await B.get(P("videos/v/" + n.vid)); if (v) d = { name: v.name, vid: v, imgs: await B.get(P("videos/i/" + n.vid)) || {} }; }
-    if (!d) return toast(t("syNoVideo"), true);
-    const ov = document.createElement("div"); ov.className = "slwrap"; ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="svX">✕</button><b>🎬 ${esc(n.name || d.name || "")}</b></div><div class="slmain" id="svBox"></div></div>`;
-    document.body.append(ov); document.body.classList.add("slopen");
-    let run = null; const close = r => { try { run && run.pl && run.pl.pause && run.pl.pause(); } catch (e) {} ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); done(r); };
-    ov.querySelector("#svX").onclick = () => close({ out: "quit" });
-    run = VID.runTask(ov.querySelector("#svBox"), d, { onEnd: r => { const tot = (r.ok || 0) + (r.bad || 0), pct = tot ? Math.round(100 * (r.ok || 0) / tot) : 100;
-      setTimeout(() => close({ pct, ok: r.ok || 0, bad: r.bad || 0, tot, ms: r.ms || 0, out: "done" }), 1500); } });
-  }
-  async function nodeInfo(w, sub, n) {
-    if (window.VDLesson && n.k !== "chest") return playNode(w, sub, n);
-    if (n.k === "test" || n.k === "boss") { const bk = C.bank(w), lv = n.k === "boss" ? 4 : +n.id.slice(1) + 1, have = [1, 2, 3, 4].filter(l => l <= lv).reduce((a, l) => a + bk[l].length, 0);
-      return openModal(`<h2>${n.k === "boss" ? "👹" : "🏁"} ${esc(n.name)}</h2><p>${esc(t(n.k === "boss" ? "syPvBoss" : "syPvTest", { n: n.n, lv, have, mode: t("syBoss_" + w.final.boss.mode), pass: w.final.boss.pass }))}</p><p class="muted">${esc(t("syPv12B"))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`); }
-    await Promise.all(vals(n.items).map(q => thumb(q.img)));
-    const qs = vals(n.items).map((q, i) => `<li>${C.QT[q.t].ico} <b>${esc(qn(q.t))}</b> ${lvTag(C.lvOf(q), !(q.lv >= 1))} — ${esc(qText(q))}${q.img && thumbs[q.img] ? ` <img class="sythumb" src="${thumbs[q.img]}" alt="">` : ""}</li>`).join("");
-    openModal(`<h2>${C.KINDS[n.k].ico} ${esc(n.name || kn(n.k))}</h2>${n.k === "read" && n.text ? `<div class="syread">${esc(n.text)}</div>` : ""}
-      ${n.k === "listen" ? `<div class="row">${n.text ? `<button class="btn small" id="niSay">🔊 ${esc(t("syListenTry"))}</button>` : ""}${n.yt ? `<span class="muted">▶ ${esc(n.yt)} (${n.a || 0}–${n.b || "…"} s)</span>` : ""}</div>` : ""}
-      ${n.k === "video" ? `<p>🎬 ${esc(videoName(n.vid) || n.yt || t("syNoVideo"))}</p>` : ""}${n.k === "cards" ? `<p>🃏 ${esc((setRow(n.set) || {}).name || t("syNoSet"))}</p>` : ""}${n.k === "chest" ? `<p>🎁 ${esc(t("syChestH"))}</p>` : ""}
-      ${qs ? `<ol class="syqlist">${qs}</ol>` : ""}<p class="muted">${esc(t("syPv12B"))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
-      { wide: true, onOpen: m => { const b = m.querySelector("#niSay"); if (b) b.onclick = () => speak(n.text, n.lang); } });
+  /* ▶ jugar un paso sin guardar nada */
+  function playNode(w, e, n) {
+    const cfg = C.normCfg((S.st[S.sid] || {}).cfg), lv = w.lives || cfg.lives; if (!e) e = w.et.find(x => x.nodes.some(y => y.id === n.id));
+    const done = r => { if (!r || r.out === "quit" || r.out === "empty") return; if (r.stars == null) r.stars = C.starsOf(r.pct || 0, cfg.stars); if (n.k === "game" || n.k === "video") toast(`${"★".repeat(r.stars) || "☆"} · ${r.pct} %`); };
+    return VI.jugar({ w, e, n, c: cfg, hearts: lv.mode === "none" ? 0 : lv.n, vidas: lv.mode === "global", getImg: V.getImg, done, memo: {}, onSalida: () => {}, retry: () => playNode(w, e, n),
+      cards: () => { if (window.VL && n.set && setRow(n.set)) VL.openFc(n.set); else toast(t("syNoSet"), true); }, chest: () => toast("🎁 " + t("syChestH")),
+      video: async (x, fin, base) => { let d = null; if (n.vid) { const v = await B.get(P("videos/v/" + n.vid)); if (v) d = { name: v.name, vid: v, imgs: await B.get(P("videos/i/" + n.vid)) || {} }; } VI.verVideo(n, d, base, done); } });
   }
   function qText(q) {
     switch (q.t) {

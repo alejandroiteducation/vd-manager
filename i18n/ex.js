@@ -63,8 +63,8 @@ Object.assign(I18N.es, es, {
   exLevel: "Nivel", exTopic: "Tema", exTopicPh: "p. ej. la familia, el cuerpo…", exAuthor: "Autor", exComDone: "Compartido en la Comunidad", exComEmpty: "No hay nada todavía.", exCopy: "Copiar", exComDelQ: "¿Retirar de la Comunidad?",
   exOp: "Operación", exMix: "Mezcla", exN: "Cuántas", exOut: "Plantilla", exML_10: "Hasta 10", exML_20: "Hasta 20", exML_100: "Hasta 100", exML_miss: "Número que falta", exML_2d: "2 cifras", exML_3d: "3 cifras", exML_dec: "Decimales", exML_frac: "Fracciones",
   vdTask: "Tarea / enlace para los alumnos", vdHtml: "Descargar HTML", vdTaskNoFile: "Para tareas, enlaces y HTML el vídeo tiene que ser de YouTube o Vimeo (un archivo de tu ordenador no lo pueden ver los alumnos en casa).", vdRepNoMore: "Ya no te quedan repeticiones en este fragmento",
-  stSkel: "Esqueleto del modo historia: solo para ver cómo quedará. Aún no tiene función (Fase 12).", stTitle: "Historia", stHelp: "Cada mundo es un tema; dentro, los submundos se juegan como un camino de lecciones.",
-  stW_school: "La escuela", stW_family: "La familia", stW_food: "La comida", stW_house: "La casa", stW_weather: "El tiempo", stW_travel: "Los viajes", stLocked: "Mundo bloqueado: termina el anterior",
+  stSkel: "Esqueleto del modo historia: solo para ver cómo quedará. Aún no tiene función (Fase 12).", stTitle: "Historia", stHelp: "Cada etapa es un tema; dentro, las subetapas se juegan como un camino de bases.",
+  stW_school: "La escuela", stW_family: "La familia", stW_food: "La comida", stW_house: "La casa", stW_weather: "El tiempo", stW_travel: "Los viajes", stLocked: "Etapa bloqueada: termina la anterior",
   stS_voc: "Vocabulario", stS_gram: "Gramática", stS_listen: "Comprensión auditiva", stS_read: "Comprensión escrita", stS_review: "Repaso", stBoss: "Jefe", stChest: "Cofre", stLesson: "Lección", stNoFn: "Esqueleto: todavía no hace nada"
 });
 Object.assign(I18N.et, et, {
@@ -93,8 +93,8 @@ Object.assign(I18N.et, et, {
   exLevel: "Tase", exTopic: "Teema", exTopicPh: "nt pere, keha…", exAuthor: "Autor", exComDone: "Jagatud kogukonnas", exComEmpty: "Veel pole midagi.", exCopy: "Kopeeri", exComDelQ: "Eemaldada kogukonnast?",
   exOp: "Tehe", exMix: "Segu", exN: "Mitu", exOut: "Mall", exML_10: "Kuni 10", exML_20: "Kuni 20", exML_100: "Kuni 100", exML_miss: "Puuduv arv", exML_2d: "2 kohta", exML_3d: "3 kohta", exML_dec: "Kümnendmurrud", exML_frac: "Murrud",
   vdTask: "Ülesanne / link õpilastele", vdHtml: "Laadi HTML", vdTaskNoFile: "Ülesannete, linkide ja HTML jaoks peab video olema YouTube'is või Vimeos.", vdRepNoMore: "Selle lõigu kordused on otsas",
-  stSkel: "Loorežiimi skelett: ainult välimuse nägemiseks. Funktsiooni veel pole (faas 12).", stTitle: "Lugu", stHelp: "Iga maailm on teema; selle sees mängitakse alammaailmu tunniradadena.",
-  stW_school: "Kool", stW_family: "Pere", stW_food: "Toit", stW_house: "Kodu", stW_weather: "Ilm", stW_travel: "Reisid", stLocked: "Maailm on lukus: lõpeta eelmine",
+  stSkel: "Loorežiimi skelett: ainult välimuse nägemiseks. Funktsiooni veel pole (faas 12).", stTitle: "Lugu", stHelp: "Iga etapp on teema; selle sees mängitakse alaetappe baaside rajana.",
+  stW_school: "Kool", stW_family: "Pere", stW_food: "Toit", stW_house: "Kodu", stW_weather: "Ilm", stW_travel: "Reisid", stLocked: "Etapp on lukus: lõpeta eelmine",
   stS_voc: "Sõnavara", stS_gram: "Grammatika", stS_listen: "Kuulamine", stS_read: "Lugemine", stS_review: "Kordamine", stBoss: "Boss", stChest: "Kirst", stLesson: "Tund", stNoFn: "Skelett: veel ei tee midagi"
 });
 })();

@@ -60,7 +60,7 @@ def run(mobile):
         ok(tag + " B6 en la Historia aparece el apodo", "Lobo Gris" in p.inner_text(".ssw .sstop"))
         p.locator(".ssw .stisle:not(.locked)").click(); p.wait_for_timeout(600); nodebtn(p, 0); play_all(p, True); p.wait_for_timeout(400)
         ok(tag + " B7 la clasificación guarda el apodo, no el usuario", (db(p, f"storyrk/{u}/st1/g1/s1") or {}).get("u") == "Lobo Gris")
-        p.locator(".ssw #ssX").click(); p.wait_for_timeout(200); p.locator(".ssw #ssX").click() if p.locator(".ssw #ssX").count() else None; p.wait_for_timeout(200)
+        [(p.locator(".ssw #ssX").click(), p.wait_for_timeout(200)) for _ in range(4) if p.locator(".ssw #ssX").count()]; p.wait_for_timeout(200)
         # ---------- C. profe: borrar y fijar apodo, bloquear ----------
         back_teacher(p); stu_tab(p)
         ok(tag + " C1 el profe ve el apodo del alumno en la lista", "Lobo Gris" in p.inner_text("#pStu"))

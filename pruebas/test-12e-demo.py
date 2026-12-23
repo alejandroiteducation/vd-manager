@@ -51,7 +51,7 @@ def run(mobile):
         ok(tag + " A5 ordenar por XP: Kati primero (▼)", p.locator(".sstt tbody tr").first.get_attribute("data-sstu") == "s2" and "▼" in p.inner_text(".sstt th.on"))
         cells = p.locator("tr[data-sstu='s2'] td").all_inner_texts()
         ok(tag + " A6 Kati: 1/18 hechos (los 2 mundos con sus 5 finales), ⭐ 3, 9 errores", "1/18" in cells[4] and cells[3] == "3" and cells[7] == "9", cells)
-        p.select_option("#sstS", "gram"); p.wait_for_timeout(300)
+        p.select_option("#sstW", "w1"); p.wait_for_timeout(200); p.select_option("#sstS", "gram"); p.wait_for_timeout(300)
         ok(tag + " A7 filtro Gramática: Kati 0/1 y sin el aviso de pasos (sí «sin empezar» para Juan)", "0/1" in p.inner_text("tr[data-sstu='s2']") and "3+ intentos" not in p.inner_text("tr[data-sstu='s2']"))
         p.select_option("#sstS", ""); p.select_option("#sstW", "w2"); p.wait_for_timeout(300)
         ok(tag + " A8 filtro mundo «El barrio»: 0/6", "0/6" in p.inner_text("tr[data-sstu='s2']"))
@@ -83,7 +83,7 @@ def run(mobile):
         bn = p.inner_text(".ssw .sshw") if p.locator(".ssw .sshw").count() else ""
         ok(tag + " C2 mapa: los 2 deberes con su avance (⏳ 0/4 y ⏳ 0/3)", p.locator(".ssw .sshwi").count() == 2 and "0/4" in bn and "0/3" in bn, bn)
         p.locator(".ssw .stisle:not(.locked)").click(); p.wait_for_timeout(600); nodebtn(p, 0); play_all(p, True); p.wait_for_timeout(400)
-        p.locator(".ssw #ssX").click(); p.wait_for_timeout(500)
+        p.locator(".ssw #ssX").click(); p.wait_for_timeout(300); p.locator(".ssw #ssX").click(); p.wait_for_timeout(500)            # 18A: camino → etapas → mapa
         bn = p.inner_text(".ssw .sshw")
         ok(tag + " C3 tras una lección ★★★: el deber de estrellas se marca solo (✔ 3/3) y el otro sube a 1/4", "✔ 3/3" in bn and "1/4" in bn, bn)
         # ---------- D. informe ----------

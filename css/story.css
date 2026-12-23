@@ -90,3 +90,30 @@
 .sturow .su small{display:block;font-weight:400;font-size:12px;opacity:.8}.sturow.blk{opacity:.6}.sstacts{flex-wrap:wrap;gap:6px}
 .sstbdg .muted{font-size:14px;letter-spacing:0}
 .sunick.new{color:#ffd166;font-weight:700 !important}
+/* ===== v0.43-b1 (18A) · editor: etapas, pasos fuera del camino, teoría ===== */
+.symig{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:2px solid var(--warn);border-radius:12px;padding:10px 12px;margin:12px 0}.symig span{flex:1;min-width:220px}
+.syetbar{margin:14px 0 6px;gap:8px 12px;flex-wrap:wrap}.syseg{display:inline-flex;gap:4px}
+.syets{display:flex;flex-direction:column;gap:8px}
+.syet{background:var(--panel2);border:2px solid var(--line);border-radius:14px}.syet.on{border-color:var(--accent)}
+.syeth{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.syetico{font-size:24px;background:none;border:1px solid var(--line);border-radius:10px;width:44px;height:44px;cursor:pointer;flex:0 0 auto}
+.syetn{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--ink);cursor:pointer;padding:6px 4px;display:flex;flex-direction:column;gap:2px;font:inherit}.syetn b{font-size:17px;overflow-wrap:anywhere}.syetn small{color:var(--muted);font-size:13px}
+.syetb{padding:4px 10px 12px;border-top:1px solid var(--line)}.syeto{gap:8px 16px;flex-wrap:wrap;margin:6px 0}.syetb .synrow{background:var(--panel)}
+.symueve>.syet .syetb{display:none}
+.synrow.fuera{border-style:dashed}.sytags{display:flex;flex-wrap:wrap;gap:6px}.sytags:empty{display:none}.sytag{border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;line-height:18px}
+.symv{display:flex;flex-direction:column;gap:6px;margin:8px 0}.symv .btn{text-align:left}
+.sycam{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.sycam small{flex-basis:100%;font-size:13px}
+.syops{gap:8px 18px;flex-wrap:wrap;margin:8px 0 2px}.sycam label[hidden],.syops label[hidden]{display:none}
+.teoed{margin-top:8px;flex-wrap:wrap;gap:8px}.teoed .subtabs{margin:0}.teotools{gap:6px;flex-wrap:wrap;margin:6px 0}
+@media (max-width:640px){.syeth{flex-wrap:wrap}.syetn{flex-basis:55%}.syeth .syacts{width:auto;margin-left:auto}.syet .synrow{padding:8px}}
+/* alumno: etapas de un mundo y lo que va fuera del camino */
+.ssets{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:12px 0 30px}
+.sset{display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-left:8px solid var(--c);border-radius:14px;padding:12px;cursor:pointer;font:inherit;min-width:0}
+.sset.now{border-color:var(--accent);border-left-color:var(--c)}.sset.lk{filter:grayscale(.8)}.sset.lk b,.sset.lk .sseti{opacity:.75}
+.ssetn{font-weight:800;color:var(--muted)}.sseti{font-size:32px;width:42px;text-align:center}.ssett{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ssett b{font-size:18px;overflow-wrap:anywhere}.ssett small{color:var(--muted);font-size:13px}
+.ssetb{height:8px;background:var(--panel);border-radius:999px;overflow:hidden;display:block}.ssetb u{display:block;height:100%;background:var(--ok)}.ssetd{color:var(--ok);font-size:24px;font-weight:800}
+.sseth{margin:0 0 4px}.ssopt{border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:12px;white-space:nowrap}
+.stnode small{text-align:center;max-width:240px}
+.ssfuera{border-top:2px dashed var(--line);margin:6px 0 30px;padding-top:10px;text-align:center}.ssfuera h3{margin:0 0 10px;font-size:16px;color:var(--muted)}.ssfl{display:flex;flex-wrap:wrap;gap:16px 22px;justify-content:center}.ssfl .stnode{transform:none;width:130px}.ssfl .stnode button{width:62px;height:62px;font-size:27px}
+.sstteo td{white-space:nowrap}
+.stnode.lock.chest button{background:#3b4a6b}

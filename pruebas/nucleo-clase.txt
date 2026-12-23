@@ -1,0 +1,448 @@
+perdón|sorry|vabandust;vabandage|извините
+sí|yes|jah;jaa|да
+felicidades|congratulations|palju õnne;õnnitlused|поздравляю
+señora|Mrs;lady|proua.|госпожа
+tú|you|sina;sa|ты
+usted|you (formal)|teie;te|вы
+vosotros|you (plural)|teie;te|вы
+ellos|they|nemad;nad|они
+ellas|they|nemad;nad|они
+gente|people|inimesed;rahvas|люди
+niña|girl|tüdruk|девочка
+chico|boy|poiss;noormees|мальчик;парень
+chica|girl|tüdruk;neiu|девочка;девушка
+adulto|adult|täiskasvanu;täisealine|взрослый
+amigo|friend|sõber.|друг;приятель.
+pepino|cucumber|kurk.|огурец.
+pájaro|bird|lind;linnuke.|птица;птичка.
+tía|aunt|tädi;onunaine|тётя
+amiga|friend|sõbranna;sõber|подруга
+novio|boyfriend|poiss-sõber;peigmees|парень;жених
+novia|girlfriend|tüdruksõber;pruut|девушка;невеста
+padres|parents|vanemad|родители
+tío|uncle|onu|дядя
+primo|cousin|nõbu;onupoeg;tädipoeg|двоюродный брат
+prima|cousin|nõbu;onutütar;täditütar|двоюродная сестра
+nieta|granddaughter|lapselaps;tütretütar;pojatütar|внучка
+sobrina|niece|vennatütar;õetütar|племянница
+pelo|hair|juuksed;karv|волосы
+pecho|chest|rind;rindkere|грудь
+pie|foot|jalg;jalalaba;labajalg|нога;стопа
+pecas|freckles|tedretähnid|веснушки
+bajo|short;low|lühike;madal|низкий
+delgado|thin;slim|kõhn;sale;peenike|худой;стройный
+feo|ugly|inetu;kole|некрасивый;уродливый
+moreno|dark-haired|tumedajuukseline;brünett;tõmmu|тёмноволосый;смуглый
+rubio|blond|blond;heledajuukseline|светловолосый;блондин
+pelirrojo|red-haired|punapea;punajuukseline|рыжий
+calvo|bald|kiilas;kiilaspea;kiilakas;paljas.|лысый
+rizado|curly|lokkis|кудрявый
+liso|straight;smooth|sirge;sile|прямой;гладкий
+simpático|nice|kena;tore;sümpaatne|приятный;симпатичный
+antipático|unpleasant|ebameeldiv;ebasümpaatne|неприятный
+contento|happy;pleased|rõõmus;rahul|довольный;радостный
+nervioso|nervous|närviline;närvis|нервный
+inteligente|intelligent|tark;intelligentne;nutikas|умный
+tonto|silly|rumal;loll|глупый
+trabajador|hard-working;worker|töökas;tööline;töötaja|трудолюбивый;рабочий
+divertido|fun;funny|lõbus;naljakas|весёлый;забавный
+generoso|generous|helde;suuremeelne|щедрый
+egoísta|selfish|isekas;egoistlik;egoist|эгоистичный;эгоист
+odio|hatred|viha;vihkamine|ненависть
+médico|doctor|arst;doktor|врач
+enfermera|nurse|õde;meditsiiniõde|медсестра
+resfriado|cold|külmetus;nohu|простуда
+medicina|medicine|ravim;rohi;meditsiin|лекарство;медицина
+accidente|accident|õnnetus|авария;несчастный случай
+color|colour|värv;värvus|цвет
+gris|grey|hall|серый
+naranja|orange|apelsin;oranž|апельсин;оранжевый
+rosa|rose;pink|roos;roosa|роза;розовый
+claro|light;clear|hele;selge|светлый;ясный
+primero|first|esimene;kõigepealt|первый
+hora|hour|tund;kell|час
+minuto|minute|minut|минута
+siglo|century|sajand|век
+mañana|tomorrow;morning|homme;hommik|завтра;утро
+nunca|never|mitte kunagi;iial;eales|никогда
+tarde|afternoon;late|pärastlõuna;õhtu;hilja|после обеда;поздно
+temprano|early|vara;varakult|рано
+ahora|now|nüüd;praegu|сейчас;теперь
+mediodía|noon|keskpäev;lõuna|полдень
+fecha|date|kuupäev|дата;число
+vacaciones|holidays|puhkus;koolivaheaeg;vaheaeg|каникулы;отпуск
+nevar|to snow|lund sadama|идёт снег
+llover|to rain|sadama;vihma sadama|идёт дождь
+tierra|earth;land|maa;maakera|земля
+campo|field;countryside|väli;põld;maakoht|поле;деревня
+volcán|volcano|vulkaan;tulemägi|вулкан
+flor|flower|lill;õis|цветок
+basura|rubbish|prügi;praht|мусор
+tormenta|storm|torm;äikesetorm|буря;гроза
+cerdo|pig;pork|siga;sealiha|свинья
+mono|monkey|ahv;pärdik|обезьяна
+piso|flat;floor|korter;korrus;põrand|квартира;этаж
+baño|bathroom;bath|vannituba;vann;tualett|ванная;туалет
+pared|wall|sein;müür|стена
+suelo|floor;ground|põrand;maa;maapind|пол;земля
+edificio|building|hoone;maja;ehitis|здание
+lámpara|lamp|lamp|лампа
+lavabo|washbasin|kraanikauss;valamu|раковина;умывальник
+váter|toilet|WC;tualett;tualettpott|туалет;унитаз
+tijeras|scissors|käärid|ножницы
+vaso|glass|klaas;joogiklaas|стакан
+sábana|sheet|voodilina;lina|простыня
+televisión|television|televiisor;televisioon;teler|телевизор;телевидение
+cámara|camera|fotoaparaat;kaamera|фотоаппарат;камера
+cuchillo|knife|nuga|нож
+paraguas|umbrella|vihmavari|зонт
+caja|box|kast;karp|коробка
+muñeca|doll;wrist|nukk;ranne|кукла;запястье
+pelota|ball|pall|мяч
+clase|class;lesson|tund;klass|урок;класс
+profesor|teacher|õpetaja;õppejõud|учитель;преподаватель
+profesora|teacher|õpetaja;õppejõud|учительница
+estudiante|student|õpilane;üliõpilane;tudeng|студент;ученик
+director|headteacher;director|direktor;koolijuht;režissöör|директор;режиссёр
+bolígrafo|pen|pastapliiats;pastakas|ручка
+goma|eraser;rubber|kustutuskumm;kumm|ластик;резинка
+sacapuntas|pencil sharpener|pliiatsiteritaja;teritaja|точилка
+regla|ruler;rule|joonlaud;reegel|линейка;правило
+pizarra|board|tahvel|доска
+deberes|homework|kodutöö;kodused ülesanded|домашнее задание
+nota|mark;note|hinne;märkus|оценка;заметка
+frase|sentence;phrase|lause;fraas|предложение;фраза
+letra|letter|täht;käekiri|буква
+error|mistake|viga;eksimus|ошибка
+asignatura|school subject|õppeaine;aine|предмет
+inglés|English|inglise keel;inglise;inglane|английский язык;англичанин
+español|Spanish|hispaania keel;hispaania;hispaanlane|испанский язык;испанец
+estonio|Estonian|eesti keel;eesti;eestlane|эстонский язык;эстонец
+ruso|Russian|vene keel;vene;venelane|русский язык;русский
+francés|French|prantsuse keel;prantsuse;prantslane|французский язык;француз
+alemán|German|saksa keel;saksa;sakslane|немецкий язык;немец
+recreo|break|vahetund;vaheaeg|перемена
+gimnasio|gym|võimla;spordisaal;jõusaal|спортзал
+uniforme|uniform|vorm;koolivorm;vormiriietus|форма
+comida|food;lunch|toit;söök;lõunasöök|еда;обед
+merienda|afternoon snack|oode;vahepala|полдник
+pan|bread|leib;sai|хлеб
+carne|meat|liha|мясо
+galleta|biscuit|küpsis;biskviit|печенье
+pastel|cake;pastry|kook;koogike;pirukas|пирожное;пирог
+tarta|cake|tort;kook|торт
+caramelo|sweet;caramel|komm;karamell|конфета;карамель
+café|coffee;café|kohv;kohvik;pruun|кофе;кафе
+sal|salt|sool|соль
+fresa|strawberry|maasikas|клубника;земляника
+refresco|soft drink|karastusjook;limonaad|газировка;прохладительный напиток
+receta|recipe;prescription|retsept|рецепт
+delicioso|delicious|maitsev;hõrk|вкусный
+picante|spicy|vürtsikas;terav;pikantne|острый
+verdura|vegetable|köögivili;juurvili|овощи
+fruta|fruit|puuvili;vili|фрукт;фрукты
+ropa|clothes|riided;rõivad;riietus|одежда
+vaqueros|jeans|teksad;teksapüksid|джинсы
+vestido|dress|kleit|платье
+jersey|jumper|kampsun;sviiter;pullover|свитер
+abrigo|coat|mantel;palitu|пальто
+zapatilla|trainer;slipper|toss;suss|кроссовка;тапка
+sombrero|hat|kübar;müts|шляпа
+guante|glove|kinnas;sõrmik|перчатка
+bañador|swimsuit|ujumisriided;ujumistrikoo;ujumispüksid|купальник;плавки
+anillo|ring|sõrmus;rõngas|кольцо
+pendiente|earring|kõrvarõngas|серьга
+pueblo|village;town|küla;alev;rahvas|деревня;посёлок;народ
+plaza|square|väljak;plats|площадь
+tienda|shop|pood;kauplus|магазин
+restaurante|restaurant|restoran;söögikoht|ресторан
+cafetería|café|kohvik;kafeteeria|кафе
+oficina|office|kontor;büroo|офис
+estación|station;season|jaam;aastaaeg|станция;вокзал;время года
+barrio|neighbourhood|linnaosa;naabruskond|район
+ayuntamiento|town hall|linnavalitsus;raekoda;vallamaja|мэрия;ратуша
+coche|car|auto;vagun|машина;автомобиль
+autobús|bus|buss;autobuss|автобус
+metro|underground;metre|metroo;meeter|метро;метр
+moto|motorbike|mootorratas|мотоцикл
+camión|lorry|veoauto|грузовик
+viaje|trip|reis;sõit|поездка;путешествие
+billete|ticket;banknote|pilet;rahatäht|билет;купюра
+derecha|right|parem;paremale|право;направо
+izquierda|left|vasak;vasakule|лево;налево
+arriba|up;above|üleval;üles|наверху;вверх
+abajo|down;below|all;alla|внизу;вниз
+delante|in front|ees;ette|впереди;спереди
+detrás|behind|taga;taha|сзади;позади
+encima|on top|peal;peale|сверху
+debajo|underneath|all;alla|внизу;под
+cerca|near|lähedal;lähedale|близко
+lejos|far|kaugel;kaugele|далеко
+sobre|on;about|peal;kohta;üle|на;о
+este|this;east|see;ida|этот;восток
+capital|capital|pealinn;kapital|столица;капитал
+país|country|riik;maa|страна
+electricista|electrician|elektrik|электрик
+mecánico|mechanic|mehaanik;mehaaniline|механик
+peluquero|hairdresser|juuksur|парикмахер
+pescador|fisherman|kalur;kalamees|рыбак
+cantante|singer|laulja|певец;певица
+músico|musician|muusik|музыкант
+pintor|painter|kunstnik;maalikunstnik;maaler|художник
+científico|scientist;scientific|teadlane;teaduslik|учёный;научный
+vendedor|shop assistant|müüja|продавец
+jefe|boss|ülemus;juht;boss|начальник;босс
+actriz|actress|näitlejanna;näitleja|актриса
+fútbol|football|jalgpall|футбол
+ciclismo|cycling|jalgrattasport;jalgrattasõit|велоспорт
+esquí|skiing;ski|suusatamine;suusk|лыжи
+patinar|to skate|uisutama;rulluisutama|кататься на коньках
+partido|match;political party|mäng;matš;erakond|матч;партия
+árbitro|referee|kohtunik|судья
+batería|battery;drums|aku;patarei;trummid|батарея;ударные
+enlace|link|link;ühendus|ссылка;связь
+mensaje|message|sõnum;teade|сообщение
+moneda|coin;currency|münt;valuuta|монета;валюта
+cuenta|bill;account|arve;konto|счёт
+gratis|free|tasuta|бесплатно
+descuento|discount|allahindlus;soodustus|скидка
+litro|litre|liiter|литр
+haber|there is / are;to have|olema;omama|быть;иметься
+tener|to have|olema;omama|иметь
+poder|can|saama;võima;oskama|мочь
+escuchar|to listen|kuulama|слушать
+oír|to hear|kuulma|слышать
+entender|to understand|aru saama;mõistma|понимать
+comprender|to understand|mõistma;aru saama|понимать
+estudiar|to study|õppima|учиться;изучать
+enseñar|to teach;to show|õpetama;näitama|учить;показывать
+gustar|to like|meeldima|нравиться
+odiar|to hate|vihkama|ненавидеть
+hablar|to speak|rääkima;kõnelema|говорить
+quitar|to take off;to remove|ära võtma;maha võtma;eemaldama|убирать;снимать
+llevar|to carry;to wear;to take|kandma;viima|носить;нести
+encontrar|to find;to meet|leidma;kohtama|находить;встречать
+esperar|to wait;to hope|ootama;lootma|ждать;надеяться
+volver|to return|tagasi tulema;naasma|возвращаться
+subir|to go up|üles minema;tõusma;ronima|подниматься
+bajar|to go down|alla minema;laskuma|спускаться
+caminar|to walk|kõndima;jalutama|идти пешком;ходить
+andar|to walk|kõndima;käima|ходить;идти
+pintar|to paint|maalima;värvima|рисовать;красить
+tocar|to touch;to play|puudutama;pilli mängima|трогать;играть
+almorzar|to have lunch|lõunatama;lõunat sööma|обедать
+cenar|to have dinner|õhtust sööma;õhtustama|ужинать
+cocinar|to cook|süüa tegema;keetma|готовить
+despertarse|to wake up|ärkama|просыпаться
+levantarse|to get up|tõusma;üles tõusma|вставать
+acostarse|to go to bed|magama minema|ложиться спать
+ducharse|to have a shower|duši all käima|принимать душ
+lavarse|to wash oneself|ennast pesema|умываться;мыться
+vestirse|to get dressed|riidesse panema;riietuma|одеваться
+peinarse|to comb one's hair|juukseid kammima|причёсываться
+sentarse|to sit down|istuma;istet võtma|садиться
+llamarse|to be called|nimeks olema|зваться
+lavar|to wash|pesema|мыть;стирать
+llorar|to cry|nutma|плакать
+llamar|to call;to phone|kutsuma;helistama|звать;звонить
+regalar|to give as a present|kinkima|дарить
+celebrar|to celebrate|tähistama;pühitsema|праздновать
+volar|to fly|lendama|летать;лететь
+romper|to break|katki tegema;murdma;lõhkuma|ломать;разбивать
+probar|to try;to taste|proovima;maitsma|пробовать
+contar|to count;to tell|loendama;jutustama;lugema|считать;рассказывать
+completar|to complete|täitma;täiendama;lõpetama|дополнять;заполнять
+relacionar|to match;to relate|seostama;ühendama|соединять;связывать
+ordenar|to put in order;to order|järjestama;korrastama;käskima|упорядочивать;приказывать
+deletrear|to spell|veerima;tähthaaval ütlema|произносить по буквам
+peor|worse|halvem;kehvem|хуже;худший
+bonito|pretty|ilus;kena|красивый
+difícil|difficult|raske;keeruline|трудный;сложный
+rápido|fast|kiire;kiiresti|быстрый;быстро
+sucio|dirty|must;määrdunud;räpane|грязный
+pesado|heavy|raske|тяжёлый
+ligero|light|kerge|лёгкий
+ruidoso|noisy|lärmakas;vali|шумный
+silencioso|quiet|vaikne|тихий
+verdadero|true|tõene;tõeline;õige|верный;настоящий
+falso|false|väär;vale;võlts|ложный;неверный
+listo|ready;clever|valmis;nutikas;tark|готовый;умный
+solo|alone;only|üksi;ainult|один;только
+todo|all;everything|kõik;kogu|всё;весь
+demasiado|too much;too|liiga;liiga palju|слишком
+cada|each|iga|каждый
+ninguno|none|mitte ükski;ükski|никакой;ни один
+alguno|some|mõni;keegi|какой-то;некоторый
+bastante|enough;quite|piisavalt;üsna;küllalt|достаточно;довольно
+qué|what|mis;milline|что;какой
+cuándo|when|millal|когда
+cómo|how|kuidas|как
+cuánto|how much|kui palju;mitu|сколько
+cuál|which|milline;missugune;kumb|какой;который
+porque|because|sest;kuna|потому что
+y|and|ja;ning|и
+o|or|või|или
+tampoco|neither|ka mitte;samuti mitte|тоже не
+con|with|koos|с
+para|for;in order to|jaoks;et|для;чтобы
+por|by;for;through|pärast;eest;läbi;mööda|из-за;по;через
+de|of;from|kohta;pealt|из;от
+a|to|poole;juurde|к;в
+muy|very|väga|очень
+quizás|maybe|võib-olla;ehk|может быть;возможно
+quizá|maybe|võib-olla;ehk|может быть;возможно
+ya|already;now|juba;nüüd|уже
+todavía|still;yet|veel;ikka|ещё;всё ещё
+más|more|rohkem;veel|больше;ещё
+como|like;as|nagu;kui|как
+mal|badly|halvasti|плохо
+género|gender;genre|sugu;žanr|род;жанр
+masculino|masculine|meessugu;meessoost|мужской род;мужской
+femenino|feminine|naissugu;naissoost|женский род;женский
+singular|singular|ainsus|единственное число
+plural|plural|mitmus|множественное число
+presente|present|olevik;praegune|настоящее время
+pasado|past|minevik;möödunud|прошедшее время;прошлое
+futuro|future|tulevik|будущее время;будущее
+vocal|vowel|täishäälik;vokaal|гласный
+consonante|consonant|kaashäälik;konsonant|согласный
+acento|stress;accent|rõhk;rõhumärk;aktsent|ударение;акцент
+tilde|accent mark|rõhumärk;tilde|знак ударения
+artículo|article|artikkel|артикль;статья
+gramática|grammar|grammatika|грамматика
+alfabeto|alphabet|tähestik;alfabeet|алфавит
+ojalá|hopefully|loodetavasti|надеюсь
+hola|hello;hi|tere;hei|привет;здравствуйте
+adiós|goodbye|head aega;nägemist|до свидания;пока
+no|no;not|ei;mitte|нет;не
+amable|kind|lahke;sõbralik|любезный
+vago|lazy;vague|laisk;ebamäärane|ленивый
+tímido|shy|häbelik;arg|застенчивый;робкий
+aburrido|boring;bored|igav|скучный
+educado|polite|viisakas;haritud|вежливый;воспитанный
+cansado|tired|väsinud|уставший
+calor|heat|palavus;kuumus;soojus|жара;тепло
+guapo|handsome;pretty|ilus;kena|красивый
+tos|cough|köha|кашель
+toro|bull|pull;härg;sõnn|бык
+lobo|wolf|hunt|волк
+bigote|moustache|vuntsid;vurrud|усы
+dedo|finger;toe|sõrm;varvas|палец
+oreja|ear|kõrv|ухо
+garaje|garage|garaaž|гараж
+salón|living room;hall|elutuba;saal|гостиная;зал
+sofá|sofa|diivan;sohva|диван
+armario|wardrobe;cupboard|kapp;riidekapp|шкаф
+desayuno|breakfast|hommikusöök|завтрак
+cena|dinner|õhtusöök|ужин
+comedor|canteen;dining room|söökla;söögituba|столовая
+piña|pineapple;pinecone|ananass;männikäbi|ананас
+cereza|cherry|kirss|вишня
+pimiento|pepper|paprika;pipar|перец
+judía|bean|uba|фасоль
+helado|ice cream|jäätis|мороженое
+bolso|handbag|käekott;kott|сумка
+gorro|woolly hat|müts|шапка
+rotulador|marker pen|viltpliiats;marker|фломастер;маркер
+panadería|bakery|pagariäri|булочная
+barco|ship;boat|laev;paat|корабль;лодка
+Navidad|Christmas|jõulud|Рождество
+policía|police;police officer|politsei;politseinik|полиция;полицейский
+Estados Unidos|United States|Ameerika Ühendriigid;USA|Соединённые Штаты Америки;США
+pirata|pirate|piraat;mereröövel|пират
+conductor|driver|autojuht;juht|водитель
+centro|centre|keskus;kesklinn|центр
+hierba|grass|rohi;muru|трава
+dos|two|kaks.|два
+morado|purple|lilla|фиолетовый
+venir|to come|tulema|приходить
+reír|to laugh|naerma|смеяться
+arreglar|to fix;to tidy|parandama;korda tegema|чинить;приводить в порядок
+comprar|to buy|ostma|покупать;купить
+decir|to say|ütlema|говорить;сказать
+desayunar|to have breakfast|hommikust sööma|завтракать
+cantar|to sing|laulma.|петь
+saltar|to jump|hüppama|прыгать
+ganar|to win;to earn|võitma;teenima|выигрывать;зарабатывать
+perder|to lose|kaotama|терять;проигрывать
+invitar|to invite|kutsuma|приглашать
+jugar|to play|mängima|играть
+fácil|easy|lihtne;kerge|лёгкий;простой
+caliente|hot|kuum;soe|горячий;жаркий
+seguro|safe;sure|kindel;turvaline;ohutu|безопасный;уверенный
+rico|rich;tasty|rikas;maitsev|богатый;вкусный
+abierto|open|avatud;lahti|открытый
+cerrado|closed|suletud;kinni|закрытый
+ocupado|busy;occupied|hõivatud;kinni|занятый
+mejor|better;best|parem;parim|лучше;лучший
+igual|same;equal|sama;võrdne;samasugune|одинаковый;равный
+diferente|different|erinev;teistsugune|разный;другой
+también|also|ka;samuti|тоже;также
+pero|but|aga;kuid|но
+en|in;on|sees;peal|в;на
+quién|who|kes|кто
+bien|well|hästi|хорошо
+amarillo|yellow|kollane.|жёлтый
+espalda|back|selg.|спина
+cuchara|spoon|lusikas.|ложка
+falda|skirt|seelik.|юбка
+salado|salty|soolane.|солёный
+pescado|fish|kala|рыба
+último|last|viimane|последний
+buscar|to look for|otsima|искать
+antes|before|enne;varem|раньше;до
+tejado|roof|katus|крыша
+sartén|frying pan|praepann;pann|сковорода
+peligroso|dangerous|ohtlik|опасный
+frigorífico|fridge|külmkapp;külmik|холодильник
+nevera|fridge|külmkapp;külmik|холодильник
+sustantivo|noun|nimisõna;substantiiv|существительное
+adjetivo|adjective|omadussõna;adjektiiv|прилагательное
+veterinario|vet|loomaarst;veterinaar|ветеринар
+famoso|famous|kuulus;tuntud|известный;знаменитый
+caro|expensive|kallis|дорогой
+lengua|tongue;language|keel|язык
+juego|game|mäng|игра
+desde|from;since|alates;saadik|с;от
+niño|child;boy|laps;poiss|ребёнок;мальчик
+respuesta|answer|vastus|ответ
+estuche|pencil case|pinal;karp|пенал
+vecino|neighbour|naaber|сосед
+nieto|grandson|lapselaps;pojapoeg;tütrepoeg|внук
+barriga|belly|kõht|живот
+gafas|glasses|prillid|очки
+cien|one hundred|sada|сто
+terraza|terrace|terrass|терраса
+lechuga|lettuce|salat;lehtsalat|салат
+deportista|sportsperson|sportlane|спортсмен
+kilo|kilo|kilo|кило
+mitad|half|pool|половина
+uno|one|üks|один
+llegar|to arrive|saabuma;jõudma|приходить;приезжать
+salir|to go out;to leave|välja minema;väljuma;lahkuma|выходить;уходить
+piscina|swimming pool|ujula;bassein|бассейн
+chocolate|chocolate|šokolaad|шоколад
+ella|she|tema;ta|она
+él|he|tema;ta|он
+segundo|second|teine;sekund|второй;секунда
+alto|tall;high|pikk;kõrge|высокий
+frío|cold|külm|холодный;холод
+dónde|where|kus;kuhu|где;куда
+querer|to want;to love|tahtma;armastama|хотеть;любить
+saber|to know|teadma;oskama|знать;уметь
+conocer|to know;to meet|tundma;tuttavaks saama|знать;знакомиться
+enfadado|angry|vihane;pahane|злой;сердитый
+salchicha|sausage|viiner;vorst|сосиска;колбаса
+camarero|waiter|kelner;ettekandja|официант
+abogado|lawyer|advokaat;jurist|адвокат;юрист
+cabra|goat|kits|коза
+ascensor|lift|lift|лифт
+fuera|outside|väljas;välja|снаружи;на улице
+empezar|to start|alustama;hakkama|начинать
+terminar|to finish|lõpetama|заканчивать;кончать
+cambiar|to change|muutma;vahetama;muutuma|менять;меняться
+aprender|to learn|õppima|учиться;учить
+zapato|shoe|king|туфля;ботинок
+pantalones|trousers|püksid|брюки;штаны
+fiebre|fever|palavik|температура;жар
+si|if|kui;kas|если

@@ -55,7 +55,7 @@ window.VDDic = (() => {
     const full = clave(word, src), corto = sinArt(full, src), w = claves(src).has(full) ? full : corto, otras = exacta ? [] : letras(word, src);
     if (src === "es") {
       const ks = low.get(w) || otras.flatMap(k => low.get(k)); if (!ks.length) return []; const L = [];
-      [...ks].sort((a, b) => (b === word) - (a === word)).forEach((k, j) => (D[k][dst] || []).forEach((x, i) => L.push([x, i + j * 2 - 3 * frec(dst, x)])));
+      [...ks].sort((a, b) => (b === word) - (a === word)).forEach((k, j) => (D[k][dst] || []).forEach((x, i) => L.push([x, i + j * 2 - 1 * frec(dst, x)])));
       return unicas(L.sort((a, b) => a[1] - b[1]).map(x => x[0]), dst, word);
     }
     const hits = inversa(src).get(w) || otras.flatMap(k => inversa(src).get(k)); if (!hits.length) return [];

@@ -32,7 +32,7 @@ window.VDCopia = function (V) {
   /* nodos de texto que se copian hijo a hijo. depth 2 = se mezcla también el segundo nivel (no borra lo que la cuenta nueva ya tenga dentro) */
   const NODOS = [["imgfolders"], ["setfolders"], ["categories"], ["groups"], ["avatars"], ["avoff"], ["banned"], ["prefs", 2], ["trmem", 2], ["favcom"], ["library", 1, "lib"], ["vlib/f"], ["vlib/mig", 2], ["videos/f"]];
   /* cabecera + contenido en la misma escritura */
-  const PARES = [["sets", "set", h => [h.motor === "q" ? "setq" : "setx"]], ["vlib/s", "fc", () => ["vlib/c"]], ["videos/v", "same", () => ["videos/i"]], ["story/s", "story", () => ["story/w"]]];
+  const PARES = [["sets", "set", h => [h.motor === "q" ? "setq" : "setx"]], ["vlib/s", "fc", () => ["vlib/c"]], ["videos/v", "same", () => ["videos/i"]], ["story/s", "story", () => ["story/w", "story/w2"]]];                                    // 18A: w = lo de antes de convertir, w2 = por etapas
 
   /* ======================= CUENTA NUEVA: pedir permiso y copiar ======================= */
   function entered() {
@@ -128,7 +128,8 @@ window.VDCopia = function (V) {
       const cnt = (k, f) => { const a = Object.keys(C[k] || {}); return f ? [a.reduce((s, id) => s + f(C[k][id]), 0), a.reduce((s, id) => s + f((F[k] || {})[id]), 0)] : [a.length, a.filter(id => (F[k] || {})[id] != null).length]; };
       const kids = x => x && typeof x === "object" ? Object.keys(x).length : 0, motor = m => id => m === "cl" ? (C.sets[id] || {}).motor === "cl" : (C.sets[id] || {}).motor !== "cl";
       const setsBy = m => { const a = Object.keys(C.sets || {}).filter(motor(m)); return [a.length, a.filter(id => (F.sets || {})[id] != null).length]; };
-      const rows = [["cpR_fc", cnt("vlib/s")], ["cpR_cards", cnt("vlib/c", kids)], ["cpR_sets", setsBy("x")], ["cpR_qs", cnt("setq", kids)], ["cpR_cl", setsBy("cl")], ["cpR_img", cnt("images")], ["cpR_aud", cnt("auds")], ["cpR_vid", cnt("videos/v")], ["cpR_story", cnt("story/s")], ["cpR_worlds", cnt("story/w", kids)], ["cpR_groups", cnt("groups")], ["cpR_links", cnt("library")]];
+      const worlds = () => Object.entries(C["story/s"] || {}).reduce(([a, b], [id, s]) => { const k = s.fmt === 2 && (C["story/w2"] || {})[id] ? "story/w2" : "story/w"; return [a + kids((C[k] || {})[id]), b + kids((F[k] || {})[id])]; }, [0, 0]);
+      const rows = [["cpR_fc", cnt("vlib/s")], ["cpR_cards", cnt("vlib/c", kids)], ["cpR_sets", setsBy("x")], ["cpR_qs", cnt("setq", kids)], ["cpR_cl", setsBy("cl")], ["cpR_img", cnt("images")], ["cpR_aud", cnt("auds")], ["cpR_vid", cnt("videos/v")], ["cpR_story", cnt("story/s")], ["cpR_worlds", worlds()], ["cpR_groups", cnt("groups")], ["cpR_links", cnt("library")]];
       const nBad = Object.values(bads).reduce((a, b) => a + b, 0), good = !nBad && rows.every(([, [a, b]]) => a === b);
       if (good) { await tries(() => raw.set(T(uid, "cpin"), { t: src, at: B.now(), st: "fin", n: Object.fromEntries(rows.map(([k, [a]]) => [k.slice(4), a])) })); await tries(() => raw.remove("copia/" + src)); }
       window.removeEventListener("beforeunload", guard);

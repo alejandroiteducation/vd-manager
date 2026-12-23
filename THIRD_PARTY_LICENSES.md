@@ -38,7 +38,7 @@ Obra derivada, publicada con la misma licencia que sus fuentes: **CC BY-SA 4.0**
 
 - **Wiktionary (en inglés)** · autores: los colaboradores de Wiktionary · https://en.wiktionary.org · extraído con los volcados de https://kaikki.org (wiktextract). Palabras y traducciones.
 - **FrequencyWords 2018** · Hermit Dave · https://github.com/hermitdave/FrequencyWords (contenido CC BY-SA 4.0, a partir de los subtítulos de OpenSubtitles). Listas de palabras más usadas, para ordenar las opciones.
-- *Pendiente:* al cruzarlo con Ekilex se añadirá aquí la cita a EKI (Eesti Keele Instituut, https://ekilex.ee, CC BY 4.0). Esta versión no contiene datos de Ekilex.
+- **Ekilex / Sõnaveeb** · Eesti Keele Instituut (EKI) · https://ekilex.ee · CC BY 4.0. Diccionario «eki», consultado por su API el 22 y 23/12/2026: traducciones estonias y rusas. Cambios: cruzadas con Wiktionary, filtradas y reordenadas.
 
 ## Servicios de traducción (en línea, sin código incluido)
 

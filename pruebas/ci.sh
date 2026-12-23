@@ -96,6 +96,8 @@ run "v0.39-b6 · Escucha y elige (todas o ninguna en imagen, 90 % palabras) y re
 run "Fase 15 · proveedor MyMemory, caché y clave local" node test-traduccion.js "$APP"
 run "v0.40-b5 · diccionario es·en·et·ru: dos sentidos, tildes, ¿Querías decir…?, filtro" node test-diccionario.js "$APP"
 run "v0.40-b6 · frases: TartuNLP y MyMemory con respaldo, qué se traduce, chivatos, et/en/ru en la pregunta y el importador" node test-frases.js "$APP"
+run "v0.43-b1 · 18A Historia, núcleo: conversión comparada con el código de la v0.42, claves del repaso, qué se abre, sellos, deberes, banco «hasta aquí», duplicados, JSON y teoría" node test-18a-core.js
+runb "v0.43-b1 · 18A Historia por etapas: conversión y progreso, editor, ⧉ duplicar, 📜 teoría (profesor y alumno), lo superado, deberes, estadísticas, vidas al repetir, ‹ ›, copias y avatares; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-18a-demo.py
 runb "v0.42-b1.2 · ‹ › entre sets, Flashcards, actividades, vídeos, plantillas, deberes, informes, ligas y Comunidad; pregunta (para al final, duplicar), borrar con S/N y Enter, mover y duplicar fichas (escritorio + móvil)" "$PY" test-nav-demo.py
 runb "v0.42-b1.2 · fallos menores: avisos, eventos, 🎭 y verdadero o falso en el idioma de cada pantalla; contadores; Traducir; textos; Tenis en la Pizarra" "$PY" test-menores-demo.py
 runb "v0.42-b1 · 17 Comunidad: pregunta única, publicar, actualizar, catálogo, ver antes, copiar, ⭐ de compañeros, retirar, ⚑, 🛡 → 🌍; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-17-demo.py

@@ -78,16 +78,16 @@ window.VDRewards = (function () {
     return { coins, cromo: w ? { k: wordKey(w.a), w: w.a, im: w.img || "", r: RARITY() } : null, item };
   }
   /* ---------- informe de progreso como imagen (lo descargan el alumno y el profe) ---------- */
-  function reportPNG(r, verified) {
+  function reportPNG(r, verified, loc) {
     const s = r.snap || {}, W = 800, ws = (s.worlds || []).slice(0, 6), H = 330 + ws.length * 34;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
     const grd = g.createLinearGradient(0, 0, W, H); grd.addColorStop(0, "#1b2a4e"); grd.addColorStop(1, "#24365f"); g.fillStyle = grd; g.fillRect(0, 0, W, H);
     g.fillStyle = "#ffd166"; g.fillRect(0, 0, W, 8);
     const txt = (t, x, y, f, col) => { g.font = f; g.fillStyle = col || "#fff"; g.fillText(t, x, y); };
     txt("🗺 " + (r.stn || "Historia"), 32, 58, "bold 30px system-ui, sans-serif", "#ffd166");
-    txt((r.u || "") + "  ·  " + new Date(r.at || Date.now()).toLocaleString(), 32, 96, "22px system-ui, sans-serif", "#cfd8ef");
+    txt((r.u || "") + "  ·  " + new Date(r.at || Date.now()).toLocaleString(loc || "es-ES", { dateStyle: "medium", timeStyle: "short" }), 32, 96, "22px system-ui, sans-serif", "#cfd8ef");
     const box = (x, y, big, small) => { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(x, y, 170, 92); txt(big, x + 14, y + 46, "bold 30px system-ui, sans-serif"); txt(small, x + 14, y + 76, "17px system-ui, sans-serif", "#cfd8ef"); };
-    box(32, 120, "⭐ " + (s.stars || 0), "estrellas · tähed"); box(218, 120, "Nv " + (s.lvl || 1), (s.xp || 0) + " XP"); box(404, 120, "✅ " + (s.done || 0), "pasos · sammud"); box(590, 120, "🔥 " + (s.streak || 0), Math.round((s.ms || 0) / 60000) + " min");
+    box(32, 120, "⭐ " + (s.stars || 0), "estrellas · tähed"); box(218, 120, "Nv " + (s.lvl || 1), (s.xp || 0) + " XP"); box(404, 120, "✅ " + (s.done || 0), "bases · baasid"); box(590, 120, "🔥 " + (s.streak || 0), Math.round((s.ms || 0) / 60000) + " min");
     ws.forEach((w, i) => { const y = 250 + i * 34; txt(String(w.n || ""), 32, y + 20, "20px system-ui, sans-serif"); g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(330, y + 4, 360, 18); g.fillStyle = "#06d6a0"; g.fillRect(330, y + 4, 3.6 * Math.min(100, w.p || 0), 18); txt((w.p || 0) + " %", 704, y + 20, "bold 18px system-ui, sans-serif"); });
     if (verified != null) txt(verified ? "✔ coincide · ühtib" : "⚠ no coincide · ei ühti", 32, H - 30, "bold 20px system-ui, sans-serif", verified ? "#06d6a0" : "#ef476f");
     txt("VD Manager", W - 150, H - 30, "18px system-ui, sans-serif", "#8fa0c8");

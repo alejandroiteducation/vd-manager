@@ -24,10 +24,10 @@ def fixture():
     im = lambda n, at, **k: dict({"name": n, "key": n, "w": 1, "h": 1, "size": 10, "createdAt": at}, **k)
     return {"images": {"i_lluvia": im("lluvia", 1), "i_banco1": im("banco", 2, pal=["es:banco", "et:pank"]), "i_banco2": im("banco-2", 3, key="banco", pal=["es:banco", "et:pink"]), "i_perro": im("perro", 4), "i_x": im("dibujo", 5)},
         "imgdata": {k: PNG for k in ("i_lluvia", "i_banco1", "i_banco2", "i_perro", "i_x")},
-        "vlib": {"s": {"mio": meta("Mis palabras", 0, 3, at=50), "otro": meta("Otro", 1, 1, at=90), "q": meta("Prueba", 2, 8)},
+        "vlib": {"s": {"mio": meta("Mis palabras", 0, 3, at=50), "otro": meta("Otro", 1, 1, at=90), "q": meta("Prueba", 2, 9)},
             "c": {"mio": {"a": {"v": {"es": "casa", "et": "kodu"}, "pos": 0}, "b": {"v": {"es": "coche", "et": "sõiduk"}, "tr": {"et": {"provider": "mymemory", "at": 1}}, "pos": 1}, "c": {"v": {"es": "chisme", "et": "kõlakas"}, "pos": 2, "img": "i_x", "imgM": True}},
                   "otro": {"a": {"v": {"es": "tú", "et": "sina"}, "pos": 0}},
-                  "q": {f"r{i}": {"v": {"es": w}, "pos": i} for i, w in enumerate(["perro", "casa", "coche", "tu", "camion", "banco", "lluvia", "profesora"])}}}}
+                  "q": {f"r{i}": {"v": {"es": w}, "pos": i} for i, w in enumerate(["perro", "casa", "coche", "tu", "camion", "banco", "lluvia", "cocinera", "cabeza"])}}}}
 
 def cell(p, rid, col): return p.locator(f"#vlEd tr[data-id='{rid}'] input[data-v='{col}']")
 def opts(p): return [re.sub(r"\u0301", "", x) for x in p.eval_on_selector_all("#trMenu.on .tropt > span", "L => L.map(x => x.textContent)")]
@@ -41,7 +41,7 @@ def run(mobile):
         p = cx.new_page(); p.set_default_timeout(12000); p.on("pageerror", lambda e: errs.append(tag + " " + str(e)))
         reqs, mm = [], []
         p.on("request", lambda r: reqs.append(r.url))
-        def mymem(r): mm.append(r.request.url); r.fulfill(status=200, content_type="application/json", body='{"responseStatus":200,"responseData":{"translatedText":"õpetajanna"},"matches":[]}')
+        def mymem(r): mm.append(r.request.url); r.fulfill(status=200, content_type="application/json", body='{"responseStatus":200,"responseData":{"translatedText":"naiskokk"},"matches":[]}')
         p.route("https://api.mymemory.translated.net/**", mymem)
         png = base64.b64decode(PNG.split(",")[1])
         p.route("https://fotos.example/**", lambda r: r.fulfill(status=200, content_type="image/png", body=open(imgfile("url.png"), "rb").read(), headers={"Access-Control-Allow-Origin": "*"}) if "libre" in r.request.url else r.abort())
@@ -57,18 +57,19 @@ def run(mobile):
         it = p.locator('#vlPane [data-k="s:q"]'); it.tap() if mobile else it.dblclick(); p.wait_for_selector("#vlEd tr[data-id='r0']")
         ok(tag, "C2 abrir un set tampoco lo carga (solo al traducir)", dic() == 0)
         # ---- 15D menú
-        otra(cell(p, "r0", "et")); wait_opts(p)
-        ok(tag, "D1 clic en la casilla vacía: máximo 4 opciones, koer la primera", len(opts(p)) == 4 and opts(p)[0] == "koer", opts(p))
+        otra(cell(p, "r8", "et")); wait_opts(p)
+        ok(tag, "D1 clic en la casilla vacía: máximo 4 opciones, pea la primera (v0.43-b1: con «cabeza»; «perro» se ha quedado en 3 al cruzar el diccionario con Ekilex)", len(opts(p)) == 4 and opts(p)[0] == "pea", opts(p))
         ok(tag, "C3 el diccionario se ha cargado una vez, al traducir", dic() == 1, dic())
         more = p.locator("#trMenu [data-trall]"); ok(tag, "D2 «Otras traducciones» con las que faltan", "Otras traducciones" in more.inner_text(), more.inner_text()); cap(p, tag + "1-menu")
-        click(more); p.wait_for_timeout(150); ok(tag, "D3 al pulsarla salen todas", len(opts(p)) == 5, opts(p))
+        click(more); p.wait_for_timeout(150); ok(tag, "D3 al pulsarla salen todas", len(opts(p)) == 6, opts(p))
         r = p.evaluate("() => { const a = document.getElementById('trMenu').getBoundingClientRect(); return [a.left, a.right, innerWidth, document.documentElement.scrollWidth]; }")
         ok(tag, "D4 el menú cabe en la pantalla", r[0] >= 0 and r[1] <= r[2] + 1 and r[3] <= r[2] + 1, r)
-        cell(p, "r0", "et").press_sequentially("ko", delay=20); p.wait_for_timeout(200)
-        ok(tag, "D5 al escribir se filtra, con las letras que coinciden en negrita", opts(p) == ["koer"] and p.inner_text("#trMenu .tropt b") == "ko", opts(p)); cap(p, tag + "2-filtro")
-        cell(p, "r0", "et").fill("oud"); p.wait_for_timeout(200); ok(tag, "D6 letras especiales: «oud» encuentra «õudne»", opts(p) == ["õudne"], opts(p))
-        cell(p, "r0", "et").fill("xyz"); p.wait_for_timeout(200); ok(tag, "D7 si no está, no hay menú y vale lo escrito", not opts(p) and cell(p, "r0", "et").input_value() == "xyz")
-        cell(p, "r0", "et").fill(""); p.wait_for_timeout(200); wait_opts(p)
+        cell(p, "r8", "et").press_sequentially("nu", delay=20); p.wait_for_timeout(200)
+        ok(tag, "D5 al escribir se filtra, con las letras que coinciden en negrita", opts(p) == ["nupp"] and p.inner_text("#trMenu .tropt b") == "nu", opts(p)); cap(p, tag + "2-filtro")
+        cell(p, "r8", "et").fill("paa"); p.wait_for_timeout(200); ok(tag, "D6 letras especiales: «paa» encuentra «pää»", opts(p) == ["pää"], opts(p))
+        cell(p, "r8", "et").fill("xyz"); p.wait_for_timeout(200); ok(tag, "D7 si no está, no hay menú y vale lo escrito", not opts(p) and cell(p, "r8", "et").input_value() == "xyz")
+        cell(p, "r8", "et").fill(""); p.wait_for_timeout(200); wait_opts(p)
+        p.keyboard.press("Escape"); p.wait_for_timeout(100); otra(cell(p, "r0", "et")); wait_opts(p)
         cell(p, "r0", "et").press("ArrowDown"); cell(p, "r0", "et").press("ArrowDown"); cell(p, "r0", "et").press("ArrowUp"); cell(p, "r0", "et").press("Enter"); p.wait_for_timeout(1200)
         c = db(p, f"teachers/{user}/vlib/c/q/r0")
         ok(tag, "D8 flechas + Intro escribe koer, sin marca 🤖, y se guarda", cell(p, "r0", "et").input_value() == "koer" and c["v"].get("et") == "koer" and "tr" not in c and not opts(p), c)
@@ -88,9 +89,9 @@ def run(mobile):
         otra(cell(p, "r3", "et")); p.wait_for_selector("#trMenu.on .trinfo"); p.wait_for_timeout(300); ok(tag, "D11 «tu» no usa las traducciones de «tú»", "sina" not in p.inner_text("#trMenu") and p.locator(".trdym").count() == 0, p.inner_text("#trMenu"))
         otra(cell(p, "r4", "et")); p.wait_for_selector(".trdym"); t = p.inner_text(".trdym"); ok(tag, "D12 «camion» → ¿Querías decir camión?", "camión" in t, t); cap(p, tag + "4-querias")
         click(p.locator(".trdymb")); p.wait_for_timeout(300); ok(tag, "D13 un toque lo corrige y desaparece el aviso", cell(p, "r4", "es").input_value() == "camión" and p.locator(".trdym").count() == 0)
-        otra(cell(p, "r7", "et")); p.wait_for_selector("#trMenu.on [data-trmt]"); ok(tag, "D14 «profesora» no está: sin aviso de falta", p.locator(".trdym").count() == 0)
+        otra(cell(p, "r7", "et")); p.wait_for_selector("#trMenu.on [data-trmt]"); ok(tag, "D14 «cocinera» no está: sin aviso de falta", p.locator(".trdym").count() == 0)
         ok(tag, "D15 MyMemory no se consulta sin pedirlo", not mm, mm); click(p.locator("#trMenu [data-trmt]")); wait_opts(p)
-        click(p.locator("#trMenu .tropt").first); p.wait_for_timeout(900); ok(tag, "D16 MyMemory como último recurso; lo elegido queda confirmado", len(mm) == 1 and cell(p, "r7", "et").input_value() == "õpetajanna" and "tr" not in db(p, f"teachers/{user}/vlib/c/q/r7"), mm)
+        click(p.locator("#trMenu .tropt").first); p.wait_for_timeout(900); ok(tag, "D16 MyMemory como último recurso; lo elegido queda confirmado", len(mm) == 1 and cell(p, "r7", "et").input_value() == "naiskokk" and "tr" not in db(p, f"teachers/{user}/vlib/c/q/r7"), [mm, cell(p, "r7", "et").input_value(), db(p, f"teachers/{user}/vlib/c/q/r7")])
         cell(p, "r6", "et").fill("vihm"); cell(p, "r6", "et").press("Tab"); p.wait_for_timeout(300)
         # ---- idioma por casilla
         cell(p, "r5", "et").focus(); p.wait_for_timeout(200); lb = p.locator("#vlEd tr[data-id='r5'] [data-lg='et']"); click(lb); p.wait_for_selector("#trLq"); p.fill("#trLq", "ingl"); p.wait_for_timeout(100)
@@ -121,8 +122,8 @@ def run(mobile):
         p.locator("#ipL .chip", has_text="vihm").locator("[data-rm]").click(); p.click("#ipOk"); p.wait_for_timeout(500); pal = db(p, f"teachers/{user}/images/i_lluvia/pal"); ok(tag, "I10 añadir y quitar palabras", "es:tormenta" in pal and "et:vihm" not in pal, pal)
         # URL
         pick("r7"); p.wait_for_selector("#kUrlB"); click(p.locator("#kUrlB")); p.fill("#kUrl", "https://fotos.example/cerrada.jpg"); click(p.locator("#kUrlOk")); p.wait_for_function("/Descárgala/.test(document.getElementById('kUrlM').textContent)"); ok(tag, "I11 URL que no se deja copiar: pide descargarla y subirla", True); cap(p, tag + "8-url")
-        p.fill("#kUrl", "https://fotos.example/libre/foto.png"); click(p.locator("#kUrlOk")); p.wait_for_selector("#uOk"); ok(tag, "I12 URL que sí: revisión con el nombre de la palabra y 640 px", p.input_value("#uList [data-n]") == "profesora" and p.input_value("#uSize") == "640"); p.click("#uOk"); p.wait_for_timeout(1500)
-        im = (db(p, f"teachers/{user}/vlib/c/q/r7") or {}).get("img"); m = db(p, f"teachers/{user}/images/{im}") if im else None; ok(tag, "I13 se guarda copia (640 px) con sus palabras", m and m["w"] == 640 and "es:profesora" in m.get("pal", []), m)
+        p.fill("#kUrl", "https://fotos.example/libre/foto.png"); click(p.locator("#kUrlOk")); p.wait_for_selector("#uOk"); ok(tag, "I12 URL que sí: revisión con el nombre de la palabra y 640 px", p.input_value("#uList [data-n]") == "cocinera" and p.input_value("#uSize") == "640"); p.click("#uOk"); p.wait_for_timeout(1500)
+        im = (db(p, f"teachers/{user}/vlib/c/q/r7") or {}).get("img"); m = db(p, f"teachers/{user}/images/{im}") if im else None; ok(tag, "I13 se guarda copia (640 px) con sus palabras", m and m["w"] == 640 and "es:cocinera" in m.get("pal", []), m)
         # arrastrar a la casilla
         p.evaluate("""async () => { const c = document.createElement('canvas'); c.width = c.height = 600; c.getContext('2d').fillRect(0, 0, 600, 600); const b = await new Promise(r => c.toBlob(r, 'image/png')), d = new DataTransfer(); d.items.add(new File([b], 'foto123.png', { type: 'image/png' }));
           const td = document.querySelector("#vlEd tr[data-id='r3'] td.c-img"); td.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: d })); window.__hi = td.classList.contains('vldropc'); td.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: d })); }""")

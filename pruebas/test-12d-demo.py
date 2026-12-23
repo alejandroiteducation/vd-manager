@@ -133,7 +133,7 @@ def run(mobile):
         nodebtn(p, 0); play_all(p, True); p.wait_for_timeout(400)
         ok(tag + " G6 dos sesiones: objetivo cumplido → 🔥 1 · 2/2", "🔥 1" in top(p) and "2/2" in top(p), top(p))
         # ---------- H. perfil ----------
-        p.locator(".ssw #ssX").click(); p.wait_for_timeout(200); p.locator(".ssw #ssX").click() if p.locator(".ssw #ssX").count() else None; p.wait_for_timeout(300)
+        [(p.locator(".ssw #ssX").click(), p.wait_for_timeout(200)) for _ in range(4) if p.locator(".ssw #ssX").count()]; p.wait_for_timeout(300)
         ok(tag + " H1 «Mi perfil» enseña nivel, XP y monedas", "Nivel" in p.inner_text("#meStList") and "🪙" in p.inner_text("#meStList"), p.inner_text("#meStList")[:200])
         b.close()
 

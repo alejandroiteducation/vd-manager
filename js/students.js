@@ -353,7 +353,7 @@ window.VDStudents = function (V) {
       <p class="muted" style="font-size:13px;margin:4px 0 0">${esc(t("accPwRules"))}</p>
       <button class="btn acc" id="alNext2" style="width:100%;margin-top:12px">${esc(t(rec ? "save" : "next"))} ➜</button><p class="msg" id="alMsg"></p>`;
     else if (AL.step === "av") el.innerHTML = `<div class="bigname">👤 ${esc(AL.u)}</div><p style="font-size:17px;margin:6px 0">${esc(t("altaAvHelp"))}</p>
-      <div class="subtabs" style="justify-content:center"><button class="tab${AL.tab === "normal" ? " on" : ""}" data-altab="normal">${esc(t("avNormal"))}</button><button class="tab${AL.tab === "flags" ? " on" : ""}" data-altab="flags">${esc(t("avFlags"))}</button></div>
+      <div class="subtabs" style="justify-content:center"><button class="tab${AL.tab === "normal" ? " on" : ""}" data-altab="normal">${esc(t("avNormal"))}</button><button class="tab${AL.tab === "people" ? " on" : ""}" data-altab="people">${esc(t("avPeople"))}</button><button class="tab${AL.tab === "flags" ? " on" : ""}" data-altab="flags">${esc(t("avFlags"))}</button></div>
       <div class="avgrid" id="alAv">${avButtons(AL.tab, AL.av)}</div>
       <button class="btn acc" id="alCreate" style="width:100%;margin-top:12px" ${AL.av ? "" : "disabled"}>${esc(t("altaCreate"))}</button><p class="msg" id="alMsg"></p>`;
   }
@@ -497,8 +497,8 @@ window.VDStudents = function (V) {
   }
   async function changeAv() {
     const s = MEP.s; if (!s) return;
-    let tab = String(s.av || "").startsWith("f-") ? "flags" : "normal";
-    const r = await openModal(`<h2>${esc(t("lbChangeAv"))}</h2><div class="subtabs" style="justify-content:center"><button class="tab" data-mt="normal">${esc(t("avNormal"))}</button><button class="tab" data-mt="flags">${esc(t("avFlags"))}</button></div><div class="avgrid" id="mAv"></div>`,
+    let tab = String(s.av || "").startsWith("f-") ? "flags" : /^p\d\d$/.test(s.av || "") ? "people" : "normal";
+    const r = await openModal(`<h2>${esc(t("lbChangeAv"))}</h2><div class="subtabs" style="justify-content:center"><button class="tab" data-mt="normal">${esc(t("avNormal"))}</button><button class="tab" data-mt="people">${esc(t("avPeople"))}</button><button class="tab" data-mt="flags">${esc(t("avFlags"))}</button></div><div class="avgrid" id="mAv"></div>`,
       { wide: true, onOpen: (m, done) => { const draw = () => { m.querySelectorAll("[data-mt]").forEach(b => b.classList.toggle("on", b.dataset.mt === tab)); m.querySelector("#mAv").innerHTML = avButtons(tab, s.av); };
         m.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { tab = b.dataset.mt; draw(); });
         m.querySelector("#mAv").onclick = e => { const b = e.target.closest("[data-av]"); if (b) done(b.dataset.av); }; draw(); } });

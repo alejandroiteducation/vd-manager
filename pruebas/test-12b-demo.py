@@ -86,7 +86,8 @@ def open_pv(p, sub="voc"):
     if p.locator("#pvBack").count() == 0:
         p.locator("[data-pv='st1']").first.click(); p.wait_for_timeout(300)
     if p.locator(".stisle").count(): p.locator(".stisle").first.click(); p.wait_for_timeout(300)
-    p.locator(f".stsubs [data-ps='{sub}']").click(); p.wait_for_timeout(250)
+    if not p.locator("#pStory .ssets").count(): p.click("#pvBack"); p.wait_for_timeout(200)            # 18A: camino → etapas
+    p.locator(f".ssets [data-ss='{sub}']").click(); p.wait_for_timeout(250)
 def node(p, i): p.locator(".stnode button").nth(i).evaluate("e => e.click()"); p.wait_for_timeout(500)   # la barra inferior del móvil puede tapar el botón
 
 def run(mobile):
@@ -101,7 +102,7 @@ def run(mobile):
         p.add_init_script("window.speechSynthesis && (window.speechSynthesis.speak = u => { window.__said = (window.__said||[]).concat([u.text + '|' + u.lang + '|' + u.rate]); });")
         p.on("dialog", lambda d: d.accept())
         login(p); setup(p); open_pv(p)
-        ok(tag + " A1 vista previa: el aviso dice que los pasos se juegan", "Toca un paso para jugarlo" in p.inner_text("#pStory"))
+        ok(tag + " A1 vista previa: el aviso dice que los pasos se juegan", "Toca una base para jugarla" in p.inner_text("#pStory"))
         # ---------- B. la lección con los 15 tipos, todo bien ----------
         node(p, 0)
         ok(tag + " B1 se abre el motor: barra, corazones (❤ 3) y «Comprobar»", p.locator(".slwrap .slbar").count() == 1 and "❤ 3" in p.inner_text(".slhearts") and p.locator(".slwrap #slGo").count() == 1)
@@ -196,7 +197,7 @@ def run(mobile):
         nxt(p)
         # ---------- G. jefe Tenis y Flota ----------
         for mode, name in (("tenis", "Tenis"), ("flota", "Flota")):
-            p.evaluate("""(m) => { const u = JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid; const db = JSON.parse(localStorage.getItem('vdmDemoDB')); db.teachers[u].story.w.st1.w1.final.boss.mode = m; localStorage.setItem('vdmDemoDB', JSON.stringify(db)); }""", mode)
+            p.evaluate("""(m) => { const u = JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid; const db = JSON.parse(localStorage.getItem('vdmDemoDB')); db.teachers[u].story.w2.st1.w1.et.find(e => e.id === 'final').nodes[4].mode = m; localStorage.setItem('vdmDemoDB', JSON.stringify(db)); }""", mode)
             p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(500); nav(p, "story", "Historia"); open_pv(p, "final")
             node(p, 4)
             ok(tag + f" G1 jefe {name}: pantalla de inicio con instrucciones", ("golpe" in p.inner_text(".slwrap")) if mode == "tenis" else ("disparo" in p.inner_text(".slwrap")))
@@ -212,7 +213,7 @@ def run(mobile):
             ok(tag + f" G3 {name}: marcador del partido visible al acabar", ("–" in p.inner_text(".slwrap")) and p.locator(".slwrap .slstats").count() == 1)
             nxt(p)
         # ---------- H. editor: ▶ en la lista y en el editor del paso; vídeo ----------
-        p.locator("#pvEd").click(); p.wait_for_timeout(400)
+        p.locator("#pvEd").click(); p.wait_for_timeout(400); ok(tag + " H0 ✏ desde la vista previa abre la etapa que se estaba viendo", p.locator("[data-et='final'].on").count() == 1); p.locator("[data-eop='voc']").first.click(); p.wait_for_timeout(300)
         p.locator(".synrow").nth(2).locator("[data-nplay]").click(); p.wait_for_timeout(500)
         ok(tag + " H1 ▶ en la lista de pasos juega la lección", p.locator(".slwrap .slq").count() == 1)
         p.locator(".slwrap #slX").click(); p.wait_for_timeout(300)

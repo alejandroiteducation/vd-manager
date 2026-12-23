@@ -38,9 +38,12 @@ def sid_of(p, name):
     for k, v in story(p).get("s", {}).items():
         if v.get("name") == name: return k
 def worlds(p, sid):
-    st = story(p); ids = st.get("s", {}).get(sid, {}).get("order", []); W = st.get("w", {}).get(sid, {})
+    st = story(p); ids = st.get("s", {}).get(sid, {}).get("order", []); W = st.get("w2", {}).get(sid, {})      # 18A: mundos por etapas
     return [(i, W[i]) for i in ids if i in W]
-def nodes(w, sub): return ((w.get("subs") or {}).get(sub) or {}).get("nodes") or []
+def nodes(w, sub): return next((e.get("nodes") or [] for e in (w.get("et") or []) if e["id"] == sub), [])
+def etapa(p, k):
+    """despliega una etapa del mundo (si no lo está ya)"""
+    if "on" not in (p.locator(f"[data-et='{k}']").get_attribute("class") or "").split(): p.locator(f"[data-eop='{k}']").first.click(); p.wait_for_timeout(250)
 def addq(p, label, fields, lv=None):
     p.locator(".syshe #neAdd").click(); p.wait_for_timeout(200); menu(p, label)
     row = p.locator(".syshe [data-q]").last
@@ -66,14 +69,14 @@ def run(mobile):
         login(p)
         # ---------- A. lista y nueva historia con los 6 temas ----------
         nav(p, "story", "Historia")
-        ok(tag + " A1 Historia: lista vacía con ayuda y botones (nueva, importar, ChatGPT)", "Aún no hay historias" in p.inner_text("#pStory") and p.locator("#syNew").count() and p.locator("#syImp").count() and p.locator("#syGpt").count())
+        ok(tag + " A1 Historia: lista vacía con ayuda y botones (nueva, importar, ChatGPT)", "Aún no hay mundos" in p.inner_text("#pStory") and p.locator("#syNew").count() and p.locator("#syImp").count() and p.locator("#syGpt").count())
         p.click("#syNew"); p.wait_for_timeout(300)
-        ok(tag + " A2 nueva historia: curso 7.º por defecto y nombre «Historia 7.º»", p.input_value("#nsN") == "Historia 7.º" and p.locator("#nsC .tgl.on").inner_text() == "7.º")
-        p.locator("#nsC [data-c='8']").click(); ok(tag + " A3 cambiar a 8.º cambia el nombre propuesto", p.input_value("#nsN") == "Historia 8.º")
+        ok(tag + " A2 nueva historia: curso 7.º por defecto y nombre «Mundo 7.º»", p.input_value("#nsN") == "Mundo 7.º" and p.locator("#nsC .tgl.on").inner_text() == "7.º")
+        p.locator("#nsC [data-c='8']").click(); ok(tag + " A3 cambiar a 8.º cambia el nombre propuesto", p.input_value("#nsN") == "Mundo 8.º")
         p.locator("#nsC [data-c='7']").click(); modal_ok(p, "#nsOk"); p.wait_for_timeout(600)
-        sid = sid_of(p, "Historia 7.º"); W = worlds(p, sid)
+        sid = sid_of(p, "Mundo 7.º"); W = worlds(p, sid)
         ok(tag + " A4 se crea la historia con los 6 mundos del currículo en orden", sid and len(W) == 6 and W[0][1]["name"] == "Yo y los demás" and W[5][1]["name"] == "Tiempo libre y medios", [w[1].get("name") for w in W])
-        ok(tag + " A5 cada mundo trae Pruebas finales por defecto (8/10/10/12, jefe prueba 15 preguntas, 70 %)", W and W[0][1]["final"]["tests"] == [8, 10, 10, 12] and W[0][1]["final"]["boss"]["pass"] == 70)
+        ok(tag + " A5 cada mundo trae Pruebas finales por defecto (8/10/10/12, jefe prueba 15 preguntas, 70 %)", W and [n.get("n") for n in nodes(W[0][1], "final")] == [8, 10, 10, 12, 15] and nodes(W[0][1], "final")[4]["pass"] == 70)
         ok(tag + " A6 la vista de la historia enseña 6 filas de mundos y los chips de ajustes", p.locator(".sywrow").count() == 6 and "corazones por lección" in p.inner_text(".sychips"))
         # ---------- B. ajustes ----------
         p.click("#sySet"); p.wait_for_timeout(300)
@@ -93,19 +96,17 @@ def run(mobile):
         p.locator("[data-wup='1']").click(); p.wait_for_timeout(400); W = worlds(p, sid)
         # ---------- D. abrir un mundo: submundos en orden ----------
         wid = W[1][0]; p.locator(f"[data-wed='{wid}']").first.click(); p.wait_for_timeout(400)
-        tabs = [t.inner_text() for t in p.locator(".sysubs .tab").all()]
-        ok(tag + " D1 mundo abierto: 5 submundos, 1 Vocabulario, 2 Gramática, 5 Pruebas finales", len(tabs) == 5 and "Vocabulario" in tabs[0] and "Gramática" in tabs[1] and "Pruebas finales" in tabs[4], tabs)
-        p.select_option("#swO", "listen"); p.wait_for_timeout(300)
-        tabs = [t.inner_text() for t in p.locator(".sysubs .tab").all()]
-        ok(tag + " D2 «Auditiva primero» pone Comprensión auditiva en el 3.º y escrita en el 4.º", "auditiva" in tabs[2].lower() and "escrita" in tabs[3].lower(), tabs)
-        p.select_option("#swO", "rand"); p.wait_for_timeout(200)
+        filas = lambda: [t.inner_text() for t in p.locator(".syetn b").all()]
+        ok(tag + " D1 mundo abierto: 5 etapas, 1 Vocabulario, 2 Gramática, 5 Pruebas finales", len(filas()) == 5 and filas()[0] == "Vocabulario" and filas()[1] == "Gramática" and filas()[4] == "Pruebas finales", filas())
+        p.locator("[data-emv='listen'][data-mv='-1']").click(); p.wait_for_timeout(300)
+        ok(tag + " D2 ↑ pone Comprensión auditiva en el 3.º y escrita en el 4.º", "auditiva" in filas()[2].lower() and "escrita" in filas()[3].lower(), filas())
         p.fill("#swName", "Mi casa"); p.locator("#swIco").click(); p.wait_for_timeout(200); menu(p, "🏰"); p.wait_for_timeout(700)
-        w = story(p)["w"][sid][wid]
-        ok(tag + " D3 nombre e icono se guardan solos", w["name"] == "Mi casa" and w["ico"] == "🏰" and w["order34"] == "rand")
+        w = story(p)["w2"][sid][wid]
+        ok(tag + " D3 nombre e icono se guardan solos", w["name"] == "Mi casa" and w["ico"] == "🏰" and [e["id"] for e in w["et"]] == ["voc", "gram", "listen", "read", "final"])
         # ---------- E. ⚡ generar el Vocabulario desde sets ----------
         p.click("#snGen"); p.wait_for_timeout(300)
         p.locator("[data-s='s1']").check(); p.locator("[data-s='s2']").check(); p.select_option("#fsP", "5"); modal_ok(p, "#fsOk"); p.wait_for_timeout(900)
-        w = story(p)["w"][sid][wid]; V = nodes(w, "voc"); ks = [n["k"] for n in V]
+        w = story(p)["w2"][sid][wid]; V = nodes(w, "voc"); ks = [n["k"] for n in V]
         ok(tag + " E1 ⚡ desde 2 sets: lecciones, cofre, pausa de juego y repaso en el Vocabulario", ks.count("lesson") >= 4 and "chest" in ks and "game" in ks and V[-2]["name"].startswith("Repaso"), ks)
         allq = [q for n in V for q in n.get("items", []) if "t" in q]; types = {q["t"] for q in allq}
         ok(tag + " E2 tipos generados: imagen↔palabra, traducción, parejas, escribir de imagen, dictado, tilde y colorea", {"imgword", "trans", "pairs", "writeimg", "dictado", "tilde", "color"} <= types, types)
@@ -114,7 +115,7 @@ def run(mobile):
         bar = p.inner_text(".sylvbar"); ok(tag + " E5 barra de preguntas por nivel con N1–N4", all(f"N{i}" in bar for i in range(1, 5)), bar)
         ok(tag + " E6 la lista del camino enseña los pasos con sus niveles", p.locator(".synrow").count() == len(V) and p.locator(".synrow .sylv").count() > 0)
         # ---------- F. lección de Gramática a mano ----------
-        p.locator("[data-sub='gram']").click(); p.wait_for_timeout(250)
+        etapa(p, "gram")
         p.click("#snAdd"); p.wait_for_timeout(200); menu(p, "Lección"); p.wait_for_timeout(400)
         ok(tag + " F1 añadir lección abre su editor", p.locator(".syshe #neName").count() == 1)
         p.fill(".syshe #neName", "Ser y estar")
@@ -134,7 +135,7 @@ def run(mobile):
         p.locator(".syshe [data-qdup='0']").click(); p.wait_for_timeout(150); p.locator(".syshe [data-qdel='1']").click(); p.wait_for_timeout(150)
         ok(tag + " F6 duplicar y borrar preguntas", p.locator(".syshe [data-q]").count() == 6)
         p.click(".syshe #neOk"); p.wait_for_timeout(800)
-        g = nodes(story(p)["w"][sid][wid], "gram")
+        g = nodes(story(p)["w2"][sid][wid], "gram")
         qs = g[0]["items"] if g else []
         ok(tag + " F7 lección guardada con 6 preguntas limpias (hueco con incorrectas, clasifica con grupos 0/1, V/F con lv 4)", g and g[0]["name"] == "Ser y estar" and len(qs) == 6
            and qs[0]["w"] == ["está", "son"] and any(q["t"] == "classify" and q["it"][1] == {"t": "cansado", "g": 1} for q in qs) and any(q["t"] == "tf" and q.get("lv") == 4 for q in qs), qs)
@@ -144,17 +145,17 @@ def run(mobile):
         p.fill("#qpT", "gap ; Yo [soy] de Tallin ; estoy | es\ntf ; Tallin está en Finlandia ; f\npick ; ¿Qué tal? ; Bien ; Mesa | Rojo\nperro ; koer"); modal_ok(p, "#qpOk")
         ok(tag + " F8 📋 pegar: 4 líneas → 4 preguntas (una línea simple se toma como traducción)", p.locator(".syshe [data-q]").count() == 10)
         p.click(".syshe #neOk"); p.wait_for_timeout(700)
-        qs = nodes(story(p)["w"][sid][wid], "gram")[0]["items"]
+        qs = nodes(story(p)["w2"][sid][wid], "gram")[0]["items"]
         ok(tag + " F9 la V/F pegada con «f» es falsa y la de opciones tiene sus incorrectas", any(q["t"] == "tf" and q["s"].startswith("Tallin") and q["a"] is False for q in qs) and any(q["t"] == "pick" and q["w"] == ["Mesa", "Rojo"] for q in qs))
         # ---------- G. lectura, escucha, vídeo, juego, flashcards ----------
-        p.locator("[data-sub='read']").click(); p.wait_for_timeout(250)
+        etapa(p, "read")
         p.click("#snAdd"); p.wait_for_timeout(200); menu(p, "Lectura"); p.wait_for_timeout(400)
         p.fill(".syshe #neName", "La casa de Ana"); p.fill(".syshe #neText", "Ana vive en una casa pequeña en Tallin. Tiene un perro y un gato.")
         addq(p, "Pregunta con opciones", {"q": "¿Dónde vive Ana?", "a": "En Tallin", "w": "En Tartu | En Pärnu"})
         p.click(".syshe #neOk"); p.wait_for_timeout(600)
-        rd = nodes(story(p)["w"][sid][wid], "read")
+        rd = nodes(story(p)["w2"][sid][wid], "read")
         ok(tag + " G1 lectura con texto y pregunta de opciones", rd and rd[0]["k"] == "read" and "Tallin" in rd[0]["text"] and rd[0]["items"][0]["t"] == "pick")
-        p.locator("[data-sub='listen']").click(); p.wait_for_timeout(250)
+        etapa(p, "listen")
         p.click("#snAdd"); p.wait_for_timeout(200); menu(p, "Escucha"); p.wait_for_timeout(400)
         p.fill(".syshe #neText", "Hola, me llamo Pablo y vivo en Madrid."); p.select_option(".syshe #neLang", "es"); p.click(".syshe #neSay"); p.wait_for_timeout(200)
         addq(p, "Hueco por audio", {"s": "Me llamo [Pablo]."})
@@ -163,45 +164,46 @@ def run(mobile):
         ok(tag + " G2 escucha: 🔊 lee el texto con la voz del navegador", any("Pablo" in s for s in said), said)
         p.click("#snAdd"); p.wait_for_timeout(200); menu(p, "Vídeo"); p.wait_for_timeout(400)
         p.fill(".syshe #neYt", "https://youtu.be/dQw4w9WgXcQ"); p.fill(".syshe #neName", "Vídeo de la unidad"); p.click(".syshe #neOk"); p.wait_for_timeout(800)
-        ls = nodes(story(p)["w"][sid][wid], "listen"); vids = me(p).get("videos", {}).get("v", {})
+        ls = nodes(story(p)["w2"][sid][wid], "listen"); vids = me(p).get("videos", {}).get("v", {})
         vn = next((n for n in ls if n["k"] == "video"), None)
         ok(tag + " G3 vídeo con enlace de YouTube: se crea en 🎬 Vídeos y el nodo lo enlaza", vn and vn.get("vid") in vids and vids[vn["vid"]]["src"]["type"] == "yt" and vids[vn["vid"]]["name"] == "Vídeo de la unidad", vn)
-        p.locator("[data-sub='voc']").click(); p.wait_for_timeout(250)
+        etapa(p, "voc")
         p.locator(".synrow.k-game [data-nplay]").first.click(); p.wait_for_timeout(700)
-        ok(tag + " G4 ▶ de la pausa de juego abre Explotaglobos con las palabras del submundo", p.locator("#sEx.on .explayer").count() == 1 and "Explotaglobos" in p.inner_text("#exRoot"))
+        ok(tag + " G4 ▶ de la pausa de juego abre Explotaglobos con las palabras de la etapa", p.locator("#sEx.on .explayer").count() == 1 and "Explotaglobos" in p.inner_text("#exRoot"))
         p.evaluate("EX._S.play && EX._S.play.end && EX._S.play.end()"); p.evaluate("document.getElementById('sEx').classList.remove('on'); document.body.classList.remove('exopen')"); p.wait_for_timeout(200)
         p.click("#snAdd"); p.wait_for_timeout(200); menu(p, "Flashcards"); p.wait_for_timeout(400)
         p.select_option(".syshe #neSet", "s1"); p.click(".syshe #neOk"); p.wait_for_timeout(600)
-        vv = nodes(story(p)["w"][sid][wid], "voc")
+        vv = nodes(story(p)["w2"][sid][wid], "voc")
         ok(tag + " G5 flashcards enlazadas a un set de la Biblioteca", vv[-1]["k"] == "cards" and vv[-1]["set"] == "s1" and "Animales y casa" in p.locator(".synrow").last.inner_text())
-        n0 = len(vv); p.locator(".synrow").last.locator("[data-nmenu]").click(); p.wait_for_timeout(200); menu(p, "Gramática"); p.wait_for_timeout(700)
-        w = story(p)["w"][sid][wid]
-        ok(tag + " G6 ⋯ mover un paso a otro submundo", len(nodes(w, "voc")) == n0 - 1 and nodes(w, "gram")[-1]["k"] == "cards")
+        n0 = len(vv); p.locator(".synrow").last.locator("[data-nmenu]").click(); p.wait_for_timeout(200); menu(p, "Mover a otra subetapa"); p.locator("#mbox [data-to='gram']").click(); p.wait_for_timeout(700)
+        w = story(p)["w2"][sid][wid]
+        ok(tag + " G6 ⋯ mover un paso a otra etapa", len(nodes(w, "voc")) == n0 - 1 and nodes(w, "gram")[-1]["k"] == "cards")
         # ---------- H. Pruebas finales ----------
-        p.locator("[data-sub='final']").click(); p.wait_for_timeout(250)
-        ok(tag + " H1 Pruebas finales: P1–P4 y jefe", p.locator(".syptest").count() == 5 and "Jefe" in p.inner_text("#swBody"))
-        p.locator("[data-pt='0']").fill("5"); p.locator("[data-pt='0']").dispatch_event("change"); p.select_option("#sfM", "flota"); p.wait_for_timeout(300)
-        p.select_option("#sfL", "hard"); p.locator("#sfP").fill("80"); p.locator("#sfP").dispatch_event("change"); p.wait_for_timeout(800)
-        f = story(p)["w"][sid][wid]["final"]
-        ok(tag + " H2 P1 con 5 preguntas y jefe «Hundir la flota» difícil al 80 %", f["tests"][0] == 5 and f["boss"] == {"mode": "flota", "n": 15, "pass": 80, "lvl": "hard"}, f)
+        etapa(p, "final")
+        ok(tag + " H1 Pruebas finales: P1–P4 y jefe, como pasos", p.locator(".synrow.k-test").count() == 4 and p.locator(".synrow.k-boss").count() == 1 and "Jefe" in p.inner_text(".synrow.k-boss"))
+        p.locator(".synrow.k-test [data-ned]").first.click(); p.wait_for_timeout(300); p.fill(".syshe #neN", "5"); p.click(".syshe #neOk"); p.wait_for_timeout(700)
+        p.locator(".synrow.k-boss [data-ned]").first.click(); p.wait_for_timeout(300); p.select_option(".syshe #neMode", "flota"); p.wait_for_timeout(200); p.select_option(".syshe #neLvl", "hard"); p.fill(".syshe #nePass", "80"); p.click(".syshe #neOk"); p.wait_for_timeout(800)
+        f = nodes(story(p)["w2"][sid][wid], "final")
+        ok(tag + " H2 P1 con 5 preguntas y jefe «Hundir la flota» difícil al 80 %", f[0]["n"] == 5 and {k: f[4][k] for k in ("mode", "pass", "lvl")} == {"mode": "flota", "pass": 80, "lvl": "hard"}, f)
         # ---------- I. exportar el mundo ----------
         with p.expect_download() as dl: p.click("#swMore"); p.wait_for_timeout(200); menu(p, "Exportar JSON")
         j = json.loads(open(dl.value.path()).read())
-        jq = [q for n in j["subs"]["voc"] for q in n.get("items", []) if q.get("img")]
-        ok(tag + " I1 JSON del mundo: tipo vd-world, imágenes por nombre (no por id) y el vídeo con su enlace", j["type"] == "vd-world" and jq and all(q["img"] in ("perro", "gato", "árbol") for q in jq)
-           and any(n.get("yt") == "https://youtu.be/dQw4w9WgXcQ" for n in j["subs"]["listen"]), [q["img"] for q in jq][:4])
+        J = {e["id"]: e["nodes"] for e in j["et"]}; jq = [q for n in J["voc"] for q in n.get("items", []) if q.get("img")]
+        ok(tag + " I1 JSON del mundo: tipo vd-world (formato 2), imágenes por nombre (no por id) y el vídeo con su enlace", j["type"] == "vd-world" and j["fmt"] == 2 and jq and all(q["img"] in ("perro", "gato", "árbol") for q in jq)
+           and any(n.get("yt") == "https://youtu.be/dQw4w9WgXcQ" for n in J["listen"]), [q["img"] for q in jq][:4])
         # ---------- J. vista previa ----------
         p.click("#swPv"); p.wait_for_timeout(500)
-        ok(tag + " J1 ▶ vista previa del mundo: aviso, 5 submundos y camino", "Vista previa" in p.inner_text("#pStory") and p.locator(".stsubs .tab").count() == 5 and p.locator(".stnode").count() == len(nodes(story(p)["w"][sid][wid], "voc")))
+        ok(tag + " J1 ▶ vista previa del mundo: aviso y sus 5 etapas", "Vista previa" in p.inner_text("#pStory") and p.locator(".sset").count() == 5)
+        p.locator("[data-ss='voc']").click(); p.wait_for_timeout(300); ok(tag + " J1b y el camino de una etapa", p.locator(".stnode").count() == len(nodes(story(p)["w2"][sid][wid], "voc")))
         p.on("dialog", lambda d: d.accept())
         p.locator(".stnode button").first.evaluate("e => e.click()"); p.wait_for_timeout(500)
         ok(tag + " J2 tocar una lección la juega (motor de la 12B)", p.locator(".slwrap .slq").count() == 1)
         p.locator(".slwrap #slX").click(); p.wait_for_timeout(300)
-        p.locator(".stsubs [data-ps='final']").click(); p.wait_for_timeout(300)
+        p.click("#pvBack"); p.wait_for_timeout(200); p.locator("[data-ss='final']").click(); p.wait_for_timeout(300)
         ok(tag + " J3 Pruebas finales en la vista previa: P1–P4 + jefe (🚢 por ser Flota)", p.locator(".stnode").count() == 5 and "🚢" in p.inner_text(".stroad"))
         p.locator(".stnode button").nth(4).evaluate("e => e.click()"); p.wait_for_timeout(500)
         ok(tag + " J4 el jefe Flota abre su partida", p.locator(".slwrap").count() == 1 and "disparo" in p.inner_text(".slwrap"))
-        p.locator(".slwrap #slX").click(); p.wait_for_timeout(300); p.click("#pvBack"); p.wait_for_timeout(300)
+        p.locator(".slwrap #slX").click(); p.wait_for_timeout(300); p.click("#pvBack"); p.wait_for_timeout(200); p.click("#pvBack"); p.wait_for_timeout(300)
         ok(tag + " J5 mapa de la historia con 6 islas", p.locator(".stisle").count() == 6)
         p.click("#pvBack"); p.wait_for_timeout(300)
         # ---------- K. importar una historia en JSON ----------
@@ -214,11 +216,11 @@ def run(mobile):
             {"type": "vd-world", "name": "Vacaciones", "subs": {"read": [{"k": "read", "text": "Texto", "items": [{"t": "tf", "s": "Hace sol.", "a": True}]}]}}]}
         p.click("#syImp"); p.wait_for_timeout(300); p.fill("#imT", "Aquí tienes:\n```json\n" + json.dumps(imp, ensure_ascii=False) + "\n```"); modal_ok(p, "#imOk"); p.wait_for_timeout(1200)
         rep = p.inner_text("#modal.on")
-        ok(tag + " K1 informe: 2 mundos, 1 vídeo creado, 1 elemento descartado y la imagen «sol» que falta", "2 mundos" in rep and "1 vídeos" in rep and "1 elementos" in rep and "sol" in rep, rep)
+        ok(tag + " K1 informe: 2 mundos, 1 vídeo creado, 1 elemento descartado y la imagen «sol» que falta", "2 etapas" in rep and "1 vídeos" in rep and "1 elementos" in rep and "sol" in rep, rep)
         p.locator("#modal.on [data-close]").last.click(); p.wait_for_timeout(300)
         sid2 = sid_of(p, "Historia importada"); W2 = worlds(p, sid2)
         ok(tag + " K2 historia importada (8.º) con 2 mundos; «perro» enlazada a im0; jefe Tenis al 75 %", sid2 and story(p)["s"][sid2]["curso"] == "8" and len(W2) == 2
-           and nodes(W2[0][1], "voc")[0]["items"][0]["img"] == "im0" and W2[0][1]["final"]["boss"]["mode"] == "tenis" and W2[0][1]["final"]["tests"] == [6, 8, 8, 10])
+           and nodes(W2[0][1], "voc")[0]["items"][0]["img"] == "im0" and nodes(W2[0][1], "final")[4]["mode"] == "tenis" and [n["n"] for n in nodes(W2[0][1], "final")] == [6, 8, 8, 10, 12])
         ok(tag + " K3 la imagen que falta queda vacía y avisa en el editor", "img" not in nodes(W2[0][1], "voc")[0]["items"][1])
         ok(tag + " K1b tras importar se abre la historia nueva", "Historia importada" in p.inner_text("#pStory h2"))
         p.click("#syBack"); p.wait_for_timeout(300)
@@ -237,7 +239,7 @@ def run(mobile):
         ok(tag + " L3 borrar un mundo (con confirmación) lo quita de la historia", len(worlds(p, sid2)) == 3)
         # ---------- M. estonio y recarga ----------
         p.select_option("#lang", "et"); p.wait_for_timeout(400)
-        ok(tag + " M1 en estonio: «Maailmad» y «Uus maailm»", "Maailmad" in p.inner_text("#pStory") and "Uus maailm" in p.inner_text("#pStory"))
+        ok(tag + " M1 en estonio: «Etapid» y «Uus etapp»", "Etapid" in p.inner_text("#pStory") and "Uus etapp" in p.inner_text("#pStory"))
         p.select_option("#lang", "es"); p.wait_for_timeout(300)
         p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(800)
         if not p.locator("#pStory .sycard, #pStory .sywrow").count(): nav(p, "story", "Historia")
@@ -247,9 +249,9 @@ def run(mobile):
         p.locator(f"[data-smenu='{sid2}']").click(); p.wait_for_timeout(200); menu(p, "Duplicar"); p.wait_for_timeout(700)
         ok(tag + " N1 duplicar historia (con sus mundos)", len(story(p)["s"]) == 3 and any(v["name"].startswith("Historia importada (") for v in story(p)["s"].values()))
         dup = next(k for k, v in story(p)["s"].items() if v["name"].startswith("Historia importada ("))
-        ok(tag + " N2 la copia tiene sus propios mundos", len(story(p)["w"].get(dup, {})) == 3)
+        ok(tag + " N2 la copia tiene sus propios mundos", len(story(p)["w2"].get(dup, {})) == 3)
         p.locator(f"[data-smenu='{dup}']").click(); p.wait_for_timeout(200); menu(p, "Borrar"); modal_ok(p, "#mOk"); p.wait_for_timeout(600)
-        ok(tag + " N3 borrar historia (con confirmación) borra también sus mundos", dup not in story(p)["s"] and dup not in story(p).get("w", {}))
+        ok(tag + " N3 borrar historia (con confirmación) borra también sus mundos", dup not in story(p)["s"] and dup not in story(p).get("w2", {}))
         b.close()
 
 modes = sys.argv[1] if len(sys.argv) > 1 else "all"

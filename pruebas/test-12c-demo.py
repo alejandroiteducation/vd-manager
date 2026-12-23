@@ -38,7 +38,11 @@ def reopen(p, world=True):
         if p.locator(".ssw #ssX").count(): p.locator(".ssw #ssX").click(); p.wait_for_timeout(250)
     p.locator("[data-sst='st1']").click(); p.wait_for_timeout(800)
     if world: p.locator(".ssw .stisle:not(.locked)").first.click(); p.wait_for_timeout(700)
-def nodebtn(p, i): p.locator(".ssw .stnode button").nth(i).evaluate("e => e.click()"); p.wait_for_timeout(600)
+def etapa(p, k=""):
+    """18A: entra en el camino de una etapa (la que toca, si no se dice cuál)"""
+    if not p.locator(".ssw .sset").count() and k: p.locator(".ssw #ssX").click(); p.wait_for_timeout(250)
+    if p.locator(".ssw .sset").count(): p.locator(f".ssw [data-ss='{k}']" if k else ".ssw .sset.now").first.click(); p.wait_for_timeout(300)
+def nodebtn(p, i): etapa(p) if p.locator(".ssw .sset").count() else None; p.locator(".ssw .stnode button").nth(i).evaluate("e => e.click()"); p.wait_for_timeout(600)
 def play_all(p, good=True, cap=30):
     for _ in range(cap):
         if p.locator(".slwrap:not(.ssw) .slq").count():
@@ -63,15 +67,15 @@ def run(mobile):
         ok(tag + " A1 historia sin publicar: chip «Sin publicar» y botón 📤 Publicar", "Sin publicar" in p.inner_text(".sychips") and "Publicar" in p.inner_text("#syPub"))
         p.click("#syPub"); p.wait_for_timeout(1500)
         m = db(p, f"story/{u}/st1/m")
-        ok(tag + " A2 copia publicada: meta con 2 mundos, grupos y orden de submundos", m and len(m["worlds"]) == 2 and m["groups"] == {"g1": True} and m["worlds"][0]["ord"][0] == "voc" and m["worlds"][0]["ord"][-1] == "final", m and m.get("worlds"))
+        ok(tag + " A2 copia publicada: meta con 2 mundos, grupos y sus etapas en orden", m and len(m["worlds"]) == 2 and m["groups"] == {"g1": True} and [e["id"] for e in m["worlds"][0]["et"]][::4] == ["voc", "final"] and m["worlds"][0]["et"][0]["ids"] == ["n3", "c1", "ch1", "n1"], m and m.get("worlds"))
         w1 = db(p, f"story/{u}/st1/w/w1")
-        cards = [n for n in w1["subs"]["voc"]["nodes"] if n["k"] == "cards"][0]
+        cards = [n for n in w1["et"][0]["nodes"] if n["k"] == "cards"][0]
         ok(tag + " A3 las flashcards llevan su baraja copiada (con artículo, traducción e imagen)", cards.get("cards") and cards["cards"][0]["a"] == "el perro" and cards["cards"][0]["b"] == "koer" and cards["cards"][0]["img"] == "im0", cards.get("cards", [None])[:1])
         imgs = db(p, f"storyimg/{u}/st1") or {}
         ok(tag + " A4 imágenes copiadas a storyimg (las de las preguntas y las tarjetas)", {"im0", "im1", "im2", "im3"} <= set(imgs.keys()), list(imgs.keys()))
         ok(tag + " A5 índice por grupo: storyl/…/g1/st1", (db(p, f"storyl/{u}/g1/st1") or {}).get("name") == "Historia 7")
         ok(tag + " A6 vídeo copiado con la historia", (db(p, f"story/{u}/st1/vid/v1") or {}).get("name") == "Vídeo local" if db(p, f"teachers/{u}/videos/v/v1") else True)
-        ok(tag + " A7 chip «Publicada» y panel de mundos abiertos (7A × 2 mundos, cerrados)", "Publicada" in p.inner_text(".sychips") and p.locator(".sylock").count() == 2 and p.locator(".sylock.on").count() == 0)
+        ok(tag + " A7 chip «Publicada» y panel de mundos abiertos (7A × 2 mundos, cerrados)", "Publicado" in p.inner_text(".sychips") and p.locator(".sylock").count() == 2 and p.locator(".sylock.on").count() == 0)
         p.locator(".sylock[data-ow='w1']").click(); p.wait_for_timeout(500)
         ok(tag + " A8 abrir «La casa» para 7A", db(p, f"story/{u}/st1/open/g1/w1") is True and p.locator(".sylock.on").count() == 1)
         p.locator("[data-wed='w2']").first.click(); p.wait_for_timeout(400); p.fill("#swName", "El barrio nuevo"); p.wait_for_timeout(900); p.click("#swBack"); p.wait_for_timeout(500)
@@ -87,9 +91,9 @@ def run(mobile):
         p.locator(".ssw .stisle.locked").click(); p.wait_for_timeout(300)
         ok(tag + " B4 tocar un mundo cerrado no entra", p.locator(".ssw .stroad").count() == 0)
         p.locator(".ssw .stisle:not(.locked)").click(); p.wait_for_timeout(700)
-        tabs = [x.inner_text() for x in p.locator(".ssw .stsubs .tab").all()]
-        ok(tag + " B5 mundo: 5 submundos; Vocabulario abierto y el resto con candado", len(tabs) == 5 and "🔒" not in tabs[0] and all("🔒" in x for x in tabs[1:]), tabs)
-        ok(tag + " B6 camino: el 1.º paso abierto (con el avatar) y los demás cerrados", p.locator(".ssw .stnode.now").count() == 1 and p.locator(".ssw .stnode.lock").count() == 3)
+        tabs = [x.inner_text() for x in p.locator(".ssw .sset").all()]
+        ok(tag + " B5 mundo: 5 etapas; Vocabulario abierto y el resto con candado", len(tabs) == 5 and "🔒" not in tabs[0] and all("🔒" in x for x in tabs[1:]), tabs)
+        etapa(p); ok(tag + " B6 camino: el 1.º paso abierto (con el avatar) y los demás cerrados", p.locator(".ssw .stnode.now").count() == 1 and p.locator(".ssw .stnode.lock").count() == 3)
         # ---------- C. jugar y guardar ----------
         nodebtn(p, 0); play_all(p, True)
         pr = db(p, f"stp/s1/{u}_st1/n/n3") or {}
@@ -115,11 +119,11 @@ def run(mobile):
         ok(tag + " C8 cofre abierto → hecho y se abre el siguiente paso", (db(p, f"stp/s1/{u}_st1/n/ch1") or {}).get("s") == 3 and p.locator(".ssw .stnode.now").count() == 1)
         # ---------- D. desbloqueos de submundos y pruebas finales ----------
         dbset(p, f"stp/s1/{u}_st1/n/n1", {"s": 1, "best": 60, "tries": 1, "w": "w1", "sub": "voc"}); reopen(p)
-        tabs = [x.inner_text() for x in p.locator(".ssw .stsubs .tab").all()]
+        tabs = [x.inner_text() for x in p.locator(".ssw .sset").all()]
         ok(tag + " D1 Vocabulario completo → Gramática se abre (✔ en Vocabulario)", "✔" in tabs[0] and "🔒" not in tabs[1] and "🔒" in tabs[2], tabs)
-        ok(tag + " D2 el mundo abre solo el primer submundo pendiente (Gramática)", "on" in (p.locator(".ssw .stsubs .tab").nth(1).get_attribute("class") or ""))
+        ok(tag + " D2 la primera etapa pendiente (Gramática), resaltada", "now" in (p.locator(".ssw .sset").nth(1).get_attribute("class") or "").split())
         for nid, sub in (("g1", "gram"), ("r1", "read"), ("l1", "listen")): dbset(p, f"stp/s1/{u}_st1/n/{nid}", {"s": 2, "best": 85, "tries": 1, "w": "w1", "sub": sub})
-        reopen(p); p.locator(".ssw .stsubs [data-ss='final']").click(); p.wait_for_timeout(500)
+        reopen(p); etapa(p, "final"); p.wait_for_timeout(300)
         ok(tag + " D3 con los 4 submundos hechos se abren las Pruebas finales: P1 abierta, el resto cerrado", p.locator(".ssw .stnode").count() == 5 and p.locator(".ssw .stnode.now").count() == 1 and p.locator(".ssw .stnode.lock").count() == 4)
         nodebtn(p, 0); play_all(p, True)
         ok(tag + " D4 P1 superada se guarda con el id del mundo (p0_w1) y abre P2", (db(p, f"stp/s1/{u}_st1/n/p0_w1") or {}).get("s", 0) >= 1 and p.locator(".ssw .stnode.done").count() == 1)
@@ -129,13 +133,13 @@ def run(mobile):
         p.locator("[data-open='st1']").first.click(); p.wait_for_timeout(400); p.click("#syPub"); p.wait_for_timeout(1500)
         as_student(p, True); p.locator("[data-sst='st1']").click(); p.wait_for_timeout(800)
         ok(tag + " E1 vidas globales: ❤ 2 en la barra", "❤ 2" in p.inner_text(".ssw .sstop"))
-        p.locator(".ssw .stisle:not(.locked)").click(); p.wait_for_timeout(600); p.locator(".ssw .stsubs [data-ss='voc']").click(); p.wait_for_timeout(300)
+        p.locator(".ssw .stisle:not(.locked)").click(); p.wait_for_timeout(600); etapa(p, "voc")
         nodebtn(p, 0); step(p, False); nxt(p); step(p, False); nxt(p); p.wait_for_timeout(300)
         if p.locator(".slwrap:not(.ssw) #slNext").count(): nxt(p)
         lv = db(p, f"stp/s1/{u}_st1/me/lives") or {}
         ok(tag + " E2 dos fallos → sin corazones; se guardan 0 vidas", lv.get("n") == 0, lv)
         nodebtn(p, 0); p.wait_for_timeout(300)
-        ok(tag + " E3 sin vidas no deja empezar (aviso con los minutos)", p.locator(".slwrap:not(.ssw)").count() == 0 and "Sin vidas" in p.inner_text("#toast") if p.locator("#toast").count() else p.locator(".slwrap:not(.ssw)").count() == 0)
+        ok(tag + " E3 sin vidas no deja empezar (aviso con los minutos)", p.locator(".slwrap:not(.ssw)").count() == 0 and "Sin vidas" in p.inner_text("#toasts"))
         dbset(p, f"stp/s1/{u}_st1/me/lives", {"n": 0, "at": int(time.time() * 1000) - 31 * 60000}); reopen(p, False)
         ok(tag + " E4 a los 31 min se recarga 1 vida (❤ 1)", "❤ 1" in p.inner_text(".ssw .sstop"))
         # ---------- F. retirar la publicación ----------

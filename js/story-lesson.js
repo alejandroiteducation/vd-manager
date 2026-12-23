@@ -3,6 +3,8 @@
                   pool:[preguntas del mundo para distractores], getImg(k)→dataURL, stars:[60,80,95], pass (% para aprobar; jefe), requeue, onEnd(res), onQuit()})
      res = {pct, ok, bad, tot, stars, passed, ms, hearts, out:"done"|"hearts"|"quit", d:[{t, lv, ok, a}]}
    VDLesson.boss({mode:"tenis"|"flota", lvl, items, …mismas opciones}) → partido contra el jefe con TN / FL (las preguntas salen de items).
+   VDLesson.teo({n: paso 📜, …}) → teoría: lectura con reloj, cuestionario y pantalla protegida (18A; ver más abajo).
+   textos:[pasos 📜] (en play, boss y cards) = teorías que se pueden consultar: botón 📖 arriba, que abre el texto encima de la pregunta sin perderla. onRetry(p) = qué hacer con «↻ Repetir» (p = lo que devuelve onEnd).
    Tipos (js/story-core.js): imgword pairs trans color tf gap tilde writeimg build classify label pick expr audiogap dictado. */
 window.VDLesson = (function () {
   "use strict";
@@ -30,9 +32,33 @@ window.VDLesson = (function () {
       speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
   const fill = s => String(s || "").replace(/\[([^\]]+)\]/g, "$1");
-  /* clave estable de una pregunta (para el repaso y las estadísticas): hash del contenido sin el nivel */
-  function keyOf(q) { const o = Object.assign({}, q); delete o.lv; delete o.__seen; let h = 5381; const s = JSON.stringify(o); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return "q" + h.toString(36); }
+  /* clave estable de una pregunta (repaso y estadísticas): js/story-core.js, solo con los campos de siempre de cada tipo */
+  const keyOf = q => C().keyOf(q);
   const COLORS = () => C().COLORS;
+
+  /* ---------- 📖 teoría consultable: el texto, en el idioma que se elija ---------- */
+  let LANG = () => "es"; const NL = { es: "Español", et: "Eesti", en: "English", ru: "Русский" };
+  const idiomas = n => ["es", ...["et", "en", "ru"].filter(l => n["text_" + l])], textoDe = (n, l) => (l !== "es" && n["text_" + l]) || n.text || "";
+  const chipsId = (n, l) => { const L = idiomas(n); return L.length > 1 ? `<div class="teolang" role="group">${L.map(x => `<button type="button" class="tab${x === l ? " on" : ""}" data-tl="${x}" lang="${x}">${NL[x]}</button>`).join("")}</div>` : ""; };
+  const avisoTr = (n, l) => n.tr && n.tr[l] ? `<p class="teoauto">🤖 ${esc(tr("teoAuto"))}</p>` : "";                  // sin revisar por el profe
+  const conTexto = o => vals(o.textos).filter(n => n && n.text), botonTx = o => conTexto(o).length ? `<button class="btn small slcon" data-con title="${esc(tr("teoCon"))}" aria-label="${esc(tr("teoCon"))}">📖</button>` : "";
+  function consulta(caja, o) {
+    const L = conTexto(o); if (!L.length || caja.querySelector(".slpanel.con")) return; let i = 0, l = idiomas(L[0]).includes(LANG()) ? LANG() : "es";
+    const p = document.createElement("div"); p.className = "slpanel con"; caja.append(p); const antes = document.activeElement;
+    const cierra = () => { p.remove(); document.removeEventListener("keydown", k, true); try { antes && antes.focus && antes.focus({ preventScroll: true }); } catch (e) {} };
+    const k = e => { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); cierra(); } }; document.addEventListener("keydown", k, true);
+    const pinta = async () => { const n = L[i]; if (!idiomas(n).includes(l)) l = "es";
+      p.innerHTML = `<div class="slpbox" role="dialog" aria-modal="true" aria-label="${esc(tr("teoCon"))}">${L.length > 1 ? `<div class="teolang">${L.map((x, j) => `<button type="button" class="tab${j === i ? " on" : ""}" data-tn="${j}">📜 ${esc(x.name || tr("syK_teo") + " " + (j + 1))}</button>`).join("")}</div>` : `<h3>📖 ${esc(n.name || tr("syK_teo"))}</h3>`}${chipsId(n, l)}
+        <div class="teotxt" lang="${l}">${n.img ? `<img class="teoimg" data-ti alt="">` : ""}${avisoTr(n, l)}${C().md(textoDe(n, l))}</div><div class="mbtns"><button class="btn acc" data-tx>${esc(tr("slBack"))}</button></div></div>`;
+      p.querySelector("[data-tx]").onclick = cierra; p.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { l = b.dataset.tl; pinta(); }); p.querySelectorAll("[data-tn]").forEach(b => b.onclick = () => { i = +b.dataset.tn; pinta(); });
+      const im = p.querySelector("[data-ti]"); if (im) { const src = o.getImg ? await o.getImg(n.img) : ""; if (src) im.src = src; else im.remove(); } };
+    p.addEventListener("pointerdown", e => { if (e.target === p) cierra(); }); pinta(); const f = p.querySelector("[data-tx]"); if (f) f.focus();
+  }
+  const ponCon = (ov, o) => { const b = ov.querySelector("[data-con]"); if (b) b.onclick = () => consulta(ov, o); };
+  /* en las pausas de juego no hay barra propia: botón suelto arriba. Devuelve la función que lo quita */
+  function botonSuelto(o) {
+    if (!conTexto(o).length) return () => {}; const h = document.createElement("div"); h.className = "slsuelto"; h.innerHTML = botonTx(o); document.body.append(h); ponCon(h, o); return () => h.remove();
+  }
   /* dibujos para «Colorea» (N2): una zona que se pinta (.z) y trazos fijos */
   const DRAW = {
     manzana: `<path class="z" d="M50 30c-14-10-36-4-36 22 0 22 16 40 28 40 4 0 6-2 8-2s4 2 8 2c12 0 28-18 28-40 0-26-22-32-36-22z"/><path d="M50 30c0-10 4-16 10-20" class="s"/><path d="M52 18c8-8 18-6 22-2-8 6-16 6-22 2z" class="s"/>`,
@@ -83,16 +109,16 @@ window.VDLesson = (function () {
     ov.addEventListener("pointerdown", tick, true); ov.addEventListener("keydown", tick, true); document.addEventListener("visibilitychange", vis);
     const imgs = {}; let alive = true;
     const close = () => { alive = false; try { speechSynthesis.cancel(); } catch (e) {} document.removeEventListener("keydown", key); document.removeEventListener("visibilitychange", vis); ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); };
-    const key = e => { if (!alive) return; if (e.key === "Enter" && !e.isComposing) { const b = ov.querySelector("#slGo:not([disabled])") || ov.querySelector("#slNext"); if (b && document.activeElement && document.activeElement.tagName !== "BUTTON") { e.preventDefault(); b.click(); } } };
+    const key = e => { if (!alive || ov.querySelector(".slpanel")) return; if (e.key === "Enter" && !e.isComposing) { const b = ov.querySelector("#slGo:not([disabled])") || ov.querySelector("#slNext"); if (b && document.activeElement && document.activeElement.tagName !== "BUTTON") { e.preventDefault(); b.click(); } } };
     document.addEventListener("keydown", key);
     const total = () => S.q.length;
     function frame(body, foot) {
       const pr = Math.round(100 * Math.min(S.i, total()) / Math.max(1, total()));
       ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX" title="${esc(tr("slQuit"))}">✕</button><div class="slbar"><i style="width:${pr}%"></i></div>
-          ${o.kind === "read" && o.text ? `<button class="btn small" id="slTxt">📄</button>` : ""}${o.kind === "listen" && o.audio && o.audio.text ? `<button class="btn small" id="slAud">🔊</button>` : ""}
+          ${botonTx(o)}${o.kind === "read" && o.text ? `<button class="btn small" id="slTxt">📄</button>` : ""}${o.kind === "listen" && o.audio && o.audio.text ? `<button class="btn small" id="slAud">🔊</button>` : ""}
           <span class="slhearts">${o.hearts ? "❤ " + S.hearts : "∞"}</span></div>
         <div class="slmain">${body}</div><div class="slfoot" id="slFoot">${foot || ""}</div></div>`;
-      ov.querySelector("#slX").onclick = () => quit();
+      ov.querySelector("#slX").onclick = () => quit(); ponCon(ov, o);
       const tx = ov.querySelector("#slTxt"); if (tx) tx.onclick = () => panel(`<h3>📄 ${esc(o.title || "")}</h3><div class="slread">${esc(o.text)}</div>`);
       const au = ov.querySelector("#slAud"); if (au) au.onclick = () => say(o.audio.text, o.audio.lang);
     }
@@ -172,7 +198,7 @@ window.VDLesson = (function () {
       ov.querySelector(".slbar i").style.width = "100%";
       try { if (passed && window.GM && GM.kit) { GM.kit.confetti && GM.kit.confetti(); GM.kit.sfx && GM.kit.sfx("win"); } } catch (e) {}
       ov.querySelector("#slNext").onclick = () => { close(); o.onEnd && o.onEnd(res); };
-      ov.querySelector("#slRe").onclick = () => { close(); o.onEnd && o.onEnd(res); vals(o.items).forEach(q => delete q.__seen); play(o); };
+      ov.querySelector("#slRe").onclick = () => { close(); const p = o.onEnd && o.onEnd(res); if (o.onRetry) return o.onRetry(p); vals(o.items).forEach(q => delete q.__seen); play(o); };
     }
     const fmtT = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
     (async () => {
@@ -334,8 +360,8 @@ window.VDLesson = (function () {
     const nextQ = () => { if (qi >= deck.length) { deck = shuf(items); qi = 0; } return deck[qi++]; };
     const kit = () => (window.GM && GM.kit) || {};
     function shell(score, body, foot) {
-      ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX">✕</button><div class="slscore">${score}</div></div><div class="slmain">${body}</div><div class="slfoot" id="slFoot">${foot || ""}</div></div>`;
-      ov.querySelector("#slX").onclick = () => { if (confirm(tr("slQuitQ"))) end(false, true); };
+      ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX">✕</button><div class="slscore">${score}</div>${botonTx(o)}</div><div class="slmain">${body}</div><div class="slfoot" id="slFoot">${foot || ""}</div></div>`;
+      ov.querySelector("#slX").onclick = () => { if (confirm(tr("slQuitQ"))) end(false, true); }; ponCon(ov, o);
     }
     /* una pregunta dentro del partido → Promise<bool> */
     function askOne(score) {
@@ -414,17 +440,112 @@ window.VDLesson = (function () {
     let i = 0, flip = false; const seen = new Set(), imgs = {}, t0 = Date.now();
     const close = done => { ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); o.onEnd && o.onEnd(done ? { out: "done", pct: 100, ok: L.length, bad: 0, tot: L.length, ms: Date.now() - t0, stars: 3, passed: true, d: [] } : { out: "quit" }); };
     const draw = () => { const c = L[i]; seen.add(i);
-      ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX">✕</button><div class="slbar"><i style="width:${Math.round(100 * seen.size / L.length)}%"></i></div><span>${i + 1}/${L.length}</span></div>
+      ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX">✕</button><div class="slbar"><i style="width:${Math.round(100 * seen.size / L.length)}%"></i></div><span>${i + 1}/${L.length}</span>${botonTx(o)}</div>
         <div class="slmain"><button class="slcard" id="slFlip">${imgs[c.img] ? `<img class="slimg" src="${imgs[c.img]}" alt="">` : ""}<b class="slbigtxt">${esc(c.a)}</b>${flip ? `<span class="slbigtxt muted">${esc(c.b || "")}</span>` : `<small class="muted">${esc(tr("slFlip"))}</small>`}</button>
           <div class="row c"><button class="btn big" id="slPrev" ${i ? "" : "disabled"}>◀</button><button class="btn big" id="slSay">🔊</button><button class="btn big" id="slNx" ${i < L.length - 1 ? "" : "disabled"}>▶</button></div></div>
         <div class="slfoot"><span class="muted">${esc(tr("slCardsH"))}</span><span class="sp"></span><button class="btn acc big" id="slNext" ${seen.size === L.length ? "" : "disabled"}>${esc(tr("slContinue"))}</button></div></div>`;
-      ov.querySelector("#slX").onclick = () => close(false); ov.querySelector("#slFlip").onclick = () => { flip = !flip; draw(); };
+      ov.querySelector("#slX").onclick = () => close(false); ponCon(ov, o); ov.querySelector("#slFlip").onclick = () => { flip = !flip; draw(); };
       ov.querySelector("#slPrev").onclick = () => { i--; flip = false; draw(); }; ov.querySelector("#slNx").onclick = () => { i++; flip = false; draw(); };
       ov.querySelector("#slSay").onclick = () => say(c.a, "es"); ov.querySelector("#slNext").onclick = () => close(true); };
     (async () => { if (o.getImg) await Promise.all([...new Set(L.map(c => c.img).filter(Boolean))].map(async k => { try { const s = await o.getImg(k); if (s) imgs[k] = s; } catch (e) {} })); if (L.length) draw(); else close(false); })();
     return { stop: () => close(false) };
   }
 
-  const api = { play, boss, cards, cmp, render, say, keyOf, DRAW, ytId, setT: f => { TT = f; }, _last: null };
+  /* ======================= 📜 TEORÍA (18A, fase17-historia.md §18.2) =======================
+     teo({n: paso {text, text_et…, img, min, items, nq, pass, tq, prot, sal}, title, hecha (ya superada: sin reloj), sal0 (salidas que ya constaban), memo {vistas:{clave}, fallos:{clave}} (dura mientras la app está abierta),
+          vidas (hay vidas que quitar), pool, getImg, stars, tildeFrom, langB,
+          onTry(res) = intento suspendido (se guarda, sin XP y sin repaso) · onEnd(res) = superada o "quit" · onSalida(total) · onVida()})
+     Leer → cuenta atrás (solo corre con la pantalla a la vista) → cuestionario al azar, con tiempo por pregunta y sin decir si está bien → aprobado (estrellas y soluciones) o a leer otra vez con otras preguntas.
+     Protegida: pantalla completa, sin copiar ni pegar. Salida = más de 2 s en otra pestaña o aplicación, o sin pantalla completa, DURANTE el cuestionario. La primera es siempre solo un aviso. Mientras lee no se castiga: el reloj se para. */
+  function teo(o) {
+    const n = o.n, items = vals(n.items).filter(q => C().vale(q)), nq = Math.min(n.nq, items.length), memo = Object.assign({ vistas: {}, fallos: {} }, o.memo || {}), W = wordsOf([...items, ...vals(o.pool)]), imgs = {}; if (o.memo) Object.assign(o.memo, memo);
+    const ov = document.createElement("div"); ov.className = "slwrap teo" + (n.prot ? " prot" : ""); document.body.append(ov); document.body.classList.add("slopen");
+    const S = { fase: "", leido: 0, lec: 0, ms: 0, i: 0, q: [], d: [], sal: 0, t0: 0, contada: false, fin: 0, vivo: true, lang: idiomas(n).includes(LANG()) ? LANG() : "es" }; let ult = Date.now(), R = null, cerrado = false;
+    const fsEl = document.documentElement, fsHay = () => document.fullscreenElement || document.webkitFullscreenElement; let fsPedida = false;
+    const aVista = () => document.visibilityState !== "hidden", fuera = () => !aVista() || (n.prot && (!document.hasFocus() || (fsPedida && !fsHay())));
+    async function llena() { if (!n.prot || fsHay()) return; const f = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen; if (!f) return; try { await f.call(fsEl, { navigationUI: "hide" }); fsPedida = !!fsHay(); } catch (e) { fsPedida = false; } mira(); }      // iPhone: no hay
+    const cierra = () => { if (cerrado) return; cerrado = true; S.vivo = false; clearInterval(tm); try { speechSynthesis.cancel(); } catch (e) {} EV.forEach(([t, k, f, c]) => t.removeEventListener(k, f, c)); ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen");
+      if (fsPedida && fsHay()) try { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+    const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, resto = () => o.hecha ? 0 : Math.max(0, n.min * 1000 - S.leido);
+    const res = x => Object.assign({ pct: 0, ok: 0, bad: 0, tot: 0, stars: 0, passed: false, ms: Math.round(S.ms), lec: Math.round(S.lec), sal: S.sal, d: [], rv: [] }, x);
+
+    /* ---------- reloj y vigilancia ---------- */
+    function mira() {
+      if (!S.vivo) return; const ya = Date.now(), dt = Math.min(1000, Math.max(0, ya - ult)), f = fuera(); ult = ya; if (!f) { S.ms += dt; if (S.fase === "leer") { S.leido += dt; S.lec += dt; } }
+      if (S.fase === "leer") relojLeer();
+      if (S.fase === "quiz") { if (n.prot) { if (S.t0 && !S.contada && ya - S.t0 > 2000) { S.contada = true; salida(); } if (f) S.t0 = S.t0 || ya; else { S.t0 = 0; S.contada = false; } } if (S.fase === "quiz" && S.fin) relojQ(); } else S.t0 = 0;
+      const falta = n.prot && fsPedida && !fsHay() && (S.fase === "leer" || S.fase === "quiz"), v = ov.querySelector(".teofs");
+      if (falta && !v) { const p = document.createElement("div"); p.className = "slpanel teofs"; p.innerHTML = `<div class="slpbox c"><h3>⛶ ${esc(tr("teoFs"))}</h3><p>${esc(tr(S.fase === "leer" ? "teoFsL" : "teoFsQ"))}</p><button class="btn acc big" data-fs>${esc(tr("teoFsB"))}</button></div>`; ov.append(p); p.querySelector("[data-fs]").onclick = llena; } else if (!falta && v) v.remove();
+    }
+    function salida() {
+      S.sal++; const tot = (o.sal0 || 0) + S.sal, k = tot === 1 ? "aviso" : n.sal === "vida" && !o.vidas ? "aviso" : n.sal; o.onSalida && o.onSalida(tot);
+      if (k === "leer") { aviso(tr("teoSalLeer")); return leer(true); } if (k === "vida") o.onVida && o.onVida();
+      aviso(tr(k === "vida" ? "teoSalVida" : tot === 1 && n.sal !== "aviso" ? (n.sal === "vida" && !o.vidas ? "teoSal1" : "teoSal1" + n.sal) : "teoSal1"));
+    }
+    function aviso(txt) { const v = ov.querySelector(".teoav"); if (v) v.remove(); const p = document.createElement("div"); p.className = "slpanel teoav"; p.innerHTML = `<div class="slpbox c" role="alertdialog"><h3>⚠ ${esc(tr("teoSalT"))}</h3><p>${esc(txt)}</p><button class="btn acc" data-ok>${esc(tr("slContinue"))}</button></div>`; ov.append(p); p.querySelector("[data-ok]").onclick = () => p.remove(); p.querySelector("[data-ok]").focus(); }
+    const EV = [], oye = (t, k, f, c) => { t.addEventListener(k, f, c); EV.push([t, k, f, c]); };
+    ["visibilitychange", "fullscreenchange", "webkitfullscreenchange"].forEach(k => oye(document, k, mira)); ["blur", "focus"].forEach(k => oye(window, k, mira));
+    if (n.prot) ["copy", "cut", "paste", "contextmenu", "dragstart", "selectstart"].forEach(k => oye(document, k, e => { if (k === "selectstart" && /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || "")) return; e.preventDefault(); }, true));
+    oye(document, "keydown", e => { if (!S.vivo || ov.querySelector(".slpanel")) return; if (e.key === "Enter" && !e.isComposing && !(document.activeElement && document.activeElement.tagName === "BUTTON")) { const b = ov.querySelector("#slGo:not([disabled])") || ov.querySelector("#slNext:not([disabled])"); if (b) { e.preventDefault(); b.click(); } } });
+    const tm = setInterval(mira, 200);
+
+    /* ---------- pantallas ---------- */
+    function marco(centro, cuerpo, pie) { ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX" title="${esc(tr("slQuit"))}">✕</button>${centro}</div><div class="slmain">${cuerpo}</div><div class="slfoot" id="slFoot">${pie}</div></div>`; ov.querySelector("#slX").onclick = salir; ov.scrollTop = 0; }
+    function salir() {
+      if (S.fase !== "quiz" && S.fase !== "leer") return fin({ out: S.aprob ? "done" : "quit" });
+      const p = document.createElement("div"); p.className = "slpanel"; p.innerHTML = `<div class="slpbox c"><h3>${esc(tr(S.fase === "quiz" ? "teoQuitQ" : "teoQuitL"))}</h3><div class="row c"><button class="btn" data-no>${esc(tr("teoSeguir"))}</button><button class="btn bad" data-si>${esc(tr("slQuit"))}</button></div></div>`; ov.append(p);
+      p.querySelector("[data-no]").onclick = () => p.remove(); p.querySelector("[data-si]").onclick = () => fin({ out: "quit" }); p.querySelector("[data-no]").focus();
+    }
+    const fin = x => { const r = S.aprob || res(x); cierra(); o.onEnd && o.onEnd(x.out === "quit" ? Object.assign(r, { out: "quit" }) : r); };
+    function reglas() {
+      S.fase = "reglas"; const cons = !nq ? "" : n.sal === "vida" && o.vidas ? "teoR_vida" : n.sal === "leer" ? "teoR_leer" : "teoR_aviso";
+      marco(`<b class="teotit">📜 ${esc(o.title || "")}</b>`, `<div class="slend"><div class="slbig">🛡</div><h2>${esc(tr(nq ? "teoProt" : "teoProt0"))}</h2><ul class="teoreg"><li>⛶ ${esc(tr("teoR_fs"))}</li><li>📋 ${esc(tr("teoR_cp"))}</li>${cons ? `<li>👀 ${esc(tr(cons))}</li>` : ""}${nq ? `<li>❓ ${esc(tr("teoR_q", { n: nq, p: n.pass }))}${n.tq ? " " + esc(tr("teoR_t", { s: n.tq })) : ""}</li>` : ""}</ul></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
+      ov.querySelector("#slNext").onclick = async () => { await llena(); leer(); }; ov.querySelector("#slNext").focus();
+    }
+    function leer(otra) {
+      S.fase = "leer"; S.fin = 0; S.t0 = 0; S.leido = 0; if (otra) S.otra = true; const av = ov.querySelector(".teoav");
+      marco(`<b class="teotit">📜 ${esc(o.title || "")}</b>`, `${chipsId(n, S.lang)}<div class="teotxt grande" lang="${S.lang}">${n.img && imgs[n.img] ? `<img class="teoimg" src="${imgs[n.img]}" alt="">` : ""}<div data-md>${avisoTr(n, S.lang)}${C().md(textoDe(n, S.lang))}</div></div>`, `<span class="teorel" id="teoRel" aria-live="off"></span><span class="sp"></span><button class="btn acc big" id="slNext" disabled>${esc(tr(nq ? "teoIr" : "teoFin"))} ${nq ? "➜" : "✔"}</button>`);
+      if (av) ov.append(av); ov.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { S.lang = b.dataset.tl; ov.querySelectorAll("[data-tl]").forEach(x => x.classList.toggle("on", x === b)); ov.querySelector(".teotxt").lang = S.lang; ov.querySelector("[data-md]").innerHTML = avisoTr(n, S.lang) + C().md(textoDe(n, S.lang)); });
+      ov.querySelector("#slNext").onclick = () => { if (resto() > 0) return; if (nq) quiz(); else aprueba([], 100); }; ult = Date.now(); relojLeer();
+    }
+    function relojLeer() { const r = resto(), e = ov.querySelector("#teoRel"), b = ov.querySelector("#slNext"); if (!e || !b) return; const t = r > 0 ? "⏱ " + tr("teoEspera", { t: mmss(r) }) : ""; if (e.textContent !== t) e.textContent = t; if (b.disabled !== r > 0) b.disabled = r > 0; }
+    function quiz() {
+      const nuevas = shuf(items.filter(q => !memo.vistas[keyOf(q)])), viejas = items.filter(q => memo.vistas[keyOf(q)]).sort((a, b) => memo.vistas[keyOf(a)] - memo.vistas[keyOf(b)]);
+      S.q = shuf(nuevas.concat(viejas).slice(0, nq)); S.q.forEach(q => { memo.vistas[keyOf(q)] = Date.now(); }); S.fase = "quiz"; S.i = 0; S.d = []; pregunta();
+    }
+    function pregunta() {
+      const q = S.q[S.i], lv = C().lvOf(q); R = render(q, lv, o, W, imgs); let ya = false;
+      marco(`<div class="slbar"><i style="width:${Math.round(100 * S.i / S.q.length)}%"></i></div><span>${S.i + 1}/${S.q.length}</span>${n.tq ? `<b class="teoq" id="teoQ"></b>` : ""}`, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `<span class="muted">${esc(tr("teoSinSol"))}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto ? "style=\"display:none\"" : "disabled"}>${esc(tr(S.i < S.q.length - 1 ? "teoSig" : "teoAcabar"))} ➜</button>`);
+      const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo"), sig = r => { if (ya || S.fase !== "quiz") return; ya = true; S.fin = 0; try { speechSynthesis.cancel(); } catch (e) {} S.d.push({ t: q.t, lv, ok: !!r.ok, a: r.sol || "", k: keyOf(q), q }); S.i++; if (S.i < S.q.length) pregunta(); else nota(); };
+      S.tarde = () => { let r = null; try { r = R.check(); } catch (e) {} sig({ ok: false, sol: r && r.sol || "" }); };                    // se acabó el tiempo: cuenta como fallo
+      R.wire(box, v => { go.disabled = !v; }, sig); go.onclick = () => { const r = R.check(); if (r) sig(r); }; S.fin = n.tq ? Date.now() + n.tq * 1000 : 0; relojQ();
+      const f = box.querySelector("input"); if (f && !("ontouchstart" in window)) setTimeout(() => f.focus(), 50);
+    }
+    function relojQ() { const e = ov.querySelector("#teoQ"); if (!e || !S.fin) return; const r = S.fin - Date.now(); e.textContent = "⏱ " + Math.max(0, Math.ceil(r / 1000)); e.classList.toggle("poco", r < 5000); if (r <= 0) S.tarde(); }
+    function nota() {
+      const ok = S.d.filter(x => x.ok).length, tot = S.d.length, pct = Math.round(100 * ok / tot); if (pct >= n.pass) return aprueba(S.d, pct);
+      S.fase = "nota"; S.d.forEach(x => { if (!x.ok) memo.fallos[x.k] = { t: x.t, lv: x.lv, ok: false, k: x.k }; });
+      o.onTry && o.onTry(res({ out: "done", pct, ok, bad: tot - ok, tot, d: S.d.map(x => ({ t: x.t, lv: x.lv, ok: x.ok, k: x.k })) })); S.ms = S.lec = 0;
+      marco(`<b class="teotit">📜 ${esc(o.title || "")}</b>`, `<div class="slend bad"><div class="slbig">📖</div><h2>${esc(tr("teoSusp"))}</h2><p class="teonota"><b>${ok}/${tot}</b> · ${pct} %</p><p>${esc(tr("teoSuspH", { p: n.pass }))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("teoReleer"))}</button>`);
+      ov.querySelector("#slNext").onclick = () => leer(true); ov.querySelector("#slNext").focus();
+    }
+    function aprueba(D, pct) {
+      S.fase = "fin"; const st = o.stars || [60, 80, 95], stars = Math.max(1, C().starsOf(pct, st)), ok = D.filter(x => x.ok).length, lim = x => ({ t: x.t, lv: x.lv, ok: !!x.ok, k: x.k }), hoy = new Set(D.map(x => x.k));
+      S.aprob = res({ out: "done", pct, ok, bad: D.length - ok, tot: D.length, stars, passed: true, d: D.map(lim), rv: [...D.map(lim), ...Object.values(memo.fallos).filter(x => !hoy.has(x.k))] }); memo.fallos = {}; if (o.memo) o.memo.fallos = {};      // al aprobar, lo fallado entra en 🔁 Repasar
+      const mal = D.filter(x => !x.ok && x.a);
+      marco(`<b class="teotit">📜 ${esc(o.title || "")}</b>`, `<div class="slend ok"><div class="slstars">${[1, 2, 3].map(i => `<span class="${i <= stars ? "on" : ""}" style="animation-delay:${i * 0.25}s">★</span>`).join("")}</div><h2>${esc(tr("teoOk"))}</h2>${D.length ? `<p class="teonota"><b>${ok}/${D.length}</b> · ${pct} %</p>` : ""}
+        ${mal.length ? `<div class="teosol"><b>${esc(tr("teoSols"))}</b><ul>${mal.map(x => `<li>${esc(enun(x.q))} → <b>${esc(x.a)}</b></li>`).join("")}</ul></div>` : ""}</div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`);
+      ov.querySelector("#slNext").onclick = () => fin({ out: "done" }); ov.querySelector("#slNext").focus(); try { if (window.GM && GM.kit) { GM.kit.confetti && GM.kit.confetti(); GM.kit.sfx && GM.kit.sfx("win"); } } catch (e) {}
+    }
+    (async () => {
+      const ks = new Set([n.img, ...items.map(q => q.img), ...vals(o.pool).filter(q => q.t === "imgword").map(q => q.img)].filter(Boolean)); if (o.getImg) await Promise.all([...ks].map(async k => { try { const s = await o.getImg(k); if (s) imgs[k] = s; } catch (e) {} }));
+      if (S.vivo) n.prot ? reglas() : leer();
+    })();
+    const ctrl = { stop: () => fin({ out: "quit" }), _S: S, _n: n }; api._last = ctrl; return ctrl;
+  }
+  /* enunciado corto de una pregunta (para la lista de soluciones) */
+  const enun = q => q.t === "gap" || q.t === "audiogap" ? String(q.s).replace(/\[[^\]]+\]/, "____") : q.t === "pick" ? q.q : q.t === "expr" || q.t === "tf" ? q.s : q.t === "trans" ? q.b : q.t === "classify" ? vals(q.g).join(" / ") : tr("syQ_" + q.t);
+
+  const api = { play, boss, cards, teo, consulta, botonTx, ponCon, botonSuelto, cmp, render, say, keyOf, DRAW, ytId, setT: (f, l) => { TT = f; if (l) LANG = l; }, _last: null };
   return api;
 })();

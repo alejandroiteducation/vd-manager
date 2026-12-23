@@ -1,12 +1,15 @@
 /* VD Manager · 🗺 Historia del ALUMNO (Fase 12C). Lee la copia publicada por el profe y guarda el progreso.
    Datos (raíz):
      storyl/{t}/{grp}/{stId}          {name, curso, at}                 índice de historias de un grupo (lo escribe el profe al publicar)
-     story/{t}/{stId}/m               meta {name, curso, groups, cfg, worlds:[{id, name, ico, col, ord:[subs], n:{sub: nº de pasos}, lives?}], v, at}
+     story/{t}/{stId}/m               meta {fmt:2, name, curso, groups, cfg, worlds:[{id, name, ico, col, lib?, lives?, et:[{id, name?, ico, fin?, ids:[pasos que cuentan], op:[los demás], bs:[jefes]}]}], v, at}   (18A)
+                                      sin fmt = publicada con la web anterior: {…, worlds:[{id, …, ord:[subs], n:{sub: nº de pasos}}]}. También se juega: se convierte en memoria (story-core.js).
      story/{t}/{stId}/w/{wId}         mundo completo (pasos con preguntas; las flashcards llevan su baraja en «cards»)
      story/{t}/{stId}/vid/{vid}       copia de los vídeos {name, vid, imgs}
      story/{t}/{stId}/open/{grp}/{wId} true = mundo abierto para ese grupo
      storyimg/{t}/{stId}/{img}        imágenes
      stp/{sid}/{t}_{stId}/n/{nodeId}  progreso {s: estrellas (mejor), best %, last %, tries, err, ms (tiempo activo), at}
+                                      en una 📜 teoría, además sal (salidas de la pantalla protegida) y lec (tiempo de lectura, ms)
+     stp/{sid}/{t}_{stId}/et/{wId}_{etId}  fecha en que superó la etapa · et/{wId} = todo el mundo. Lo superado queda superado, aunque el profe añada pasos (18A)
      stp/{sid}/{t}_{stId}/ty/{tipo}   aciertos por tipo de pregunta {ok, n}
      stp/{sid}/{t}_{stId}/me          {lives:{n, at}, ms, at}
    Reglas: database.rules.json (story, storyimg, storyl, stp). */
@@ -14,9 +17,9 @@ window.VDStoryStudent = function (V) {
   "use strict";
   const B = new Proxy({}, { get: (_, k) => V.B[k] });
   const { $, esc, t, toast } = V;
-  const C = window.VDStoryCore, vals = C.vals, R = window.VDRewards;
-  if (window.VDLesson) VDLesson.setT(t);
-  const S = { sid: "", s: null, key: "", offL: null, list: {}, cur: null, offs: [], wcache: {}, imgc: {}, ov: null, view: "map", wid: "", sub: "", pme: {}, offMe: null, alb: {}, offAlb: null, hwc: {} };
+  const C = window.VDStoryCore, VI = window.VDStoryVista(V), vals = C.vals, R = window.VDRewards;
+  if (window.VDLesson) VDLesson.setT(t, () => V.lang ? V.lang() : "es");
+  const S = { sid: "", s: null, key: "", offL: null, list: {}, cur: null, offs: [], wcache: {}, imgc: {}, ov: null, view: "map", wid: "", et: "", pme: {}, offMe: null, alb: {}, offAlb: null, hwc: {}, hwOff: {}, memo: {} };
 
   /* ---------- «Mi perfil»: lista de historias del grupo ---------- */
   function meRender(sid, s) {
@@ -24,23 +27,29 @@ window.VDStoryStudent = function (V) {
     const key = s && s.t && s.grp ? `storyl/${s.t}/${s.grp}` : "";
     if (key !== S.key) {
       if (S.offL) { try { S.offL(); } catch (e) {} }
-      S.key = key; S.list = {}; S.offL = key ? B.on(key, v => { S.list = v || {}; meList(); }) : null;
+      Object.values(S.hwOff).forEach(f => { try { f(); } catch (e) {} }); S.hwOff = {}; S.hwc = {};
+      S.key = key; S.list = {}; S.offL = key ? B.on(key, v => { S.list = v || {}; deberes(); meList(); }) : null;
     }
     if (sid && !S.offMe) { S.offMe = B.on(`stp/${sid}/me`, v => { S.pme = v || {}; meList(); draw(); }); S.offAlb = B.on(`album/${sid}`, v => { S.alb = v || {}; draw(); }); }
     meList();
+  }
+  /* deberes de cada historia, al momento: antes se leían una sola vez y uno nuevo no salía hasta volver a entrar */
+  function deberes() {
+    Object.keys(S.hwOff).filter(id => !S.list[id]).forEach(id => { try { S.hwOff[id](); } catch (e) {} delete S.hwOff[id]; delete S.hwc[id]; });
+    Object.keys(S.list).filter(id => !S.hwOff[id] && S.s && S.s.t).forEach(id => { S.hwOff[id] = () => {}; const f = B.on(`story/${S.s.t}/${id}/hw`, v => { S.hwc[id] = v || {}; meList(); }); S.hwOff[id] = typeof f === "function" ? f : () => {}; });
   }
   function meList() {
     const el = $("meStList"); if (!el) return;
     const L = Object.entries(S.list || {}).sort((a, b) => String(a[1].curso || "").localeCompare(String(b[1].curso || ""), "es", { numeric: true }));
     const pm = S.pme || {}, ls = R.levelSpan(pm.xp || 0), nb = Object.keys(pm.badges || {}).length;
     el.innerHTML = (L.length ? `<div class="meprof">${avx(34)}<b>${esc(t("ssLvl", { n: ls.L }))}</b><span class="xpbar"><i style="width:${ls.pct}%"></i></span><span>🪙 ${pm.coins || 0}</span><span>🎖 ${nb}</span><button class="btn small" id="meAvx">🎨 ${esc(t("ssMyAv"))}</button></div>` : "")
-      + (L.length ? L.map(([id, x]) => { if (S.hwc[id] === undefined && S.s && S.s.t) { S.hwc[id] = null; B.get(`story/${S.s.t}/${id}/hw`).then(v => { S.hwc[id] = v || {}; meList(); }, () => { S.hwc[id] = {}; }); }
+      + (L.length ? L.map(([id, x]) => {
         const nh = vals(S.hwc[id] || {}).filter(h => h && (h.g || {})[S.s.grp] && (h.dueAt || 0) > B.now()).length;
         return `<button class="btn mestory" data-sst="${id}">🗺 <b>${esc(x.name || "")}</b>${nh ? ` <span class="sschip">📝 ${esc(t("ssHwN", { n: nh }))}</span>` : ""}<span class="sp"></span>▶</button>`; }).join("") : `<p class="muted">${esc(t("ssNone"))}</p>`);
     const ab = el.querySelector("#meAvx"); if (ab) ab.onclick = () => avatarShop();
     el.querySelectorAll("[data-sst]").forEach(b => b.onclick = () => openStory(b.dataset.sst));
   }
-  function stuOff() { [S.offL, S.offMe, S.offAlb].forEach(f => { if (f) { try { f(); } catch (e) {} } }); S.offL = S.offMe = S.offAlb = null; S.key = ""; S.list = {}; S.pme = {}; S.alb = {}; S.hwc = {}; closeStory(); }
+  function stuOff() { [S.offL, S.offMe, S.offAlb, ...Object.values(S.hwOff)].forEach(f => { if (f) { try { f(); } catch (e) {} } }); S.offL = S.offMe = S.offAlb = null; S.key = ""; S.list = {}; S.pme = {}; S.alb = {}; S.hwc = {}; S.hwOff = {}; S.memo = {}; closeStory(); }
   const nm = () => (S.s || {}).nick || (S.s || {}).u || "";               // 12F: apodo (si lo hay) o usuario
   const avx = size => R.avHTML(V.avImg ? V.avImg((S.s || {}).av, "") : "", (S.pme || {}).avx, size);
 
@@ -48,14 +57,14 @@ window.VDStoryStudent = function (V) {
   const T = () => S.s && S.s.t, KEY = () => `${T()}_${S.cur.id}`, PP = p => `stp/${S.sid}/${KEY()}/${p}`;
   function openStory(stId) {
     closeStory();
-    S.cur = { id: stId, m: null, open: {}, prog: {}, me: {}, ty: {} }; S.view = "map"; S.wid = ""; S.sub = ""; S.wcache = {};
+    S.cur = { id: stId, m: null, open: {}, prog: {}, me: {}, ty: {}, et: {}, listo: false }; S.view = "map"; S.wid = ""; S.et = ""; S.wcache = {};
     const ov = document.createElement("div"); ov.className = "slwrap ssw"; document.body.append(ov); document.body.classList.add("slopen"); S.ov = ov;
     ov.innerHTML = `<div class="slbox"><p class="muted c">${esc(t("loading"))}</p></div>`;
     const base = `story/${T()}/${stId}`;
-    S.offs.push(B.on(base + "/m", v => { S.cur.m = v; draw(); }));
+    S.offs.push(B.on(base + "/m", v => { if (S.cur.m && v && S.cur.m.v !== v.v) S.wcache = {}; S.cur.m = v; draw(); }));      // vuelta a publicar: los mundos se leen otra vez
     S.offs.push(B.on(`${base}/open/${S.s.grp}`, v => { S.cur.open = v || {}; draw(); }));
     S.offs.push(B.on(`${base}/hw`, v => { S.cur.hw = v || {}; draw(); }));
-    S.offs.push(B.on(`stp/${S.sid}/${T()}_${stId}`, v => { v = v || {}; S.cur.prog = v.n || {}; S.cur.me = v.me || {}; S.cur.ty = v.ty || {}; S.cur.rv = v.rv || {}; draw(); }));
+    S.offs.push(B.on(`stp/${S.sid}/${T()}_${stId}`, v => { v = v || {}; S.cur.prog = v.n || {}; S.cur.me = v.me || {}; S.cur.ty = v.ty || {}; S.cur.rv = v.rv || {}; if (!v.n) S.cur.sel = {}; S.cur.et = Object.assign({}, S.cur.sel, v.et); S.cur.listo = true; draw(); }));
   }
   function closeStory() {
     S.offs.forEach(f => { try { f(); } catch (e) {} }); S.offs = [];
@@ -64,9 +73,8 @@ window.VDStoryStudent = function (V) {
   }
   const cfg = () => C.normCfg((S.cur && S.cur.m && S.cur.m.cfg) || {});
   async function world(wid) {
-    if (S.wcache[wid]) return S.wcache[wid];
-    const w = await B.get(`story/${T()}/${S.cur.id}/w/${wid}`); if (!w) return null;
-    S.wcache[wid] = C.normWorld(w); return S.wcache[wid];
+    if (S.wcache[wid] != null) return S.wcache[wid] || null;
+    const c = S.cur, W = S.wcache, w = await B.get(`story/${T()}/${c.id}/w/${wid}`); W[wid] = w ? Object.assign(C.normWorld(w, wid), { id: wid }) : false; return S.cur === c ? W[wid] || null : null;      // false = ya no existe: no se vuelve a pedir
   }
   async function getImg(k) {
     if (!k) return ""; if (S.imgc[k] != null) return S.imgc[k];
@@ -74,22 +82,21 @@ window.VDStoryStudent = function (V) {
     return S.imgc[k];
   }
 
-  /* ---------- estado: hecho, desbloqueado ---------- */
-  const done = id => ((S.cur.prog[id] || {}).s || 0) >= 1;
-  const stars = id => (S.cur.prog[id] || {}).s || 0;
-  function subNodes(w, sub) {
-    if (sub === "final") return [0, 1, 2, 3].map(i => ({ id: `p${i}_${S.wid}`, pi: i, k: "test", name: "P" + (i + 1) })).concat([{ id: "boss_" + S.wid, k: "boss", name: t("stBoss") }]);      // con el id del mundo
-    return w.subs[sub].nodes;
+  /* ---------- estado (js/story-core.js): qué está hecho, abierto y superado ---------- */
+  const nueva = () => (S.cur.m || {}).fmt === 2;
+  /* etapas de un mundo con los pasos que cuentan: de lo publicado; si es del formato anterior, del mundo ya convertido (o null si aún no se ha leído) */
+  function etsDe(wm) {
+    if (nueva()) return vals(wm.et); const w = S.wcache[wm.id]; if (w) return w._et || (w._et = w.et.map(e => ({ id: e.id, name: e.name, ico: e.ico, fin: e.fin, ids: C.cuentan(e).map(n => n.id), op: e.nodes.filter(C.opcional).map(n => n.id), bs: e.nodes.filter(n => n.k === "boss").map(n => n.id) })));
+    if (w !== false) pide(wm.id); return null;
   }
-  const subDone = (w, sub) => subNodes(w, sub).every(n => done(n.id));
-  /* un submundo se abre cuando el anterior (en el orden del mundo) está completo; las Pruebas finales, con los 4 completos. Un submundo vacío no bloquea. */
-  function subOpen(w, ord, sub) {
-    const i = ord.indexOf(sub); if (i <= 0) return true;
-    if (sub === "final") return C.SUBS.every(x => subDone(w, x));
-    return ord.slice(0, i).every(x => subDone(w, x));
+  const pide = wid => { S.pidiendo = S.pidiendo || {}; const c = S.cur, k = c.id + wid; if (S.pidiendo[k]) return; S.pidiendo[k] = true; world(wid).catch(e => { console.error(e); }).then(() => { delete S.pidiendo[k]; if (S.cur === c && S.wcache[wid] != null) draw(); }); };
+  const worldPct = wm => { const L = etsDe(wm); return L ? C.avance(wm.id, L, S.cur.prog, S.cur.et).pct : 0; };
+  /* sellos que faltan (etapas y mundos ya terminados). Se guardan al abrir la historia y al terminar un paso */
+  function faltan(prog, ahora) { const out = {}; vals((S.cur.m || {}).worlds).filter(w => S.cur.open[w.id]).forEach(wm => { const L = etsDe(wm); if (L) Object.assign(out, C.sellos(wm.id, L, prog, S.cur.et, ahora)); }); return out; }
+  function sella() {
+    if (!S.cur.listo || !S.cur.m) return; const x = faltan(S.cur.prog, B.now()); if (!Object.keys(x).length) return;
+    S.cur.sel = Object.assign({}, S.cur.sel, x); S.cur.et = Object.assign({}, S.cur.et, x); B.update(PP("et"), x).catch(e => console.error(e));
   }
-  const nodeOpen = (L, i) => i === 0 || done(L[i - 1].id) || (L[i - 1].k === "boss");
-  function worldPct(wm) { const tot = Object.values(wm.n || {}).reduce((a, b) => a + b, 0) + 5; let d = 0; Object.keys(S.cur.prog).forEach(id => { if ((S.cur.prog[id].w || "") === wm.id && S.cur.prog[id].s >= 1) d++; }); return Math.min(100, Math.round(100 * d / tot)); }
   const totalStars = () => Object.values(S.cur.prog).reduce((a, x) => a + (x.s || 0), 0);
 
   /* ---------- vidas globales con recarga ---------- */
@@ -110,16 +117,14 @@ window.VDStoryStudent = function (V) {
   /* ---------- 12E: deberes de Historia (se marcan solos) ---------- */
   const myHw = () => Object.entries((S.cur && S.cur.hw) || {}).filter(([, h]) => h && (h.g || {})[(S.s || {}).grp]).sort((a, b) => (a[1].dueAt || 0) - (b[1].dueAt || 0));
   function hwStat(h) {
-    const w = S.wcache[h.w]; if (!w) { if (!S.hwLoading) { S.hwLoading = true; world(h.w).then(() => { S.hwLoading = false; draw(); }, () => { S.hwLoading = false; }); } return null; }
-    const subs = h.sub ? [h.sub] : C.SUBS.concat(["final"]), ids = subs.flatMap(k => k === "final" ? [0, 1, 2, 3].map(i => `p${i}_${h.w}`).concat(["boss_" + h.w]) : w.subs[k].nodes.map(n => n.id)), P = S.cur.prog;
-    if (h.goal === "stars") { const st = ids.reduce((a, id) => a + ((P[id] || {}).s || 0), 0); return { ok: st >= (h.n || 1), have: st, need: h.n || 1, at: Math.max(0, ...ids.map(id => (P[id] || {}).at || 0)) }; }
-    const dn = ids.filter(id => (P[id] || {}).s >= 1).length; return { ok: ids.length > 0 && dn === ids.length, have: dn, need: ids.length, at: Math.max(0, ...ids.map(id => (P[id] || {}).at || 0)) };
+    const w = S.wcache[h.w]; if (w == null) { pide(h.w); return null; }
+    return C.hwStat(h, w || null, S.cur.prog, S.cur.et);
   }
   function hwBanner() {
     const now = B.now(), L = myHw().filter(([, h]) => (h.dueAt || 0) > now - 3 * 864e5); if (!L.length) return "";
-    const wn = id => { const w = vals((S.cur.m || {}).worlds).find(x => x.id === id); return w ? w.ico + " " + w.name : ""; };
+    const wn = id => { const w = vals((S.cur.m || {}).worlds).find(x => x.id === id); return w ? w.ico + " " + w.name : ""; }, sn = h => { const w = vals((S.cur.m || {}).worlds).find(x => x.id === h.w), L = w && (nueva() ? vals(w.et) : etsDe(w)), e = L && L.find(x => x.id === h.sub); return e ? VI.etName({ et: L }, e) : C.BASE_ET.includes(h.sub) ? VI.etName(null, { id: h.sub }) : ""; };
     return `<div class="sshw">${L.map(([id, h]) => { const r = hwStat(h), late = now > h.dueAt;
-      return `<div class="sshwi${r && r.ok ? " ok" : late ? " late" : ""}" data-hw="${esc(id)}">📝 <b>${esc(h.title)}</b> <small>${esc(wn(h.w))}${h.sub ? " · " + esc(t(h.sub === "final" ? "syS_final" : "stS_" + h.sub)) : ""} · ${esc(h.goal === "stars" ? t("sstHwGoalS", { n: h.n }) : t("sstHwGoalA"))} · ⏰ ${new Date(h.dueAt).toLocaleString(V.locale ? V.locale() : undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small>
+      return `<div class="sshwi${r && r.ok ? " ok" : late ? " late" : ""}" data-hw="${esc(id)}">📝 <b>${esc(h.title)}</b> <small>${esc(wn(h.w))}${h.sub && sn(h) ? " · " + esc(sn(h)) : ""}${r && r.gone ? " · " + esc(t(S.wcache[h.w] ? "sstHwGone" : "sstHwGoneW")) : ""} · ${esc(h.goal === "stars" ? t("sstHwGoalS", { n: h.n }) : t("sstHwGoalA"))} · ⏰ ${new Date(h.dueAt).toLocaleString(V.locale ? V.locale() : undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small>
         <span class="sp"></span><b>${r ? (r.ok ? (r.at > h.dueAt ? "⏰ " : "✔ ") : late ? "✘ " : "⏳ ") + r.have + "/" + r.need : "…"}</b></div>`; }).join("")}</div>`;
   }
   /* ---------- 12E: informe de progreso para el profe (📤 → 📥) ---------- */
@@ -140,7 +145,7 @@ window.VDStoryStudent = function (V) {
     const id = "r" + B.now().toString(36) + Math.random().toString(36).slice(2, 6);
     try { await B.set(`strep/${T()}/${id}`, r); } catch (e) { console.error(e); return toast(t("saveError"), true); }
     V.openModal(`<h2>✔ ${esc(t("ssRepSent"))}</h2><p class="muted">${esc(t("ssRepSentH"))}</p><div class="mbtns"><button class="btn small" id="srImg">⬇ ${esc(t("sstImg"))}</button><button class="btn small acc" data-close>${esc(t("slContinue"))}</button></div>`,
-      { onOpen: m => { m.querySelector("#srImg").onclick = async () => { const bl = await R.reportPNG(r, null); const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "informe-" + new Date(r.at).toISOString().slice(0, 10) + ".png"; document.body.append(a); a.click(); setTimeout(() => a.remove(), 500); }; } });
+      { onOpen: m => { m.querySelector("#srImg").onclick = async () => { const bl = await R.reportPNG(r, null, V.locale && V.locale()); const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "informe-" + new Date(r.at).toISOString().slice(0, 10) + ".png"; document.body.append(a); a.click(); setTimeout(() => a.remove(), 500); }; } });
   }
   /* ======================= PINTAR ======================= */
   function draw() {
@@ -148,17 +153,15 @@ window.VDStoryStudent = function (V) {
     if (document.querySelector(".slwrap:not(.ssw)")) return;                // hay una lección abierta encima
     const m = S.cur.m;
     if (!m) { ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="ssX">✕</button></div><p class="c">${esc(t("ssGone"))}</p></div>`; ov.querySelector("#ssX").onclick = closeStory; return; }
-    if (S.view === "world" && S.wid) return drawWorld();
-    const W = vals(m.worlds), lv = livesNow(null), c = cfg();
-    const pos = i => ({ x: [8, 52, 20, 64, 30, 72, 10, 54][i % 8], y: 4 + i * (86 / Math.max(1, W.length)) });
+    sella(); if (S.view !== "map" && S.wid) return drawWorld();
+    const W = vals(m.worlds), lv = livesNow(null);
     ov.innerHTML = `<div class="slbox ssbox">${top(m.name, lv)}${hwBanner()}
-      <div class="stmap" style="height:${Math.max(420, W.length * 92 + 80)}px">${W.map((w, i) => { const p = pos(i), open = !!S.cur.open[w.id], pc = open ? worldPct(w) : 0;
-          return `<button class="stisle${open ? "" : " locked"}" data-sw="${w.id}" style="--c:${w.col};--x:${p.x}%;--y:${p.y}%"><span class="sti">${open ? esc(w.ico) : "🔒"}</span><b>${esc(w.name)}</b><i style="--p:${pc}%"></i>${open ? `<small>${pc} %${bossWon(w.id) ? " · 👑" : ""}${albumFull(w.id) ? " · 🏅" : ""}</small>` : `<small>${esc(t("ssLockedW"))}</small>`}</button>`; }).join("")}
-        ${W.length > 1 ? `<svg class="stpath" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${W.map((x, i) => { const p = pos(i); return (p.x + 8) + "," + (p.y + 5); }).join(" ")}" /></svg>` : ""}</div><div class="row c ssrepbar"><button class="btn" id="ssRepSend">📤 ${esc(t("ssRepSend"))}</button></div></div>`;
+      ${VI.mapa(W, { abierto: w => !!S.cur.open[w.id], pct: worldPct, extra: w => (bossWon(w) ? " · 👑" : "") + (albumFull(w.id) ? " · 🏅" : "") })}<div class="row c ssrepbar"><button class="btn" id="ssRepSend">📤 ${esc(t("ssRepSend"))}</button></div></div>`;
     wireTop(); ov.querySelector("#ssRepSend").onclick = () => sendReport();
-    ov.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { if (!S.cur.open[b.dataset.sw]) return toast("🔒 " + t("ssLockedW"), true); S.view = "world"; S.wid = b.dataset.sw; S.sub = ""; draw(); });
+    ov.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { if (!S.cur.open[b.dataset.sw]) return toast("🔒 " + t("ssLockedW"), true); S.view = "world"; S.wid = b.dataset.sw; S.et = ""; ov.scrollTop = 0; draw(); });
   }
-  const bossWon = wid => { const p = S.cur.prog["boss_" + wid]; return p && p.s >= 1; };
+  /* 👑 al ganar a todos los jefes del mundo */
+  const bossWon = wm => { const b = (etsDe(wm) || []).flatMap(e => vals(e.bs)); return b.length > 0 && b.every(id => C.hecho(S.cur.prog, id)); };
   const albKey = wid => `st_${S.cur.id}_${wid}`, albPage = wid => (S.alb || {})[albKey(wid)] || {};
   const albumFull = wid => { const a = albPage(wid); return a.m && a.m.n && Object.keys(a.c || {}).length >= a.m.n; };
   function top(title, lv) {
@@ -170,69 +173,48 @@ window.VDStoryStudent = function (V) {
       <span class="sschip" id="ssLives">❤ ${lv.mode === "none" ? "∞" : lv.n}${lv.mode === "global" && lv.next ? ` <small>+1 ${Math.ceil(lv.next / 60000)}′</small>` : ""}</span>
       <button class="btn small" id="ssRep" ${due ? "" : "disabled"}>🔁 ${esc(t("syRepasar"))}${due ? ` <b>${due}</b>` : ""}</button>${cfg().rank ? `<button class="btn small" id="ssRank">🏆</button>` : ""}</div>${title ? `<h2 class="c ssh">🗺 ${esc(title)}</h2>` : ""}`;
   }
-  function wireTop() { S.ov.querySelector("#ssX").onclick = () => { if (S.view === "world") { S.view = "map"; draw(); } else closeStory(); };
+  function wireTop() { S.ov.querySelector("#ssX").onclick = atras;
     S.ov.querySelector("#ssAv").onclick = () => cfg().rew ? avatarShop() : toast("🎨 " + t("ssShopOff")); S.ov.querySelector("#ssRep").onclick = () => review();
     const rk = S.ov.querySelector("#ssRank"); if (rk) rk.onclick = () => ranking(); }
 
+  /* camino → etapas (si hay más de una) → mapa → fuera */
+  function atras() { if (S.view === "et" && !S.sola) { S.view = "world"; S.et = ""; } else if (S.view !== "map") S.view = "map"; else return closeStory(); S.ov.scrollTop = 0; draw(); }
   async function drawWorld() {
-    const ov = S.ov, wm = vals(S.cur.m.worlds).find(x => x.id === S.wid);
-    if (!wm || !S.cur.open[S.wid]) { S.view = "map"; return draw(); }
-    const w = await world(S.wid); if (!w || !S.ov || S.view !== "world") return;
-    const ord = vals(wm.ord).length ? vals(wm.ord) : C.subOrder(w, S.wid);
-    if (!S.sub) S.sub = ord.find(x => subOpen(w, ord, x) && !subDone(w, x)) || ord.filter(x => subOpen(w, ord, x)).pop() || "voc";
-    const sub = S.sub, open = subOpen(w, ord, sub), L = subNodes(w, sub), lv = livesNow(w);
-    const firstOpen = L.findIndex((n, i) => nodeOpen(L, i) && !done(n.id));
-    ov.innerHTML = `<div class="slbox ssbox">${top("", lv)}<h2 class="c ssh">${esc(w.ico)} ${esc(w.name)}</h2>
-      <div class="subtabs stsubs">${ord.map((k, i) => { const o = subOpen(w, ord, k), d = subDone(w, k) && subNodes(w, k).length;
-        return `<button class="tab${sub === k ? " on" : ""}${o ? "" : " lk"}" data-ss="${k}">${i + 1} · ${o ? C.SUBICO[k] : "🔒"} ${esc(t(k === "final" ? "syS_final" : "stS_" + k))}${d ? " ✔" : ""}</button>`; }).join("")}</div>
-      ${!open ? `<p class="c muted ssmsg">🔒 ${esc(t(sub === "final" ? "ssLockedF" : "ssLockedS"))}</p>` : ""}
-      <div class="stroad" style="--c:${w.col}">${L.map((n, i) => { const o = open && nodeOpen(L, i), d = done(n.id), now = o && i === firstOpen, st = stars(n.id);
-          const ico = n.k === "boss" ? (w.final.boss.mode === "flota" ? "🚢" : w.final.boss.mode === "tenis" ? "🎾" : "👹") : n.k === "test" ? "🏁" : C.KINDS[n.k].ico;
-          return `<div class="stnode ${now ? "now " : ""}${d ? "done " : ""}${o ? "" : "lock "}${n.k === "boss" ? "boss" : n.k === "chest" ? "chest" : "lesson"}" style="--o:${Math.round(Math.sin(i * 1.1) * 90)}px">
-            <button data-sn="${i}" ${o ? "" : "disabled"}>${o ? ico : "🔒"}</button>${now ? `<span class="stme">${avx(30)}</span>` : ""}
-            <small>${esc(n.name || t("syK_" + n.k))}${d && n.k !== "chest" ? ` <span class="ssst">${"★".repeat(st)}</span>` : ""}</small></div>`; }).join("") || `<p class="muted c">${esc(t("syNoNodes"))}</p>`}</div></div>`;
+    const ov = S.ov, wid = S.wid, wm = vals(S.cur.m.worlds).find(x => x.id === wid);
+    if (!wm || !S.cur.open[wid]) { S.view = "map"; return draw(); }
+    const w = await world(wid); if (!w || !S.ov || S.view === "map" || S.wid !== wid) { if (w === null && S.ov && S.wid === wid && S.wcache[wid] === false) { S.view = "map"; draw(); } return; }
+    if (document.querySelector(".slwrap:not(.ssw)")) return;
+    const L = VI.visibles(w), P = S.cur.prog, M = S.cur.et; S.sola = L.length === 1; if (S.sola) { S.view = "et"; S.et = L[0].id; }      // con una sola etapa, esa pantalla se salta
+    const i = S.view === "et" ? w.et.findIndex(e => e.id === S.et) : -1; if (i < 0) S.view = "world"; const e = w.et[i];
+    ov.innerHTML = `<div class="slbox ssbox">${top("", livesNow(w))}<h2 class="c ssh">${esc(w.ico)} ${esc(w.name)}</h2>${e ? (S.sola ? "" : `<h3 class="c ssh sseth">${esc(e.ico)} ${esc(VI.etName(w, e))}${C.terminada(wid, e, P, M) ? " ✔" : ""}</h3>`) + VI.camino(w, i, { P, M, av: avx(30) }) : VI.etapas(w, { P, M })}</div>`;
     wireTop();
-    ov.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { S.sub = b.dataset.ss; drawWorld(); });
-    ov.querySelectorAll("[data-sn]").forEach(b => b.onclick = () => play(w, sub, L[+b.dataset.sn]));
+    ov.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { S.view = "et"; S.et = b.dataset.ss; ov.scrollTop = 0; drawWorld(); });
+    ov.querySelectorAll("[data-sn]").forEach(b => b.onclick = () => play(w, e, e.nodes.find(n => n.id === b.dataset.sn)));
   }
 
   /* ======================= JUGAR Y GUARDAR ======================= */
-  async function play(w, sub, n) {
-    const c = cfg(), lv = livesNow(w);
-    if (lv.mode === "global" && lv.n <= 0 && ["lesson", "read", "listen", "test", "boss"].includes(n.k)) return toast(t("ssNoLives", { m: Math.ceil(lv.next / 60000) }), true);
-    const hearts = lv.mode === "none" ? 0 : lv.n;
-    const base = { title: n.name || t("syK_" + n.k), tildeFrom: c.tildeFrom, langB: c.langB, pool: C.allItems(w), getImg, stars: c.stars, hearts, onEnd: r => save(w, sub, n, r, lv) };
-    if (n.k === "lesson" || n.k === "read" || n.k === "listen")
-      return VDLesson.play(Object.assign(base, { items: JSON.parse(JSON.stringify(vals(n.items))), kind: n.k, text: n.text, audio: n.k === "listen" ? { text: n.text, lang: n.lang || "es", yt: n.yt, a: n.a, b: n.b } : null }));
-    if (n.k === "test") { const k = n.pi + 1; return VDLesson.play(Object.assign(base, { title: "🏁 P" + k, items: C.testItems(w, k, w.final.tests[k - 1]), kind: "test", requeue: false })); }
-    if (n.k === "boss") { const b = w.final.boss;
-      if (b.mode === "test") return VDLesson.play(Object.assign(base, { title: "👹 " + t("stBoss"), items: C.bossItems(w, b.n), kind: "boss", requeue: false, pass: b.pass }));
-      return VDLesson.boss(Object.assign(base, { title: t("syBoss_" + b.mode), mode: b.mode, lvl: b.lvl, items: C.bossItems(w, 40), name: t("stBoss") })); }
-    if (n.k === "cards") return VDLesson.cards({ title: n.name, cards: vals(n.cards), getImg, onEnd: r => save(w, sub, n, r, lv) });
-    if (n.k === "chest") return chest(w, sub, n, lv);
-    if (n.k === "game") return game(w, sub, n, lv);
-    if (n.k === "video") return video(w, sub, n, lv);
+  const VIDAS = ["lesson", "read", "listen", "test", "boss"];                                    // las que gastan vidas. La 📜 teoría se puede hacer sin vidas
+  async function play(w, e, n) {
+    if (!n) return; const c = cfg(), lv = livesNow(w), wid = S.wid, ya = S.cur.prog[n.id] || {}, sal0 = ya.sal || 0, mk = S.cur.id + n.id;
+    if (lv.mode === "global" && lv.n <= 0 && VIDAS.includes(n.k)) return toast(t("ssNoLives", { m: Math.ceil(lv.next / 60000) }), true);
+    return VI.jugar({ w, e, n, c, hearts: lv.mode === "none" ? 0 : lv.n, vidas: lv.mode === "global", getImg, done: r => save(w, e, n, r, lv), retry: async p => { await p; if (S.cur && S.wid === wid) play(w, e, n); },      // ↻ Repetir pasa otra vez por aquí: sin vidas no se repite
+      hecha: ya.s >= 1, sal0, memo: S.memo[mk] = S.memo[mk] || {}, onTry: r => intento(e, n, r, sal0), onVida: () => { const l = livesNow(w); spendLives(w, l.n - 1); },
+      onSalida: tot => { S.cur.prog[n.id] = Object.assign({}, S.cur.prog[n.id], { sal: tot, w: wid, sub: e.id, k: n.k }); B.update(PP("n/" + n.id), { sal: tot, w: wid, sub: e.id, k: n.k }).catch(x => console.error(x)); },
+      cards: (x, fin, base) => VDLesson.cards(Object.assign(base, { title: n.name, cards: vals(n.cards) })), chest: () => chest(w, e, n, lv),
+      video: async (x, fin, base) => VI.verVideo(n, n.vid ? await B.get(`story/${T()}/${S.cur.id}/vid/${n.vid}`) : null, base, fin) });
   }
-  async function game(w, sub, n, lv) {
-    if (!window.EX) return;
-    const items = vals(n.items).length ? vals(n.items) : C.subWords(w, sub); if (items.length < 3) return toast(t("syGameFew"), true);
-    const imgs = {}; for (const it of items) if (it.img && !imgs[it.img]) { const s = await getImg(it.img); if (s) imgs[it.img] = s; }
-    EX.tryPlay({ name: n.name || t("exT_" + n.tpl), tpl: n.tpl, style: "pizarra", lang: "es", items: items.map(x => ({ a: x.a, b: x.b || x.a, img: x.img || "" })), groups: [], text: "", extra: [], diag: { img: "", pins: [] }, opts: {}, imgs }, false,
-      r => { const tot = r.tot || (r.ok || 0) + (r.bad || 0), pct = tot ? Math.round(100 * (r.ok || 0) / tot) : 0; save(w, sub, n, { out: "done", pct, ok: r.ok || 0, bad: r.bad || 0, tot, ms: r.ms || 0, d: [] }, lv); });
+  const sumTy = (r, up) => { vals(r.d).forEach(x => { const o = up["ty/" + x.t] || Object.assign({ ok: 0, n: 0 }, S.cur.ty[x.t] || {}); o.n++; if (x.ok) o.ok++; up["ty/" + x.t] = o; }); return up; };
+  const teoCampos = (prev, r, sal0) => ({ lec: (prev.lec || 0) + Math.max(0, r.lec || 0), sal: Math.max(prev.sal || 0, (sal0 || 0) + (r.sal || 0)) });
+  /* cuestionario de una teoría suspendido: cuenta el intento, sin XP y sin 🔁 repaso (enseñaría la solución) */
+  async function intento(e, n, r, sal0) {
+    const now = B.now(), prev = S.cur.prog[n.id] || {}, rec = Object.assign({}, prev, { s: prev.s || 0, best: Math.max(prev.best || 0, r.pct), last: r.pct, tries: (prev.tries || 0) + 1, err: (prev.err || 0) + r.bad, ms: (prev.ms || 0) + r.ms, at: now, w: S.wid, sub: e.id, k: n.k }, teoCampos(prev, r, sal0));
+    const up = sumTy(r, { ["n/" + n.id]: rec, "me/ms": ((S.cur.me || {}).ms || 0) + r.ms, "me/at": now }); S.cur.prog = Object.assign({}, S.cur.prog, { [n.id]: rec }); S.cur.me = Object.assign({}, S.cur.me, { ms: up["me/ms"] });
+    try { await B.update(`stp/${S.sid}/${KEY()}`, up); } catch (x) { console.error(x); toast(t("saveError"), true); }
   }
-  async function video(w, sub, n, lv) {
-    if (!window.VID || !VID.runTask || !n.vid) return toast(t("syNoVideo"), true);
-    const d = await B.get(`story/${T()}/${S.cur.id}/vid/${n.vid}`); if (!d) return toast(t("syNoVideo"), true);
-    const ov = document.createElement("div"); ov.className = "slwrap"; ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="svX">✕</button><b>🎬 ${esc(n.name || d.name || "")}</b></div><div class="slmain" id="svBox"></div></div>`;
-    document.body.append(ov);
-    const close = r => { ov.remove(); save(w, sub, n, r, lv); };
-    ov.querySelector("#svX").onclick = () => close({ out: "quit" });
-    VID.runTask(ov.querySelector("#svBox"), d, { onEnd: r => { const tot = (r.ok || 0) + (r.bad || 0), pct = tot ? Math.round(100 * (r.ok || 0) / tot) : 100; setTimeout(() => close({ out: "done", pct, ok: r.ok || 0, bad: r.bad || 0, tot, ms: r.ms || 0, d: [] }), 1500); } });
-  }
-  async function chest(w, sub, n, lv) {
-    if (done(n.id)) return toast("🎁 " + t("ssChestDone"));
-    if (!cfg().rew) { toast("✔ " + t("ssChestOff")); return save(w, sub, n, { out: "done", pct: 100, ok: 0, bad: 0, tot: 0, ms: 0, stars: 3, passed: true, d: [] }, lv, true); }   // 12.1: recompensas apagadas
-    const words = C.subWords(w, "voc"), page = albPage(S.wid), prize = R.chestPrize(S.pme || {}, words, page.c);
+  async function chest(w, e, n, lv) {
+    if (C.hecho(S.cur.prog, n.id)) return toast("🎁 " + t("ssChestDone"));
+    if (!cfg().rew) { toast("✔ " + t("ssChestOff")); return save(w, e, n, { out: "done", pct: 100, ok: 0, bad: 0, tot: 0, ms: 0, stars: 3, passed: true, d: [] }, lv, true); }   // 12.1: recompensas apagadas
+    const words = C.cromos(w), page = albPage(S.wid), prize = R.chestPrize(S.pme || {}, words, page.c);
     await V.openModal(`<div class="c"><h2>🎁 ${esc(t("ssChestPick"))}</h2><div class="sschests">${[0, 1, 2].map(i => `<button class="sschest" data-ch="${i}">🎁</button>`).join("")}</div><div id="ssPrize"></div></div>
       <div class="mbtns"><button class="btn acc" data-close id="ssChOk" style="display:none">${esc(t("slContinue"))}</button></div>`,
       { onOpen: m => m.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => {
@@ -247,30 +229,33 @@ window.VDStoryStudent = function (V) {
       if (prize.cromo) { const c = prize.cromo, prev = (page.c || {})[c.k];
         await B.update(`album/${S.sid}/${albKey(S.wid)}`, { m: { name: "🗺 " + w.name, n: words.length }, ["c/" + c.k]: { r: Math.max(c.r, prev ? prev.r || 0 : 0), n: ((prev && prev.n) || 0) + 1, w: c.w, im: c.im || "", at: B.now() } }); }
     } catch (e) { console.error(e); toast(t("saveError"), true); }
-    await save(w, sub, n, { out: "done", pct: 100, ok: 0, bad: 0, tot: 0, ms: 0, stars: 3, passed: true, d: [] }, lv, true);
+    await save(w, e, n, { out: "done", pct: 100, ok: 0, bad: 0, tot: 0, ms: 0, stars: 3, passed: true, d: [] }, lv, true);
   }
-  async function save(w, sub, n, r, lv, noGain) {
-    if (!r || r.out === "empty") { draw(); return; }
-    const c = cfg(), now = B.now(), id = n.id;
-    if (lv && lv.mode === "global" && r.hearts != null && ["lesson", "read", "listen", "test", "boss"].includes(n.k)) await spendLives(w, r.hearts);
-    if (r.out === "quit") { draw(); return; }
+  async function save(w, e, n, r, lv, noGain) {
+    if (!S.cur) return; if (!r || r.out === "empty") { draw(); return; }
+    const c = cfg(), now = B.now(), id = n.id, sal0 = (S.cur.prog[id] || {}).sal || 0;
+    if (lv && lv.mode === "global" && r.hearts != null && VIDAS.includes(n.k)) await spendLives(w, r.hearts);
+    if (r.out === "quit") {
+      if (n.k === "teo" && (r.lec || 0) > 1000) { const prev = S.cur.prog[id] || {}, up = Object.assign({ ms: (prev.ms || 0) + r.ms, w: S.wid, sub: e.id, k: n.k }, teoCampos(prev, { lec: r.lec }, 0)); S.cur.prog = Object.assign({}, S.cur.prog, { [id]: Object.assign({}, prev, up) }); B.update(PP("n/" + id), up).catch(x => console.error(x)); }      // ha leído un rato y ha salido
+      draw(); return;
+    }
     let st = r.stars != null ? r.stars : C.starsOf(r.pct || 0, c.stars);
-    if (n.k === "boss" && w.final.boss.mode !== "test") st = r.passed ? Math.max(1, st) : 0;
+    if (n.k === "boss" && n.mode !== "test") st = r.passed ? Math.max(1, st) : 0;
     if (r.out === "hearts") st = 0;
     const prev = S.cur.prog[id] || {};
-    const rec = { s: Math.max(prev.s || 0, st), best: Math.max(prev.best || 0, r.pct || 0), last: r.pct || 0, tries: (prev.tries || 0) + 1, err: (prev.err || 0) + (r.bad || 0), ms: (prev.ms || 0) + Math.max(0, Math.round(r.ms || 0)), at: now, w: S.wid, sub, k: n.k };
-    const up = {}; up["n/" + id] = rec;
-    vals(r.d).forEach(x => { const k = x.t; const o = up["ty/" + k] || Object.assign({ ok: 0, n: 0 }, S.cur.ty[k] || {}); o.n++; if (x.ok) o.ok++; up["ty/" + k] = o; });
+    const rec = { s: Math.max(prev.s || 0, st), best: Math.max(prev.best || 0, r.pct || 0), last: r.pct || 0, tries: (prev.tries || 0) + 1, err: (prev.err || 0) + (r.bad || 0), ms: (prev.ms || 0) + Math.max(0, Math.round(r.ms || 0)), at: now, w: S.wid, sub: e.id, k: n.k }; if (n.k === "teo") Object.assign(rec, teoCampos(prev, { lec: r.lec }, sal0));
+    const up = {}; up["n/" + id] = rec; sumTy(r, up);
+    const se = faltan(Object.assign({}, S.cur.prog, { [id]: rec }), now); Object.keys(se).forEach(k => { up["et/" + k] = se[k]; }); S.cur.sel = Object.assign({}, S.cur.sel, se); S.cur.et = Object.assign({}, S.cur.et, se);      // etapa superada: queda superada
     up["me/ms"] = ((S.cur.me || {}).ms || 0) + Math.max(0, Math.round(r.ms || 0)); up["me/at"] = now;
     const stNew = R.streakUpd((S.cur.me || {}).streak, c.streak, now); up["me/streak"] = stNew;
-    const lt = R.leitner(S.cur.rv, r.d, S.wid, now); Object.keys(lt).forEach(k => { up["rv/" + k] = lt[k]; });
+    const lt = R.leitner(S.cur.rv, r.rv && r.rv.length ? r.rv : r.d, S.wid, now); Object.keys(lt).forEach(k => { up["rv/" + k] = lt[k]; });
     const g = noGain ? { xp: 0, coins: 0 } : R.gain(prev.s || 0, st, n.k, n.k === "boss" && !(prev.s >= 1) && st >= 1);      // solo cuenta lo de este intento
     const myXp = ((S.cur.me || {}).xp || 0) + g.xp, wk = R.weekKey(now), wx = (S.cur.me || {}).wx || {}; up["me/xp"] = myXp; up["me/wx"] = { wk, xp: (wx.wk === wk ? wx.xp || 0 : 0) + g.xp };
     S.cur.prog[id] = rec; S.cur.me = Object.assign({}, S.cur.me, { streak: stNew, xp: myXp, wx: up["me/wx"] }); Object.assign(S.cur.rv = S.cur.rv || {}, lt);
     try { await B.update(`stp/${S.sid}/${KEY()}`, up); } catch (e) { console.error(e); toast(t("saveError"), true); }
     S.cur.prog = Object.assign({}, S.cur.prog, { [id]: rec });           // por si el aviso de la base llega antes de completar la escritura
-    await profileGain(g, stNew);
-    if (c.rank) rankWrite(); 
+    await profileGain(g, stNew); if (!S.cur) return;
+    if (c.rank) rankWrite();
     draw();
   }
   /* XP, monedas, nivel e insignias (perfil común) */
@@ -278,7 +263,7 @@ window.VDStoryStudent = function (V) {
     if (!cfg().rew) g = Object.assign({}, g, { coins: 0 });                     // 12.1: sin monedas si el profe apaga las recompensas
     const pm = S.pme || {}, xp = (pm.xp || 0) + g.xp, coins = (pm.coins || 0) + g.coins, L0 = R.levelOf(pm.xp || 0), L1 = R.levelOf(xp);
     const P = Object.values(S.cur.prog), stt = { done: P.filter(x => x.s >= 1 && x.k !== "chest").length, three: P.filter(x => x.s >= 3 && x.k !== "chest").length, stars: P.filter(x => x.k !== "chest").reduce((a, x) => a + (x.s || 0), 0),
-      boss: Object.keys(S.cur.prog).filter(k => k.startsWith("boss_") && S.cur.prog[k].s >= 1).length, worlds: vals(S.cur.m.worlds).filter(w => worldPct(w) >= 100).length,
+      boss: Object.entries(S.cur.prog).filter(([k, x]) => (x.k === "boss" || k.startsWith("boss_")) && x.s >= 1).length, worlds: vals(S.cur.m.worlds).filter(w => worldPct(w) >= 100).length,
       streak: R.streakNow(stNew, cfg().streak, B.now()), albums: Object.values(S.alb || {}).filter(a => a.m && a.m.n && Object.keys(a.c || {}).length >= a.m.n).length, coins, xp };
     const nb = R.newBadges(pm.badges, stt), up = {};
     if (g.xp) up.xp = xp; if (g.coins) up.coins = coins; nb.forEach(b => { up["badges/" + b] = B.now(); });
@@ -344,7 +329,5 @@ window.VDStoryStudent = function (V) {
       };
       drawShop(); } });
   }
-  /* las pruebas y el jefe llevan el id del mundo (p0_w1, boss_w1) para no mezclar mundos */
-
   return { meRender, meList, stuOff, openStory, closeStory, _S: S };
 };

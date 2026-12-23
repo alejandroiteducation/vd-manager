@@ -53,7 +53,7 @@ def run(mobile):
         rv = db(p, K + "/rv") or {}
         ok(tag + " B1 las preguntas vistas hace 8 días cuentan como «vueltas a salir» y acertadas", all((rv.get(k) or {}).get("rn") == 1 and (rv.get(k) or {}).get("rk") == 1 for k in keys) and len(keys) > 0, {k: rv.get(k) for k in keys[:2]})
         ok(tag + " B2 y guardan cuándo se vieron por última vez", all(abs((rv.get(k) or {}).get("at", 0) - NOW()) < 120000 for k in keys))
-        p.locator(".ssw #ssX").click(); p.wait_for_timeout(200); p.locator(".ssw #ssX").click() if p.locator(".ssw #ssX").count() else None; p.wait_for_timeout(200)
+        [(p.locator(".ssw #ssX").click(), p.wait_for_timeout(200)) for _ in range(4) if p.locator(".ssw #ssX").count()]; p.wait_for_timeout(200)
         # ---------- C. apodo nuevo (aviso para el profe) ----------
         p.locator("#meNick").click(); p.wait_for_timeout(400); p.fill("#nkN", "Lobo Gris"); p.locator("#nkOk").click(); p.wait_for_timeout(600)
         p.locator("#meNick").click(); p.wait_for_timeout(400); p.fill("#nkN", "La Coño"); p.locator("#nkOk").click(); p.wait_for_timeout(250)
