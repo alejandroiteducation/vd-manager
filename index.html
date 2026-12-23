@@ -741,8 +741,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.42-b1";
-const APP_BUILD = "02e1a07";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.42-b1.1";
+const APP_BUILD = "04fc5ae";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -5084,7 +5084,8 @@ function netState(up) {
 window.addEventListener("offline", () => netState(false)); window.addEventListener("online", () => netState(true));
 (async () => {
   window.VDM_VER = APP_VERSION; window.OFF = window.VDOff ? window.VDOff(VDM) : null; if (OFF) OFF.pinta();                                   // 16D: antes que Firebase: tiene que abrirse sin internet
-  try { B = window.VDSets.wrap(OFF && !location.search && OFF.quiere() && await OFF.local() || (FIREBASE_CONFIG ? await makeFirebase(FIREBASE_CONFIG) : makeDemo())); }        // 14.0: adaptador de sets (js/sets.js)
+  try { const cop = OFF && !location.search && OFF.quiere(); if (FIREBASE_CONFIG && !cop && !navigator.onLine) throw new Error("sin internet");      // b1.1: con Firebase guardado en el navegador se quedaba en «Comprobando tu cuenta»
+    B = window.VDSets.wrap(OFF && !location.search && OFF.quiere() && await OFF.local() || (FIREBASE_CONFIG ? await makeFirebase(FIREBASE_CONFIG) : makeDemo())); }        // 14.0: adaptador de sets (js/sets.js)
   catch (e) { console.error(e); show("sOff"); window.addEventListener("online", () => location.reload(), { once: true }); return; }      // 13.0: sin conexión de verdad
   if (B.demo) ["demoBanner1", "demoBanner2"].forEach(id => $(id).style.display = "");
   if (B.onConn) B.onConn(c => netState(c)); else NET.was = true;

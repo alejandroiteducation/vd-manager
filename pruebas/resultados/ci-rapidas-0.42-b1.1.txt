@@ -1,0 +1,537 @@
+v0.42-b1.1 · solo las pruebas de lo tocado (las 60 enteras: ci-rapidas-0.42-b1*.txt). F6 de PWA falló porque DESPLIEGUE.md aún no nombraba la b1.1: corregido y repetido al final.
+VD Manager · pruebas (rapidas) · versión 0.42-b1.1 · sello 04fc5ae · commit sin git · 2026-12-23 04:23 UTC
+✔ Sello de los archivos: 04fc5ae · index.html: 04fc5ae · sw.js: 04fc5ae
+✔ Chromium 159.0.8154.112
+
+════════ Estático: sintaxis, JSON, versión, enlaces, textos ════════
+PASS S1 sintaxis de todos los js/ e i18n/
+PASS S2 sintaxis del script de index.html
+PASS S3 sintaxis de sw.js
+PASS J database.rules.json es JSON válido
+PASS J manifest.webmanifest es JSON válido
+PASS J data/a-mi-burro.json es JSON válido
+PASS J js/avatars.js se lee
+PASS V1 versión de sw.js = APP_VERSION
+PASS V2 DESPLIEGUE.md habla de esta versión
+PASS V3 el pie de página sale de APP_VERSION (+ sello y «🧪 prueba»)
+PASS V4 sello de los archivos (04fc5ae) = el de index.html y sw.js
+PASS V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN y sus parches -bN.N)
+PASS L1 los 99 archivos enlazados en index.html existen
+PASS L2 los 67 avatares tienen su imagen
+PASS L3 ids de avatar únicos y ≤ 12 caracteres (regla de Firebase)
+PASS T1 textos: las 4271 claves en español también en estonio
+PASS T2 textos: las 4271 claves en español también en inglés, con las mismas variables
+
+17/17 correctas
+
+════════ 14.0 · modelo único de pregunta ════════
+PASS A1 16 tipos: los 14 del plan + «auto» (ficha de palabra) + ⌨ escribe (3A-0)
+PASS A2 cada tipo del plan tiene icono y partes
+PASS A3 un ejemplo correcto de cada tipo valida sin avisos
+PASS A4 pregunta vacía de cada tipo: dice qué falta
+PASS A5 avisos concretos: hueco sin [ ], relaciona con < 3 parejas, 3A-0: tiempo libre (3 s vale; 0 = sin límite)
+PASS A6 nueva(tipo) con valores por defecto
+PASS A7 huecos con varias respuestas válidas
+PASS B1 normalizar: recorta, listas, 0 = sin límite, false se conserva, puntos y tildes
+PASS B2 media «sin imagen a propósito» (imgM sin img) se conserva
+PASS B3 tipo desconocido → elegir · tiempo como mucho 600 (3A-0)
+PASS B4 pares como [a,b] o {a,b}; vacías fuera
+PASS C1 1000 fichas antiguas al azar: modelo nuevo y vuelta sin perder ningún campo
+PASS C2 ficha de palabra → «auto» con la palabra intacta
+PASS C3 ficha de pregunta → «Elegir» (alternativas = varias correctas)
+PASS C4 pregunta sin incorrectas → incorrectas automáticas
+PASS C5 tipos nuevos: no se convierten a ficha antigua (los juegos de hoy no los ven)
+PASS C6 al guardar desde el editor antiguo se conserva lo que la ficha antigua no sabe guardar (audio, puntos, tildes, 4.ª incorrecta…)
+PASS C7 «sin imagen» (imgM sin img) pasa y vuelve
+PASS D1 tiempo, puntos e imagen se conservan en los 15 tipos
+PASS D2 la correcta pasa a Intrusa y Traduce
+PASS D3 Elegir → Rellena el hueco: la correcta se convierte en [hueco]
+PASS D4 Hueco → auto: texto sin corchetes
+PASS D5 desde una ficha de palabra: traducción, pista y pareja
+PASS D6 Elegir con audio pone voz automática y la quita al volver
+PASS E1 las 5 preguntas del ejemplo JSON validan
+PASS E2 normalizar dos veces = una vez
+
+26/26 correctas
+
+════════ 14.0 · migración y adaptador de sets ════════
+PASS A0 antes de arrancar: el adaptador no toca nada
+PASS A1 migración automática al arrancar
+PASS A2 copia de seguridad en bak/ con todo lo antiguo (también la library)
+PASS A3 lo antiguo queda intacto
+PASS A4 Actividad → set manual (mismo id, título, carpeta, portada)
+PASS A5 fichas → preguntas del modelo único (palabra = «auto», pregunta = «Elegir»)
+PASS A6 Ejercicio → set plantilla «sopa» con su contenido
+PASS A7 Parejas antiguas → set plantilla (con su enlace publicado); carpetas, guardadas y enlaces se quedan en library
+PASS A8 carpetas copiadas y resumen en mig14
+PASS A9 fichas sin actividad (basura antigua): no se migran, se cuentan
+PASS B1 get banks: forma antigua, solo sets manuales
+PASS B2 get cards/{set}: las fichas tal cual eran
+PASS B3 get de un campo y de una ficha
+PASS B4 get ex: el ejercicio tal cual
+PASS B5 get library: carpetas/guardadas/enlaces de library + plantillas antiguas desde sets
+PASS B6 rutas no migradas (stats) siguen igual; bankfolders → setfolders
+PASS B7 get cards (todas): solo de sets manuales
+PASS C1 update banks/{id}: renombra campos (name→titulo, folder→carpeta)
+PASS C2 set cards/{id}: guarda en el modelo nuevo y quita las que ya no están
+PASS C3 tipos nuevos: el editor antiguo no los ve
+PASS C4 …y al guardar desde el editor antiguo no se pierden (ni la pregunta nueva ni los campos nuevos)
+PASS C5 update de una ficha (p. ej. cambiar la imagen)
+PASS C6 update con null quita los campos (borrar una imagen de la biblioteca)
+PASS C7 update cards/{id} con fichas nuevas (añadir de la Biblioteca)
+PASS C8 set banks/{nuevo}: crea un set manual
+PASS C9 remove banks/{id}
+PASS C10 set ex/{nuevo}: set plantilla
+PASS C11 update ex/{id}: cabecera
+PASS C12 set ex/{id} completo conserva ⭐
+PASS C13 update library/{pz}: va al set (el antiguo sigue congelado)
+PASS C14 update library (varias): pz al set, el resto a library
+PASS C15 set library/{nuevo pz}: set plantilla, no library
+PASS C16 borrar un pz desde library (papelera de la biblioteca)
+PASS C17 update multiruta desde la raíz
+PASS C18 bankfolders → setfolders (set y update sin pisar el resto)
+PASS C19 vigilante: ninguna escritura llega a lo antiguo
+PASS C20 operación no prevista sobre una ruta antigua → error (no pasa en silencio)
+PASS D1 on banks/library/ex: forma antigua
+PASS D2 on: se entera de los cambios
+PASS E1 al abrir: se pasan los cambios hechos con la versión antigua
+PASS E2 …conservando ⭐ y sin volver a pasarlos
+PASS E3 segunda vez: nada que pasar
+PASS E4 un set antiguo que no estaba (aunque tenga fecha vieja) se pasa, y sus carpetas nuevas también
+PASS E5 lo borrado en el formato nuevo no vuelve desde lo antiguo
+PASS F1 ↩ Deshacer: vuelve al formato antiguo
+PASS F2 lo cambiado después de migrar pasa a lo antiguo
+PASS F3 plantillas y plantillas antiguas también
+PASS F4 las preguntas de tipos nuevos se avisan y se quedan en sets · otra copia antes de deshacer
+PASS F5 modo antiguo: el adaptador ya no traduce
+PASS F6 tras deshacer, al abrir no migra solo
+PASS F7 volver a migrar (desde lo antiguo)
+PASS F8 14C: las preguntas de tipos nuevos vuelven a su set (no se pierden con Deshacer → Volver) y están en la copia de antes de deshacer
+VD Sets: la comprobación no cuadra [ 'ficha x/c' ]
+PASS G1 si lo copiado no cuadra con lo antiguo: se borra lo nuevo, sigue el formato antiguo y se avisa
+PASS G2 la siguiente vez lo vuelve a intentar
+PASS G3 verify disponible
+PASS H1 cuenta nueva: nada que copiar, sin copia de seguridad vacía
+
+56/56 correctas
+
+════════ v0.42-b1 · 17 Comunidad: pregunta única, publicar, actualizar, catálogo, ver antes, copiar, ⭐ de compañeros, retirar, ⚑, 🛡 → 🌍; lo grabado, con las reglas de verdad (escritorio + móvil) ════════
+PASS M C5 por idioma
+PASS M C5 por nivel
+PASS M C6 por título
+PASS M C6 sin resultados, lo dice
+PASS M C7 ver antes: todas las tarjetas con sus dos idiomas y artículo
+PASS M C8 imágenes en pequeño
+PASS M C9 ver antes un set: preguntas y soluciones
+PASS M C10 ▶ Probar una plantilla
+PASS M C11 ▶ Probar una 🧲
+PASS M D1 copia independiente en la carpeta elegida, con quién es
+PASS M D2 imágenes propias, con su dato; la de la biblioteca, como copia suya
+PASS M D3 el catálogo dice «Ya la tienes»
+PASS M D4 copiar otra vez añade otra y no toca la primera; no repite la imagen de la biblioteca
+PASS M D5 set: en su carpeta, con el audio, y se abre para editar
+PASS M D6 🧲: la que era 🔒 llega 🔒 (no pasa a la biblioteca común)
+PASS M D7 sopa: llega con su set de palabras y apunta a él
+PASS M D8 … y se puede jugar
+PASS M D9 plantilla: con sus elementos y sin rastro de la comunidad antigua
+PASS M D10 lo del autor no ha cambiado
+PASS M E1 los cambios no pasan solos
+PASS M E2 Mis publicaciones avisa de «Cambios sin publicar» solo en esa
+PASS M E3 recuerda nivel, tema y descripción
+PASS M E4 actualizada, con la primera fecha
+PASS M E5 quien la copió ve que hay versión nueva; su copia no cambia
+PASS M F1 ⭐ de compañeros
+PASS M F2 «Solo favoritos»
+PASS M F3 salen en ⭐ Favoritos, aparte de los míos
+PASS M F4 se abren desde ahí
+PASS M G1 retirar lo mío: no queda nada en el catálogo y el original sigue
+PASS M G2 el favorito dice que ya no está y se puede quitar
+PASS M G3 quitado
+PASS M G4 al borrar avisa de que también se retira
+PASS M G5 borrado: sin publicación, y en la papelera sin la marca
+PASS M H1 denunciar la oculta al momento
+PASS M H2 otro profesor tampoco la ve
+PASS M H2 ni con su dirección
+PASS M H3 su autor lo sabe y no puede cambiarla ni retirarla
+PASS M H4 el aviso del menú la cuenta
+PASS M H5 🛡: quién la denuncia y por qué
+PASS M H6 puede verla antes de decidir
+PASS M H7 «Dejar»: vuelve a verse
+PASS M H8 el mismo profesor no la puede denunciar otra vez
+PASS M H9 retira la de otro con motivo, sin tocar su original
+PASS M H10 y no puede cambiar nada de la publicación (no hay botón)
+PASS M H11 al autor le sale el aviso con el motivo
+PASS M H12 no la puede volver a publicar
+PASS M H13 hasta que el administrador lo permite
+PASS M I1 una publicación manipulada no se abre
+PASS M I2 y el código dentro de un texto no se ejecuta
+PASS M I3 «Plantillas de la Comunidad» abre el catálogo filtrado
+PASS M I4 en estonio
+PASS M I4 en inglés
+PASS M I5 nada se sale del ancho
+PASS · sin errores de página ni de consola
+{"read profs":50,"read admins":60,"read bib":32,"read cat":94,"read catr":22,"update cat":26,"read com":4,"update com":2,"read catm":76,"read catd":34,"read catx":46,"update teachers":12,"read profreq":2,"read tinv":2,"read copia":2,"read catq":2,"write cat":2,"write catr":2}
+
+470/470 correctas
+PASS · las 470 operaciones grabadas cuadran con las reglas de verdad
+
+156/156 correctas
+
+════════ v0.41-b4 · 16D copia sin conexión: exportar, abrir sin sesión, duplicar y crear, 🖥 Pizarra y 🧲, subir lo nuevo, restaurar, archivos dañados y la red cortada de verdad (escritorio + móvil) ════════
+PASS D D2 lo borrado vuelve; lo distinto entra aparte, con la fecha; lo igual no se repite
+PASS D D3 las imágenes sueltas, también
+PASS D D4 vale también la «copia de seguridad completa» de siempre
+PASS D D5 nada se sale por los lados
+PASS D E1 sin internet y sin sesión, la pantalla «Sin conexión» deja abrir una copia
+PASS D E2 se abre con la red cortada
+PASS D E3 el diccionario funciona con la red cortada
+PASS D E4 y la 🖥 Pizarra
+PASS D E5 al volver a abrirla, «Seguir con la copia»
+PASS D F1 Ajustes → Copia de seguridad → «Abrir copia», con la sesión iniciada
+PASS D F2 al salir de la copia vuelve a la cuenta, sin cambios
+PASS D F3 y ahí mismo, «Seguir con la copia»
+PASS D F4 con Firebase guardado en el navegador y sin internet, sale «Sin conexión» con «Abrir copia» (antes se quedaba comprobando la cuenta)
+PASS M A1 antes de guardar dice qué lleva, cuánto ocupa y que no tiene contraseña
+PASS M A2 en el móvil va a Descargas, en un solo archivo
+PASS M A4 lleva Flashcards, Sets, 🧲, imágenes, audios, el diccionario y las palabras revisadas
+PASS M A5 no lleva alumnos, grupos, partidas ni enlaces publicados
+PASS M B1 un archivo cortado no se abre y lo dice
+PASS M B2 otro archivo, tampoco
+PASS M B2b un archivo manipulado no cuela código
+PASS M B3 se abre sin iniciar sesión y lo avisa siempre
+PASS M B4 en el menú, solo lo que funciona sin internet
+PASS M B5 las Flashcards de la copia se ven y se oyen, pero no se cambian
+PASS M B6 el duplicado sí se cambia, y salen las traducciones: las de la biblioteca revisada y las del diccionario de la copia
+PASS M B7 lo nuevo se cuenta en el aviso
+PASS M B8 en Sets no sale «Asignar»
+PASS M B9 ▶ Jugar abre la 🖥 Pizarra y funciona
+PASS M B10 editar uno de la copia: propone duplicarlo
+PASS M B11 y edita el duplicado
+PASS M B12 las 🧲 actividades se juegan
+PASS M B13 aunque algo lo intente, lo de la copia no se toca y no se crean salas
+PASS M B14 Ajustes: solo la copia (ni cuenta ni copias de seguridad)
+PASS M B15 al recargar, sigue con la copia y con lo nuevo
+PASS M B16 textos en et
+PASS M B16 textos en en
+PASS M B17 al salir, en la portada queda «Seguir con la copia del…»
+PASS M B18 antes de borrarla avisa de lo que no se ha subido
+PASS M C1 al entrar en la cuenta, propone subir lo nuevo y dice a qué cuenta
+PASS M C2 se añaden como nuevos, con sus tarjetas y preguntas
+PASS M C3 lo que ya había no se toca, aunque haya cambiado
+PASS M C4 si a lo nuevo le falta una imagen en la cuenta, la sube también
+PASS M C5 las palabras nuevas entran entonces en la biblioteca común
+PASS M C6 no lo vuelve a proponer
+PASS M D1 lista de lo que hay: marcado solo lo que falta
+PASS M D2 lo borrado vuelve; lo distinto entra aparte, con la fecha; lo igual no se repite
+PASS M D3 las imágenes sueltas, también
+PASS M D4 vale también la «copia de seguridad completa» de siempre
+PASS M D5 nada se sale por los lados
+PASS M E1 sin internet y sin sesión, la pantalla «Sin conexión» deja abrir una copia
+PASS M E2 se abre con la red cortada
+PASS M E3 el diccionario funciona con la red cortada
+PASS M E4 y la 🖥 Pizarra
+PASS M E5 al volver a abrirla, «Seguir con la copia»
+PASS M F1 Ajustes → Copia de seguridad → «Abrir copia», con la sesión iniciada
+PASS M F2 al salir de la copia vuelve a la cuenta, sin cambios
+PASS M F3 y ahí mismo, «Seguir con la copia»
+PASS M F4 con Firebase guardado en el navegador y sin internet, sale «Sin conexión» con «Abrir copia» (antes se quedaba comprobando la cuenta)
+PASS · sin errores de JavaScript
+
+91/91 correctas
+
+════════ v0.41-b1 · 16A cuentas: pedir acceso, en espera, sin acceso, error, invitaciones, contraseña, 🛡, 📦 Copiar todo, originales; lo grabado, con las reglas de verdad (escritorio + móvil) ════════
+PASS M C3 otro correo no entra (y la invitación no se gasta)
+PASS M C4 la suya entra directa y el enlace queda gastado
+PASS M C5 quien ya está aceptado no gasta otra
+PASS M C6 sin correo: entra el primero y nadie más
+PASS M C7 caducada e inexistente: se dice y se puede pedir acceso
+PASS M C8 una rechazada no vuelve con una invitación
+PASS M C9 «Anular» la borra
+PASS M D1 fallo al leer la ficha → error con Reintentar, no «sin acceso»
+PASS M D2 al volver la conexión, Reintentar abre la app
+PASS M D3 sin respuesta (sin internet) → lo mismo, y deja abrir la copia (b1.1)
+PASS M D4 lo mismo si falla la solicitud
+PASS M E1 contraseña de menos de 10: no
+PASS M E2 una cuenta de alumno no entra por aquí
+PASS M E3 primero, confirmar el correo (mensaje enviado, sin pedir acceso)
+PASS M E4 sin confirmar no pasa
+PASS M E5 confirmado: pide acceso
+PASS M E6 aceptada, entra (nombre de su ficha)
+PASS M E7 contraseña mala: aviso; «la he olvidado»: correo
+PASS M E8 vuelve a entrar con su contraseña; el nombre sale de la ficha
+PASS M E9 «Añadir contraseña» a la cuenta de Google: la misma cuenta (uid)
+PASS M E10 el recordatorio no vuelve a salir
+PASS M E11 el administrador con contraseña entra como profesor, sin 🛡
+PASS M E12 el administrador no recibe el recordatorio
+PASS M F1 con la misma cuenta no copia
+PASS M F2 avisa de que la cuenta ya tiene cosas
+PASS M F3 sin confirmar no se ha copiado nada
+PASS M F4 otra cuenta con el mismo enlace: no vale
+PASS M F5 el administrador ve a qué correo va
+PASS M F6 se corta a media copia: dice «Seguir» y conserva lo hecho
+PASS M F7 al volver a entrar, «Seguir» termina sin volver a bajar lo hecho
+PASS M F8 recuento de los dos lados
+PASS M F9 contenido idéntico: trmem, idioma por casilla (lg), imágenes byte a byte
+PASS M F9b las traducciones de la 15E llegan con la pregunta (et, en, ru, explicación y 🤖)
+PASS M F10 palabras de la imagen (pal), carpeta y encuadre; sin peso del original
+PASS M F11 enlaces publicados y grupos de las Historias, vacíos
+PASS M F12 no se copian alumnos, notas, enlaces, estadísticas ni originales
+PASS M F13 sin duplicar carpetas ni categorías de inicio, ni traer el formato antiguo; lo suyo sigue
+PASS M F14 permiso cerrado y la cuenta actual, sin cambios
+PASS M F15 en la cuenta nueva se ven igual y sin aviso pendiente
+PASS M G1 originales: solo tras marcar que lo he comprobado
+PASS M G2 cancelar no borra
+PASS M G3 confirmado: borra los antiguos, deja los recientes y no toca lo que se ve
+PASS M G4 los nuevos se borran solos a los 30 días (no antes)
+PASS M G5 cerrar el permiso yo mismo no cuenta como copia terminada (no ofrece borrar originales)
+PASS M G6 y la cuenta nueva ya no puede seguir
+PASS M G7 al subir una imagen se apunta la fecha del original
+PASS M H1 al borrar un alumno se borra hwsug/{deberes}/{alumno}
+PASS M I1 textos en et
+PASS M I1 textos en en
+PASS M I2 nada se sale por los lados
+PASS M J1 el enlace de una sala sigue llevando al alumno a su pantalla
+PASS M J2 modo demo sin configurar: entra como siempre
+PASS · sin errores de JavaScript
+{"read profs":74,"read profreq":36,"write profreq":10,"read admins":104,"read tinv":20,"read copia":24,"update profs":14,"write profs":4,"write tinv":8,"write copia":20,"read teachers":62,"update teachers":10}
+
+386/386 operaciones permitidas o denegadas como se esperaba
+ 
+PASS · las 386 operaciones grabadas cuadran con las reglas de verdad
+
+138/138 correctas
+
+════════ 14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil) ════════
+PASS D 0.1 formato anterior → menú de la v0.33 (📚 Biblioteca · 🎮 Actividades · 🧩 Ejercicios, sin Favoritos)
+PASS D 0.2 publicados con el formato anterior: parejas, flashcards, plantilla y deberes
+PASS D A1 migración automática y comprobada (2 sets, 1 plantilla, 1 plantilla clásica, 7 preguntas, 1 carpeta)
+PASS D A2 copia de seguridad con TODO lo antiguo (sets, fichas, carpetas, plantillas, library)
+PASS D A3 mismos ids: estadísticas, deberes y enlaces siguen apuntando bien
+PASS D A4 preguntas en el modelo único (palabra → «auto», pregunta → «Elegir» con alternativas)
+PASS D A5 aviso de la novedad con «Descargar copia» y «Deshacer»
+PASS D A6 menú nuevo: 🃏 Flashcards · 🎮 Sets · ⭐ Favoritos (sin Biblioteca, Actividades ni Ejercicios)
+PASS D A7 (14B) Sets sin pestañas: una lista con el filtro Todos · Sets · Plantillas
+PASS D A8 la lista: carpeta «Carpeta 7» y el set «Capitales» (3 preguntas)
+PASS D A9 dentro de la carpeta: «Animales» (4 preguntas: 3 palabras y 1 pregunta)
+PASS D A10 🧩 Plantillas (filtro): la plantilla «Sopa de animales» y las parejas clásicas (publicadas 🔗)
+PASS D A11 💾 Guardadas (14B: en 📡 Partidas): la partida guardada
+PASS D A12 🔗 Enlaces (14B: en 🎬 Vídeos): el enlace
+PASS D A13 🃏 Flashcards: el set de vocabulario «Granja»
+PASS D A14 editor (14C: el nuevo): las 3 palabras con su imagen (vaca elegida a mano)
+PASS D E2a Sets: «Quitar imagen» → 🚫 y se guarda «sin imagen» (imgM sin img)
+PASS D E2b Sets: tras recargar sigue sin imagen (la automática no la vuelve a poner)
+PASS D E2c Sets: «↺ Volver a la automática» la recupera
+PASS D B1 ▶ Jugar con un set migrado: elegir juego con el set ya puesto
+PASS D B2 deberes nuevos desde un set migrado (preguntas generadas de sus fichas)
+PASS D B3 los deberes de antes siguen ahí (mismo id y preguntas)
+PASS D B4 enlace de las parejas publicado antes → abre (alumno)
+PASS D B5 enlace de las flashcards → abre
+PASS D B6 enlace de la plantilla (sopa) → abre
+PASS D B7 enlace de los deberes de antes → pide entrar con el perfil (como siempre)
+PASS D B8 volver a publicar las parejas desde el set: mismo código
+PASS D B9 retirar desde el set: el enlace deja de existir y el set queda sin publicar
+PASS D B10 tareas de la plantilla: siguen enlazadas a su set (mismo id)
+PASS D C1 ☆ en un set → ⭐ (guardado en el set)
+PASS D C2 ⭐ Favoritos: set, plantilla y plantilla clásica, sin carpetas
+PASS D C3 ▶ Jugar desde Favoritos
+PASS D C4 quitar de Favoritos
+PASS D E1a Flashcards: «Quitar imagen» → 🚫 y se guarda «sin imagen» (antes la automática la volvía a poner)
+PASS D E1b Flashcards: tras recargar sigue sin imagen
+PASS D E1c Flashcards: «↺ Volver a la automática» la recupera
+PASS D E3a «🗑 Borrar imagen» explica la diferencia con «Quitar» y avisa: «Se quitará de 2 fichas»
+PASS D E3b la imagen ya no está en la biblioteca ni en ninguna ficha, y está en la papelera
+PASS D E3c recuperar de la papelera: vuelve a la biblioteca y a las 2 fichas (con «elegida a mano»)
+PASS D D1 vigilante: lo antiguo sigue byte a byte como estaba (nada ha escrito en banks/cards/bankfolders/ex/library)
+PASS D F1 estado: formato nuevo con lo que se pasó y comprobó
+PASS D F2 copia de seguridad descargable (JSON con lo antiguo)
+PASS D F3 ↩ Deshacer: vuelve el menú de antes (Biblioteca · Actividades · Ejercicios)
+PASS D F4 …con lo cambiado después (parejas retiradas, gato con imagen automática) y otra copia antes de deshacer
+PASS D F5 en el formato anterior se ven las actividades
+PASS D F6 🔁 volver al formato nuevo: migra otra vez (comprobado) y vuelve el menú nuevo
+PASS M M1 migración en el móvil
+PASS M M2 barra: Flashcards y Sets · «Más»: Favoritos (sin Ejercicios)
+PASS M M3 aviso de la novedad visible; «Aceptar» lo cierra y no vuelve
+PASS M M3b …cerrado tras recargar
+PASS M M4 filtro 🧩 Plantillas en el móvil
+PASS M M5 ☆ y ⭐ Favoritos en el móvil
+PASS M M6 «Quitar imagen» en el móvil: 🚫 y guardado
+
+Errores de página: ninguno
+
+53/53 correctas
+
+════════ PWA ════════
+PASS F1 manifiesto: nombre, standalone, inicio relativo (sirve en github.io/vd-manager/)
+PASS F2 iconos 192 y 512 (normal y maskable) y que existan con su tamaño
+PASS F3 icono de iPhone 180×180
+PASS F4 versión del service worker = versión de la app
+PASS F5 el SW no toca Firebase, Google ni YouTube (solo el mismo origen)
+FAIL F6 DESPLIEGUE.md al día con la versión y con GitHub Desktop
+PASS B1 service worker registrado y controlando la página
+PASS B2 caché con la página principal
+PASS B3 manifiesto enlazado en la página
+PASS B4 sin conexión: la app abre igual (lo último guardado)
+PASS B5 sin el evento del navegador (Android) el botón «Instalar» no sale
+PASS B6 con el evento: aparece «📲 Instalar la app» en la portada
+PASS B7 tocarlo abre el diálogo de instalación del navegador
+PASS B8 iPhone: el botón sale y explica «Compartir → Añadir a pantalla de inicio»
+PASS B9 Ajustes → Preferencias: «App en el móvil o el ordenador» con el botón
+
+Errores de página: ninguno
+
+14/15 correctas
+
+════════ 13.0 · sin conexión ════════
+PASS F0 el diccionario existe y no está en SHELL (los alumnos no lo descargan)
+PASS F1 SHELL tiene todos los archivos de la app
+PASS F2 SHELL no tiene archivos que no existen
+PASS F3 versión del SW = APP_VERSION
+PASS F4 guardado dentro de waitUntil y sin tragarse errores en la instalación
+PASS S1 SW controla la página
+PASS S2 instalación limpia: la caché tiene TODA la app
+PASS S3 sin servidor → pantalla «Sin conexión» con qué funciona y Reintentar
+PASS S4 modo avión: la app abre desde la caché (textos e idiomas cargados)
+PASS S5 modo avión: los avatares y los js salen de la caché
+PASS S6 modo avión con un enlace ?pin=…: abre igual
+PASS S7 sin copias por parámetros en la caché
+PASS S8 al volver la red, se recarga sola
+PASS N1 con conexión no hay barra
+PASS N2 se cae la red → «Sin conexión… No cierres la app»
+PASS N3 vuelve → «Conexión recuperada» y se va sola
+PASS N4 la barra desaparece
+
+Errores de página: ninguno
+
+17/17 correctas
+
+════════ 6B · partida y menús (humo) ════════
+PASS D pizarra: marco verde/rojo del tablero
+PASS D pizarra: puntúa sola
+PASS D pizarra: ✔/✘ corrige la puntuación
+PASS D pizarra: corregir dos veces no duplica
+PASS D pizarra: Siguiente avanza y limpia
+PASS D relacionar en la pizarra se dibuja y es tocable
+PASS D relacionar: la primera queda seleccionada
+PASS D relacionar: borde grueso y ✓
+PASS D relacionar: pareja equivocada en rojo (derecha)
+PASS D relacionar: pareja equivocada en rojo (izquierda) y vibra
+PASS D relacionar: temblor
+PASS M paso 1 = bancos
+PASS M Continuar desactivado sin banco
+PASS M Continuar activo con banco
+PASS M paso 2 = juego (5 fichas: Classic, Ruleta, Pick a Box, Tenis, Flota) [b7]
+PASS M ficha con dificultad/tiempo/jugadores
+PASS M botón Atrás con rótulo
+PASS M ← Atrás vuelve a bancos con el banco marcado
+PASS M paso 3 = ajustes
+PASS M Avanzadas plegado
+PASS M Avanzadas desplegado
+PASS M Elegir + Ordenar (sin Escribir ni Escuchar) = sin tipos de escribir
+PASS M Escribir = solo tipos de escribir
+PASS M Elegir + Escribir a la vez: los dos resaltados (b5: grupos combinables)
+PASS M navegador atrás: ajustes → juego
+PASS M navegador atrás: juego → bancos
+PASS M navegador adelante: bancos → juego
+PASS M navegador atrás desde el primer paso → panel
+PASS M ▶ de la tarjeta empieza en Juego (banco elegido)
+PASS M sala creada en el vestíbulo
+PASS M tipos de la partida solo de tocar
+PASS M cfg guardado sin campos de pantalla (_)
+PASS M cfg conserva sus claves
+PASS M ventana de deberes simple
+PASS M objetivo por defecto 20
+PASS M deberes creados
+PASS M deberes: Classic, objetivo 20, grupo 7A, cierre +7 días
+PASS M deberes: tipos Mezcla (tocar + escribir)
+PASS M deberes: 120 preguntas
+PASS M abre el detalle de los deberes
+PASS M pizarra: sin tipos de escribir
+PASS M pizarra: incluye Relacionar
+PASS M pizarra: pregunta con opciones tocables
+PASS M pizarra: sin botón de mostrar respuesta en tocar
+PASS M pizarra: veredicto visible
+PASS M pizarra: acierto/error marcado en opciones
+PASS M pizarra: marco verde/rojo del tablero
+PASS M pizarra: puntúa sola
+PASS M pizarra: ✔/✘ corrige la puntuación
+PASS M pizarra: corregir dos veces no duplica
+PASS M pizarra: Siguiente avanza y limpia
+PASS M relacionar en la pizarra se dibuja y es tocable
+PASS M relacionar: la primera queda seleccionada
+PASS M relacionar: borde grueso y ✓
+PASS M relacionar: pareja equivocada en rojo (derecha)
+PASS M relacionar: pareja equivocada en rojo (izquierda) y vibra
+PASS M relacionar: temblor
+
+92/92 correctas
+errores de página: ninguno
+
+════════ RESUMEN (rapidas) · versión 0.42-b1.1 · sello 04fc5ae ════════
+✔ | Estático: sintaxis, JSON, versión, enlaces, textos | 17/17 correctas | 3 s
+✔ | 14.0 · modelo único de pregunta | 26/26 correctas | 0 s
+✔ | 14.0 · migración y adaptador de sets | 56/56 correctas | 1 s
+✔ | v0.42-b1 · 17 Comunidad: pregunta única, publicar, actualizar, catálogo, ver antes, copiar, ⭐ de compañeros, retirar, ⚑, 🛡 → 🌍; lo grabado, con las reglas de verdad (escritorio + móvil) | 156/156 correctas | 117 s
+✔ | v0.41-b4 · 16D copia sin conexión: exportar, abrir sin sesión, duplicar y crear, 🖥 Pizarra y 🧲, subir lo nuevo, restaurar, archivos dañados y la red cortada de verdad (escritorio + móvil) | 91/91 correctas | 72 s
+✔ | v0.41-b1 · 16A cuentas: pedir acceso, en espera, sin acceso, error, invitaciones, contraseña, 🛡, 📦 Copiar todo, originales; lo grabado, con las reglas de verdad (escritorio + móvil) | 138/138 correctas | 98 s
+✔ | 14.0 · menú nuevo, migración, Favoritos, imágenes (escritorio + móvil) | 53/53 correctas | 81 s
+❌ | PWA | 14/15 correctas | 8 s
+      FAIL F6 DESPLIEGUE.md al día con la versión y con GitHub Desktop
+      Errores de página: ninguno
+✔ | 13.0 · sin conexión | 17/17 correctas | 16 s
+✔ | 6B · partida y menús (humo) | 92/92 correctas | 47 s
+
+9 ✔ · 1 ❌ · 0 ⏭
+1 PRUEBAS CON FALLOS
+
+VD Manager · pruebas (rapidas) · versión 0.42-b1.1 · sello 04fc5ae · commit sin git · 2026-12-23 04:31 UTC
+✔ Sello de los archivos: 04fc5ae · index.html: 04fc5ae · sw.js: 04fc5ae
+✔ Chromium 159.0.8154.112
+
+════════ Estático: sintaxis, JSON, versión, enlaces, textos ════════
+PASS S1 sintaxis de todos los js/ e i18n/
+PASS S2 sintaxis del script de index.html
+PASS S3 sintaxis de sw.js
+PASS J database.rules.json es JSON válido
+PASS J manifest.webmanifest es JSON válido
+PASS J data/a-mi-burro.json es JSON válido
+PASS J js/avatars.js se lee
+PASS V1 versión de sw.js = APP_VERSION
+PASS V2 DESPLIEGUE.md habla de esta versión
+PASS V3 el pie de página sale de APP_VERSION (+ sello y «🧪 prueba»)
+PASS V4 sello de los archivos (04fc5ae) = el de index.html y sw.js
+PASS V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN y sus parches -bN.N)
+PASS L1 los 99 archivos enlazados en index.html existen
+PASS L2 los 67 avatares tienen su imagen
+PASS L3 ids de avatar únicos y ≤ 12 caracteres (regla de Firebase)
+PASS T1 textos: las 4271 claves en español también en estonio
+PASS T2 textos: las 4271 claves en español también en inglés, con las mismas variables
+
+17/17 correctas
+
+════════ PWA ════════
+PASS F1 manifiesto: nombre, standalone, inicio relativo (sirve en github.io/vd-manager/)
+PASS F2 iconos 192 y 512 (normal y maskable) y que existan con su tamaño
+PASS F3 icono de iPhone 180×180
+PASS F4 versión del service worker = versión de la app
+PASS F5 el SW no toca Firebase, Google ni YouTube (solo el mismo origen)
+PASS F6 DESPLIEGUE.md al día con la versión y con GitHub Desktop
+PASS B1 service worker registrado y controlando la página
+PASS B2 caché con la página principal
+PASS B3 manifiesto enlazado en la página
+PASS B4 sin conexión: la app abre igual (lo último guardado)
+PASS B5 sin el evento del navegador (Android) el botón «Instalar» no sale
+PASS B6 con el evento: aparece «📲 Instalar la app» en la portada
+PASS B7 tocarlo abre el diálogo de instalación del navegador
+PASS B8 iPhone: el botón sale y explica «Compartir → Añadir a pantalla de inicio»
+PASS B9 Ajustes → Preferencias: «App en el móvil o el ordenador» con el botón
+
+Errores de página: ninguno
+
+15/15 correctas
+
+════════ RESUMEN (rapidas) · versión 0.42-b1.1 · sello 04fc5ae ════════
+✔ | Estático: sintaxis, JSON, versión, enlaces, textos | 17/17 correctas | 2 s
+✔ | PWA | 15/15 correctas | 8 s
+
+2 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

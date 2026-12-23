@@ -109,7 +109,7 @@ def run(mobile):
         ls(nu, "vdmDemoFail", {"on": "profs/"}); nu.reload(); gate(nu, "No se puede comprobar tu cuenta"); cap(nu, "error")
         ok(tag, "D1 fallo al leer la ficha → error con Reintentar, no «sin acceso»", nu.locator("#cuRetry").count() == 1 and "Sin acceso" not in nu.inner_text("#cuBox")); nu.click("#cuRetry"); nu.wait_for_timeout(300); gate(nu, "No se puede comprobar")
         ls(nu, "vdmDemoFail", None); nu.click("#cuRetry"); nogate(nu); ok(tag, "D2 al volver la conexión, Reintentar abre la app", True)
-        ls(nu, "vdmDemoFail", {"hang": "profs/"}); nu.add_init_script("window.VDM_GATE_MS = 400"); nu.reload(); gate(nu, "No se puede comprobar"); ok(tag, "D3 sin respuesta (sin internet) → lo mismo", True); ls(nu, "vdmDemoFail", None); nu.click("#cuRetry"); nogate(nu)
+        ls(nu, "vdmDemoFail", {"hang": "profs/"}); nu.add_init_script("window.VDM_GATE_MS = 400"); nu.reload(); gate(nu, "No se puede comprobar"); nu.wait_for_selector('#ofGate [data-of="open"]'); ok(tag, "D3 sin respuesta (sin internet) → lo mismo, y deja abrir la copia (b1.1)", True); ls(nu, "vdmDemoFail", None); nu.click("#cuRetry"); nogate(nu)
         ls(z, "vdmDemoFail", {"on": "profreq/"}); z.goto(URL); gate(z, "No se puede comprobar"); ls(z, "vdmDemoFail", None); z.click("#cuRetry"); gate(z, "Pedir acceso"); ok(tag, "D4 lo mismo si falla la solicitud", True)
 
         # ---------- correo y contraseña ----------

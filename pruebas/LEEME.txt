@@ -3,6 +3,7 @@ Todo de una vez, como en GitHub:  bash pruebas/ci.sh rapidas   ·   bash pruebas
 
 test-17-demo.py [d|m|all] · v0.42-b1 (Fase 17, 77 en ordenador + 77 en móvil): Comunidad (js/com.js) con tres profesores y el administrador. VDM_COM_MS (en la página) acorta la espera antes de la pregunta. Usa la grabadora de test-16a-demo.py y las reglas de verdad. TIEMPOS=1 dice cuánto tarda cada paso.
 test-rules-17.js <reglas> · v0.42-b1 (178): cat, catm, catd, catx, catq, catr y teachers/$uid/favcom.
+v0.42-b1.1: test-16d-demo.py suma F1–F4 (abrir la copia con la sesión iniciada; sin internet con Firebase guardado).
 test-16d-demo.py [d|m|all] · v0.41-b4 (Fase 16D): copia para usar sin conexión (js/offline.js). La carpeta de Chrome se simula con el almacén privado del navegador; la última parte corta la red de verdad en la copia sin modo demo (:8766).
 test-16c-demo.py [d|m|all] · v0.41-b4 (Fase 16C): sugerencias de los alumnos (js/sug.js). VDM_SUG_MS (en la página) acorta la espera antes de agrupar. Usa la grabadora de test-16a-demo.py y las reglas de verdad.
 test-16b2-demo.py [d|m|all] · v0.41-b2 (35 en ordenador + 35 en móvil): arreglos vistos en la b1.1 publicada. Imágenes sin cabecera, lo recién creado (js/nuevo.js), un 🔊 por casilla y aviso sin voz, una columna por idioma, idioma propio, búsquedas sin tildes. En las demás, ci.sh pone VDM_NUEVO = "g" en la página: al salir de algo recién creado se responde «Guardar» sin preguntar.

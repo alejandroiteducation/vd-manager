@@ -93,13 +93,14 @@ window.VDCuentas = function (V, X) {
     const u = G.u || {}, out = `<button class="btn small" id="cuOut">${esc(t("logout"))}</button>`, who = u.mail ? `<p class="muted cuwho">${esc(u.mail)}</p>` : "", note = G.note && (k === "ask" || k === "wait") ? `<p class="cunote" id="cuNote" role="alert">⚠ ${esc(t(G.note, { mail: u.mail || "" }))}</p>` : "";
     const d = G.draft || {};
     el.innerHTML = k === "load" ? `<p class="cubig" aria-hidden="true">⏳</p><h2>${esc(t("cuLoad"))}</h2>`
-      : k === "err" ? `<p class="cubig" aria-hidden="true">📡</p><h2>${esc(t("cuErrT"))}</h2><p>${esc(t("cuErr"))}</p>${G.err ? `<p class="muted cucode">${esc(G.err)}</p>` : ""}<div class="row c"><button class="btn acc" id="cuRetry">🔄 ${esc(t("offRetryB"))}</button>${out}</div>`
+      : k === "err" ? `<p class="cubig" aria-hidden="true">📡</p><h2>${esc(t("cuErrT"))}</h2><p>${esc(t("cuErr"))}</p>${G.err ? `<p class="muted cucode">${esc(G.err)}</p>` : ""}<div class="row c"><button class="btn acc" id="cuRetry">🔄 ${esc(t("offRetryB"))}</button>${out}</div><div class="ofbox" id="ofGate"></div>`
       : k === "no" ? `<p class="cubig" aria-hidden="true">🚫</p><h2>${esc(t("cuNoT"))}</h2>${who}<p>${esc(t("cuNo"))}</p><div class="row c">${out}</div>`
       : k === "mail" ? `<p class="cubig" aria-hidden="true">✉️</p><h2>${esc(t("cuMailT"))}</h2><p>${esc(t("cuMail", { mail: u.mail || "" }))}</p><div class="row c"><button class="btn acc" id="cuMailOk">✔ ${esc(t("cuMailDone"))}</button><button class="btn small" id="cuMailRe">${esc(t("cuMailAgain"))}</button>${out}</div><p class="msg" id="cuMsg"></p>`
       : k === "wait" ? `${note}<p class="cubig" aria-hidden="true">⏳</p><h2>${esc(t("cuWaitT"))}</h2>${who}<p>${esc(t("cuWait", { d: fmtD((G.req || {}).at) }))}</p><div class="row c"><button class="btn small" id="cuUndo">${esc(t("cuUndo"))}</button>${out}</div><p class="msg" id="cuMsg"></p>`
       : `${note}<h2>${esc(t("cuHi", { name: nameOf(u) }))}</h2><p>${esc(t("cuAskH"))}</p>${who}<div class="cuform"><label class="lbl" for="cuName">${esc(t("cuName"))}</label><input class="field w" id="cuName" maxlength="60" autocomplete="name" value="${esc(d.name ?? (u.name || ""))}">
         <label class="lbl" for="cuCentro">${esc(t("cuCentro"))}</label><input class="field w" id="cuCentro" maxlength="80" autocomplete="organization" value="${esc(d.centro || "")}"><label class="lbl" for="cuTxt">${esc(t("cuTxt"))}</label><textarea class="field w" id="cuTxt" maxlength="200" rows="3">${esc(d.msg || "")}</textarea></div>
         <div class="row c"><button class="btn acc" id="cuAsk">${esc(t("cuAsk"))}</button>${out}</div><p class="msg" id="cuMsg"></p>`;
+    if (k === "err" && window.OFF) OFF.pinta();                                       // b1.1: sin conexión con el servidor, se puede abrir la copia
     if (!$("sGate").classList.contains("on")) show("sGate");
     const on = (id, f) => { if ($(id)) $(id).onclick = f; };
     on("cuOut", () => { G.note = ""; G.draft = null; ss.set("vdmProfe", ""); ss.set("vdmCopia", ""); B.logout(); });
