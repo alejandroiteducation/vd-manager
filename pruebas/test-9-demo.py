@@ -113,7 +113,7 @@ def scen_setup(mobile):
         page.locator("[data-nav=create]:visible").first.click(); page.wait_for_timeout(200)
         page.locator("#menu button", has_text="Nueva partida").first.click(); page.wait_for_selector("#sHost.on"); page.wait_for_timeout(300)
         page.locator(".bp").first.click(); page.wait_for_timeout(300); page.click("#wzNext"); page.wait_for_timeout(300)
-        ok(tag + " paso Juego: 4 juegos con la Flota", page.locator("[data-game]").count() == 4 and page.locator("[data-game=flota]").count() == 1, page.locator("[data-game]").count())
+        ok(tag + " paso Juego: 5 juegos con la Flota (y Pick a Box, v0.39-b7)", page.locator("[data-game]").count() == 5 and page.locator("[data-game=flota]").count() == 1, page.locator("[data-game]").count())
         page.click("[data-game=flota]"); page.wait_for_timeout(300)
         for _ in range(2):
             if page.locator("[data-fls]").count() == 0 and page.locator("#wzNext").count(): page.click("#wzNext"); page.wait_for_timeout(300)

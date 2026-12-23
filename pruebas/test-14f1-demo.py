@@ -162,7 +162,9 @@ def run():
         p.fill("#clVU", "https://example.com/clip.mp4"); p.click("#clVOk"); p.wait_for_selector("#clVI"); p.fill("#clVI", "0:05"); p.fill("#clVF", "0:12"); p.click("#clVCOk"); p.wait_for_timeout(1200)
         x2 = db(p, f"teachers/{u}/setx/{cid2[0]}"); P = x2["pares"]; P = P if isinstance(P, list) else list(P.values())
         ok("B5c 🎬 Vídeo: «Elegir vídeo» rechaza lo que no es vídeo; «Corte» guarda desde 0:05 hasta 0:12; queda en «usados recientemente»", badv and P[3]["a"].get("m") == "vid" and P[3]["a"].get("vid") == {"u": "https://example.com/clip.mp4", "ini": 5, "fin": 12} and "0:05 – 0:12" in p.inner_text('[data-cas="pares.3.a"]') and "clip.mp4" in p.evaluate("localStorage.getItem('vdmClVids')"), P[3])
-        for i in range(3): p.locator("#clRows [data-del]").last.click(); p.wait_for_timeout(150)
+        for i in range(3):
+            p.locator("#clRows [data-del]").last.click(); p.wait_for_timeout(150)
+            if p.locator("#modal.on #mOk").count(): p.click("#mOk"); p.wait_for_timeout(150)      # v0.42-b1.2: con algo escrito, pregunta
         p.wait_for_timeout(300)
         ok("B6 mínimo para jugar: con 1 pareja ▶ no se puede y dice qué falta", p.locator("#clPlay[disabled]").count() == 1 and "mínimo 3" in p.inner_text("#clMiss"), p.inner_text("#clMiss"))
         for w, e in [("blanco", "valge"), ("negro", "must")]: p.click("#clAdd"); p.wait_for_timeout(150); rows = p.locator("#clRows [data-row]"); r = rows.nth(rows.count() - 1); as_text(p, r, 0, w); as_text(p, r, 1, e)

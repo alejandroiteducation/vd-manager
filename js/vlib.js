@@ -202,7 +202,7 @@ window.VDVlib = function (V) {
   }
   function teacherOff() {
     offs.forEach(u => { try { u && u(); } catch (e) {} }); offs = [];
-    F = {}; S = {}; ED = null; BANK_INDEX.clear(); RAW.clear(); MEM.clear(); IMGW = null; ready.f = ready.s = false; X.cur = ""; X.sel.clear(); X.undo = []; X.clip = null; X.hist = []; X.fwd = []; X.q = "";
+    F = {}; S = {}; ED = null; BANK_INDEX.clear(); RAW.clear(); MEM.clear(); IMGW = null; ready.f = ready.s = false; X.cur = ""; X.sel.clear(); X.undo = []; X.clip = null; X.q = "";
   }
   const visibleNow = () => V.user && !V.user.anon && V.MAIN() === "vlib" && $("sDash").classList.contains("on");
   function expandTo(id) { fPath(id).forEach(p => X.open.add(p.id)); LSset("vlOpen", [...X.open]); }
@@ -211,7 +211,7 @@ window.VDVlib = function (V) {
     shell = true;
     $("pVlib").innerHTML = `
       <div class="vlbar">
-        <button class="btn icon" id="vlBack" title="${esc(t("vlBackT"))}">←</button><button class="btn icon" id="vlFwd" title="${esc(t("vlFwdT"))}">→</button><button class="btn icon" id="vlUp" title="${esc(t("vlUpT"))}">↑</button>
+        <button class="btn icon" id="vlBack">←</button><button class="btn icon" id="vlFwd">→</button><button class="btn icon" id="vlUp" title="${esc(t("vlUpT"))}">↑</button>
         <button class="btn icon vlmob" id="vlTreeBtn" title="${esc(t("vlTree"))}">🗂</button>
         <div class="crumbs vlpath" id="vlPath"></div>
         <input class="field vlq" id="vlQ" type="search" autocomplete="off" placeholder="${esc(t("vlSearchPh"))}">
@@ -244,7 +244,7 @@ window.VDVlib = function (V) {
     renderPath();
     if (ED) { $("vlBanner").innerHTML = ""; $("vlStatus").textContent = ""; return; }
     $("vlSort").value = X.sort; $("vlView").textContent = X.view === "icons" ? "☰" : "▦";
-    renderTree(); renderPane(); renderStatus(); renderBanner();
+    renderTree(); renderPane(); renderStatus(); renderBanner(); if (window.NAV) NAV.orden("fc", listItems().filter(x => x.k === "s").map(x => x.id));
   }
   function relang() { if (!shell) return; shell = false; const keepEd = ED; buildShell(); if (keepEd && !keepEd.loading) buildEd(); render(); }
 
@@ -256,7 +256,9 @@ window.VDVlib = function (V) {
     if (ED && (ED.draft || S[ED.id])) parts.push(`<span class="sep">›</span><span class="crumb on">🃏 ${esc(ED.draft ? (String(ED.draft.name || "").trim() || t("vlNewSet")) : S[ED.id].name)}</span>`);
     if (q && !ED) parts.push(`<span class="sep">›</span><span class="crumb on">🔍 ${esc(t("vlResults", { q }))}</span>`);
     $("vlPath").innerHTML = parts.join("");
-    $("vlBack").disabled = !X.hist.length && !ED; $("vlFwd").disabled = !X.fwd.length || !!ED; $("vlUp").disabled = !X.cur && !ED;
+    const enCarpeta = !ED && !q && !!X.cur;                                                  // v0.42-b1.2: ← → = la carpeta de al lado; ↑ = subir. Dentro de unas Flashcards, ‹ › junto a «← Volver»
+    [["vlBack", -1, "nvFPrev", "nvPrev", "←"], ["vlFwd", 1, "nvFNext", "nvNext", "→"]].forEach(([id, d, kn, k0, f]) => { const b = $(id), to = enCarpeta ? lado(d) : null; b.style.display = enCarpeta && kidsF(fPar(X.cur)).length > 1 ? "" : "none"; b.disabled = !to; b.title = (to ? t(kn, { n: to.name || "—" }) : t(k0)) + ` (Alt+${f})`; b.setAttribute("aria-label", b.title); });
+    $("vlUp").style.display = enCarpeta ? "" : "none";
   }
   const folderIc = (f, cls = "") => `<span class="vlfold ${cls}"${f && f.color ? ` style="--fc:${esc(f.color)}"` : ""}></span>`;
   function renderTree() {
@@ -412,12 +414,12 @@ window.VDVlib = function (V) {
   async function go(id, { push = true } = {}) {
     id = id && F[id] ? id : "";
     if (ED && await closeEd(true) === false) return;
-    if (push && id !== X.cur) { X.hist.push(X.cur); if (X.hist.length > 50) X.hist.shift(); X.fwd = []; }
     X.cur = id; X.q = ""; if ($("vlQ")) $("vlQ").value = ""; X.sel.clear(); X.anchor = null; X.focus = null; X.selMode = false; X.drawer = false;
     expandTo(id); render(); if (push) V.navPush();
   }
-  async function back() { if (ED) return closeEd(); if (!X.hist.length) return; X.fwd.push(X.cur); const id = X.hist.pop(); await go(id, { push: false }); V.navPush(); }
-  async function fwd() { if (!X.fwd.length) return; const id = X.fwd.pop(); X.hist.push(X.cur); await go(id, { push: false }); V.navPush(); }
+  /* la carpeta de al lado, en el orden de la lista (el «Atrás» del navegador sigue siendo el historial) */
+  const lado = d => { if (!X.cur) return null; const L = sortItems(kidsF(fPar(X.cur))), i = L.findIndex(f => f.id === X.cur); return i < 0 ? null : L[i + d] || null; };
+  const back = () => { const f = lado(-1); if (f) go(f.id); }, fwd = () => { const f = lado(1); if (f) go(f.id); };
   async function up() { if (ED) return closeEd(); if (X.cur) go(fPar(X.cur)); }
   function openItem(k) { const p = parseKey(k); if (p.k === "f") go(p.id); else openEd(p.id); }
   const navState = () => ({ vf: X.cur, vs: ED && !ED.draft && S[ED.id] ? ED.id : null });
@@ -712,7 +714,7 @@ window.VDVlib = function (V) {
   }
   /* teclado del explorador y del editor */
   document.addEventListener("keydown", e => {
-    if (!visibleNow() || $("modal").classList.contains("on") || document.querySelector(".ovl")) return;
+    if (!e.key || !visibleNow() || $("modal").classList.contains("on") || document.querySelector(".ovl")) return;
     if ($("menu").classList.contains("on")) return;
     const inField = !!(e.target.closest && e.target.closest("input,textarea,select,[contenteditable]"));
     const mod = e.ctrlKey || e.metaKey, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -826,7 +828,7 @@ window.VDVlib = function (V) {
   function buildEd() {
     if (!ED) return; const s = curS(); if (!s) return;
     $("vlEd").innerHTML = `
-      <div class="edtop"><button class="btn small" id="vlEdBack">${esc(t("back"))}</button><span class="sp"></span><span id="vlSave" class="vlsave"></span><button class="btn small acc" id="vlEdSave">${esc(t("save"))}</button></div>
+      <div class="edtop"><button class="btn small" id="vlEdBack">${esc(t("back"))}</button>${ED.draft || !window.NAV ? "" : NAV.html("fc", ED.id)}<span class="sp"></span><span id="vlSave" class="vlsave"></span><button class="btn small acc" id="vlEdSave">${esc(t("save"))}</button></div>
       <div class="vlhead">
         <input class="field vltitle" id="vlEdTitle" maxlength="80" autocomplete="off" placeholder="${esc(t("vlTitlePh"))}" aria-label="${esc(t("vlSetName"))}">
         <input class="field vldesc" id="vlEdDesc" maxlength="300" autocomplete="off" placeholder="${esc(t("vlDescPh"))}" aria-label="${esc(t("vlDesc"))}">
@@ -895,7 +897,7 @@ window.VDVlib = function (V) {
   function headHTML() {
     const s = curS(), vc = visCols(s);
     const th = c => c ? `${esc(c.label)} <small class="muted">${esc((c.lang || "").toUpperCase())}</small>` : "";
-    return `<tr><th class="c-chk"><input type="checkbox" id="vlSelAll" aria-label="${esc(t("selAllTitle"))}"></th><th class="c-num">#</th><th class="c-img">🖼</th>${[...vc, ...Array(Math.max(0, 2 - vc.length)).fill(null)].map((c, k) => `<th class="c-l${k + 1}">${th(c)}</th>`).join("")}<th class="c-acts" colspan="3"></th></tr>`;
+    return `<tr><th class="c-chk"><input type="checkbox" id="vlSelAll" aria-label="${esc(t("selAllTitle"))}"></th><th class="c-num">#</th><th class="c-img">🖼</th>${[...vc, ...Array(Math.max(0, 2 - vc.length)).fill(null)].map((c, k) => `<th class="c-l${k + 1}">${th(c)}</th>`).join("")}<th class="c-acts" colspan="4"></th></tr>`;
   }
   function imgCell(r) {
     return r.img && V.hasImg(r.img) ? `<button class="imgbtn has" data-pick="1" tabindex="-1" title="${esc(t("vlColImg"))}"><img data-img="${r.img}" alt=""></button>`
@@ -918,14 +920,14 @@ window.VDVlib = function (V) {
       <td class="c-chk"><input type="checkbox" data-sel="1" tabindex="-1" ${blank ? "disabled" : ""}${sel ? " checked" : ""} aria-label="${esc(t("selRow"))}"></td><td class="c-num">${blank ? "" : i + 1}</td><td class="c-img">${imgCell(r)}</td>`;
     h += Array.from({ length: Math.max(2, vc.length) }, (_, k) => `<td class="c-t c-l${k + 1}">${vc[k] ? cellHTML(vc[k], r) : ""}</td>`).join("");
     h += `<td class="drag c-drag" ${blank ? "" : 'data-drag="1"'} title="${esc(t("vlDragRow"))}">${blank ? "" : "⋮⋮"}</td>
-      <td class="act c-del"><button data-del="1" tabindex="-1" title="${esc(t("deleteRow"))}">🗑</button></td><td class="act c-more">${moreBtn(r, s)}</td></tr>`;
+      <td class="act c-dup"><button data-dup="1" tabindex="-1" title="${esc(t("dupRow"))}" aria-label="${esc(t("dupRow"))}">⧉</button></td><td class="act c-del"><button data-del="1" tabindex="-1" title="${esc(t("deleteRow"))}">🗑</button></td><td class="act c-more">${moreBtn(r, s)}</td></tr>`;
     if (op && canMore(s)) h += detHTML(r, s);
     return h;
   }
   function detHTML(r, s) {
     const it = hidCols(s).map(c => `<label class="vldl"><span>${esc(c.label)} <small>${esc((c.lang || "").toUpperCase())}</small></span>${cellHTML(c, r)}</label>`).join("")
       + textCols(s).filter(c => c.syl).map(c => `<label class="vldl"><span>${esc(t("vlSyl"))} · ${esc(c.label)}</span><input data-sy="${esc(c.id)}" value="${esc(r.sy[c.id] || "")}" placeholder="${esc(autoSyl(r.v[c.id]))}" autocomplete="off" spellcheck="false"></label>`).join("");
-    return `<tr class="vldet" data-det="${r.id}"><td colspan="${6 + Math.max(2, visCols(s).length)}"><div class="vldetin">${it}<span class="sp"></span><button class="btn small" data-dup="1">⧉ ${esc(t("dupRow"))}</button></div></td></tr>`;
+    return `<tr class="vldet" data-det="${r.id}"><td colspan="${7 + Math.max(2, visCols(s).length)}"><div class="vldetin">${it}</div></td></tr>`;
   }
   function renderRows() {
     if (!ED || !$("vlTab")) return;
@@ -1290,7 +1292,7 @@ window.VDVlib = function (V) {
       if (e.target.closest("[data-pick]")) return pickImg(r);
       const sb = e.target.closest("[data-say]"); if (sb) { const c = textCols(curS()).find(x => x.id === sb.dataset.say); return c && speakLang(((r.a[c.id] ? r.a[c.id] + " " : "") + (r.v[c.id] || "")).trim(), lgOf(r, c)); }      // cada casilla, en su idioma
       if (e.target.closest("[data-more]")) { ED.open.has(r.id) ? ED.open.delete(r.id) : ED.open.add(r.id); renderRows(); return; }
-      if (e.target.closest("[data-dup]")) { if (rowEmpty(r)) return; commitPending(); pushHist(); const c = normRow(JSON.parse(JSON.stringify(r))); c.id = rid(); ED.rows.splice(ED.rows.indexOf(r) + 1, 0, c); return afterStructural(); }
+      if (e.target.closest("[data-dup]")) { if (rowEmpty(r)) return; commitPending(); pushHist(); const c = normRow(JSON.parse(JSON.stringify(r))); c.id = rid(); ED.rows.splice(ED.rows.indexOf(r) + 1, 0, c); afterStructural(); if (window.NAV) NAV.brilla(`#vlTab tr[data-id="${CSS.escape(c.id)}"]`); return; }
       if (e.target.closest("[data-del]")) { if (rowEmpty(r)) return; return delRows([r.id]); }
       const ck = e.target.closest("[data-sel]");
       if (ck) {
@@ -1380,26 +1382,16 @@ window.VDVlib = function (V) {
       if (other.length) importIntoSet(other[0]);
     });
     /* reordenar filas arrastrando ⋮⋮ (ratón y dedo) */
-    let dr = null;
     ed.addEventListener("pointerdown", e => {
       const h = e.target.closest("[data-drag]"); if (!h || !ED) return;
-      e.preventDefault(); commitPending(); const tr = h.closest("tr"); dr = { tr, start: snap() }; tr.classList.add("dragging");
-      const det = tb().querySelector(`tr[data-det="${CSS.escape(tr.dataset.id)}"]`); if (det) det.remove();
-      try { h.setPointerCapture(e.pointerId); } catch (x) {}
+      commitPending(); const tr = h.closest("tr"), fid = tr.dataset.id, old = snap(), E = ED;
+      const det = tb().querySelector(`tr[data-det="${CSS.escape(fid)}"]`); if (det) det.remove();
+      NAV.arrastra(e, { caja: tb(), fila: tr, sel: "tr[data-id]:not(.blank)", fin: () => {
+        if (ED !== E || !tr.isConnected) return; const rows = [...tb().querySelectorAll("tr[data-id]")].map(x => ED.rows.find(r => r.id === x.dataset.id)).filter(Boolean);
+        if (rows.map(r => r.id).join() === ED.rows.map(r => r.id).join()) return renderRows();
+        pushHist(old); ED.rows = [...rows.filter(r => !rowEmpty(r)), ...rows.filter(r => rowEmpty(r))]; afterStructural(); NAV.brilla(`#vlTab tr[data-id="${CSS.escape(fid)}"]`);
+      } });
     });
-    ed.addEventListener("pointermove", e => {
-      if (!dr) return; const el = document.elementFromPoint(e.clientX, e.clientY), over = el && el.closest("tbody tr[data-id]");
-      if (!over || over === dr.tr || over.classList.contains("blank")) return;
-      const r = over.getBoundingClientRect(); over.parentNode.insertBefore(dr.tr, e.clientY < r.top + r.height / 2 ? over : over.nextSibling);
-    });
-    const end = () => {
-      if (!dr) return; dr.tr.classList.remove("dragging");
-      const order = [...tb().querySelectorAll("tr[data-id]")].map(x => x.dataset.id), old = dr.start; dr = null;
-      const rows = order.map(id => ED.rows.find(r => r.id === id)).filter(Boolean);
-      if (JSON.stringify(rows.map(r => r.id)) === JSON.stringify(ED.rows.map(r => r.id))) return renderRows();
-      pushHist(old); ED.rows = [...rows.filter(r => !rowEmpty(r)), ...rows.filter(r => rowEmpty(r))]; afterStructural();
-    };
-    ed.addEventListener("pointerup", end); ed.addEventListener("pointercancel", end);
   }
   async function edMore(anchor) {
     const slow = +LSget("vdmRate", 1) < 1;
@@ -1413,9 +1405,10 @@ window.VDVlib = function (V) {
     ]);
   }
   async function delRows(ids) {
-    if (!ids.length) return; commitPending(); pushHist();
+    if (!ids.length) return; const E = ED, m = mainCol(curS()), u = ids.length === 1 ? ED.rows.find(r => r.id === ids[0]) : null, w = u && m ? String(u.v[m.id] || "").trim() : "";      // v0.42-b1.2: pregunta antes; Enter = sí
+    if (!await confirmBox(ids.length > 1 ? t("nvDelCards", { n: ids.length }) : w ? t("nvDelCard", { w }) : t("nvDelCard0"), t("nvSi"), true, t("nvNoB")) || ED !== E) return; commitPending(); pushHist();
     ED.rows = ED.rows.filter(r => !ids.includes(r.id)); ids.forEach(i => { ED.sel.delete(i); ED.open.delete(i); }); afterStructural();
-    toast(t("vlCardsDeleted", { n: ids.length }) + " · Ctrl+Z");
+    toast(ids.length > 1 ? t("vlCardsDeleted", { n: ids.length }) + " · Ctrl+Z" : t("nvGone1"));
   }
   async function pickImg(r) {
     commitPending();
@@ -1957,6 +1950,8 @@ window.VDVlib = function (V) {
   }
   function imgsGone(ids) { if (ED) { let ch = false; ED.rows.forEach(r => { if (ids.includes(r.img)) { r.img = ""; r.imgM = false; autoImg(r); ch = true; } }); if (ch) { renderRows(); scheduleSave(); } } }
 
+  NAV.def("fc", { hay: id => !!S[id], nombre: id => (S[id] || {}).name || "", ids: id => sortItems(kidsS(sFol(S[id] || {}))).map(x => x.id),                              // v0.42-b1.2: ‹ ›
+    abrir: async id => { await openEd(id, { push: false }); if (ED && ED.id === id) { V.navReplace(); window.scrollTo(0, 0); } } });
   return { nuevoEd, has: id => !!S[id], teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, imgWords, bibCard, bibAll, bibEditing, setRows, wordCards, pendingFc,
     abrir: id => openEd(id), newSet: pid => newSet(pid === undefined ? X.cur : pid), newFolder: pid => newFolder(pid === undefined ? X.cur : pid), openFc, publish,
     _state: () => ({ F, S, X, ED }) };

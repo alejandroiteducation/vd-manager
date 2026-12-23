@@ -285,13 +285,13 @@ window.VDGame = function (V) {
   const isRight = (q, given, st) => q.t === "vq" ? !!(window.VQ && VQ.corregir(q.I, given, { tc: TC }).ok) : QG.check(q, given, { tc: TC }) && !(q.t === "dict" && st && st.hint > 0);
   const tfWord = (q, s) => QG.isTF(q.t) && (s === "V" || s === "F") ? (s === "V" ? t("tfTrue") : t("tfFalse")) : s;
   const gText = (q, given) => q.t === "vq" ? VQ.textoDado(q.I, given) : tfWord(q, QG.givenText(q, given));      // 14D: tipos nuevos con la pieza común
-  const rText = q => q.t === "vq" ? q.I.sol : tfWord(q, QG.rightText(q));
+  const rText = q => q.t === "vq" ? VQ.solDe(q.I) : tfWord(q, QG.rightText(q));
   const vqSlip = (q, given) => q.t === "vq" && VQ.corregir(q.I, given, { tc: TC }).aviso === "tilde";
   const givenOf = (q, given, st) => gText(q, given) + (st && st.hint ? " 💡×" + st.hint : "");
 
   /* solución que se enseña después de responder */
   function solutionHTML(q) {
-    if (q.t === "vq") return `<div class="sol good">${esc(q.I.sol)}</div>${window.VQ && VQ.explHTML ? VQ.explHTML(q.I, "rule", "💡") : ""}`;      // 14C · 15E: también en el idioma del alumno
+    if (q.t === "vq") return `<div class="sol good">${esc(VQ.solDe(q.I))}</div>${window.VQ && VQ.explHTML ? VQ.explHTML(q.I, "rule", "💡") : ""}`;      // 14C · 15E: también en el idioma del alumno
     const k = KIND(q);
     if (q.it && (k === "tl" || k === "cl" || k === "hu" || k === "vo" || q.t === "tipo" || (q.t === "dict" && q.it))) {
       const it = q.it, r = QG.tildeRule(it);
@@ -509,7 +509,7 @@ window.VDGame = function (V) {
     const banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" }));
     const rows = banks.filter(b => !q || norm(b.name).includes(norm(q)));
     return `<div class="bpick">${rows.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}>
-        <span><b>${esc(b.name)}</b><small>${esc(V.bankPath ? V.bankPath(b) : V.catName(b.cat))} · ${b.nw || 0} ${esc(t("wordsShort"))} · ${b.nq || 0} ${esc(t("qsShort"))}</small></span></label>`).join("") || `<p class="muted">${esc(t("setupNoBanks"))}</p>`}</div>`;
+        <span><b>${esc(b.name)}</b><small>${esc(V.bankPath ? V.bankPath(b) : V.catName(b.cat))} · ${esc(V.cuentaSet(b))}</small></span></label>`).join("") || `<p class="muted">${esc(t("setupNoBanks"))}</p>`}</div>`;
   }
   function bindBankPick(after) {
     const el = $("hBody");
@@ -989,7 +989,7 @@ window.VDGame = function (V) {
       ${g.mod === "teams" ? "" : `<div class="row"><b style="font-size:19px">${esc(t("roomCount", { n: pl.length }))}</b></div>
       <div class="pgrid">${V.lobbyOrder(pl).map(p => `<div class="pcard${V.lobbyNew(p)}">${avImg(p.av)}<span class="pn">${esc(p.name)}</span><button class="btn icon" data-pm="${esc(p.uid)}" aria-label="${esc(t("actionsFor", { name: p.name }))}">⋯</button>${g.lg ? ((g.lk || {})[p.uid] ? `<span title="${esc(t("leagueIdOk"))}">✔ ${esc((g.lg.mem[g.lk[p.uid]] || {}).n || "")}</span>` : "⏳") : ""}</div>`).join("") || `<p class="muted">${esc(t("roomWaiting"))}</p>`}</div>`}
       <div class="rstart"><div class="row c" style="margin-top:18px"><button class="btn acc" id="hStart" style="font-size:24px;padding:16px 40px" ${pl.length >= minPlayers(g) ? "" : "disabled"}>▶ ${esc(t("start"))}</button></div>
-      ${pl.length < minPlayers(g) ? `<p class="muted" style="text-align:center">${esc(t("need2"))}</p>` : ""}</div>`;
+      ${pl.length < minPlayers(g) ? `<p class="muted" style="text-align:center">${esc(t(minPlayers(g) > 1 ? "need2" : "need1"))}</p>` : ""}</div>`;
     el.innerHTML = `<div class="card">
       <div class="row"><h2 style="margin:0">${esc(gTitle(g))}</h2><span class="muted">${esc(g.rit !== "duel" ? ritName(g.rit) : duelInfoTxt(g))} · ${esc((g.banks || []).join(", "))}</span><span class="sp"></span>
         <button class="btn small bad" id="hCancel">✖ ${esc(t("cancelGame"))}</button></div>
@@ -1112,21 +1112,22 @@ window.VDGame = function (V) {
     if (g.mod === "boss") renderBossBox(g);
     renderFeedHost();
   }
+  const feedTxt = x => x.k && x.v && typeof x.v === "object" && t(String(x.k)) !== String(x.k) ? t(String(x.k), x.v) : String(x.txt || "");
   function renderFeedHost() {
     const f = $("dFeed"); if (!f) return;
     const all = ents(R().feed).sort((a, b) => b[1].t - a[1].t);
-    f.innerHTML = all.slice(0, 8).map(([, x]) => `<div>${esc(x.txt)}</div>`).join("");
+    f.innerHTML = all.slice(0, 8).map(([, x]) => `<div>${esc(feedTxt(x))}</div>`).join("");
     if (H.seenFeed === null) { H.seenFeed = new Set(all.map(x => x[0])); return; }
-    all.forEach(([id, x]) => { if (H.seenFeed.has(id)) return; H.seenFeed.add(id); if (x.big && B.now() - x.t < 8000) announce(esc(x.txt)); });
+    all.forEach(([id, x]) => { if (H.seenFeed.has(id)) return; H.seenFeed.add(id); if (x.big && B.now() - x.t < 8000) announce(esc(feedTxt(x))); });
   }
 
   /* ---------- modo troleo: eventos para todos ---------- */
   const EVTS = { ...JAMS, lluvia: "🌧" };
   function fireEvent(type, label, by, byName) {
     type = type || pick(Object.keys(EVTS)); const now = B.now(), dur = type === "lluvia" ? 20000 : (type === "terremoto" || type === "apagon" ? 10000 : 8000);
-    const ev = { id: rid(), type, at: now, until: now + dur, label: label || t("ev_" + type) }; if (by) { ev.by = by; ev.byName = byName || ""; }
+    const lk = Array.isArray(label) ? label : ["ev_" + type, null], ev = { id: rid(), type, at: now, until: now + dur, label: t(lk[0], lk[1] || undefined), lk: lk[0], lv: lk[1] || null }; if (by) { ev.by = by; ev.byName = by === "prof" ? t("mdTeacher") : byName || ""; }        // v0.42-b1.2: clave y datos, para que cada móvil lo lea en su idioma
     B.update(`rooms/${PIN()}/game`, { ev });
-    announce(`${EVTS[type]} ${esc(ev.label)}${byName ? `<small>${esc(t("evBy", { name: byName }))}</small>` : ""}`);
+    announce(`${EVTS[type]} ${esc(ev.label)}${ev.byName ? `<small>${esc(t("evBy", { name: ev.byName }))}</small>` : ""}`);
   }
 
   /* ---------- reloj del profesor (cada 250 ms) ---------- */
@@ -1163,9 +1164,9 @@ window.VDGame = function (V) {
     if (!H.nextEv) H.nextEv = start + gap();
     if (now >= H.nextEv && free()) { fireEvent(); H.lastEv = now; H.nextEv = now + gap(); }
     const S = pl.map(p => scOf(p.uid)), c = S.reduce((a, s) => a + (s.cor || 0), 0), w = S.reduce((a, s) => a + (s.wr || 0), 0);
-    if (!H.miles.p90 && c + w >= 20 && c / (c + w) >= .9 && free()) { H.miles.p90 = 1; auto("lluvia", t("ev90")); }
-    const st = pl.find(p => (scOf(p.uid).str || 0) >= 10); if (!H.miles.r10 && st && free()) { H.miles.r10 = 1; auto(pick(["terremoto", "nieve", "espejo"]), t("ev10", { name: st.name })); }
-    if (g.rit === "time" && !H.miles.last && g.endAt && g.endAt - now <= 60000 && g.endAt - now > 0 && free()) { H.miles.last = 1; auto("lluvia", t("evLast")); }
+    if (!H.miles.p90 && c + w >= 20 && c / (c + w) >= .9 && free()) { H.miles.p90 = 1; auto("lluvia", ["ev90"]); }
+    const st = pl.find(p => (scOf(p.uid).str || 0) >= 10); if (!H.miles.r10 && st && free()) { H.miles.r10 = 1; auto(pick(["terremoto", "nieve", "espejo"]), ["ev10", { name: st.name }]); }
+    if (g.rit === "time" && !H.miles.last && g.endAt && g.endAt - now <= 60000 && g.endAt - now > 0 && free()) { H.miles.last = 1; auto("lluvia", ["evLast"]); }
     // eventos que lanzan los alumnos
     const pe = ents(R().pev); if (H.seenPe === null) H.seenPe = new Set(pe.map(x => x[0]));
     pe.forEach(([id, x]) => { if (H.seenPe.has(id)) return; H.seenPe.add(id); if (now - x.t < 20000) fireEvent(x.type, null, x.by, x.name); });
@@ -1209,7 +1210,7 @@ window.VDGame = function (V) {
       if (!top) return toast(t("btNobody"), true); if (!cool()) return;
       const amt = Math.round((scOf(top.uid).score || 0) * .2); fxTo(top.uid, { t: "steal", amount: amt });
       B.push(`rooms/${PIN()}/feed`, { t: B.now(), txt: "💰 " + t("btFeedSteal", { b: top.name, n: amt }), big: true }); });
-    add("🌧 " + t("btRain"), () => { if (cool()) fireEvent("lluvia", t("ev_lluvia")); });
+    add("🌧 " + t("btRain"), () => { if (cool()) fireEvent("lluvia"); });
   }
   function bossTurn(g, wf) {
     const [A, base, p] = BOSS_A[g.boss.diff] || BOSS_A.med; let a = Math.round(A * wf + base); if (g.boss.fu) a *= 2;
@@ -1258,7 +1259,8 @@ window.VDGame = function (V) {
   const pIn = () => $("sPlay").classList.contains("on");
   function psNode() { return { score: PS.score, cor: PS.cor, wr: PS.wr, str: PS.str, best: PS.best, prog: PS.solved.size, ms: PS.ms, na: PS.na, fin: PS.fin || null, hit: PS.hit || null, dmg: PS.dmg || 0, name: PS.name }; }
   const saveMe = () => B.update(`rooms/${PS.pin}/sc/${PS.uid}`, psNode());
-  const feed = (txt, big) => B.push(`rooms/${PS.pin}/feed`, { t: B.now(), txt, big: !!big });
+  /* v0.42-b1.2: el aviso lleva la clave (k) y los datos (v), y cada pantalla lo escribe en su idioma; txt se queda para una web anterior */
+  const feed = (k, v, big) => B.push(`rooms/${PS.pin}/feed`, { t: B.now(), txt: t(k, v), k, v, big: !!big });
   function psRank() {
     const S = PS.S || {}, players = ents(PS.players).filter(([uid, p]) => p && p.name && !p.rej && !lateOut(PS.g, uid)).map(([uid, p]) => ({ uid, ...p, ...(S[uid] || {}) }));
     const race = PS.g.rit === "race";
@@ -1452,9 +1454,9 @@ window.VDGame = function (V) {
     logAnswer(q, given, ok, ms, PS.k);
     const finished = g.rit === "race" && PS.solved.size >= goalOf(g); if (finished) PS.fin = B.now();
     saveMe();
-    if (ok && g.combo && PS.str >= 3 && PS.str % 3 === 0) feed(t("feedStreak", { name: PS.name, n: PS.str, m: multOf(PS.str, true) }));
-    if (wm > 1) feed(t("feedWheel", { name: PS.name, m: wm }));
-    if (finished) feed(t("feedFinished", { name: PS.name }), true);
+    if (ok && g.combo && PS.str >= 3 && PS.str % 3 === 0) feed("feedStreak", { name: PS.name, n: PS.str, m: multOf(PS.str, true) });
+    if (wm > 1) feed("feedWheel", { name: PS.name, m: wm });
+    if (finished) feed("feedFinished", { name: PS.name }, true);
     afterStreaks(ok); hud(); if (g.sfx && sh !== "none") sfx(ok ? "ok" : "bad");
     const after = async () => { if (!PS || PS.over) return;
       if (cro) { const c = await cro; if (!PS || PS.over) return; await showCromo(c, !PS.sid); if (!PS || PS.over) return; }
@@ -1614,10 +1616,11 @@ window.VDGame = function (V) {
     const go = () => { if (picked) return; picked = true; clearTimeout(PS.chestT); revealChest(rollChest(), finish); };
     $("gChest").querySelectorAll(".ch").forEach(b => b.onclick = go); PS.chestT = setTimeout(go, 5000);
   }
+  const fxFrom = o => o.prof ? t("mdTeacher") : o.from;                          // 🎭 del profesor: «El profesor», en el idioma del móvil
   const sendFx = (uid, o) => B.push(`rooms/${PS.pin}/fx/${uid}`, { ...o, from: PS.name, at: B.now() });
   function steal(tg, amount, n) {
-    if (n) { sendFx(tg.uid, { t: "prog", n }); feed(t("feedStealN", { a: PS.name, n, b: tg.name })); }
-    else { PS.score += amount; saveMe(); sendFx(tg.uid, { t: "steal", amount }); feed(t("feedSteal", { a: PS.name, n: amount, b: tg.name })); }
+    if (n) { sendFx(tg.uid, { t: "prog", n }); feed("feedStealN", { a: PS.name, n, b: tg.name }); }
+    else { PS.score += amount; saveMe(); sendFx(tg.uid, { t: "steal", amount }); feed("feedSteal", { a: PS.name, n: amount, b: tg.name }); }
   }
   function loseSolved(n) { const s = [...PS.solved]; for (let i = 0; i < n && s.length; i++) { const k = s.splice(Math.floor(Math.random() * s.length), 1)[0]; PS.solved.delete(k); } }
   const BOXI = { vacia: "📦", r10: "💰", r25: "💰", r50: "💰", r75: "💰", swap: "🔄", bk: "💥", x2: "✖️2", half: "💸", bkSelf: "😱" };
@@ -1627,9 +1630,9 @@ window.VDGame = function (V) {
     const later = (ms = 1800) => { PS.chestT = setTimeout(finish, ms); };
     switch (kind) {
       case "vacia": showC("📦", esc(t("chEmpty"))); return later(1300);
-      case "x2": PS.score *= 2; saveMe(); feed(t("feedDouble", { name: PS.name }), true); showC("✖️2", esc(t("chDouble", { n: PS.score })), "great"); return later(1900);
+      case "x2": PS.score *= 2; saveMe(); feed("feedDouble", { name: PS.name }, true); showC("✖️2", esc(t("chDouble", { n: PS.score })), "great"); return later(1900);
       case "half": { const lost = Math.round(PS.score / 2); PS.score -= lost; saveMe(); showC("💸", esc(t("b7Half", { n: lost })), "bad"); return later(1900); }
-      case "bkSelf": PS.score = 0; saveMe(); feed(t("b7FeedBkSelf", { name: PS.name }), true); showC("😱", esc(t("b7BkSelf")), "bad"); return later(2100);
+      case "bkSelf": PS.score = 0; saveMe(); feed("b7FeedBkSelf", { name: PS.name }, true); showC("😱", esc(t("b7BkSelf")), "bad"); return later(2100);
     }
     /* robos, intercambio y bancarrota: a quién (60 % elige el alumno · 10 % al azar · 30 % el líder); nunca a los de su equipo ni a quien acaban de robar (10 s) */
     const cands = others().filter(hittable);
@@ -1637,8 +1640,8 @@ window.VDGame = function (V) {
     const what = BOXP[kind] ? t("b7What_r", { p: Math.round(BOXP[kind] * 100) }) : t("b7What_" + kind);
     const apply = (tg, how) => {
       if (BOXP[kind]) { const amt = Math.round((tg.score || 0) * BOXP[kind]); steal(tg, amt, 0); showC(BOXI[kind], esc(t("chStole", { n: amt, name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
-      else if (kind === "swap") { const mine = PS.score; PS.score = tg.score || 0; saveMe(); sendFx(tg.uid, { t: "set", score: mine }); feed(t("feedSwap", { a: PS.name, b: tg.name })); showC("🔄", esc(t("chSwap", { name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
-      else if (kind === "bk") { sendFx(tg.uid, { t: "bk" }); feed(t("b7FeedBk", { a: PS.name, b: tg.name }), true); showC("💥", esc(t("b7Bk", { name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
+      else if (kind === "swap") { const mine = PS.score; PS.score = tg.score || 0; saveMe(); sendFx(tg.uid, { t: "set", score: mine }); feed("feedSwap", { a: PS.name, b: tg.name }); showC("🔄", esc(t("chSwap", { name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
+      else if (kind === "bk") { sendFx(tg.uid, { t: "bk" }); feed("b7FeedBk", { a: PS.name, b: tg.name }, true); showC("💥", esc(t("b7Bk", { name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
       later(2100);
     };
     const who = roll(WHO), leader = cands[0];
@@ -1652,11 +1655,11 @@ window.VDGame = function (V) {
   function handleFx(all) {
     if (!PS) return;
     ents(all).forEach(([id, o]) => { if (PS.fxDone.has(id)) return; PS.fxDone.add(id);
-      if (o.t === "steal") { const a = Math.min(PS.score, o.amount || 0); PS.score -= a; gtoast(`😱 ${esc(t("fxStole", { name: o.from, n: a }))}`, "bad"); }
-      if (o.t === "set") { PS.score = o.score || 0; gtoast(`🔄 ${esc(t("fxSwap", { name: o.from }))}`, "bad"); }
-      if (o.t === "bk") { PS.score = 0; gtoast(`💥 ${esc(t("b7FxBk", { name: o.from }))}`, "bad"); }
-      if (o.t === "prog") { loseSolved(o.n || 1); gtoast(`🦹 ${esc(t("fxTook", { name: o.from, n: o.n || 1 }))}`, "bad"); }
-      if (o.t === "jam") { applyJam(o.kind, o.ms || 8000); gtoast(`${JAMS[o.kind] || "🌀"} ${esc(t("fxJam", { name: o.from, j: t("jam_" + o.kind) }))}`, "bad"); }
+      if (o.t === "steal") { const a = Math.min(PS.score, o.amount || 0); PS.score -= a; gtoast(`😱 ${esc(t("fxStole", { name: fxFrom(o), n: a }))}`, "bad"); }
+      if (o.t === "set") { PS.score = o.score || 0; gtoast(`🔄 ${esc(t("fxSwap", { name: fxFrom(o) }))}`, "bad"); }
+      if (o.t === "bk") { PS.score = 0; gtoast(`💥 ${esc(t("b7FxBk", { name: fxFrom(o) }))}`, "bad"); }
+      if (o.t === "prog") { loseSolved(o.n || 1); gtoast(`🦹 ${esc(t("fxTook", { name: fxFrom(o), n: o.n || 1 }))}`, "bad"); }
+      if (o.t === "jam") { applyJam(o.kind, o.ms || 8000); gtoast(`${JAMS[o.kind] || "🌀"} ${esc(t("fxJam", { name: fxFrom(o), j: t("jam_" + o.kind) }))}`, "bad"); }
       PS.hit = B.now(); saveMe(); B.remove(`rooms/${PS.pin}/fx/${PS.uid}/${id}`); hud();
     });
   }
@@ -1668,7 +1671,7 @@ window.VDGame = function (V) {
     if (first && B.now() - ev.at > 15000) return;
     if (ev.by === PS.uid) return;
     if (ev.type === "lluvia") { PS.lluviaUntil = ev.until; gtoast("🌧 <b>" + esc(t("ev_lluvia")) + "</b>", "good"); hud(); return; }
-    applyJam(ev.type, Math.max(2000, (ev.until || 0) - B.now())); gtoast(`${JAMS[ev.type] || "⚡"} <b>${esc(ev.label || t("ev_" + ev.type))}</b>${ev.byName ? " · " + esc(t("evBy", { name: ev.byName })) : ""}`);
+    applyJam(ev.type, Math.max(2000, (ev.until || 0) - B.now())); gtoast(`${JAMS[ev.type] || "⚡"} <b>${esc(ev.lk && t(ev.lk) !== ev.lk ? t(ev.lk, ev.lv || undefined) : ev.label || t("ev_" + ev.type))}</b>${ev.byName ? " · " + esc(t("evBy", { name: ev.by === "prof" ? t("mdTeacher") : ev.byName })) : ""}`);
   }
 
 
@@ -2130,7 +2133,7 @@ window.VDGame = function (V) {
   function duelFx(all) {
     if (!MS) return; const int = { soft: 4000, med: 7000, hard: 10000 }[(MS.g.ko || {}).fanInt] || 7000;
     ents(all).forEach(([id, o]) => { if (MS.fxDone.has(id)) return; MS.fxDone.add(id);
-      if (o.t === "jam") { applyJam(o.kind, int); gtoast(`${JAMS[o.kind] || "🌀"} ${esc(t("fxJamFan", { name: o.from, j: t("jam_" + o.kind) }))}`, "bad"); }
+      if (o.t === "jam") { applyJam(o.kind, int); gtoast(`${JAMS[o.kind] || "🌀"} ${esc(t("fxJamFan", { name: fxFrom(o), j: t("jam_" + o.kind) }))}`, "bad"); }
       B.update(`rooms/${MS.pin}/sc/${MS.uid}`, { hit: B.now(), name: V.myName() }); B.remove(`rooms/${MS.pin}/fx/${MS.uid}/${id}`); });
   }
   /* ---------- eliminados (cerrada): espectador, afición o entrenamiento ---------- */
@@ -2872,6 +2875,8 @@ window.VDGame = function (V) {
   function tildeOf(q, gv, ok) {
     try { const v = parseGv(q, gv); return q.t === "vq" ? (window.VQ && VQ.corregir(q.I, v).aviso === "tilde") : !!QG.accentSlip(q, v); } catch (e) { return false; }
   }
+  /* v0.42-b1.2: verdadero o falso, en el idioma del profesor (el móvil lo guarda escrito en el del alumno) */
+  const gDe = (q, x) => { if (x.gv != null && (q.t === "vq" ? q.I && q.I.tipo === "vf" : QG.isTF(q.t))) try { return String(gText(q, x.gv)); } catch (e) {} return x.g == null ? "" : String(x.g); };
   function gxOf(g, D) {
     if (noTabla(g)) return null;
     /* una columna por pregunta del set: en contrarreloj (y con «Todas» en varias rondas) la misma pregunta sale varias veces en g.qs → se juntan
@@ -2884,7 +2889,7 @@ window.VDGame = function (V) {
     D.list.forEach((p, i) => {
       const n = {}, r = keySort((D.answers || {})[p.uid]).filter(x => x.k != null && g.qs[x.k]).map(x => {
         const k = col[+x.k]; n[k] = (n[k] || 0) + (x.nr ? 0 : 1);
-        return x.nr ? { k, nr: true, i: 0 } : { k, g: x.g == null ? "" : String(x.g), ok: !!x.ok, ms: Math.max(0, Math.round(+x.ms || 0)), i: n[k], ...(tildeOf(g.qs[+x.k], x.gv, x.ok) ? { tl: true } : {}) };
+        return x.nr ? { k, nr: true, i: 0 } : { k, g: gDe(g.qs[+x.k], x), ok: !!x.ok, ms: Math.max(0, Math.round(+x.ms || 0)), i: n[k], ...(tildeOf(g.qs[+x.k], x.gv, x.ok) ? { tl: true } : {}) };
       });
       a[p.uid] = { n: p.name || "?", p: i + 1, s: p.score || 0, r };
     });
@@ -2903,7 +2908,7 @@ window.VDGame = function (V) {
     else if (noTabla(g)) { const rows = duelRows(g), c = rows.filter(x => x.ok).length; rec.sum = { pct: INFL.pct(c, rows.length), c, w: rows.length - c, np: D.list.length, na: rows.length, ms: null }; }
     return { rec, gx };
   }
-  function openReport(rec, gx, id) {
+  function openReport(rec, gx, id, hist) {
     if (!window.INF) return;
     const r = rec || {}, duel = r.mod === "duel" || r.mod === "ko";
     let extra = "";
@@ -2913,7 +2918,7 @@ window.VDGame = function (V) {
     if (r.tc != null) extra += `<p class="infextra">á ${esc(t(r.tc ? "b5TcYes" : "b5TcNo"))}</p>`;            // b5
     if (!gx && (r.hard || []).length) extra += `<h3>${esc(t("hardest"))}</h3>${r.hard.map(x => `<div class="muted">${esc(x.w)}: ${x.f}/${x.t}</div>`).join("")}`;
     const text = `${r.title || t("mod_" + r.mod)} · ${new Date(r.at).toLocaleString(V.locale())}\n` + (r.rank || []).map(x => `${x.pos} ${x.n} ${x.s ?? ""}`).join("\n");
-    INF.abrir({ sug: id || "", gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
+    INF.abrir({ sug: id || "", nav: hist ? id : "", gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
       title: (MOD_ICO[r.mod] || "🎮") + " " + (r.title || t("mod_" + r.mod)), sub: [new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" }), r.group, (r.banks || []).join(", ")].filter(Boolean).join(" · "),
       file: new Date(r.at || Date.now()).toISOString().slice(0, 10) + "-" + (r.title || r.mod || id || ""), copy: text });
   }
@@ -3038,10 +3043,14 @@ window.VDGame = function (V) {
 
   /* ---------- profesor: pestaña «Ligas» ---------- */
   const LV2 = { open: null };
+  /* v0.42-b1.2: ‹ › entre ligas y entre informes del historial */
+  const ligas = () => ents(LEAGUES).sort((a, b) => (a[1].st === "closed") - (b[1].st === "closed") || (b[1].at || 0) - (a[1].at || 0)), juegos = () => ents(HIST).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  NAV.def("lg", { hay: id => !!LEAGUES[id], nombre: id => (LEAGUES[id] || {}).name || "", ids: () => ligas().map(x => x[0]), abrir: id => { LV2.open = id; V.renderLive(); window.scrollTo(0, 0); } });
+  NAV.def("hist", { hay: id => !!HIST[id], nombre: id => { const r = HIST[id] || {}; return (r.title || t("mod_" + r.mod)) + (r.at ? " · " + new Date(r.at).toLocaleDateString(V.locale()) : ""); }, ids: () => juegos().map(x => x[0]), abrir: id => historyView(id) });
   function renderLeagues(el) {
     if (LV2.open && LEAGUES[LV2.open]) return renderLeague(el, LV2.open);
     LV2.open = null;
-    const ls = ents(LEAGUES).sort((a, b) => (a[1].st === "closed") - (b[1].st === "closed") || (b[1].at || 0) - (a[1].at || 0));
+    const ls = ligas();
     el.innerHTML = `<div class="row"><h2 style="margin:0">📅 ${esc(t("leaguesT"))}</h2><span class="sp"></span><button class="btn acc small" id="lgNewL">➕ ${esc(t("leagueCreate"))}</button></div>
       <p class="muted" style="font-size:14px">${esc(t("leaguesHelp"))}</p>
       <div class="blist">${ls.map(([id, l]) => `<div class="bitem"><div class="bmain" data-lgo="${id}"><div class="bname">${l.st === "closed" ? "🔒 " : ""}${esc(l.name)}</div>
@@ -3069,7 +3078,7 @@ window.VDGame = function (V) {
   }
   function renderLeague(el, id) {
     const L = LEAGUES[id], st = standings(L), rounds = ents(L.rounds).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-    el.innerHTML = `<div class="row"><button class="btn small" id="lgBackL">← ${esc(t("leaguesT"))}</button><h2 style="margin:0">${L.st === "closed" ? "🔒 " : "📅 "}${esc(L.name)}</h2><span class="sp"></span>
+    el.innerHTML = `<div class="row"><button class="btn small" id="lgBackL">← ${esc(t("leaguesT"))}</button>${NAV.html("lg", id)}<h2 style="margin:0">${L.st === "closed" ? "🔒 " : "📅 "}${esc(L.name)}</h2><span class="sp"></span>
       <button class="btn small acc" id="lgPlay" ${L.st === "closed" ? "disabled" : ""}>▶ ${esc(t("leaguePlay"))}</button><button class="btn icon" id="lgMore">⋯</button></div>
       <p class="muted">${L.group && L.group.name ? esc(L.group.name) + " · " : ""}${esc(t("leagueMeta", { m: st.length, r: rounds.length }))}${L.end && L.end.date ? " · " + esc(t("leagueUntil", { d: new Date(L.end.date).toLocaleDateString(V.locale()) })) : ""}${L.end && L.end.rounds ? " · " + esc(t("leagueRoundsMax", { n: L.end.rounds })) : ""}</p>
       <table class="rtab"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(t("pts"))}</th><th>${esc(t("roundsShort"))}</th><th>🏆</th><th>%</th><th></th></tr>
@@ -3093,11 +3102,13 @@ window.VDGame = function (V) {
 
   /* ---------- profesor: pestaña «Historial» ---------- */
   let HIST = {};
+  /* v0.42-b1.2: en los Partidos, rank tiene un partido por fila, no un alumno */
+  const nAlu = r => { const n = r.mod === "duel" ? new Set((r.rank || []).flatMap(x => String(x.n || "").split(" – "))).size : (r.rank || []).length; return t(n === 1 ? "nPlayer1" : "nPlayers", { n }); };
   function renderHistory(el) {
-    const L = ents(HIST).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+    const L = juegos();
     el.innerHTML = `<h2>🗂 ${esc(t("historyT"))}</h2><p class="muted" style="font-size:14px">${esc(t("historyHelp"))}</p>
       <div class="blist">${L.map(([id, r]) => `<div class="bitem"><div class="bmain" data-hg="${id}"><div class="bname">${esc(MOD_ICO[r.mod] || "🎮")} ${esc(r.title || t("mod_" + r.mod))}</div>
-        <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""} · ${esc(t("nPlayers", { n: (r.rank || []).length }))}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
+        <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""} · ${esc(nAlu(r))}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
         <button class="btn icon" data-hdel="${id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t("historyEmpty"))}</p>`}</div>`;
     el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => historyView(b.dataset.hg));
     el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) { const id = b.dataset.hdel; await B.remove(TP("gamesx/" + id)); if (window.SUG) await B.update("", SUG.olvida(id)); await B.remove(TP("games/" + id)); } });     // b4: el detalle se borra con la partida
@@ -3106,7 +3117,7 @@ window.VDGame = function (V) {
     const r = HIST[id]; if (!r) return;
     let gx = null;
     if (r.gx) { try { gx = await B.get(TP("gamesx/" + id)); } catch (e) { console.error(e); toast(t("infLoadFail"), true); } }
-    openReport(r, gx || null, id);
+    openReport(r, gx || null, id, true);
   }
 
   /* ===================== PIZARRA (sin conexión): equipos con ruleta o Clase vs Jefe ===================== */
@@ -3151,7 +3162,7 @@ window.VDGame = function (V) {
       ${c.mode === "tenis" ? "" : `<div class="row">${esc(t("nQuestions"))}: <input class="field num" type="number" id="bdQ" min="3" max="100" value="${c.n}"></div>
       <div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${(c.tmode || "card") === m ? " on" : ""}" data-btm="${m}" title="${esc(t("tmoh_" + m))}">${esc(t("tmo_" + m))}</button>`).join("")}
         ${c.tmode === "fixed" ? `<input class="field num" type="number" id="bdT" min="5" max="300" value="${c.timer > 0 ? c.timer : 20}"> s` : ""}</div><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("bdTmNote"))}</p>`}
-      <h3>2. ${esc(t("setupBanks"))}</h3><div class="bpick">${banks.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b><small>${b.nw || 0} ${esc(t("wordsShort"))} · ${b.nq || 0} ${esc(t("qsShort"))}</small></span></label>`).join("")}</div>
+      <h3>2. ${esc(t("setupBanks"))}</h3><div class="bpick">${banks.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b><small>${esc(V.cuentaSet(b))}</small></span></label>`).join("")}</div>
       ${bdTypesHTML(c, typeChip)}
       <div class="row"><label title="${esc(t("b5TcH"))}"><input type="checkbox" id="bdTc" ${c.tc ? "checked" : ""}> á ${esc(t("b5Tc"))}</label></div>
       <p class="msg bad" id="bdErr"></p><div class="row c"><button class="btn acc" id="bdGo" style="font-size:22px">▶ ${esc(t("start"))}</button></div></div>`;
@@ -3194,7 +3205,7 @@ window.VDGame = function (V) {
     else if (!BD.spun) mid = `<div class="wheelbox"><div class="wptr">▼</div><div class="wheel" id="bdWheelEl" style="transform:rotate(${BD.rot}deg);background:conic-gradient(${WHEEL.map((v, i) => `${WCOL[i]} ${i * 45}deg ${(i + 1) * 45}deg`).join(",")})">${WHEEL.map((v, i) => `<span style="transform:rotate(${i * 45 + 22.5}deg) translateY(calc(min(60vh,80vw) * -0.36))">${v}</span>`).join("")}</div>
         <button class="btn acc" id="bdSpin" style="font-size:26px;margin-top:14px">🎡 ${esc(t("spin"))}</button><p class="muted" style="font-size:20px">${esc(t("turnOf", { team: teamName(BD.turn) }))}</p></div>`;
     else { const man = bdManual(q), res = BD.res; BD.st = BD.st || {};
-      mid = `<div class="row"><b style="font-size:22px">${esc(t("qNofN", { k: BD.i + 1, n: BD.qs.length }))}</b>${c.mode === "teams" ? `<span class="tbadge big" style="background:${TEAM_COL[BD.turn][0]}">${TEAM_COL[BD.turn][1]} ${esc(teamName(BD.turn))}${c.wheel || (q.pt || 1) > 1 ? " · " + esc(t("worthN", { n: BD.val * (q.pt || 1) })) : ""}</span>` : ""}${(q.pt || 1) > 1 ? `<span class="tbadge big" style="background:#7a5a00">${q.pt === 3 ? "👑 ×3" : "×2"}</span>` : ""}</div>
+      mid = `<div class="row"><b style="font-size:22px">${esc(BD.tn ? t("nvPreg", { n: BD.tn.num }) : t("qNofN", { k: BD.i + 1, n: BD.qs.length }))}</b>${c.mode === "teams" ? `<span class="tbadge big" style="background:${TEAM_COL[BD.turn][0]}">${TEAM_COL[BD.turn][1]} ${esc(teamName(BD.turn))}${c.wheel || (q.pt || 1) > 1 ? " · " + esc(t("worthN", { n: BD.val * (q.pt || 1) })) : ""}</span>` : ""}${(q.pt || 1) > 1 ? `<span class="tbadge big" style="background:#7a5a00">${q.pt === 3 ? "👑 ×3" : "×2"}</span>` : ""}</div>
       <div id="bdQ" class="board${res ? (res.ok ? " rok" : " rbad") : ""}"></div>
       ${res ? `<div class="verdict ${res.ok ? "ok" : "bad"} bdres">${res.ok ? "✔ " + esc(t("bdRight")) + (c.mode === "teams" ? " +" + BD.val * (q.pt || 1) : "") : "✘ " + esc(t("bdWrong"))}<small>${esc(t("bdAuto"))}</small></div>` : ""}
       ${man && bdOral(q) && BD.heard != null && !BD.rev ? `<p class="muted bdheard" style="font-size:19px">🎤 ${esc(t("b7Heard", { w: BD.heard || "—" }))}</p>` : ""}
@@ -3233,7 +3244,7 @@ window.VDGame = function (V) {
   function tnBdInit() { BD.teams = [{ i: 0, s: 0 }, { i: 1, s: 0 }]; BD.tn = { s: TN.init(BD.cfg.f, Math.random() < .5 ? 1 : 0), pool: TN.buildPool(BD.qs), nx: null, prev: null }; tnBdSet(); }
   function tnBdSet() {
     const T = BD.tn; T.nx = TN.next(T.s); if (!T.nx) { BD.over = true; return; }
-    let k = TN.qIndex(T.pool, T.s, T.nx); if (k < 0) k = 0; BD.i = k; BD.turn = T.nx.who;
+    let k = TN.qIndex(T.pool, T.s, T.nx); if (k < 0) k = 0; BD.i = k; BD.turn = T.nx.who; T.num = (T.num || 0) + 1;                       // v0.42-b1.2: en el Tenis, las que van saliendo (antes, su sitio en el set)
   }
   function tnBdSkip() { const T = BD.tn; T.s.ptr[T.nx.key] = (T.s.ptr[T.nx.key] || 0) + 1; BD.rev = false; BD.st = {}; BD.res = null; BD.heard = null; tnBdSet(); renderBoard(); }
   function tnBdTop() {

@@ -82,7 +82,7 @@ window.VDEx = function (V) {
     const cols = () => X.T[E.tpl].cols, tpLbl = k => t("exL_" + E.tpl + "_" + k) !== "exL_" + E.tpl + "_" + k ? t("exL_" + E.tpl + "_" + k) : t("exL_" + k);
     const body = () => {
       const c = cols(), msg = X.need(E);
-      return `<h2>✏ ${esc(tn(E.tpl))}</h2>
+      return `${id ? NAV.html("tpl", id, { propio: true }) : ""}<h2>✏ ${esc(tn(E.tpl))}</h2>
       <div class="row"><input class="field" id="xeName" maxlength="80" style="flex:1;min-width:200px;font-size:18px" placeholder="${esc(t("exNamePh"))}" value="${esc(E.name)}"></div>
       <div class="row exopts2"><label>${esc(t("exTpl"))} <select class="field" id="xeTpl">${X.ORDER.filter(k => !X.T[k].generator || k === E.tpl).map(k => `<option value="${k}"${k === E.tpl ? " selected" : ""}>${esc(tn(k))}</option>`).join("")}</select></label>
         <label>🎨 <select class="field" id="xeStyle">${STYLES.map(s => `<option value="${s}"${s === E.style ? " selected" : ""}>${esc(t("exS_" + s))}</option>`).join("")}</select></label>
@@ -117,6 +117,7 @@ window.VDEx = function (V) {
       m.querySelectorAll("[data-pin]").forEach(i => E.diag.pins[+i.dataset.pin].t = i.value);
     };
     const out = () => { const o = clone(E); o.items = o.items.filter(i => i.a || i.b || i.img).map(i => { const r = { a: i.a, b: i.b }; if (i.img) r.img = i.img; if (i.g != null && i.g !== "") r.g = +i.g; if (vals(i.w).length) r.w = i.w; return r; }); o.name = o.name || tn(o.tpl).replace(/^\S+ /, ""); return o; };
+    let paso = null; const veci = id ? NAV.lista("tpl", id) : [], foto0 = {};                 // v0.42-b1.2: ‹ › guarda (si ha cambiado algo) y abre la de al lado
     const r = await sheet(body(), (m, done) => {
       const re = () => { const ov = m.parentNode, sc = ov.scrollTop; m.innerHTML = `<button class="xbtn" data-close>✕</button>` + body(); m.querySelectorAll("[data-close]").forEach(b => b.onclick = () => done(null)); wire(); ov.scrollTop = sc; };
       const wire = () => {
@@ -135,9 +136,11 @@ window.VDEx = function (V) {
         m.querySelectorAll("[data-pdel]").forEach(b => b.onclick = () => { read(m); E.diag.pins.splice(+b.dataset.pdel, 1); re(); });
         m.querySelector("#xeTry").onclick = async () => { read(m); const o = out(); o.imgs = await imgsOf(o); tryPlay(o); };
         m.querySelector("#xeOk").onclick = () => { read(m); done(out()); };
+        m.querySelectorAll("[data-nvd]").forEach(b => b.onclick = () => { paso = NAV.lado("tpl", id, +b.dataset.nvd); if (!paso) return; read(m); done(JSON.stringify(out()) === foto0.t ? null : out()); });
       };
-      wire();
+      wire(); read(m); foto0.t = JSON.stringify(out());
     });
+    if (paso) setTimeout(() => NAV.salta("tpl", paso, veci), 0);
     if (!r) return;
     const now = B.now(); r.updatedAt = now; if (!id) r.createdAt = now; delete r.imgs;
     const nid = id || rid(); await B.set(P("ex/" + nid), r); toast("💾 " + r.name); return nid;

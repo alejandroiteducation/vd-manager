@@ -166,6 +166,7 @@ window.VDVideo = function (V) {
     const q = norm(D.q || "");
     const L = vids().filter(v => (D.folder === "all" || (D.folder === "none" ? !D.f[v.folder] : v.folder === D.folder)) && (!q || norm(v.name || "").includes(q)));
     const cnt = id => vids().filter(v => id === "none" ? !D.f[v.folder] : v.folder === id).length;
+    NAV.orden("vid", L.map(v => v.id));                                             // v0.42-b1.2: ‹ ›
     el.innerHTML = `<div class="row"><h2 style="margin:0">🎬 ${esc(t("vdTitle"))}</h2><span class="sp"></span>
         <button class="btn small" id="vdImp">⬆ ${esc(t("vdImport"))} ▾</button><button class="btn small" id="vdNewF">📁 ${esc(t("vdNewFolder"))}</button><button class="btn acc" id="vdNew">+ ${esc(t("vdNew"))}</button></div>
       <p class="muted" style="font-size:14px;margin:4px 0 8px">${esc(t("vdHelp"))}</p>
@@ -308,12 +309,14 @@ window.VDVideo = function (V) {
   }
 
   /* ======================= EDITOR ======================= */
-  async function openEd(id) {
+  NAV.def("vid", { hay: id => !!D.v[id], nombre: id => (D.v[id] || {}).name || "", ids: id => { const f = v => D.f[v.folder] ? v.folder : ""; return vids().filter(v => f(v) === f(D.v[id] || {})).map(v => v.id); },
+    abrir: async id => { await openEd(id, { push: false }); window.scrollTo(0, 0); } });
+  async function openEd(id, o = {}) {
     const v = await getVideo(id); if (!v) return;
     await closeEd(true);
     D.ed = v; D.edId = id; D.imgs = v.imgs || {}; delete D.ed.imgs; D.imgsDirty = false; D.tab = v.stops.length ? "stop" : "pre"; D.si = v.stops.length ? 0 : -1; D.skipA = null; D.rate = v.cfg.speed || 100;
     if (V.MAIN() !== "vid") await window.setMainVid(); else render();
-    V.navPush();
+    if (o.push === false) V.navReplace(); else V.navPush();
   }
   async function closeEd(silent) {
     if (!D.ed) return; await save(true);
@@ -326,7 +329,7 @@ window.VDVideo = function (V) {
     const el = $("pVid"), v = D.ed; if (!el || !v) return;
     const hadPl = D.pl && $("vdPl") && $("vdPl").firstChild;
     if (!hadPl) {
-      el.innerHTML = `<div class="row vdtop"><button class="btn small" id="vdBack">← ${esc(t("vdTitle"))}</button><input class="field vdtitle" id="vdName" maxlength="80" value="${esc(v.name || "")}">
+      el.innerHTML = `<div class="row vdtop"><button class="btn small" id="vdBack">← ${esc(t("vdTitle"))}</button>${NAV.html("vid", D.edId)}<input class="field vdtitle" id="vdName" maxlength="80" value="${esc(v.name || "")}">
           <span class="muted" id="vdSaved"></span><span class="sp"></span>
           <button class="btn small" id="vdTest">👁 ${esc(t("vdTest"))}</button><button class="btn small acc" id="vdGo">📡 ${esc(t("vdLive"))}</button><button class="btn small" id="vdMore">⋯</button></div>
         <div class="vded"><div class="vdleft">

@@ -19,12 +19,14 @@
     const e = String(q.expl || "").trim(); if (hayLetras(e)) out.push({ id, campo: "expl", text: e, have: have("expl") });
     return out;
   }
+  const igual = (a, b) => { const f = s => String(s).toLowerCase().replace(/[\s.,;:!?¡¿«»"'“”„…]+/g, " ").trim(); return f(a) === f(b); };
   async function traducir(items, o) {
     const T = root.VDTranslate, src = o.source, out = [], st = T.estado();
     for (const l of (o.targets || DEST).filter(x => x !== src)) {
       const L = items.filter(i => i.text && !(i.have || {})[l]); if (!L.length) continue;
       const uniq = [...new Set(L.map(i => i.text))], R = await T.frases({ texts: uniq, source: src, target: l, signal: o.signal, st }), m = new Map(uniq.map((x, i) => [x, R[i]]));
       L.forEach(i => { const r = m.get(i.text) || {}; if (r.text && i.claves && QM.chiva(i.text, r.text, i.claves)) return;          // la traducción daría la respuesta: no se propone
+        if (r.text && igual(r.text, i.text)) return;                                                        // v0.42-b1.2: igual que el original (koer → koer): no aporta nada
         out.push(Object.assign({ id: i.id, campo: i.campo, lang: l, orig: i.text }, r)); });
       if (o.onProg) o.onProg(out.length);
     }

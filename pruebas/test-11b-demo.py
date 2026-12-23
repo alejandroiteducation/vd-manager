@@ -31,7 +31,7 @@ def seed(page):
       db.pub=db.pub||{}; db.pub.fc=db.pub.fc||{}; db.pub.fc.ABCDEF={owner:u,name:'Flash Vocabulario',cfg:{a:['img'],b:['es']},cards:[{es:'perro',art:'el'}],imgs:{}};
       me.groups={g1:{name:'7A',createdAt:1}};
       localStorage.setItem('vdmDemoDB',JSON.stringify(db)); }""", [PNG])
-OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
+OLD_FMT = "async()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;for(let i=0;i<50;i++){const m=JSON.parse(localStorage.getItem('vdmDemoDB')||'{}');if(((m.teachers||{})[u]||{}).mig14)break;await new Promise(r=>setTimeout(r,120));}const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
 def login(page, fresh=True):
     page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
     if fresh: seed(page)          # 3A (E7): pantallas nuevas (menú Flashcards · Sets · Favoritos); lo exclusivo de la v0.33, al final con OLD_FMT
@@ -117,17 +117,17 @@ def run(mobile):
             ok(tag + " C1 doble clic abre la carpeta y la ruta la muestra", "Unidad 1" in page.inner_text("#vlPath"))
             item(page, "Cuerpo").click(); page.wait_for_timeout(150); page.keyboard.press("Enter"); page.wait_for_timeout(400)
             ok(tag + " C2 clic + Intro abre la carpeta", "Cuerpo" in page.inner_text("#vlPath") and page.locator("#vlPane [data-k]", has_text="Vocabulario 7").count() == 1)
-        page.click("#vlBack"); page.wait_for_timeout(300)
-        ok(tag + " C3 ← Atrás vuelve a Unidad 1", page.locator("#vlPath .crumb.on").inner_text().strip() == "Unidad 1")
-        page.click("#vlFwd"); page.wait_for_timeout(300)
-        ok(tag + " C4 → Adelante vuelve a Cuerpo", page.locator("#vlPath .crumb.on").inner_text().strip() == "Cuerpo")
+        page.go_back(); page.wait_for_timeout(400)                       # v0.42-b1.2: ← → pasan a la carpeta de al lado; el historial es el del navegador
+        ok(tag + " C3 «Atrás» del navegador vuelve a Unidad 1", page.locator("#vlPath .crumb.on").inner_text().strip() == "Unidad 1")
+        page.go_forward(); page.wait_for_timeout(400)
+        ok(tag + " C4 «Adelante» vuelve a Cuerpo", page.locator("#vlPath .crumb.on").inner_text().strip() == "Cuerpo")
         page.click("#vlUp"); page.wait_for_timeout(300)
         ok(tag + " C5 ↑ sube a Unidad 1", page.locator("#vlPath .crumb.on").inner_text().strip() == "Unidad 1")
         page.locator("#vlPath [data-go='']").click(); page.wait_for_timeout(300)
         ok(tag + " C6 la ruta clicable vuelve a la raíz", page.locator("#vlPane [data-k]", has_text="Unidad 1").count() == 1 and page.locator("#vlPane [data-k]", has_text="Capitales").count() == 1)
         if not mobile:
             page.keyboard.press("Alt+ArrowLeft"); page.wait_for_timeout(300)
-            ok(tag + " C7 Alt+← = atrás", page.locator("#vlPath .crumb.on").inner_text().strip() == "Unidad 1")
+            ok(tag + " C7 Alt+← en la raíz no lleva a ningún sitio (v0.42-b1.2: pasa a la carpeta de al lado)", page.locator("#vlPath .crumb.on").inner_text().strip().endswith("Flashcards")); item(page, "Unidad 1").dblclick(); page.wait_for_timeout(400)
             page.locator("#vlPane").click(position={"x": 5, "y": 300}); page.keyboard.press("Backspace"); page.wait_for_timeout(300)
             ok(tag + " C8 Retroceso sube a la raíz", page.locator("#vlPath .crumb.on").inner_text().strip().endswith("Flashcards"), page.locator("#vlPath .crumb.on").inner_text())
         # ---------- D. crear carpeta y set, editor ----------

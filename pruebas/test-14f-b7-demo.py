@@ -157,7 +157,7 @@ def run():
         p.click("#seWin [data-w=navp]"); p.wait_for_timeout(400)
         ok("F4 ‹ vuelve a la 2 (con su tiempo guardado)", "2 / 12" in p.inner_text("#seWin .sewnav") and p.input_value("#swTime") == "33")
         for _ in range(10): p.click("#seWin [data-w=navn]"); p.wait_for_timeout(150)
-        ok("F5 en la última, › es «＋ Nueva pregunta»", "12 / 12" in p.inner_text("#seWin .sewnav") and p.inner_text("#seWin [data-w=navn]").strip() == "＋")
+        ok("F5 en la última, › se apaga (v0.42-b1.2: antes creaba una nueva)", "12 / 12" in p.inner_text("#seWin .sewnav") and p.locator("#seWin [data-w=navn]").is_disabled())
         p.keyboard.press("Escape"); p.wait_for_timeout(300)
         b.close()
 

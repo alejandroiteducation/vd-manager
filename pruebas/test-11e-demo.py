@@ -24,7 +24,7 @@ def seed(p):
       me.videos={v:{v1:{name:'YT prueba',folder:'',src:{type:'yt',id:'dQw4w9WgXcQ',url:'https://youtu.be/dQw4w9WgXcQ'},trim:{a:0,b:0},cuts:[],stops:[{id:'s1',t:5,note:'',qs:[{id:'q1',k:'pick',t:'¿Uno?',o:['a','b'],a:0}]}],pre:[],post:[],cfg:{speed:100,qtime:0,reps:2,repPen:10},createdAt:1,updatedAt:1},
                        v2:{name:'Local',folder:'',src:{type:'file',file:{name:'x.mp4'}},trim:{a:0,b:0},cuts:[],stops:[],pre:[],post:[],cfg:{},createdAt:1,updatedAt:1}}};
       localStorage.setItem('vdmDemoDB',JSON.stringify(db)); }""", [PNG])
-OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
+OLD_FMT = "async()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;for(let i=0;i<50;i++){const m=JSON.parse(localStorage.getItem('vdmDemoDB')||'{}');if(((m.teachers||{})[u]||{}).mig14)break;await new Promise(r=>setTimeout(r,120));}const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"      # las pruebas de la Fase 11 comprueban el formato v0.33 (menú Biblioteca · Actividades · Ejercicios)
 def login(p):
     p.goto(URL); p.wait_for_selector("#goTeacher"); p.click("#goTeacher"); p.wait_for_selector("#sDash.on")
     seed(p); p.evaluate(OLD_FMT); p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(700)   # 14D·b2 (AUD-020): formato v0.33

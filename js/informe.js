@@ -112,10 +112,10 @@
 
     /* abrir(o): o = {gx, rec, title, sub, file, copy (texto de 📋), extra (HTML del resumen), nota (clave del aviso sin detalle), onClose} */
     function abrir(o) {
-      cerrar(true);
+      const de = o.nav && box() ? ST.back : document.activeElement; cerrar(true);
       G.INF_LOC = V.locale ? V.locale() : "es";
       ST.gx = o.gx || null; ST.rec = o.rec || {}; ST.M = ST.gx ? construir(ST.gx) : null; ST.tab = "res"; ST.mf = false; ST.uid = null; ST.solo = false; ST.orden = "n"; ST.o = o;
-      ST.back = document.activeElement;
+      ST.back = de;
       const d = document.createElement("div"); d.id = "infBox"; d.className = "infbox"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "infT");
       document.body.append(d); document.body.classList.add("infopen");
       ST.key = e => { if (e.key === "Escape" && box() && !document.querySelector("#modal.on")) { e.stopPropagation(); e.preventDefault(); cerrar(); } };
@@ -131,7 +131,7 @@
       const d = box(); if (!d) return;
       const M = ST.M, o = ST.o, hasT = !!(M && M.tabla);
       const tabs = [["res", "📊 " + t("infResumen")], ...(hasT ? [["tab", "🔲 " + t("infTabla")]] : []), ...(ST.uid ? [["alu", "👤 " + ((M.a.find(a => a.uid === ST.uid) || {}).n || "")]] : [])];
-      d.innerHTML = `<div class="infhead"><button class="btn small" id="infX" aria-label="${esc(t("close"))}">✕</button>
+      d.innerHTML = `<div class="infhead"><button class="btn small" id="infX" aria-label="${esc(t("close"))}">✕</button>${o.nav && G.NAV ? G.NAV.html("hist", o.nav) : ""}
           <div class="inftt"><h2 id="infT">📊 ${esc(o.title || t("infTitle"))}</h2><div class="muted">${esc(o.sub || "")}</div></div>
           ${o.copy ? `<button class="btn small" id="infCopy">📋 ${esc(t("copy"))}</button>` : ""}<button class="btn small acc" id="infXls">⬇ ${esc(t("infExcel"))}</button></div>
         <div class="subtabs inftabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab${ST.tab === k ? " on" : ""}" role="tab" aria-selected="${ST.tab === k}" data-inft="${k}">${esc(l)}</button>`).join("")}</div>

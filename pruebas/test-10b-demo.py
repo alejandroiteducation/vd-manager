@@ -55,7 +55,7 @@ def run(mobile):
         ok(tag + " deberes Tenis: sin tm", not any("tm" in q for q in hT["qs"]))
         # el alumno juega con tiempo
         student(page)
-        page.evaluate("(id)=>HW.openPlay(id)", kF); page.wait_for_selector("#hwBox .opt, #hwBox #gIn", timeout=8000); page.wait_for_timeout(300)
+        page.evaluate("(id)=>HW.openPlay(id)", kF); page.wait_for_selector("#hwBox .qPrompt, #hwBox .vqbox", timeout=8000); page.wait_for_timeout(300)
         ok(tag + " alumno: barra de cuenta atrás visible", vis(page, "#hwQT"))
         page.wait_for_timeout(6200)
         ans = page.evaluate("(id)=>Object.values(Object.values(JSON.parse(localStorage.getItem('vdmDemoDB')).hwans[id])[0])", kF)
@@ -63,7 +63,7 @@ def run(mobile):
         ok(tag + " alumno: verdicto con Siguiente y sin barra", vis(page, "#hwNext") and not vis(page, "#hwQT"))
         page.click("#hwNext"); page.wait_for_timeout(500)
         ok(tag + " alumno: la siguiente pregunta vuelve a tener barra", vis(page, "#hwQT"))
-        page.evaluate("(id)=>HW.openPlay(id)", kN); page.wait_for_selector("#hwBox .opt, #hwBox #gIn", timeout=8000); page.wait_for_timeout(300)
+        page.evaluate("(id)=>HW.openPlay(id)", kN); page.wait_for_selector("#hwBox .qPrompt, #hwBox .vqbox", timeout=8000); page.wait_for_timeout(300)
         ok(tag + " alumno: sin límite = sin barra", not vis(page, "#hwQT"))
         b.close()
 for m in (False, True): run(m)

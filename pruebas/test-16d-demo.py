@@ -22,12 +22,13 @@ def cuenta(img):
       "images": {"i1": im("perro"), "i2": im("suelta")}, "imgdata": {"i1": img, "i2": img}, "auds": {"a1": {"dur": 1, "size": 60, "mime": "audio/wav", "createdAt": 1}}, "auddata": {"a1": AUD},
       "groups": {"g1": {"name": "7A-SECRETO", "createdAt": 1}}, "roster": {"x1": {"name": "Alumna Secreta"}}, "games": {"old": {"at": 5, "end": 6, "title": "P", "mod": "ffa", "rit": "dir", "rank": [{"n": "ApodoSecreto", "pos": 1}]}}}
 
+GH = os.environ.get("GITHUB_ACTIONS") == "true"                                       # v0.42-b1.2: ver «SIN COMPROBAR AQUÍ»
 def run(mobile):
     tag = "M" if mobile else "D"
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"]); opt = dict(viewport={"width": 390, "height": 820} if mobile else {"width": 1366, "height": 900}, has_touch=mobile, is_mobile=mobile, locale="es-ES", accept_downloads=True)
         def contexto():
-            cx = b.new_context(**opt); cx.add_init_script("window.VDM_BIB_MS = 250; window.VDM_SUG_MS = 300"); cx.add_init_script("delete Window.prototype.showDirectoryPicker; delete window.showDirectoryPicker;" if mobile else "window.showDirectoryPicker = async () => { window.__pick = (window.__pick || 0) + 1; return navigator.storage.getDirectory(); }"); return cx
+            cx = b.new_context(**opt); cx.add_init_script("window.VDM_BIB_MS = 250; window.VDM_SUG_MS = 300"); cx.add_init_script("delete Window.prototype.showDirectoryPicker; delete window.showDirectoryPicker;" if mobile or GH else "window.showDirectoryPicker = async () => { window.__pick = (window.__pick || 0) + 1; return navigator.storage.getDirectory(); }"); return cx
         def db(p, path): return p.evaluate("(q) => q.split('\\u0001').reduce((o, k) => o == null ? null : (o[k] === undefined ? null : o[k]), JSON.parse(localStorage.getItem('vdmDemoDB') || '{}'))", path.replace("/", "\u0001"))
         def put(p, path, v): p.evaluate("""([q, v]) => { const d = JSON.parse(localStorage.getItem('vdmDemoDB') || '{}'), s = q.split('/'); let o = d; s.slice(0, -1).forEach(k => o = o[k] = o[k] || {}); if (v === null) delete o[s[s.length - 1]]; else o[s[s.length - 1]] = v; localStorage.setItem('vdmDemoDB', JSON.stringify(d)); }""", [path, v])
         def cap(p, n):
@@ -54,7 +55,8 @@ def run(mobile):
         # las claves de la biblioteca van con l1 < l2: aquí es < et
         entra(p); datos(p); p.click("#ofS3"); p.wait_for_selector("#ofGo"); cap(p, "exportar"); x = p.inner_text("#mbox"); ok(tag, "A1 antes de guardar dice qué lleva, cuánto ocupa y que no tiene contraseña", "🃏 2" in x and "🎮 1" in x and "🧲 1" in x and "🖼 2" in x and "MB" in x and "contraseña" in x, x)
         F = os.path.join(DIR, tag + "-copia.vdm")
-        if mobile:
+        if mobile or GH:
+            if not mobile: print("SIN COMPROBAR AQUÍ D A2–A3b recordar la carpeta: el Chromium de GitHub se cierra al hacerlo; se prueba antes de entregar cada zip", flush=True)
             with p.expect_download() as dl: p.click("#ofGo")
             dl.value.save_as(F); ok(tag, "A2 en el móvil va a Descargas, en un solo archivo", dl.value.suggested_filename.endswith(".vdm")); p.wait_for_selector("text=Copia guardada")
         else:

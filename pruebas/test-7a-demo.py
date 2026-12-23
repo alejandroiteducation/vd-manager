@@ -137,7 +137,7 @@ def relflow(mobile, rit):
                     if not p2.locator(".mtl.sel").count(): break
                 if p2.locator(".mtl.wrong").count():
                     ok(f"{tag}: fallo en rojo y se mueve", p2.locator(".mtl.shake").count()>=1 and p2.locator(".mtr.wrong").count()==1)
-                    p2.wait_for_timeout(700); ok(f"{tag}: tras el fallo sigue marcada en verde", css() is not None)
+                    p2.wait_for_timeout(700); ok(f"{tag}: tras el fallo se desmarcan las dos (v0.39-b7, R2)", css() is None)
                 break
         b.close()
 if __name__=="__main__":

@@ -223,10 +223,10 @@ def run(mobile):
         # ---------- D. lista ----------
         n0 = nrows(p); first = qs_of(p, u, sid)[0][0]
         p.locator("#seList .serow").first.locator("[data-qdup]").click(); p.wait_for_timeout(500); d1 = nrows(p) == n0 + 1 and len(qs_of(p, u, sid)) == n0 + 1
-        p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.wait_for_timeout(500); d2a = nrows(p) == n0
+        p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.click("#mOk"); p.wait_for_timeout(500); d2a = nrows(p) == n0
         p.locator(".seundo button").click(); p.wait_for_timeout(600); d2b = nrows(p) == n0 + 1
         ok(tag + " D1 ⧉ duplicar y 🗑 borrar con ↩ Deshacer (vuelve en su sitio)", d1 and d2a and d2b and qs_of(p, u, sid)[1][1]["tipo"] == "elegir")
-        p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.wait_for_timeout(500)
+        p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.click("#mOk"); p.wait_for_timeout(500)
         p.locator("#seList .serow").first.locator("[data-qopen]").focus(); p.keyboard.press("Alt+ArrowDown"); p.wait_for_timeout(600)
         order = [k for k, _ in qs_of(p, u, sid)]
         ok(tag + " D2 Alt+↓ cambia el orden (se guarda pos)", order[1] == first and order[0] != first, order[:3])

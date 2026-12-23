@@ -23,7 +23,8 @@ def login(page):
     page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(600)
 # 14D·b2 (AUD-020): las pruebas antiguas (7a, 7b, 7d, 8c, 11b, 11c, 11e) comprueban el formato v0.33 — menú Biblioteca · Actividades · Ejercicios y el editor
 # de fichas —, que sigue en la app tras «↩ Deshacer» (mig14.off). Lo nuevo (Flashcards · Sets · Favoritos, editor del set, juegos) lo cubren 14.0–14D.
-OLD_FMT = "()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"
+# v0.42-b1.2: antes de poner el formato antiguo se espera a que la conversión del arranque acabe; si no, la pisaba (fallo suelto en 7A y 11C)
+OLD_FMT = "async()=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid;for(let i=0;i<50;i++){const m=JSON.parse(localStorage.getItem('vdmDemoDB')||'{}');if(((m.teachers||{})[u]||{}).mig14)break;await new Promise(r=>setTimeout(r,120));}const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const me=db.teachers[u];me.mig14={ok:false,off:true,undoAt:1};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"
 def login_old(page):
     page.goto(URL); page.wait_for_selector("#goTeacher"); page.click("#goTeacher"); page.wait_for_selector("#sDash.on")
     seed(page); page.evaluate(OLD_FMT); page.evaluate("localStorage.setItem('vdmMain', JSON.stringify('banks'))")

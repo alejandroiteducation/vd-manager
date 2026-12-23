@@ -1,0 +1,37 @@
+Repetición de «14D · bloque 3A-0» tras las rápidas · versión 0.42-b1.2 · sello 44ae96e · 2026-12-23
+En la pasada entera falló C6 (1 de 62 pruebas). Causa comprobada: al abrir una pregunta, la app pone el cursor en el primer campo a los 30 ms, y la prueba escribía el tiempo justo entonces.
+Se ha cambiado solo la prueba (espera 120 ms); la app es la misma y el sello no cambia. Tres pasadas seguidas 30/30; esta es la cuarta:
+
+PASS A0 nombres: «🔘 Elección múltiple», «⌨ Respuesta» y (b5) «🔘🔊 Escucha y elige»
+PASS A1 ⌨ Respuesta en el desplegable: b5, la primera del grupo ⌨ Escribir (justo después de 👆 Elegir)
+PASS A2 ventana de ⌨ Escribe: sin 🔀 barajar · enunciado opcional · «Respuestas válidas» con «= Es exactamente» y ＋ Añadir otra
+PASS A3 cada respuesta con su modo: pulsar cambia a «↔ Contiene»; lo escrito se conserva al añadir otra
+PASS A4 vista previa con enunciado vacío: solo la imagen y la casilla (sin texto de la app) · «El perro.» ✔ (exacta) · «es un perro» ✔ (contiene) · «un gato» ✘
+PASS A5 se guarda: tipo escribe, sin enunciado, imagen, correcta = [el perro], contiene = [perro] (la fila vacía no cuenta)
+PASS A6 la lista del editor lo resume («= el perro · ↔ perro»)
+PASS A7 al reabrirla trae las dos respuestas con su modo
+PASS A8 cambiar ⌨ Escribe → ✍ Dictado: la respuesta pasa a ser el texto
+PASS B1 🔘 Elegir: 🖼 en cada respuesta; la respuesta solo imagen toma su nombre («cerdo»); la vista previa enseña las imágenes sin su palabra (b6) y corrige
+PASS B2 se guarda alineado: correcta [la vaca] con imgc [im_vaca]; incorrectas [el perro, cerdo] con imgi [—, im_cerdo]
+PASS B3 🕵 Intrusa con 4 imágenes (sin texto): nombres automáticos, la vista previa enseña las 4 y corrige · se guarda
+PASS B4 🔗 Relaciona 5 imágenes ↔ 5 palabras elegidas a mano (y una imagen también a la derecha): la vista previa las enseña y corrige
+PASS B5 🗂 Clasifica con el elemento solo imagen (sin texto): vista previa y se guarda
+PASS B6 todas las preguntas guardadas validan en el modelo
+PASS C1 ✏ Info: idioma del set = estonio y tiempo libre del set (4 s)
+PASS C2 «Palabra en / Pareja en»: solo los idiomas del set de Flashcards (estonio) y 🖼
+PASS C3 Relaciona 🖼 ↔ palabra EN ESTONIO desde Flashcards: una pregunta con las 4 parejas (sin idioma propio: es el del set)
+PASS C4 🎲 en estonio → ⌨ Respuesta (imagen → escribe la palabra en estonio), con aviso
+PASS C5 la pregunta se juega en estonio: teclado õ ä ö ü y voz en estonio (idioma del set); ⚙ Reglas enseña «Estonio»
+PASS C6 ⏱ casilla libre: 7 s y 4 s se guardan tal cual; vacía = el del set (se ve en gris: 4)
+PASS C7 ⏱ Tiempo para todas con un número libre (13 s)
+PASS C8 Crear set desde Flashcards con idiomas: Traduce del estonio al español (palabra en estonio: koer → perro); el set toma el estonio
+PASS D1 Elegir juego: Classic, Tenis y Flota usan las 6 preguntas nuevas (⌨ Respuesta también en duelos)
+PASS D2 la partida lleva las 6 en orden, con su tiempo (7 s, 4 s, el del set) y las imágenes de respuestas y parejas copiadas a la sala
+PASS D3 ACEPTACIÓN Classic: cada pregunta abre con su tiempo; Ana (bien) 6 aciertos, Bea (mal) 6 fallos; el móvil ve las imágenes
+PASS D4 Tenis: la partida lleva las preguntas nuevas con su nivel (⌨ Respuesta = 4) y las imágenes copiadas
+PASS D5 deberes: las preguntas nuevas con el motor común y las imágenes copiadas (hwimg)
+PASS D6 ACEPTACIÓN deberes: respuestas por valor; el profesor corrige con la clave (⌨ Respuesta, imágenes, Relaciona…) y cuadra con el móvil
+PASS sin errores de página
+
+30/30 correctas
+errores de página: ninguno

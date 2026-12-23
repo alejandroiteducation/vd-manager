@@ -67,10 +67,10 @@ def run():
         p.locator("#seList .serow").first.locator("[data-qdup]").click(); p.wait_for_timeout(700)
         ok("F3 ⧉ duplicar con fallo: la lista como estaba, la base igual, sin aviso de éxito", rows(p) == r1 and snap(p, u) == s0 and not good_toasts(p), (rows(p), good_toasts(p)))
         # ---------- F4: borrar con fallo ----------
-        toasts_reset(p); p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.wait_for_timeout(700)
+        toasts_reset(p); p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.click("#mOk"); p.wait_for_timeout(700)
         ok("F4 🗑 borrar con fallo: la pregunta sigue en la lista y en la base, sin «↩ Deshacer» ni aviso de éxito", rows(p) == r1 and snap(p, u) == s0 and not good_toasts(p) and p.locator(".seundo").count() == 0, (rows(p), good_toasts(p)))
         # ---------- F5: ↩ Deshacer con fallo ----------
-        fail_off(p); victim = r1[1]; p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.wait_for_timeout(700)
+        fail_off(p); victim = r1[1]; p.locator("#seList .serow").nth(1).locator("[data-qdel]").click(); p.click("#mOk"); p.wait_for_timeout(700)
         gone = rows(p) == [x for x in r1 if x != victim]
         s0 = snap(p, u); toasts_reset(p); fail_on(p); p.locator(".seundo button").first.click(); p.wait_for_timeout(700)
         und_fail = rows(p) == [x for x in r1 if x != victim] and snap(p, u) == s0 and p.locator(".seundo").count() == 1

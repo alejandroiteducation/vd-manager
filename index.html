@@ -46,6 +46,7 @@
 <script src="i18n/s41b3.js"></script>
 <script src="i18n/s41b4.js"></script>
 <script src="i18n/s42b1.js"></script>
+<script src="i18n/s42b12.js"></script>
 <script src="i18n/en-ui.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
@@ -94,6 +95,7 @@
 <script src="js/sug.js"></script>
 <script src="js/offline.js"></script>
 <script src="js/com.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/nuevo.js"></script>
 <link rel="stylesheet" href="css/game.css">
 <link rel="stylesheet" href="css/stu.css">
@@ -108,6 +110,7 @@
 <link rel="stylesheet" href="css/cuentas.css">
 <link rel="stylesheet" href="css/bib.css">
 <link rel="stylesheet" href="css/com.css">
+<link rel="stylesheet" href="css/nav.css">
 <style>
   /* Paleta heredada de Tildes en juego */
   :root{--bg:#14213d;--panel:#1d2d50;--panel2:#24365f;--ink:#f5f5f5;--muted:#a8b3cf;--accent:#fca311;--ok:#2ec4b6;--bad:#e63946;--warn:#ffd166;--line:#2f4170;--dark:#14213d}
@@ -741,8 +744,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.42-b1.1";
-const APP_BUILD = "04fc5ae";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.42-b1.2";
+const APP_BUILD = "44ae96e";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -765,6 +768,7 @@ function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = t(e.dataset.i18n));
   if (typeof showVer === "function" && $("sVer")) try { showVer(); } catch (e) {}
+  try { retLabel(); if ($("jPrev")) $("jPrev").textContent = "👁 " + t("prevBanner"); } catch (e) {}                 // v0.42-b1.2: la pantalla de entrar, también al cambiar de idioma
   document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = t(e.dataset.i18nPh));
   $("lang").innerHTML = LANGS.map(l => `<option value="${l}"${l === LANG ? " selected" : ""}>${l.toUpperCase()} · ${(I18N[l] && I18N[l]._name) || l}${isReady(l) ? "" : " (" + t("langPending") + ")"}</option>`).join("");
   $("fabUp").title = t("toTop"); $("fabDown").title = t("toBottom");
@@ -1014,9 +1018,12 @@ document.addEventListener("keydown", e => {
   if ($("menu").classList.contains("on")) return closeMenu();
   if (modalDone) modalDone(null);
 });
-function confirmBox(msg, okLabel, bad = true) {
-  return openModal(`<p style="font-size:17px">${esc(msg)}</p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small ${bad ? "bad" : "acc"}" id="mOk">${esc(okLabel)}</button></div>`,
-    { onOpen: (m, done) => { m.querySelector("#mOk").onclick = () => done(true); m.querySelector("#mOk").focus(); } });
+/* v0.42-b1.2: el botón de aceptar ya está elegido: Enter = aceptar; o la tecla de cada idioma: S / N · J / E · Y / N */
+function confirmBox(msg, okLabel, bad = true, noLabel) {
+  return openModal(`<p style="font-size:17px">${esc(msg)}</p><div class="mbtns"><button class="btn small" data-close data-tk="${esc(t("nvNo"))}">${esc(noLabel || t("cancel"))}</button><button class="btn small ${bad ? "bad" : "acc"}" id="mOk" data-tk="${esc(t("nvYes"))}">${esc(okLabel)}</button></div>`,
+    { onOpen: (m, done) => { m.querySelector("#mOk").onclick = () => done(true); m.querySelector("#mOk").focus();
+      m.addEventListener("keydown", e => { if (!e.key || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), si = k === t("nvYes"), no = k === t("nvNo");
+        if (e.repeat) { if (si || no || k === "enter") e.preventDefault(); return; } if (si || no) { e.preventDefault(); e.stopPropagation(); done(si ? true : null); } }); } });
 }
 const catOptions = (sel) => sortedCats().map(c => `<option value="${c.id}"${c.id === sel ? " selected" : ""}>${esc(c.name)}</option>`).join("") + `<option value=""${!sel || !cats[sel] ? " selected" : ""}>${esc(t("noCat"))}</option>`;
 
@@ -1179,6 +1186,7 @@ function renderCurrent() {
 /* 14B: la clave del vídeo se llamaba también «vd» y pisaba la marca vd: 1 → «Atrás» no hacía nada en el panel (arreglado: vdv) */
 const navState = () => ({ vd: 1, main: MAIN, sub: SECT[MAIN] ? LV.sub : null, folder: BF.cur, bank: ED ? ED.id : null, se: window.SE && SE.cur() ? SE.cur() : null, as: AS.sub, lf: LB.cur, ns: NS.open ? 1 : 0, vsub: VS.sub, vl: window.VL && MAIN === "vlib" ? VL.navState() : null, vdv: window.VID && MAIN === "vid" ? VID.navState() : null, cl: window.CL && MAIN === "cl" ? CL.navState() : null });
 let navQuiet = false;
+function navReplace() { if (navQuiet) return; try { history.replaceState(navState(), ""); } catch (e) {} }                 // v0.42-b1.2: ‹ › no llena el «Atrás» del navegador: lleva a la lista
 function navPush(extra) { if (navQuiet) return; try { history.pushState(Object.assign(navState(), extra || {}), ""); } catch (e) {} }
 async function leaveEditor() { if (ED) { commitPending(); await flushSave(); ED = null; } if (window.SE && SE.cur()) await SE.leave(); }
 window.VDMflush = async () => { if (ED) { commitPending(); await flushSave(); } };
@@ -1331,7 +1339,9 @@ const qLegacy = q => !!(window.QM && q && QM.aLegacyTipo(q.tipo));
 function setsList() { return Object.entries(SETS || {}).filter(([, h]) => h && ["q", "ex", "pz"].includes(h.motor)).map(([id, h]) => ({ id, ...h })); }
 function visibleSets() {
   const q = norm(LS.q), kindOk = h => SL.kind === "all" || (SL.kind === "q" ? h.motor === "q" : h.motor !== "q");
-  const arr = setsList().filter(h => kindOk(h) && (q ? norm(setTitle(h)).includes(q) : setFolder(h) === BF.cur));
+  return sortSets(setsList().filter(h => kindOk(h) && (q ? norm(setTitle(h)).includes(q) : setFolder(h) === BF.cur)));
+}
+function sortSets(arr) {
   const byName = (a, b) => setTitle(a).localeCompare(setTitle(b), "es", { sensitivity: "base", numeric: true });
   const S = { az: byName, za: (a, b) => byName(b, a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) };
   return arr.sort(S[LS.sort] || S.updated);
@@ -1349,9 +1359,16 @@ function setCardHTML(h, fav, mode) {                                            
       <div class="s14tools"><button class="btn icon" data-sedit="1" title="${esc(t("edit"))}" aria-label="${esc(t("edit"))}">✏</button><button class="btn icon" data-sdel="1" title="${esc(t("delete"))}" aria-label="${esc(t("delete"))}">🗑</button><button class="btn icon" data-smore="1" title="${esc(t("actions"))}" aria-label="${esc(t("actions"))}">⋯</button></div>
     </div></div>`;
 }
+/* ‹ › (js/nav.js): los sets pasan a sets y las plantillas a plantillas */
+const navOrden = arr => { if (!window.NAV) return; NAV.orden("set", arr.filter(h => h.motor === "q").map(h => h.id)); NAV.orden("tpl", arr.filter(h => ["ex", "pz"].includes(h.motor)).map(h => h.id)); };
+function navSets() {
+  const vec = tpl => id => sortSets(setsList().filter(h => (h.motor !== "q") === tpl && setFolder(h) === setFolder(SETS[id] || {}))).map(h => h.id), nombre = id => setTitle(SETS[id] || {}), fija = id => !!(window.OFF && OFF.orig("sets", id));      // sin conexión, lo que venía en la copia no se edita
+  NAV.def("set", { ids: vec(false), nombre, hay: id => !!(SETS || {})[id] && !fija(id), abrir: async id => { await SE.open(id, { push: false }); if (SE.cur() === id) navReplace(); } });
+  NAV.def("tpl", { ids: vec(true), nombre, hay: id => !!(SETS || {})[id] && !fija(id), abrir: id => { setEdit(id); } });
+}
 function renderSets14() {
   if (!user || user.anon || !$("bList")) return;
-  const all = setsList(), arr = visibleSets(), fl = visibleFolders(), q = norm(LS.q); LS.order = arr.map(b => b.id);
+  const all = setsList(), arr = visibleSets(), fl = visibleFolders(), q = norm(LS.q); LS.order = arr.map(b => b.id); if (!(window.SE && SE.cur())) navOrden(arr);
   $("bSort").value = LS.sort;
   const path = bfPath(BF.cur);
   $("bCrumbs").innerHTML = q ? "" : `<button class="crumb${BF.cur ? "" : " on"}" data-bcrumb="">${esc(t("banksTitle"))}</button>` + path.map((p, i) => `<span class="sep">›</span><button class="crumb${i === path.length - 1 ? " on" : ""}" data-bcrumb="${p.id}">${esc(p.name)}</button>`).join("");
@@ -1551,6 +1568,7 @@ function renderFav14() {
   const L = setsList().concat(Object.entries(SETS || {}).filter(([, h]) => h && h.motor === "cl").map(([id, h]) => ({ id, ...h }))).filter(h => h.fav).sort((a, b) => setTitle(a).localeCompare(setTitle(b), "es", { sensitivity: "base" }));
   el.innerHTML = `<h2 style="margin:0 0 4px">⭐ ${esc(t("nv_fav"))}</h2><p class="muted" style="margin-top:0">${esc(t("s14bFavHelp"))}</p>
     <div class="blist grid" id="favList">${L.map(h => setCardHTML(h, true)).join("") || `<div class="empty muted">${esc(t("s14FavEmpty"))}</div>`}</div><div id="favCom"></div>`;
+  if (window.NAV) { navOrden(L); NAV.orden("cl", L.filter(h => h.motor === "cl").map(h => h.id)); }
   hydrate(el); if (window.COM) COM.favoritos($("favCom"));
 }
 
@@ -3988,7 +4006,7 @@ function renderLib() {
 const actMeta = n => { const c = n.cfg || {}; return [window.GM ? GM.gameName(GM.gameOf(c)) + " · " + GM.modName(c.mod || "ffa") : "", (c.banks || []).map(id => (banks[id] || {}).name).filter(Boolean).join(", ")].filter(Boolean).join(" · "); };
 function openLibFolder(id) { LB.cur = id && isFolder(lib[id]) ? id : null; LB.q = ""; $("lSearch").value = ""; renderLib(); window.scrollTo(0, 0); }
 const openLink = id => { const n = lib[id]; if (n && okUrl(n.url)) window.open(n.url, "_blank", "noopener"); };
-async function copyText(txt) { try { await navigator.clipboard.writeText(txt); } catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.append(ta); ta.select(); try { document.execCommand("copy"); } catch (e2) {} ta.remove(); } toast(t("linkCopied")); }
+async function copyText(txt) { try { await navigator.clipboard.writeText(txt); } catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.append(ta); ta.select(); try { document.execCommand("copy"); } catch (e2) {} ta.remove(); } toast(t(/^https?:\/\/\S+$/.test(String(txt).trim()) ? "linkCopied" : "nvCopied")); }
 
 $("lList").addEventListener("click", e => {
   const m = e.target.closest("[data-lmore]"); if (m) { e.stopPropagation(); return libMenu(m, m.dataset.lmore); }
@@ -5025,7 +5043,9 @@ async function paRun() {
 const VDM = {
   get B() { return B; }, get user() { return user; },
   $, esc, t, toast, openModal, confirmBox, openMenu, show, rid, norm, LSget, LSset, avImg, avSrc, fmtPin, copyText, showQR, IDB, banHit,
-  navPush: x => navPush(x), bankPath: b => { const p = bfPath(bankFolder(b)).map(x => x.name).join(" › "); return p || catName(b.cat); },
+  /* v0.42-b1.2: palabras y preguntas de un set, de cualquier tipo (antes solo se contaban las de elegir) */
+  cuentaSet: b => { const h = (SETS || {})[b.id], w = b.nw || 0, q = h && h.motor === "q" ? Math.max(0, setCount(h) - w) : b.nq || 0; return [w || !q ? w + " " + t("wordsShort") : "", q ? q + " " + t("qsShort") : ""].filter(Boolean).join(" · "); },
+  navPush: x => navPush(x), navReplace: () => navReplace(), bankPath: b => { const p = bfPath(bankFolder(b)).map(x => x.name).join(" › "); return p || catName(b.cat); },
   getImg, conCabecera, hasImg: id => !!(imgs && imgs[id]), imgsReady: () => IMGS_OK, autoImg: es => imgsAuto(es)[0] || "",
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
   lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
@@ -5090,6 +5110,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
   if (B.demo) ["demoBanner1", "demoBanner2"].forEach(id => $(id).style.display = "");
   if (B.onConn) B.onConn(c => netState(c)); else NET.was = true;
   window.FRAME = window.VDFrame ? window.VDFrame(VDM) : null;                                       // 13.0: ✂ Encuadre
+  window.NAV = window.VDNav(VDM); navSets();                                                        // v0.42-b1.2: ‹ › (antes que las pantallas: se apuntan al arrancar)
   if (!FIREBASE_CONFIG) window.VDM = VDM;                                              // b7: solo en el modo demo (pruebas)
   window.GM = window.VDGame ? window.VDGame(VDM) : null;
   window.STUD = window.VDStudents ? window.VDStudents(VDM) : null;

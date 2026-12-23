@@ -13,9 +13,15 @@ def student(page):
       localStorage.setItem('vdmDemoDB',JSON.stringify(db)); const us=JSON.parse(sessionStorage.getItem('vdmDemoUser')); us.stu=true; us.anon=true; sessionStorage.setItem('vdmDemoUser',JSON.stringify(us)); }""")
     page.reload(); page.wait_for_timeout(2000)
 
+import types as _types
+_f14 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-14d1-demo.py"); _s14 = open(_f14, encoding="utf-8").read(); _s14 = _s14[:_s14.index("\ndef run():")]
+H14 = _types.ModuleType("h14"); H14.__file__ = _f14; exec(compile(_s14, _f14, "exec"), H14.__dict__)
 def answer_hw(page, correct):
-    q = page.evaluate("(()=>{const h=HW._test.play(); return h&&h.q?{a:h.q.a,o:h.q.o||null,t:h.q.t,busy:h.busy}:null})()")
+    q = page.evaluate("(()=>{const h=HW._test.play(); return h&&h.q?{a:h.q.a,o:h.q.o||null,t:h.q.t,I:h.q.I||null,busy:h.busy}:null})()")
     if not q or q["busy"]: return False
+    if q["t"] == "vq":                                                     # v0.42-b1.2: también las de la pieza común (cualquier tipo), con la ayuda del bloque 1 de la 14D
+        try: H14.answer(page, q, correct, "#hwBox"); return True
+        except Exception: return False
     if page.locator("#hwBox #gIn").count():
         try: page.fill("#gIn", q["a"] if correct else "zzz", timeout=3000); page.press("#gIn", "Enter", timeout=3000); return True
         except Exception: return False
@@ -120,7 +126,7 @@ def run(mobile):
         ok(tag + " libre: pantalla con Classic, Ruleta, Tenis y Flota [v0.19]", page.locator("[data-pg]").count() == 4)
         page.screenshot(path=f"/tmp/hw8c_free_{tag}.png")
         page.click("[data-pg=classic]"); page.wait_for_selector("#hwBox", timeout=8000); page.wait_for_timeout(400)
-        ok(tag + " libre → Classic: juega sin marcador de tenis", not page.locator("#hwTn .tnbar").count() and page.locator("#hwBox .opt, #hwBox #gIn, #hwBox .vqbox").count() > 0)      # b5: también las formas nuevas del 🎲 (pieza común)
+        ok(tag + " libre → Classic: juega sin marcador de tenis", not page.locator("#hwTn .tnbar").count() and page.locator("#hwBox .qPrompt, #hwBox .vqbox").count() > 0)      # b5: también las formas nuevas del 🎲 (pieza común)
         ok(tag + " libre → Classic: potenciadores (dopa) activos", page.evaluate("!!HW._test.play().dp"))
         page.evaluate("(id)=>{HW.openPlay(id)}", kF); page.wait_for_selector("[data-pg]", timeout=8000)
         page.click("[data-pg=tenis]"); page.wait_for_selector("#hwTn .tnbar", timeout=8000)
@@ -132,7 +138,7 @@ def run(mobile):
         page.click("#hwPgBack"); page.wait_for_timeout(500)
         ok(tag + " libre: ← Atrás sale sin jugar", not vis(page, "[data-pg]") and not page.evaluate("!!HW._test.play()"))
         # --- D. Classic sigue igual
-        page.evaluate("(id)=>HW.openPlay(id)", kC); page.wait_for_selector("#hwBox .opt, #hwBox #gIn", timeout=8000)
+        page.evaluate("(id)=>HW.openPlay(id)", kC); page.wait_for_selector("#hwBox .qPrompt, #hwBox .vqbox", timeout=8000)
         ok(tag + " Classic normal intacto (sin marcador, con dopa)", not page.locator("#hwTn .tnbar").count() and page.evaluate("!!HW._test.play().dp"))
         b.close()
 

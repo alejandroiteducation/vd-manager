@@ -102,7 +102,7 @@ window.VDSetEd = function (V) {
   function renderSide() {
     const el = $("seSide"); if (!el || !S) return; const h = head(), L = qList();
     const cov = h.portada && V.imgs()[h.portada] ? `<img data-img="${esc(h.portada)}" alt="">` : `<span>${esc((h.titulo || "?").trim().charAt(0).toUpperCase() || "?")}</span>`;
-    el.innerHTML = `<button class="btn small" data-se="back">← ${esc(t("banksTitle"))}</button>
+    el.innerHTML = `<div class="nvrow"><button class="btn small" data-se="back">← ${esc(t("banksTitle"))}</button>${window.NAV ? NAV.html("set", S.id) : ""}</div>
       <button class="secover" data-se="info" title="${esc(t("seInfo"))}">${cov}</button>
       <h2 class="setitle" data-se="info" title="${esc(t("seInfo"))}">${esc(h.titulo || "—")}</h2>
       ${h.desc ? `<p class="muted sedesc">${esc(h.desc)}</p>` : ""}
@@ -207,11 +207,12 @@ window.VDSetEd = function (V) {
   async function dup(id) {
     const q = S.qs[id]; if (!q) return; const nid = newId(), i = S.order.indexOf(id), sn = snap();
     S.qs[nid] = clone(q); S.order.splice(i + 1, 0, nid);
-    const ok = await write(withPos([nid]), null, { snap: sn }); renderList(); if (ok) toast(t("rowDuplicated"));
+    const ok = await write(withPos([nid]), null, { snap: sn }); renderList(); if (ok) { toast(t("rowDuplicated")); if (window.NAV) NAV.brilla(`#seList [data-qid="${CSS.escape(nid)}"]`); } return ok ? nid : null;
   }
   async function del(ids) {
     ids = ids.filter(id => S.qs[id]); if (!ids.length) return;
-    if (ids.length > 1 && !await confirmBox(t("seDelMany", { n: ids.length }), t("delete"))) return;
+    const S0 = S, w1 = ids.length === 1 ? String(summary(S.qs[ids[0]]).txt || "").slice(0, 60) : "";                       // v0.42-b1.2: también al borrar una; Enter = sí
+    if (!await confirmBox(ids.length > 1 ? t("seDelMany", { n: ids.length }) : w1 ? t("nvDelQ", { w: w1 }) : t("nvDelRow0"), t("nvSi"), true, t("nvNoB")) || S !== S0) return;
     const gone = ids.map(id => ({ id, q: clone(S.qs[id]), i: S.order.indexOf(id) })), m = {}, sn = snap(), sid = S.id;
     ids.forEach(id => { delete S.qs[id]; S.sel.delete(id); m[id] = null; }); S.order = S.order.filter(id => S.qs[id]);
     const ok = await write(Object.assign(m, posMap()), null, { snap: sn }); renderList(); if (!ok) return;
@@ -468,22 +469,12 @@ window.VDSetEd = function (V) {
   /* ---------- arrastrar para reordenar (ratón y dedo) ---------- */
   function wireDrag(root) {
     root.addEventListener("pointerdown", e => {
-      const hnd = e.target.closest("[data-qdrag]"); if (!hnd || !S) return;
-      e.preventDefault(); const row = hnd.closest("[data-qid]"); drag = { row, before: [...$("seList").children].map(x => x.dataset.qid).join() };
-      row.classList.add("dragging"); try { hnd.setPointerCapture(e.pointerId); } catch (x) {}
+      const hnd = e.target.closest("[data-qdrag]"); if (!hnd || !S) return; const row = hnd.closest("[data-qid]"), qid = row.dataset.qid, S0 = S, orden = () => [...$("seList").children].map(x => x.dataset.qid).filter(Boolean), antes = orden().join(); drag = { row };
+      NAV.arrastra(e, { caja: $("seList"), fila: row, sel: "[data-qid]", fin: async () => {
+        drag = null; if (S !== S0) return; const ids = orden(); if (ids.join() === antes || ids.length !== S.order.length) return renderList();
+        const sn = snap(); S.order = ids; const w = write(posMap(), null, { snap: sn }); renderList(); NAV.brilla(`#seList [data-qid="${CSS.escape(qid)}"]`); if (!await w) renderList();
+      } });
     });
-    root.addEventListener("pointermove", e => {
-      if (!drag) return;
-      const el = document.elementFromPoint(e.clientX, e.clientY), over = el && el.closest("#seList [data-qid]");
-      if (over && over !== drag.row) { const r = over.getBoundingClientRect(); over.parentNode.insertBefore(drag.row, e.clientY < r.top + r.height / 2 ? over : over.nextSibling); }
-      if (e.clientY < 70) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
-    });
-    const end = async () => {
-      if (!drag) return; const d = drag; drag = null; d.row.classList.remove("dragging");
-      const ids = [...$("seList").children].map(x => x.dataset.qid).filter(Boolean);
-      if (ids.join() !== d.before && S) { const sn = snap(); S.order = ids; await write(posMap(), null, { snap: sn }); renderList(); }
-    };
-    root.addEventListener("pointerup", end); root.addEventListener("pointercancel", end);
     root.addEventListener("keydown", e => {
       if (!S || !e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
       const row = e.target.closest && e.target.closest("[data-qid]"); if (!row) return;
@@ -544,37 +535,37 @@ window.VDSetEd = function (V) {
   const navIds = () => { const all = S ? S.order.filter(id => S.qs[id]) : [], sel = S && S.selMode ? all.filter(id => S.sel.has(id)) : []; return sel.length > 1 ? sel : all; };
   function navHTML() {
     if (!W || !W.qid) return ""; const L = navIds(), i = L.indexOf(W.qid); if (i < 0) return "";
-    const last = i === L.length - 1;
-    return `<span class="sewnav"><button type="button" class="btn small" data-w="navp" ${i ? "" : "disabled"} title="${esc(t("b7NavP"))} (Alt+←)" aria-label="${esc(t("b7NavP"))}">‹</button><span class="muted sewnavn">${i + 1} / ${L.length}</span><button type="button" class="btn small" data-w="navn" title="${esc(t(last ? "b7NavNew" : "b7NavN"))} (Alt+→)" aria-label="${esc(t(last ? "b7NavNew" : "b7NavN"))}">${last ? "＋" : "›"}</button></span>`;
+    const last = i === L.length - 1;                                                       // v0.42-b1.2: en la última se para (para añadir está «Guardar y añadir otra»)
+    return `<span class="sewnav"><button type="button" class="btn small" data-w="navp" ${i ? "" : "disabled"} title="${esc(t("b7NavP"))} (Alt+←)" aria-label="${esc(t("b7NavP"))}">‹</button><span class="muted sewnavn">${i + 1} / ${L.length}</span><button type="button" class="btn small" data-w="navn" ${last ? "disabled" : ""} title="${esc(t("b7NavN"))} (Alt+→)" aria-label="${esc(t("b7NavN"))}">›</button></span>`;
   }
   async function navWin(d) {
     if (!W || !W.qid || W.saving) return; const L = navIds(), i = L.indexOf(W.qid); if (i < 0) return;
-    const to = L[i + d]; if (d < 0 && !to) return; navKeep = { reglas: W.reglas };
-    if (!dirty()) { if (to) { closeWinNow(); openWin(to); } else { const tipo = W.q.tipo; closeWinNow(); openWin(null, tipo); } return; }
+    const to = L[i + d]; if (!to) return; navKeep = { reglas: W.reglas };
+    if (!dirty()) { closeWinNow(); return openWin(to); }
     let q; try { q = readForm(); } catch (e) { q = null; }
     const f = q ? QM.validar(q) : ["?"];
     if (f.length) { if (!await confirmBox(t("b7NavMissing", { f: q ? qmMsg([...new Set(f)]) : "?" }), t("b7NavSkip"), false)) { navKeep = null; return; }
-      closeWinNow(); if (to) openWin(to); else openWin(null, q ? q.tipo : undefined); return; }
-    return saveWin(!to, to || null);
+      closeWinNow(); return openWin(to); }
+    return saveWin(false, to);
   }
   function markRow(qid) { document.querySelectorAll("#seList .secur").forEach(x => x.classList.remove("secur")); const r = qid && document.querySelector(`#seList [data-qid="${CSS.escape(qid)}"]`); if (r) { r.classList.add("secur"); try { r.scrollIntoView({ block: "nearest" }); } catch (e) {} } }
   function renderWin() {
     const el = winEl(), q = W.q, h = head(), n = W.qid ? S.order.indexOf(W.qid) + 1 : S.order.length + 1;
     el.innerHTML = `<div class="sewbox" role="dialog" aria-modal="true" aria-label="${esc(t("seQn", { n }))}">
-      <div class="sewbar">${navHTML()}<b class="sewn">${esc(t("seQn", { n }))}</b>
-        <select class="field" id="swTipo" aria-label="${esc(t("s14bTipo"))}">${V.tipoOpts(window.FORMAS ? FORMAS.entradaDe(q) : q.tipo)}</select>
+      <div class="sewbar">${navHTML()}<b class="sewn">${esc(t("seQn", { n }))}</b><span class="sp"></span>
+        <span class="sewacts"><button class="btn small" data-w="cancel">${esc(t("cancel"))}</button><button class="btn small acc" data-w="save">✔ ${esc(t("save"))}</button><button class="btn small" data-w="saveadd">＋ ${esc(t("seSaveAdd"))}</button><button class="btn small" data-w="dup" title="${esc(t("nvDupH"))}">⧉ ${esc(t("nvDup"))}</button></span>
+        <div class="sewb2"><select class="field" id="swTipo" aria-label="${esc(t("s14bTipo"))}">${V.tipoOpts(window.FORMAS ? FORMAS.entradaDe(q) : q.tipo)}</select>
         <label class="sewtm" title="${esc(t("tmHelpQ"))}">⏱ ${V.tiempoInput("swTime", q.tiempo, { ph: String(h.tiempo != null ? h.tiempo : 20) })}</label>
         ${q.tipo === "escribe" ? "" : `<label class="sewchk" title="${esc(t("seShuffleH"))}"><input type="checkbox" id="swShuf" ${q.barajar !== false ? "checked" : ""}> 🔀 ${esc(t("seShuffle"))}</label>`}
         <button class="btn small${W.reglas ? " on" : ""}" data-w="reglas" aria-expanded="${W.reglas}">⚙ ${esc(t("seRules"))}</button>
         <span class="sp"></span>
-        <button class="btn small${W.prev ? " acc" : ""}" data-w="prev" aria-pressed="${W.prev}">👁 ${esc(t("sePreview"))}</button>
-        <button class="btn small" data-w="cancel">${esc(t("cancel"))}</button><button class="btn small acc" data-w="save">✔ ${esc(t("save"))}</button></div>
+        <button class="btn small${W.prev ? " acc" : ""}" data-w="prev" aria-pressed="${W.prev}">👁 ${esc(t("sePreview"))}</button></div></div>
       ${W.reglas ? reglasHTML(q) : ""}
       <div class="sewgrid${W.prev ? " withprev" : ""}"><div class="sewedit">
         <div class="sewmedia">${mediaHTML(q)}</div>
         <div class="sewform" data-tipo="${q.tipo}">${formHTML(q, h)}${["hueco", "escribe", "traduce"].includes(q.tipo) ? `<label class="swnlet" title="${esc(t("b5NLetH"))}"><input type="checkbox" id="swNlet" ${(q.nletras != null ? q.nletras : q.tipo === "hueco") ? "checked" : ""}> ＿ ＿ ＿ ${esc(t("b5NLetOpt"))}</label>` : ""}</div>
         <div class="msg bad" id="swErr" aria-live="polite"></div>
-        <div class="row sewfoot"><span class="muted" style="font-size:13px">${esc(t("seWinHelp"))}</span><span class="sp"></span><button class="btn small" data-w="saveadd">✔ ${esc(t("seSaveAdd"))}</button></div>
+        <div class="row sewfoot"><span class="muted" style="font-size:13px">${esc(t("seWinHelp"))}</span></div>
       </div>${W.prev ? `<div class="sewprev"><div class="row"><b>👁 ${esc(t("sePrevT"))}</b><span class="sp"></span><button class="btn small" data-w="again">🔄 ${esc(t(q.tipo === "auto" ? "sePrevOther" : "sePrevAgain"))}</button></div><div id="swPrev"></div></div>` : ""}</div></div>`;
     V.hydrate(el); if (W.prev) renderPrev();
   }
@@ -798,6 +789,7 @@ window.VDSetEd = function (V) {
     if (k === "cancel") return closeWin();
     if (k === "save") return saveWin();
     if (k === "saveadd") return saveWin(true);
+    if (k === "dup") return saveWin(false, null, true);
     if (k === "navp") return navWin(-1);
     if (k === "navn") return navWin(1);
     if (k === "prev") { W.q = readForm(); W.prev = !W.prev; LSset("sePrev", W.prev); W.st = {}; return renderWin(); }
@@ -1005,14 +997,14 @@ window.VDSetEd = function (V) {
      v0.37.1 (AUD-023): la ventana NO se cierra hasta que se ha guardado. Si falla, se queda abierta con todo lo escrito, el botón activo y
      «No se ha guardado: inténtalo otra vez»; la lista vuelve a como estaba. Reintentar no duplica: la pregunta nueva conserva su id (W.nid)
      y el audio grabado el suyo (W.audId). El audio va en la MISMA escritura que la pregunta: o se guardan los dos o ninguno. */
-  async function saveWin(andNew, goTo) {
+  async function saveWin(andNew, goTo, copia) {
     if (!W || !S || W.saving) return;
     if (W.rec) recStop();
     const q = readForm(), f = QM.validar(q);
     if (W.audMode === "rec" && !W.aud && !(q.media && q.media.aud && q.media.aud !== "tts")) f.push("audio");
     const er = $("swErr");
     if (f.length) { if (er) er.textContent = "⚠ " + t("seMissing", { f: qmMsg([...new Set(f)]) }); return; }
-    const box = $("seWin"), btns = [...box.querySelectorAll('[data-w="save"], [data-w="saveadd"]')], Wc = W;
+    const box = $("seWin"), btns = [...box.querySelectorAll('[data-w="save"], [data-w="saveadd"], [data-w="dup"]')], Wc = W;
     const busy = v => { btns.forEach(b => { b.disabled = v; }); if (Wc) Wc.saving = v; };
     busy(true); if (er) er.textContent = "";
     let ok = false, qid = null, audId = null, audData = null;
@@ -1037,6 +1029,7 @@ window.VDSetEd = function (V) {
     if (V.audKeep && Wc && Wc.bIds) Object.entries(Wc.bIds).forEach(([k, id]) => { if (Wc.baud && Wc.baud[k]) V.audKeep(id, Wc.baud[k].data); });
     const tipo = q.tipo; if (W === Wc) closeWinNow();
     renderList();
+    if (copia) { const nid = S && S.qs[qid] ? await dup(qid) : null; if (nid && S && S.qs[nid] && !W) openWin(nid); return; }      // v0.42-b1.2: ⧉ guarda y abre la copia
     if (goTo && S && S.qs[goTo]) { openWin(goTo); toast("✔ " + t("savedOk")); }       // b7: ‹ › guarda y pasa
     else if (andNew) openWin(null, tipo);
     else { const r = document.querySelector(`#seList [data-qid="${CSS.escape(qid)}"]`); if (r) { r.classList.add("s14hi"); try { r.scrollIntoView({ block: "nearest" }); } catch (e) {} setTimeout(() => r.classList.remove("s14hi"), 1600); } }
@@ -1051,5 +1044,5 @@ window.VDSetEd = function (V) {
   }
   wire();
   const draftAud = id => id === "__new" && W && W.aud ? W.aud.data : W && W.baud && W.baud[id] ? W.baud[id].data : null;
-  return { nuevoEd, open, close, leave, cur, onHead, openWin, closeWin: () => closeWin(), renderList, draftAud, _print: (qs, g) => V.printCards(qs, g), isOpen: () => !!S, win: () => !!W, _st: () => ({ S, W }) };
+  return { nuevoEd, open, close, leave, cur, onHead, openWin, closeWin: () => closeWin(), renderList, draftAud, _print: (qs, g) => V.printCards(qs, g), isOpen: () => !!S, win: () => !!W, navWin, _st: () => ({ S, W }) };
 };

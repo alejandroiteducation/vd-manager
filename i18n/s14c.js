@@ -5,7 +5,7 @@ const es = {
   /* editor del set */
   seInfo: "Info", seTimeAll: "Tiempo para todas", seAdd: "Añadir pregunta", seImportFrom: "Importar de", seImpList: "Lista/CSV/JSON", seImpSet: "Otro set",
   seQuestions: "Preguntas ({n})", seSelect: "Seleccionar", seEmpty: "Todavía no hay preguntas. Pulsa «➕ Añadir pregunta» o importa de Flashcards, de una lista o de otro set.",
-  seHelp: "Pulsa una pregunta para editarla. ⋮⋮ (o Alt+↑/↓) para cambiar el orden. El tiempo en gris es el del set; en negrita, el propio de la pregunta.",
+  seHelp: "Pulsa una pregunta para editarla. ⋮⋮ (o Alt+↑/↓) para cambiar el orden. Alt+←/→: set anterior o siguiente. El tiempo en gris es el del set; en negrita, el propio de la pregunta.",
   seDrag: "Arrastra para cambiar el orden (o Alt+↑/↓)", seTimeOwn: "Tiempo propio de esta pregunta", seTimeSet: "Tiempo del set", seIncomplete: "Incompleta: falta {f}",
   seBulk: "Cambiar…", seDelMany: "¿Borrar {n} preguntas?", seDeleted: "Pregunta borrada", seDeletedN: "{n} preguntas borradas", seUndo: "Deshacer",
   seGroups: "Grupos del set", seGroupsH: "(para «Clasifica»; separados por comas)",
@@ -61,7 +61,7 @@ const es = {
 const et = {
   seInfo: "Info", seTimeAll: "Aeg kõigile", seAdd: "Lisa küsimus", seImportFrom: "Impordi", seImpList: "Loend/CSV/JSON", seImpSet: "Teisest komplektist",
   seQuestions: "Küsimused ({n})", seSelect: "Vali", seEmpty: "Küsimusi veel pole. Vajuta «➕ Lisa küsimus» või impordi Flashcards’ist, loendist või teisest komplektist.",
-  seHelp: "Vajuta küsimusele, et seda muuta. ⋮⋮ (või Alt+↑/↓) muudab järjekorda. Hall aeg on komplekti oma, paks küsimuse enda oma.",
+  seHelp: "Vajuta küsimusele, et seda muuta. ⋮⋮ (või Alt+↑/↓) muudab järjekorda. Alt+←/→: eelmine või järgmine komplekt. Hall aeg on komplekti oma, paks küsimuse enda oma.",
   seDrag: "Lohista järjekorra muutmiseks (või Alt+↑/↓)", seTimeOwn: "Selle küsimuse oma aeg", seTimeSet: "Komplekti aeg", seIncomplete: "Pooleli: puudub {f}",
   seBulk: "Muuda…", seDelMany: "Kustutada {n} küsimust?", seDeleted: "Küsimus kustutatud", seDeletedN: "{n} küsimust kustutatud", seUndo: "Võta tagasi",
   seGroups: "Komplekti rühmad", seGroupsH: "(«Klassifitseeri» jaoks; komadega)",

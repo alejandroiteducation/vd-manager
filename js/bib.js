@@ -197,7 +197,8 @@ window.VDBib = function (V, X) {
     if (!r) return false;
     try { if (r.no.length) { const up = {}; r.no.forEach(id => { if (V.imgs()[id]) { V.imgs()[id].priv = true; up[id + "/priv"] = true; } }); await B.update(T("images"), up); }
       for (const x of r.i) if (x.words.length && !X.palOf(x.m).some(y => y.l)) await X.imgAssoc(x.id, x.words, true); } catch (e) { console.error(e); toast(t("saveError"), true); return false; }
-    const L = [...r.i.map(x => "img|" + x.id), ...r.p.map(p => "par|" + JSON.stringify([p.l1, p.w1, p.l2, p.w2]))]; if (L.length) { S.bulk = L.length + S.q.size; tocar(L, true); avance(); } X.redraw(); return true;
+    const L = [...r.i.map(x => "img|" + x.id), ...r.p.map(p => "par|" + JSON.stringify([p.l1, p.w1, p.l2, p.w2]))]; if (L.length) { tocar(L, true); S.bulk = S.q.size; avance(); }                       // v0.42-b1.2: sin contar dos veces lo que ya estaba en la cola
+    X.redraw(); return true;
   }
 
   /* ======================= 🛡 → 📚 BIBLIOTECA ======================= */

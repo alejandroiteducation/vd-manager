@@ -132,7 +132,7 @@ window.VDMando = function (V, A) {
       const gg = A.G(); if (!canTroll(gg)) return false;
       const L = A.duelTargets(), T = who === "all" ? L : L.filter(p => p.uid === who); if (!T.length) { toast(t("btNobody"), true); return false; }
       lastTroll = B.now(); const pin = A.PIN(), from = t("mdTeacher");
-      T.forEach(p => { if (kind === "own") A.duelTroll(p, k); else B.push(`rooms/${pin}/fx/${p.uid}`, { t: "jam", kind: k, from, at: B.now() }); });
+      T.forEach(p => { if (kind === "own") A.duelTroll(p, k); else B.push(`rooms/${pin}/fx/${p.uid}`, { t: "jam", kind: k, from, prof: true, at: B.now() }); });
       const what = kind === "own" ? TRI[k] + " " + t("tr_" + k) : t("jam_" + k), names = who === "all" ? t("mdAll") : T[0].name;
       B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "🎭 " + t("mdFeedJam", { name: names, j: what }) }); toast("🎭 " + names + " · " + what);
       return true;
@@ -166,12 +166,12 @@ window.VDMando = function (V, A) {
       if (B.now() - lastTroll < 4000) { toast(t("btWait"), true); return false; }
       const gg = A.G(); if (!canTroll(gg)) return false;
       const from = t("mdTeacher"), pin = A.PIN();
-      if (kind === "rain") { lastTroll = B.now(); A.fireEvent("lluvia", t("ev_lluvia")); return true; }
-      if (who === "all") { if (kind !== "jam") return false; lastTroll = B.now(); A.fireEvent(jam, null, null, from); return true; }
+      if (kind === "rain") { lastTroll = B.now(); A.fireEvent("lluvia"); return true; }
+      if (who === "all") { if (kind !== "jam") return false; lastTroll = B.now(); A.fireEvent(jam, null, "prof"); return true; }
       const p = target(); if (!p) { toast(t("btNobody"), true); return false; }
       lastTroll = B.now();
-      if (kind === "jam") { B.push(`rooms/${pin}/fx/${p.uid}`, { t: "jam", kind: jam, from, at: B.now() }); B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "🎭 " + t("mdFeedJam", { name: p.name, j: t("jam_" + jam) }) }); toast("🎭 " + p.name); }
-      if (kind === "steal") { const amt = Math.round((A.scOf(p.uid).score || 0) * .2); B.push(`rooms/${pin}/fx/${p.uid}`, { t: "steal", amount: amt, from, at: B.now() });
+      if (kind === "jam") { B.push(`rooms/${pin}/fx/${p.uid}`, { t: "jam", kind: jam, from, prof: true, at: B.now() }); B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "🎭 " + t("mdFeedJam", { name: p.name, j: t("jam_" + jam) }) }); toast("🎭 " + p.name); }
+      if (kind === "steal") { const amt = Math.round((A.scOf(p.uid).score || 0) * .2); B.push(`rooms/${pin}/fx/${p.uid}`, { t: "steal", amount: amt, from, prof: true, at: B.now() });
         B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "💰 " + t("mdFeedSteal", { name: p.name, n: amt }), big: true }); toast("💰 " + p.name + " −" + amt); }
       return true;
     }

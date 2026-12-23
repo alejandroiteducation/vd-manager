@@ -256,7 +256,7 @@
   const NOART = { art: false };
   function corregir(I, r, o) {
     let res = { ok: false, aviso: null }; const TIL = tilRegla(o);
-    if (r == null || r === "") return Object.assign(res, { sol: I.sol });
+    if (r == null || r === "") return Object.assign(res, { sol: solDe(I) });
     switch (I.tipo) {
       case "elegir": case "elegir_audio": case "intrusa": res.ok = I.clave.some(v => norm(v) === norm(r)); break;
       case "vf": { const v = r === true || r === "true" || r === "V" ? true : r === false || r === "false" || r === "F" ? false : null; res.ok = v !== null && v === I.clave; break; }
@@ -287,10 +287,11 @@
       }
     }
     if (!res.ok && res.aviso !== "tilde" && res.aviso !== "articulo") res.aviso = null;
-    return Object.assign(res, { sol: I.sol });
+    return Object.assign(res, { sol: solDe(I) });
   }
 
   /* ---------- solución y respuesta dada (texto) ---------- */
+  const solDe = I => I.tipo === "vf" ? solucion(I) : I.sol;                    // v0.42-b1.2: «Falso» se escribe en el idioma de quien lo lee, no en el del profesor
   function solucion(I) {
     switch (I.tipo) {
       case "vf": return I.clave ? T("vqTrue") : T("vqFalse") + (I.vfModo === "palabra" && I.vfw ? " · " + I.vfw : "");      // b5 (H1): falso → la palabra buena
@@ -576,6 +577,6 @@
     const f = el.querySelector("input.typein"); if (f && o.focus !== false) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
 
-  const api = { trad, explHTML, setEnv, preparar, corregir, solucion, textoDado, render, play, posiblesAuto, compara, relFallos, norm, sinTildes, rng, ESCRIBE, ORAL, vozDe, ENV, parecido, fonet, version: 3 };
+  const api = { trad, explHTML, setEnv, preparar, corregir, solucion, solDe, textoDado, render, play, posiblesAuto, compara, relFallos, norm, sinTildes, rng, ESCRIBE, ORAL, vozDe, ENV, parecido, fonet, version: 3 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.VQ = api;
 })(typeof window !== "undefined" ? window : globalThis);

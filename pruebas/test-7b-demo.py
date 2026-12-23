@@ -92,10 +92,15 @@ def editor(mobile):
         b.close()
 def seed_tm(page,sec):
     page.evaluate("(s)=>{const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const u=Object.keys(db.teachers)[0];Object.values(db.teachers[u].cards.b1).forEach(c=>{c.tm=s});localStorage.setItem('vdmDemoDB',JSON.stringify(db))}",sec)
+def siembra_tm(page,sec):
+    """La app guarda algo suyo al arrancar (avisos, ajustes) y podía pisar lo escrito por debajo: se espera, se escribe y se comprueba tras recargar."""
+    for _ in range(4):
+        page.wait_for_timeout(1500); seed_tm(page,sec); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(1200)
+        if page.evaluate("(s)=>{const db=JSON.parse(localStorage.getItem('vdmDemoDB'));const u=Object.keys(db.teachers)[0];return Object.values(db.teachers[u].cards.b1).every(c=>c.tm===s)}",sec): return
 def gameflow(mobile, rit, tmode):
     tag=("M" if mobile else "D")+f" {rit}/{tmode}"
     with sync_playwright() as p:
-        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login_old(page); seed_tm(page,3); page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500)
+        b,ctx=mk(mobile,p); page=newpage(ctx,tag); T.login_old(page); siembra_tm(page,3)
         to_settings(page); page.click("[data-mod=ffa]"); page.click("#suAdv"); page.wait_for_timeout(150); page.click(f"[data-rit={rit}]")
         for t in types(page): page.click(f"[data-ty={t}]")
         page.click("[data-ty=ipick]")

@@ -143,7 +143,8 @@ def run_c():
         if not vis(p, "#swIdi"): p.locator("[data-w=reglas]").click(); p.wait_for_timeout(200)
         ok("C5 la pregunta se juega en estonio: teclado õ ä ö ü y voz en estonio (idioma del set); ⚙ Reglas enseña «Estonio»", "õ" in kb and "ñ" not in kb and idi == "et" and p.input_value("#swIdi") == "et", (kb, idi))
         p.fill("#swTime", "7"); sv = save(p)
-        p.locator("#seList [data-qopen]").nth(2).click(); p.wait_for_selector("#seWin.on"); ph = p.get_attribute("#swTime", "placeholder"); p.fill("#swTime", "4"); sv2 = save(p)
+        p.locator("#seList [data-qopen]").nth(2).click(); p.wait_for_selector("#seWin.on"); p.wait_for_timeout(120)      # v0.42-b1.2: a los 30 ms la ventana pone el cursor en el primer campo; si la prueba escribía justo entonces, el 4 caía en otro (1 de cada ~15 veces)
+        ph = p.get_attribute("#swTime", "placeholder"); p.fill("#swTime", "4"); sv2 = save(p)
         T2 = [q.get("tiempo") for _, q in qs_of(p, u, sid)]
         ok("C6 ⏱ casilla libre: 7 s y 4 s se guardan tal cual; vacía = el del set (se ve en gris: 4)", sv and sv2 and T2[1] == 7 and T2[2] == 4 and ph == "4" and "7 s" in p.inner_text("#seList"), (T2, ph))
         p.locator("#seSide [data-se=timeall]").click(); p.wait_for_selector("#taT"); p.fill("#taT", "13"); p.click("#taOk"); p.wait_for_timeout(700)

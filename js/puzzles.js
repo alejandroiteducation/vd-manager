@@ -157,7 +157,8 @@ window.VDPuzzles = function (V) {
     const accBox = `<label>${esc(t("pzAcc"))}</label>
       <label class="fcopt"><input type="radio" name="zAcc" value="0" ${c.acc ? "" : "checked"}> ${esc(t("pzAccNo"))}</label>
       <label class="fcopt"><input type="radio" name="zAcc" value="1" ${c.acc ? "checked" : ""}> ${esc(t("pzAccYes"))}</label>`;
-    const r = await openModal(`<h2>${ICO[c.kind]} ${esc(t(id ? "pzEditT" : "pzNewT"))}</h2>
+    let paso = null; const veci = id ? NAV.lista("tpl", id) : [];                            // v0.42-b1.2: ‹ › guarda (si ha cambiado algo) y abre la de al lado
+    const r = await openModal(`${id ? NAV.html("tpl", id, { propio: true }) : ""}<h2>${ICO[c.kind]} ${esc(t(id ? "pzEditT" : "pzNewT"))}</h2>
       <label>${esc(t("pzKind"))}</label>
       <div class="pzkinds">${KINDS.map(k => `<label class="fcopt"><input type="radio" name="zKind" value="${k}" ${c.kind === k ? "checked" : ""} ${id ? "disabled" : ""}> ${ICO[k]} <span><b>${esc(kname(k))}</b><br><span class="muted" style="font-weight:500;font-size:13px">${esc(t("pzkh_" + k))}</span></span></label>`).join("")}</div>
       <label>${esc(t("fcName"))} *</label><input class="field w" id="zName" maxlength="80" value="${esc(nameDef)}">
@@ -185,7 +186,10 @@ window.VDPuzzles = function (V) {
         const nm = m.querySelector("#zName"); if (!nm.value) nm.focus();
         m.querySelector("#zBanks").onchange = e => { const b = e.target.dataset.b; if (!b) return; e.target.checked ? sel.add(b) : sel.delete(b);
           if (!nm.value.trim() && sel.size === 1) nm.value = V.banks()[[...sel][0]].name; };
-        m.querySelector("#zOk").onclick = async () => {
+        const foto = () => [...m.querySelectorAll("input,select")].map(i => /checkbox|radio/.test(i.type) ? i.checked : i.value).join("|"), f0 = foto();
+        m.querySelectorAll("[data-nvd]").forEach(b => b.onclick = async () => { paso = NAV.lado("tpl", id, +b.dataset.nvd); if (!paso) return; if (foto() === f0) return done(null); await guarda(); if (m.querySelector("#zOk")) paso = null; });
+        m.querySelector("#zOk").onclick = () => guarda();
+        const guarda = async () => {
           const err = m.querySelector("#zErr"), name = nm.value.trim(), k = kind(), v = s => m.querySelector(s).value, rad = s => m.querySelector(`[name="${s}"]:checked`).value === "1";
           if (!name) { err.textContent = t("nameRequired"); return; }
           if (!sel.size) { err.textContent = t("fcNeedBank"); return; }
@@ -198,6 +202,7 @@ window.VDPuzzles = function (V) {
           done({ name, cfg });
         };
       } });
+    if (paso) setTimeout(() => NAV.salta("tpl", paso, veci), 0);
     if (!r) return;
     const now = B.now();
     if (id) { await B.update(P("library/" + id), { name: r.name, cfg: r.cfg, updatedAt: now }); toast(t("savedOk")); if (n.pub) await publish(id, true, r); return id; }

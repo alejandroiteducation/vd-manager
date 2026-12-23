@@ -181,7 +181,7 @@ def run_b():
         ok("C5 tocar el número de la fila cambia el color de la marca", M[9]["col"] == 1 and M[8]["col"] == 1 and p.locator("#clPic .clpin.c1").count() == 2)
         p.click("#clAddM"); p.wait_for_timeout(300); X3, Y3 = pic_xy(p, "#clPic img", 50, 92); p.mouse.click(X3, Y3); p.wait_for_timeout(300)
         ok("C6 «＋ Añadir marca» deja una sin colocar; el siguiente toque la coloca", p.locator("[data-mrow]").count() == 11 and not p.locator("[data-mrow].unpl").count())
-        p.locator("[data-mdel='10']").click(); p.wait_for_timeout(1000)
+        p.locator("[data-mdel='10']").click(); p.wait_for_timeout(200); p.locator("#modal.on #mOk").count() and p.click("#mOk"); p.wait_for_timeout(1000)
         ok("C7 🗑 borra la marca", len((db(p, f"teachers/{u}/setx/{cid}") or {})["marcas"]) == 10)
         v_ed = axe(p, "#pCl")
 
@@ -199,6 +199,8 @@ def run_b():
         p.locator("#clpBoard .tb-mp[data-m='0']").click(); p.wait_for_selector("#clpBoard .tb-mpanel")
         zc = p.evaluate("""() => { const z = document.querySelector('.tb-mzoom'), cs = getComputedStyle(z), r = z.getBoundingClientRect(), pic = document.querySelector('#clpBoard .tb-pic').getBoundingClientRect();
           const [bx] = cs.backgroundSize.split(' ').map(parseFloat), [px, py] = cs.backgroundPosition.split(' ').map(parseFloat); return { cx: (r.width / 2 - px) / bx * 100, cy: (r.height / 2 - py) / (bx * pic.height / pic.width) * 100 }; }""")
+        pisa = p.evaluate("(() => { const x = document.querySelector('#clpBoard .tb-mpanel [data-x]').getBoundingClientRect(); return [...document.querySelectorAll('#clpBoard .tb-mob')].filter(b => { const r = b.getBoundingClientRect(); return r.left < x.right && r.right > x.left && r.top < x.bottom && r.bottom > x.top; }).map(b => b.innerText); })()")
+        ok("M · la ✕ no tapa ningún nombre (v0.42-b1.2)", not pisa, pisa)
         ops = p.eval_on_selector_all("#clpBoard .tb-mob", "b => b.map(x => x.innerText.trim())")
         ok("D3 tocar la marca → zona ampliada con la marca en el centro + las 10 tarjetas en botones grandes", abs(zc["cx"] - 29.2) < 1 and abs(zc["cy"] - 29.6) < 1 and sorted(ops) == sorted(c for c, _, _ in CIUDADES), (zc, ops))
         p.locator("#clpBoard .tb-mob", has_text="Sevilla").click(); p.wait_for_timeout(400)
@@ -270,7 +272,7 @@ def run_b():
         ok("F2 cambiar una pregunta a ⌨ Respuesta y escribir sus válidas", q11["tipo"] == "escribe" and q11.get("correcta") == ["perro", "el perro"], q11)
         p.click("#clAddQ"); p.wait_for_timeout(400)
         ok("F3 una pregunta a medias se avisa («no saldrá») y no bloquea ▶", "incompletas" in p.inner_text("#pCl") and not p.locator("#clPlay[disabled]").count())
-        p.locator("[data-qdel='12']").click(); p.wait_for_timeout(900)
+        p.locator("[data-qdel='12']").click(); p.wait_for_timeout(200); p.locator("#modal.on #mOk").count() and p.click("#mOk"); p.wait_for_timeout(900)
         p.click("#clPlay"); p.wait_for_selector("#clpBoard .tb-pz"); p.wait_for_timeout(600); cfg(p, eq="2")
         tiles = p.locator("#clpBoard .tb-pz").count(); pb = p.locator("#clpBoard .tb-pic").bounding_box()
         cover = p.evaluate("() => { const r = document.querySelector('#clpBoard .tb-pic').getBoundingClientRect(); let a = 0; document.querySelectorAll('#clpBoard .tb-pz').forEach(e => { const b = e.getBoundingClientRect(); a += b.width * b.height; }); return a / (r.width * r.height); }")

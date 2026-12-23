@@ -28,15 +28,19 @@ window.VDClase = function (V) {
 
   /* ======================= LISTA (pestaña 🧲) ======================= */
   function list() { return Object.entries(SETS()).filter(([, h]) => isCl(h)).map(([id, h]) => Object.assign({ id }, h)); }
+  function ordena(L, por) {
+    const byName = (a, b) => titleOf(a).localeCompare(titleOf(b), "es", { sensitivity: "base", numeric: true });
+    const SORT = { az: byName, za: (a, b) => byName(b, a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) };
+    return L.sort(SORT[por] || SORT.updated);
+  }
   function render() {
     const el = $("pCl"); if (!el || V.MAIN() !== "cl") return;
     if (ST.ed) return renderEd();
     const all = list(), q = norm(ST.q), folders = V.bfolders(), cur = folders[ST.cur] ? ST.cur : "";
-    const byName = (a, b) => titleOf(a).localeCompare(titleOf(b), "es", { sensitivity: "base", numeric: true });
-    const SORT = { az: byName, za: (a, b) => byName(b, a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) };
-    const arr = all.filter(h => q ? norm(titleOf(h)).includes(q) : ((h.carpeta && folders[h.carpeta]) ? h.carpeta : "") === cur).sort(SORT[ST.sort] || SORT.updated);
+    const arr = ordena(all.filter(h => q ? norm(titleOf(h)).includes(q) : ((h.carpeta && folders[h.carpeta]) ? h.carpeta : "") === cur), ST.sort);
     const fl = q ? [] : V.bfSorted(cur), path = V.bfPath(cur);
     const inF = id => { const ids = V.bfDesc(id); return all.filter(h => ids.has(h.carpeta || "x")).length; };
+    NAV.orden("cl", arr.map(h => h.id));                                            // v0.42-b1.2: ‹ ›
     el.innerHTML = `<div class="row clhead"><h2 style="margin:0">🧲 ${esc(t("nv_cl"))}</h2><span class="sp"></span>
         <button class="btn acc" id="clNew">➕ ${esc(t("clNew"))}</button><button class="btn small" id="clNewF">${esc(t("bfNew"))}</button></div>
       <p class="muted" style="margin:4px 0 10px">${esc(t("clHelp"))}</p>
@@ -89,13 +93,16 @@ window.VDClase = function (V) {
     const E = ST.ed; await goTab(); if (ST.ed !== E) return; if (window.NUEVO) { NUEVO.nuevo("cl", E.nid); render(); } if (pre.x && pre.titulo) save(true);
     setTimeout(() => { const i = $("clEdT"); if (i && !i.value) i.focus(); }, 40);
   }
-  async function edit(id) {
+  async function edit(id, o = {}) {
     const h = SETS()[id]; if (!isCl(h)) return; if (window.NUEVO) { const a = NUEVO.abierto(); if (a && a.id !== id && !await NUEVO.salir()) return; }
     let x = null; try { x = await B.get(P("setx/" + id)); } catch (e) { console.error(e); return toast(t("loadError"), true); }
     ST.ed = { id, tipo: h.tipo, head: Object.assign({}, h), x: edNorm(h.tipo, x || {}), st: "saved", tm: null, dirty: false };
-    await goTab(); if (window.NUEVO && ST.ed && ST.ed.id === id) { NUEVO.abre("cl", id); render(); }
+    await goTab(o.push); if (window.NUEVO && ST.ed && ST.ed.id === id) { NUEVO.abre("cl", id); render(); }
   }
-  async function goTab() { if (V.MAIN() !== "cl") await V.setMain("cl"); else render(); window.scrollTo(0, 0); V.navPush(); }
+  async function goTab(push) { if (V.MAIN() !== "cl") await V.setMain("cl"); else render(); window.scrollTo(0, 0); if (push === false) V.navReplace(); else V.navPush(); }
+  /* v0.42-b1.2: ‹ › entre las actividades de la carpeta, sean del tipo que sean. Primero se guarda; si no se puede, no se pasa */
+  NAV.def("cl", { hay: id => isCl(SETS()[id]) && !(window.OFF && OFF.orig("sets", id)), nombre: id => titleOf(SETS()[id]), ids: id => { const f = (SETS()[id] || {}).carpeta || "", by = ST.sort; return ordena(list().filter(h => (h.carpeta || "") === f), by).map(h => h.id); },
+    abrir: async id => { if (window.NUEVO && !await NUEVO.salir()) return; if (ST.ed && ST.ed.dirty && !await save(true)) return toast("⚠ " + t("clNotSaved"), true); if (ST.ed) clearTimeout(ST.ed.tm); await edit(id, { push: false }); } });
   async function leave() { if (ST.ed && ST.ed.dirty) await save(true); ST.ed = null; }
   /* v0.41-b2 · lo que necesita js/nuevo.js de una actividad recién creada */
   const idEd = E => E.id || E.nid;
@@ -182,7 +189,7 @@ window.VDClase = function (V) {
     if (tp === "ordena") { opts.push(sel("modo", x.modo, [["vertical", "clModeV"], ["horizontal", "clModeH"], ["libre", "clModeL"]])); opts.push(opt("numeros", x.numeros, "clNums")); }
     opts.push(opt("sonido", x.sonido, "clSound"));
     el.innerHTML = `<div class="cled">
-      <div class="row cledtop"><button class="btn small" id="clBack">← ${esc(t("nv_cl"))}</button><span class="cltp">${ico(tp)} ${esc(tName(tp))}</span>
+      <div class="row cledtop"><button class="btn small" id="clBack">← ${esc(t("nv_cl"))}</button>${E.id ? NAV.html("cl", E.id) : ""}<span class="cltp">${ico(tp)} ${esc(tName(tp))}</span>
         ${two ? `<button class="btn small" id="clSwap" title="${esc(t("clSwapH"))}">⇄ ${esc(tName(tp === "relaciona" ? "memory" : "relaciona"))}</button>` : ""}
         <span class="sp"></span><span id="clEdSt" class="muted clst"></span>
         ${window.NUEVO && NUEVO.es("cl", E.id || E.nid) ? `<button class="btn small acc" id="clSave" title="${esc(t("nuTip"))}">💾 ${esc(t("save"))}</button>` : ""}
@@ -242,16 +249,22 @@ window.VDClase = function (V) {
     el.querySelectorAll("[data-casplay]").forEach(b => b.onclick = () => { const path = pth(b); oir(card(path), langOfPath(path)); });
     el.querySelectorAll("[data-cashint]").forEach(b => b.onclick = () => { const path = pth(b), c = card(path); if (c.pista == null || (!c.pista && c._h)) { c.pista = c.pista || ""; c._h = !c._h; } setAt(x, path, c); renderEd(); setTimeout(() => { const i = $("pCl").querySelector(`[data-cas="${path}"] [data-caspista]`); if (i) i.focus(); }, 20); });
     el.querySelectorAll("[data-caspista]").forEach(i => i.oninput = () => { const path = pth(i), c = card(path); c.pista = i.value; setAt(x, path, c); touch(); });
-    const L = E.tipo === "ordena" ? x.items : x.pares, mv = (i, d) => { const j = i + d; if (!L || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; touch(); renderEd(); };
+    const L = E.tipo === "ordena" ? x.items : x.pares, mv = (i, d) => { const j = i + d; if (!L || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; touch(); renderEd(); NAV.brilla(`#clRows [data-row="${j}"]`); };
     el.querySelectorAll("[data-up]").forEach(b => b.onclick = () => mv(+b.dataset.up, -1)); el.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => mv(+b.dataset.dn, 1));
-    el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { L.splice(+b.dataset.del, 1); touch(); renderEd(); });
+    el.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const i = +b.dataset.del; if (await borra(L[i])) { L.splice(i, 1); touch(); renderEd(); } });
     const ad = $("clAdd"); if (ad) ad.onclick = () => addRow();
     const ax = $("clAddX"); if (ax) ax.onclick = () => { x.extra.push({ t: "" }); touch(); renderEd(); focusLast("[data-xrow]"); };
-    el.querySelectorAll("[data-xdel]").forEach(b => b.onclick = () => { x.extra.splice(+b.dataset.xdel, 1); touch(); renderEd(); });
+    el.querySelectorAll("[data-xdel]").forEach(b => b.onclick = async () => { const i = +b.dataset.xdel; if (await borra(x.extra[i])) { x.extra.splice(i, 1); touch(); renderEd(); } });
     const ag = $("clAddG"); if (ag) ag.onclick = () => { x.grupos.push({ fondo: { t: "" }, items: [{ t: "" }, { t: "" }] }); touch(); renderEd(); };
     el.querySelectorAll("[data-gdel]").forEach(b => b.onclick = async () => { const g = x.grupos[+b.dataset.gdel]; if (g.items.some(c => c.t || c.img) && !await confirmBox(t("clGroupDelQ"), t("delete"))) return; x.grupos.splice(+b.dataset.gdel, 1); touch(); renderEd(); });
     el.querySelectorAll("[data-giadd]").forEach(b => b.onclick = () => { const gi = +b.dataset.giadd; x.grupos[gi].items.push({ t: "" }); touch(); renderEd(); focusLast(`[data-grow^="${gi}."]`); });
-    el.querySelectorAll("[data-gidel]").forEach(b => b.onclick = () => { const [gi, i] = b.dataset.gidel.split(".").map(Number); x.grupos[gi].items.splice(i, 1); touch(); renderEd(); });
+    el.querySelectorAll("[data-gidel]").forEach(b => b.onclick = async () => { const [gi, i] = b.dataset.gidel.split(".").map(Number); if (await borra(x.grupos[gi].items[i])) { x.grupos[gi].items.splice(i, 1); touch(); renderEd(); } });
+  }
+
+  /* v0.42-b1.2: antes de quitar un elemento con algo dentro, pregunta (Enter = sí); los vacíos se quitan sin más */
+  async function borra(c) {
+    const E = ST.ed, uno = o => o && (o.t || o.texto || (o.a && o.a.t) || (o.b && o.b.t)) || "", algo = o => !!o && typeof o === "object" && (uno(o) || o.img || o.aud || o.vid || (o.media && o.media.img) || (o.correcta || []).length || algo(o.a) || algo(o.b));
+    if (!algo(c)) return true; const w = String(uno(c)).slice(0, 60); return !!await confirmBox(w ? t("nvDelRow", { w }) : t("nvDelRow0"), t("nvSi"), true, t("nvNoB")) && ST.ed === E;
   }
 
   /* ======================= 14F-2 · editor de 📍 Marcas y 🖼 Puzle de preguntas ======================= */
@@ -308,7 +321,7 @@ window.VDClase = function (V) {
           const sy = window.scrollY; touch(); renderEd(); window.scrollTo(0, sy); focusMark(i, true); };
       }
       el.querySelectorAll("[data-mcol]").forEach(b => b.onclick = () => { const m = x.marcas[+b.dataset.mcol]; m.col = ((m.col || 0) + 1) % 4; touch(); renderEd(); });
-      el.querySelectorAll("[data-mdel]").forEach(b => b.onclick = () => { x.marcas.splice(+b.dataset.mdel, 1); touch(); renderEd(); });
+      el.querySelectorAll("[data-mdel]").forEach(b => b.onclick = async () => { const i = +b.dataset.mdel; if (await borra(x.marcas[i].c)) { x.marcas.splice(i, 1); touch(); renderEd(); } });
       const am = $("clAddM"); if (am) am.onclick = () => { const last = x.marcas[x.marcas.length - 1]; x.marcas.push({ x: null, y: null, col: last ? last.col || 0 : 0, c: { t: "" } }); touch(); renderEd(); };
       return;
     }
@@ -330,7 +343,7 @@ window.VDClase = function (V) {
     el.querySelectorAll("[data-qprev]").forEach(b => b.onclick = () => previewQ(Q(+b.dataset.qprev)));
     const mvq = (i, d) => { const L = x.preguntas, j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; touch(); renderEd(); };
     el.querySelectorAll("[data-qup]").forEach(b => b.onclick = () => mvq(+b.dataset.qup, -1)); el.querySelectorAll("[data-qdn]").forEach(b => b.onclick = () => mvq(+b.dataset.qdn, 1));
-    el.querySelectorAll("[data-qdel]").forEach(b => b.onclick = () => { x.preguntas.splice(+b.dataset.qdel, 1); touch(); renderEd(); });
+    el.querySelectorAll("[data-qdel]").forEach(b => b.onclick = async () => { const i = +b.dataset.qdel; if (await borra(x.preguntas[i])) { x.preguntas.splice(i, 1); touch(); renderEd(); } });
     const aq = $("clAddQ"); if (aq) aq.onclick = () => { const prev = x.preguntas[x.preguntas.length - 1], tp = prev && QT.includes(prev.tipo) ? prev.tipo : "elegir";
       x.preguntas.push(tp === "elegir" ? { tipo: "elegir", correcta: [], auto_incorrectas: true } : tp === "vf" ? { tipo: "vf", vf: true } : { tipo: "escribe" }); touch(); renderEd();
       setTimeout(() => { const r = $("pCl").querySelector(`[data-q="${x.preguntas.length - 1}"] [data-qf="texto"]`); if (r) r.focus(); }, 20); };

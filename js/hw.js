@@ -113,6 +113,7 @@ window.VDHw = function (V) {
     if (TH.filter === "closed") L.reverse();
     const gm = groupsMap();
     const chip = (k, label) => `<button class="chip${TH.filter === k ? " on" : ""}" data-hf="${k}">${esc(label)} (${n(k)})</button>`;
+    NAV.orden("hw", L.map(h => h.id));                                              // v0.42-b1.2: ‹ ›
     el.innerHTML = `<div class="row"><h2 style="margin:0">📝 ${esc(t("hwTitle"))}</h2><span class="sp"></span><button class="btn acc small" id="hwNew">➕ ${esc(t("hwNew"))}</button></div>
       <p class="muted" style="font-size:14px;margin-top:4px">${esc(t("hwHelp"))}</p>
       <div class="chips" style="margin:8px 0 12px">${chip("open", t("hwOpen"))}${chip("soon", t("hwSoon"))}${chip("closed", t("hwClosed"))}${chip("all", t("stuAll"))}</div>
@@ -179,7 +180,7 @@ window.VDHw = function (V) {
       <h3>2. ${esc(t("setupBanks"))}</h3>
       <input class="field" id="hfBq" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
       <div class="bpick">${banks.filter(b => !bq || norm(b.name).includes(norm(bq))).map(b => `<label class="bp${F.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-fbank="${b.id}" ${F.banks.includes(b.id) ? "checked" : ""}>
-        <span><b>${esc(b.name)}</b><small>${esc(V.catName(b.cat))} · ${b.nw || 0} ${esc(t("wordsShort"))} · ${b.nq || 0} ${esc(t("qsShort"))}</small></span></label>`).join("") || `<p class="muted">${esc(t("setupNoBanks"))}</p>`}</div>
+        <span><b>${esc(b.name)}</b><small>${esc(V.catName(b.cat))} · ${esc(V.cuentaSet(b))}</small></span></label>`).join("") || `<p class="muted">${esc(t("setupNoBanks"))}</p>`}</div>
       <h3>3. ${esc(t("setupTypes"))}</h3>
       ${K().formChipsHTML ? K().formChipsHTML(typeChip) : grp("w", "tgWords") + grp("q", "tgQs") + grp("t", "tgTildes")}
       ${F.types.some(x => (QG.TYPES[x] || {}).k === "vo") ? `<p class="muted" style="font-size:13px">🎤 ${esc(t("hwVoiceNote"))}</p>` : ""}
@@ -352,6 +353,7 @@ window.VDHw = function (V) {
   }
 
   /* ---- detalle: estadísticas sin nota ---- */
+  NAV.def("hw", { hay: id => !!TH.list[id], nombre: id => (TH.list[id] || {}).title || "", ids: () => vals(TH.list).sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0)).map(h => h.id), abrir: async id => { await openDetail(id); window.scrollTo(0, 0); } });
   async function openDetail(id) {
     if (window.setMainHw) await window.setMainHw();
     TH.view = "detail"; TH.cur = id; TH.perQ = null; unsubDetail();
@@ -385,7 +387,7 @@ window.VDHw = function (V) {
     const kp = (v, l) => `<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`;
     const stTag = x => { const s = stuState(x.r, h); return `<span class="hwst ${s}">${esc(t("hwSt_" + s))}</span>`; };
     const podium = played.filter(x => x.r && x.r.n > 0).slice(0, 3);
-    el.innerHTML = `<div class="row"><button class="btn small" id="hdBack">← ${esc(t("hwTitle"))}</button><h2 style="margin:0;overflow-wrap:anywhere">${gameIco(h.game)} ${esc(h.title)}</h2><span class="sp"></span>
+    el.innerHTML = `<div class="row"><button class="btn small" id="hdBack">← ${esc(t("hwTitle"))}</button>${NAV.html("hw", id)}<h2 style="margin:0;overflow-wrap:anywhere">${gameIco(h.game)} ${esc(h.title)}</h2><span class="sp"></span>
         <button class="btn icon" id="hdMore" aria-label="${esc(t("actions"))}">⋯</button></div>
       <p class="muted" style="margin:4px 0">${esc(gName(h.game))} · ${esc((h.banks || []).join(", "))} · ${esc(goalTxt(h))} · ${esc(Object.keys(h.groups || {}).map(g => (gm[g] || {}).name || h.groups[g]).join(", "))}</p>
       <p style="margin:4px 0;font-size:16px"><span class="hwst ${st}">${esc(t("hwS_" + st))}</span> ${esc(t("hwOpenAt"))}: ${esc(fmtWhen(h.openAt))} · ${esc(t("hwDueAtL"))}: <b>${esc(fmtWhen(h.dueAt))}</b>${h.due0 && h.due0 !== h.dueAt ? ` <span class="muted">(${esc(t("hwDue0", { d: fmtWhen(h.due0) }))})</span>` : ""}</p>
