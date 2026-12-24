@@ -125,5 +125,5 @@ window.VDDic = (() => {
     });
     return out.sort((x, y) => x.o - y.o || x.i - y.i).map(({ t, a, b }) => ({ t, a, b }));
   }
-  return { LANGS, usa, cargar, listo: () => !!D, buscar, suelta, letras, soloLetras, parecida, filtrar, clave, limpio, fold, sinArt, _usar: usar };
+  return { LANGS, usa, cargar, listo: () => !!D, buscar, suelta, letras, soloLetras, parecida, conocida: (w, l) => !!D && usa(l) && conocida(clave(w, l), l), filtrar, clave, limpio, fold, sinArt, _usar: usar };
 })();

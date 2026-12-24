@@ -998,6 +998,20 @@ window.VDVlib = function (V) {
   }
   async function bibCard(sid, cid) { const s = S[sid], c = s && ((await rawOf(sid)) || {})[cid]; return c ? { words: rowWords(s, c), img: c.img && c.img !== "" ? c.img : "" } : null; }
   async function bibAll() { const out = []; for (const [id, s] of Object.entries(S)) if (!(window.NUEVO && NUEVO.es("fc", id))) for (const c of Object.values(await rawOf(id))) if (c) { const w = rowWords(s, c); if (w.length > 1) out.push(w); } return out; }
+  /* v0.43-b1.1 · «📍 Ir a la palabra» (js/revisa.js): fichas que cumplen test(palabras, ficha), con su número en la lista y la tarjeta entera */
+  async function fichas(test) {
+    const out = []; for (const [id, s] of Object.entries(S)) { if (window.NUEVO && NUEVO.es("fc", id)) continue;
+      Object.entries(await rawOf(id)).filter(x => x[1]).sort((a, b) => (a[1].pos || 0) - (b[1].pos || 0)).forEach(([cid, c], i) => { if (test(rowWords(s, c), c)) out.push({ k: "fc", set: id, id: cid, name: s.name || "", n: i + 1, img: c.img || "",
+        words: textCols(s).map(col => ({ l: lgOf(c, col), w: `${(c.a || {})[col.id] || ""} ${(c.v || {})[col.id] || ""}`.trim() })).filter(x => x.w) }); }); }
+    return out;
+  }
+  /* cambia palabras de una ficha desde 🛡 → ✎ Corregir. f(idioma, texto, artículo) → {w, art?}, o null si esa casilla no cambia. Si ese set estaba abierto, se guarda y se cierra */
+  async function corrigeFicha(id, cid, f) {
+    const s = S[id]; if (!s) return 0; if (ED && ED.id === id && await closeEd(true) === false) return 0;
+    const all = await rawOf(id), c = all[cid]; if (!c) return 0; const N = JSON.parse(JSON.stringify(c)), up = {}, pon = (k, col, v) => { up[P(`vlib/c/${id}/${cid}/${k}/${col}`)] = v || null; if (v) (N[k] = N[k] || {})[col] = v; else if (N[k]) delete N[k][col]; }; let n = 0;
+    textCols(s).forEach(col => { const v = String((c.v || {})[col.id] || "").trim(); if (!v || (c.tr && c.tr[col.id])) return; const r = f(lgOf(c, col), v, col.art ? (c.a || {})[col.id] || "" : null); if (!r) return; n++; pon("v", col.id, r.w); if (r.art !== undefined && col.art) pon("a", col.id, r.art); if ((c.sy || {})[col.id]) pon("sy", col.id, null); });
+    if (!n) return 0; up[P(`vlib/s/${id}/updatedAt`)] = B.now(); await B.update("", up); rawSet(id, { ...all, [cid]: N }); if (S[id] && S[id].pub) publish(id, { quiet: true }); return n;
+  }
   const bibEditing = () => { const tr = ED && document.activeElement && document.activeElement.closest && document.activeElement.matches("input,textarea") && document.activeElement.closest("#vlEd tr[data-id]"); return tr ? ED.id + "|" + tr.dataset.id : ""; };
   async function flush() { if (ED) { commitPending(); if (ED.timer || ED.metaP) await saveNow(); } }
   /* el borrador se convierte en set para lo que lo necesita (flashcards, enlace, columnas…) */
@@ -1952,7 +1966,7 @@ window.VDVlib = function (V) {
 
   NAV.def("fc", { hay: id => !!S[id], nombre: id => (S[id] || {}).name || "", ids: id => sortItems(kidsS(sFol(S[id] || {}))).map(x => x.id),                              // v0.42-b1.2: ‹ ›
     abrir: async id => { await openEd(id, { push: false }); if (ED && ED.id === id) { V.navReplace(); window.scrollTo(0, 0); } } });
-  return { nuevoEd, has: id => !!S[id], teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, imgWords, bibCard, bibAll, bibEditing, setRows, wordCards, pendingFc,
+  return { nuevoEd, has: id => !!S[id], teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, imgWords, bibCard, bibAll, bibEditing, fichas, corrigeFicha, setRows, wordCards, pendingFc,
     abrir: id => openEd(id), newSet: pid => newSet(pid === undefined ? X.cur : pid), newFolder: pid => newFolder(pid === undefined ? X.cur : pid), openFc, publish,
     _state: () => ({ F, S, X, ED }) };
 };

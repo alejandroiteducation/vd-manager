@@ -240,7 +240,7 @@ window.VDStoryStudent = function (V) {
       draw(); return;
     }
     let st = r.stars != null ? r.stars : C.starsOf(r.pct || 0, c.stars);
-    if (n.k === "boss" && n.mode !== "test") st = r.passed ? Math.max(1, st) : 0;
+    if (n.k === "boss") st = r.passed ? Math.max(1, st) : 0;
     if (r.out === "hearts") st = 0;
     const prev = S.cur.prog[id] || {};
     const rec = { s: Math.max(prev.s || 0, st), best: Math.max(prev.best || 0, r.pct || 0), last: r.pct || 0, tries: (prev.tries || 0) + 1, err: (prev.err || 0) + (r.bad || 0), ms: (prev.ms || 0) + Math.max(0, Math.round(r.ms || 0)), at: now, w: S.wid, sub: e.id, k: n.k }; if (n.k === "teo") Object.assign(rec, teoCampos(prev, { lec: r.lec }, sal0));

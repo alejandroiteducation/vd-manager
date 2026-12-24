@@ -7,6 +7,7 @@
    EN LA CUENTA  images/{id}/bid = iid compartida ("~iid" = se parece mucho a esa y no ha entrado) · bc = iid de la que se copió · priv = 🔒 No compartir · profile/bibAsk = ya se ha preguntado por lo anterior
 
    CUÁNDO ENTRA: lo que el profesor escribe, elige o pone se apunta en una cola (tocar) y se manda unos segundos después de guardar, ya con la palabra terminada.
+   REVISAR (v0.43-b1.1): propuesta, dónde está, quién y «para luego», en js/revisa.js.
    La cola se guarda en este navegador: si se cierra la app o no hay internet, sigue la próxima vez. Manda database.rules.json. */
 window.VDBib = function (V, X) {
   "use strict";
@@ -14,8 +15,9 @@ window.VDBib = function (V, X) {
   const LG = ["es", "et", "en", "ru"], ESPERA = window.VDM_BIB_MS || 12000, SIDE = 640, MAXB = 75000, MAXD = 100000, MINI = 160, MAXM = 12000, LIM = 300;
   const me = () => V.user.uid, T = p => `teachers/${me()}/${p}`, ents = o => Object.entries(o || {}), dormir = ms => new Promise(r => setTimeout(r, ms));
   const denied = e => /permission[-_ ]?denied/i.test(String((e && (e.code || "")) + " " + ((e && e.message) || "")));
+  const RV = () => window.REV;                                                              // v0.43-b1.1: js/revisa.js
   const S = { on: false, seq: 0, q: new Map(), tm: null, run: false, hecho: new Set(), bulk: 0, ret: {}, dic: null };
-  const A = { on: false, offs: [], sus: {}, nue: {}, den: {}, img: {}, tab: "", pg: 0, sel: new Set(), mini: new Map(), pal: new Map() };
+  const A = { on: false, offs: [], sus: {}, nue: {}, den: {}, img: {}, tab: "", pg: 0, sel: new Set(), mini: new Map(), pal: new Map(), who: new Map(), solo: false, esp: false };
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
   const huella = async d => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(d))).slice(0, 40), IID = /^[a-f0-9]{40}$/;
 
@@ -34,7 +36,7 @@ window.VDBib = function (V, X) {
   const parejas = L => { const W = L.map(x => palabra(x.l, x.w)).filter(Boolean), out = []; W.forEach((a, i) => W.slice(i + 1).forEach(b => { const p = pareja(a, b); if (p) out.push(p); })); return out; };
   const enDic = p => { const h = (a, la, b, lb) => D().buscar(a, la, lb, true).some(x => D().clave(x, lb) === D().clave(b, lb)); return h(p.w1, p.l1, p.w2, p.l2) || h(p.w2, p.l2, p.w1, p.l1); };
   const dirs = (p, st, n) => { const vis = /^(dic|new|ok|col)$/.test(st); return { [`bib/dir/${p.l1}/${keyOf(p.w1)}/${p.pid}`]: vis ? { l: p.l2, w: p.w2, st, n } : null, [`bib/dir/${p.l2}/${keyOf(p.w2)}/${p.pid}`]: vis ? { l: p.l1, w: p.w1, st, n } : null }; };
-  const sirve = p => !(D().fold(p.w1) === D().fold(p.w2) && !enDic(p));                    // iguales en los dos idiomas y fuera del diccionario: nombre propio
+  const sirve = p => !(D().fold(p.w1) === D().fold(p.w2) && !enDic(p)) && !RV().mal(p).length;      // iguales en los dos idiomas y fuera del diccionario: nombre propio · v0.43-b1.1 (fallo 19): tampoco «cara» ↔ «la cara» con el segundo lado puesto como estonio
   async function contarPareja(p) {
     if (!p || S.hecho.has(p.pid) || !sirve(p)) return false;
     for (let k = 0; ; k++) {
@@ -65,7 +67,7 @@ window.VDBib = function (V, X) {
   const N = 24; function muestra(i) { const c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, N, N); x.drawImage(i, 0, 0, N, N); return { p: x.getImageData(0, 0, N, N).data, r: (i.naturalWidth || 1) / (i.naturalHeight || 1) }; }
   function parecidas(a, b) { if (Math.abs(Math.log(a.r / b.r)) > .06) return false; let s = 0, n = 0; for (let k = 0; k < a.p.length; k += 4) { if (Math.min(a.p[k], a.p[k + 1], a.p[k + 2]) > 240 && Math.min(b.p[k], b.p[k + 1], b.p[k + 2]) > 240) continue; n++; s += (Math.abs(a.p[k] - b.p[k]) + Math.abs(a.p[k + 1] - b.p[k + 1]) + Math.abs(a.p[k + 2] - b.p[k + 2])) / 3; } return !n || s / n < 12; }
   const lwPath = (iid, lw) => { const i = lw.indexOf(":"); return `bib/imgp/${lw.slice(0, i)}/${lw.slice(i + 1)}/${iid}`; };
-  const lws = L => [...new Set(L.map(x => palabra(x.l, x.w)).filter(Boolean).map(x => x.l + ":" + x.k))];
+  const lws = L => [...new Set(L.map(x => palabra(x.l, x.w)).filter(x => x && !RV().esp(x.l, x.w)).map(x => x.l + ":" + x.k))];
   async function marcaImg(id, patch) { const m = V.imgs()[id]; if (!m) return; for (const [k, v] of Object.entries(patch)) v == null ? delete m[k] : m[k] = v; await B.update(T("images/" + id), patch); }
   const compartible = m => !!(m && !m.fondo && !m.priv && !m.bc);
   async function compartir(id, extra) {
@@ -202,61 +204,95 @@ window.VDBib = function (V, X) {
   }
 
   /* ======================= 🛡 → 📚 BIBLIOTECA ======================= */
-  const TABS = [["den", "⚑"], ["sus", "✍"], ["nue", "🔤"], ["img", "🖼"]], PG = { sus: 50, nue: 50, den: 30, img: 30 };
-  const cuantos = () => A.on ? TABS.reduce((s, [k]) => s + Object.keys(A[k]).length, 0) : 0;
-  function adminOn() { adminOff(); A.on = true; const w = (k, p, st) => A.offs.push(B.onQuery(p, "st", st, v => { A[k] = v || {}; X.nav(); draw(); }, LIM, e => console.warn(k, e))); w("den", "bib/img", "den"); w("sus", "bib/pal", "sus"); w("nue", "bib/pal", "new"); w("img", "bib/img", "new"); }
-  function adminOff() { A.offs.forEach(f => { try { f(); } catch (e) {} }); A.offs = []; A.on = false; A.sus = {}; A.nue = {}; A.den = {}; A.img = {}; A.sel.clear(); }
+  const TABS = [["den", "⚑"], ["sus", "✍"], ["nue", "🔤"], ["img", "🖼"], ["lue", "🕓"]], PG = { sus: 50, nue: 50, den: 30, img: 30, lue: 50 };
+  const esImg = id => IID.test(id), lue = () => ["sus", "nue", "img"].flatMap(k => ents(A[k])).filter(([id]) => RV().luego(id));                  // 🕓 lo que el administrador ha dejado para luego: aparte y sin contar en el aviso
+  const deTab = k => k === "lue" ? lue() : k === "den" ? ents(A.den) : ents(A[k]).filter(([id]) => !RV().luego(id));
+  const cuantos = () => A.on ? ["den", "sus", "nue", "img"].reduce((s, k) => s + deTab(k).length, 0) : 0;
+  function adminOn() { adminOff(); A.on = true; const w = (k, p, st) => A.offs.push(B.onQuery(p, "st", st, v => { A[k] = v || {}; X.nav(); draw(); }, LIM, e => console.warn(k, e))); w("den", "bib/img", "den"); w("sus", "bib/pal", "sus"); w("nue", "bib/pal", "new"); w("img", "bib/img", "new"); RV().adminOn(() => { X.nav(); draw(); const h = $("adBody"); if (h && h.dataset.sug && V.MAIN() === "admin") CU.render(); }); }
+  function adminOff() { A.offs.forEach(f => { try { f(); } catch (e) {} }); A.offs = []; A.on = false; RV().adminOff(); A.solo = false; A.sus = {}; A.nue = {}; A.den = {}; A.img = {}; A.sel.clear(); }
   let dt = null; const draw = () => { clearTimeout(dt); dt = setTimeout(() => { const el = $("adBody"); if (A.on && el && el.dataset.bib && V.MAIN() === "admin" && !el.contains(document.activeElement && document.activeElement.matches("input,select,textarea") && document.activeElement.type !== "checkbox" ? document.activeElement : null)) CU.render(); }, 60); };
   const lim = n => n >= LIM ? LIM + "+" : n;
+  const listo = () => !!D() && D().listo();
   function renderAdmin(el) {
-    if (!el) return; el.dataset.bib = "1"; if (!A.tab) A.tab = (TABS.find(([k]) => Object.keys(A[k]).length) || ["nue"])[0];
-    const L = ents(A[A.tab]).sort((a, b) => (b[1].n || 0) - (a[1].n || 0) || (a[1].at || 0) - (b[1].at || 0)), n = PG[A.tab], max = Math.max(0, Math.ceil(L.length / n) - 1); A.pg = Math.min(A.pg, max); const V0 = L.slice(A.pg * n, A.pg * n + n), ids = new Set(L.map(x => x[0])); [...A.sel].forEach(x => { if (!ids.has(x)) A.sel.delete(x); });
-    el.innerHTML = `<div class="subtabs bbtabs">${TABS.map(([k, i]) => `<button class="tab${k === A.tab ? " on" : ""}" data-bt="${k}">${i} ${esc(t("bbT_" + k))}${Object.keys(A[k]).length ? ` <span class="cubadge">${lim(Object.keys(A[k]).length)}</span>` : ""}</button>`).join("")}</div><p class="muted" style="font-size:14px">${esc(t("bbH_" + A.tab))}</p>`
-      + (!V0.length ? `<p class="bbnada">✔ ${esc(t("bbVacio"))}</p>` : A.tab === "sus" || A.tab === "nue" ? palHTML(V0) : imgHTML(V0))
+    if (!el) return; el.dataset.bib = "1"; if (!A.tab) A.tab = (TABS.find(([k]) => k !== "lue" && deTab(k).length) || ["nue"])[0]; const pal = A.tab === "sus" || A.tab === "nue";
+    if (!listo() && cuantos() && !A.esp) { A.esp = true; window.VDTr.dic().then(ok => { A.esp = false; if (ok) draw(); }); }                      // las propuestas salen del diccionario: al llegar, se repinta
+    const M = pal && listo() ? deTab(A.tab).filter(([, p]) => RV().mal(p).length) : []; if (!M.length) A.solo = false;
+    const L = (A.solo && M.length ? M : deTab(A.tab)).sort((a, b) => esImg(a[0]) - esImg(b[0]) || (b[1].n || 0) - (a[1].n || 0) || (a[1].at || 0) - (b[1].at || 0)), n = PG[A.tab], max = Math.max(0, Math.ceil(L.length / n) - 1); A.pg = Math.min(A.pg, max); const V0 = L.slice(A.pg * n, A.pg * n + n), ids = new Set(L.map(x => x[0])); [...A.sel].forEach(x => { if (!ids.has(x)) A.sel.delete(x); });
+    const VP = V0.filter(x => !esImg(x[0])), VI = V0.filter(x => esImg(x[0]));
+    el.innerHTML = `<div class="subtabs bbtabs">${TABS.map(([k, i]) => { const c = deTab(k).length; return `<button class="tab${k === A.tab ? " on" : ""}" data-bt="${k}">${i} ${esc(t("bbT_" + k))}${c ? ` <span class="cubadge${k === "lue" ? " gris" : ""}">${lim(c)}</span>` : ""}</button>`; }).join("")}</div><p class="muted" style="font-size:14px">${esc(t("bbH_" + A.tab))}</p>`
+      + (M.length ? `<div class="cunote rvbar2"><span>⚠ ${esc(t(M.length > 1 ? "rvEspN" : "rvEsp1", { n: M.length }))}</span><button class="btn small" id="rvSolo">${esc(t(A.solo ? "rvTodas" : "rvSolo"))}</button><button class="btn small bad" id="rvOut">🗑 ${esc(t("rvQuitar", { n: M.length }))}</button></div>` : "")
+      + (!V0.length ? `<p class="bbnada">✔ ${esc(t("bbVacio"))}</p>` : (VP.length ? palHTML(VP) : "") + (VI.length ? imgHTML(VI) : ""))
       + (max ? `<div class="row c"><button class="btn small" data-pg="-1"${A.pg ? "" : " disabled"}>‹</button><span>${A.pg + 1} / ${max + 1}</span><button class="btn small" data-pg="1"${A.pg < max ? "" : " disabled"}>›</button></div>` : "");
-    el.querySelectorAll("[data-bt]").forEach(b => b.onclick = () => { A.tab = b.dataset.bt; A.pg = 0; A.sel.clear(); renderAdmin(el); });
+    el.querySelectorAll("[data-bt]").forEach(b => b.onclick = () => { A.tab = b.dataset.bt; A.pg = 0; A.solo = false; A.sel.clear(); renderAdmin(el); });
     el.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { A.pg += +b.dataset.pg; A.sel.clear(); renderAdmin(el); });
-    A.tab === "sus" || A.tab === "nue" ? palWire(el, V0) : imgWire(el, V0);
+    if (M.length) { $("rvSolo").onclick = () => { A.solo = !A.solo; A.pg = 0; A.sel.clear(); renderAdmin(el); };
+      $("rvOut").onclick = async e => { const b = e.currentTarget; if (!await confirmBox(t("rvQuitarQ", { n: M.length }) + " " + M.slice(0, 6).map(([, p]) => orden(p).map(x => x[1]).join(" ↔ ")).join(" · ") + (M.length > 6 ? "…" : ""), t("delete"))) return; b.disabled = true; let ok = 0; for (const [pid] of M) if (await palSt(pid, "no")) ok++; toast("✔ " + t("bbDone", { n: ok })); draw(); }; }
+    if (VP.length) palWire(el, VP); if (VI.length) imgWire(el, VI);
   }
   /* --- palabras --- */
   const snUrl = p => { const w = p.l1 === "et" ? p.w1 : p.l2 === "et" ? p.w2 : ""; return w ? "https://sonaveeb.ee/search/unif/dlall/dsall/" + encodeURIComponent(w) : ""; };
   const orden = p => p.l2 === "es" ? [[p.l2, p.w2], [p.l1, p.w1]] : [[p.l1, p.w1], [p.l2, p.w2]];                                     // el español, delante
+  const LEN = l => t("vlLang_" + l).toLowerCase();
+  const propHTML = p => { if (!listo()) return ""; const M = RV().mal(p), r = RV().propuesta(p), n = r && (r.w1 !== p.w1 ? 1 : 2);
+    return (M.length ? `<small class="rvesp">⚠ ${esc(M.map(i => t("rvEsp", { w: p["w" + i], l: LEN(p["l" + i]) })).join(" · "))}</small>` : "")
+      + (r ? `<small class="rvprop">💡 ${esc(t(r.por === "dic" ? "rvDic" : "rvProp"))} <b lang="${p["l" + n]}">${esc(r.por === "dic" ? r["w" + n] : orden({ ...p, w1: r.w1, w2: r.w2 }).map(x => x[1]).join(" ↔ "))}</b> <button class="btn small" data-p="use">${esc(t("rvUsar"))}</button></small>` : ""); };
   const palHTML = L => `<div class="row bbsel"><label class="cuchk" style="margin:0"><input type="checkbox" id="bpAll"> <span>${esc(t("selectAll"))}</span></label><span class="sp"></span><button class="btn small acc" data-many="ok" disabled>✔ ${esc(t("bbKeep"))}</button><button class="btn small" data-many="col" disabled>💬 ${esc(t("bbCol"))}</button><button class="btn small bad" data-many="no" disabled>🗑 ${esc(t("delete"))}</button></div>`
-    + L.map(([pid, p]) => { const [a, b] = orden(p), u = snUrl(p); return `<div class="curow" data-pid="${esc(pid)}"><input type="checkbox" class="bbck" data-ck="${esc(pid)}"${A.sel.has(pid) ? " checked" : ""} aria-label="${esc(a[1])}"><div class="cuinfo"><span class="bbpar"><b lang="${a[0]}">${esc(a[1])}</b> <small>${a[0].toUpperCase()}</small> ↔ <b lang="${b[0]}">${esc(b[1])}</b> <small>${b[0].toUpperCase()}</small></span><small class="muted">👥 ${esc(t(p.n > 1 ? "bbN" : "bbN1", { n: p.n }))}<span data-dym="${esc(pid)}"></span></small></div>
-      <div class="cubtns"><button class="btn small acc" data-p="ok" title="${esc(t("bbKeep"))}">✔ ${esc(t("bbKeep"))}</button><button class="btn small" data-p="fix">✎ ${esc(t("bbFix"))}</button><button class="btn small" data-p="col">💬 ${esc(t("bbCol"))}</button><button class="btn small" data-p="no">🗑 ${esc(t("delete"))}</button>${u ? `<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener">🔎 Sõnaveeb</a>` : ""}</div></div>`; }).join("");
+    + L.map(([pid, p]) => { const [a, b] = orden(p), u = snUrl(p), lg = RV().luego(pid); return `<div class="curow" data-pid="${esc(pid)}"><input type="checkbox" class="bbck" data-ck="${esc(pid)}"${A.sel.has(pid) ? " checked" : ""} aria-label="${esc(a[1])}"><div class="cuinfo"><span class="bbpar"><b lang="${a[0]}">${esc(a[1])}</b> <small>${a[0].toUpperCase()}</small> ↔ <b lang="${b[0]}">${esc(b[1])}</b> <small>${b[0].toUpperCase()}</small></span><small class="muted"><span data-who="${esc(pid)}">👥 ${esc(t(p.n > 1 ? "bbN" : "bbN1", { n: p.n }))}</span><span data-dym="${esc(pid)}"></span></small>${propHTML(p)}</div>
+      <div class="cubtns"><button class="btn small acc" data-p="ok" title="${esc(t("bbKeep"))}">✔ ${esc(t("bbKeep"))}</button><button class="btn small" data-p="fix">✎ ${esc(t("bbFix"))}</button><button class="btn small" data-p="ir">📍 ${esc(t("rvIr"))}</button><button class="btn small" data-p="lue">${lg ? "↩ " + esc(t("rvLuegoX")) : "🕓 " + esc(t("rvLuego"))}</button><button class="btn small" data-p="col">💬 ${esc(t("bbCol"))}</button><button class="btn small" data-p="no">🗑 ${esc(t("delete"))}</button>${u ? `<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener">🔎 Sõnaveeb</a>` : ""}</div></div>`; }).join("");
+  const parHTML = p => orden(p).map(([l, w]) => `<b lang="${l}">${esc(w)}</b> <small>${l.toUpperCase()}</small>`).join(" ↔ ");
   function palWire(el, L) {
     const q = s => [...el.querySelectorAll(s)], sel = () => q("[data-many]").forEach(b => { b.disabled = !A.sel.size; }); sel(); const all = el.querySelector("#bpAll"); if (all) all.onchange = () => { q("[data-ck]").forEach(c => { c.checked = all.checked; all.checked ? A.sel.add(c.dataset.ck) : A.sel.delete(c.dataset.ck); }); sel(); };
     q("[data-ck]").forEach(c => c.onchange = () => { c.checked ? A.sel.add(c.dataset.ck) : A.sel.delete(c.dataset.ck); sel(); });
     q("[data-many]").forEach(b => b.onclick = async () => { const ids = [...A.sel]; if (b.dataset.many === "no" && !await confirmBox(t("bbDelQ", { n: ids.length }), t("delete"))) return; q("[data-many]").forEach(x => { x.disabled = true; }); let ok = 0; for (const pid of ids) if (await palSt(pid, b.dataset.many)) ok++; A.sel.clear(); toast("✔ " + t("bbDone", { n: ok })); draw(); });
-    q("[data-p]").forEach(b => b.onclick = async () => { const pid = b.closest("[data-pid]").dataset.pid; if (b.dataset.p === "fix") return corregir(pid); b.disabled = true; if (!await palSt(pid, b.dataset.p)) { if (b.isConnected) b.disabled = false; } });
+    q("[data-p]").forEach(b => b.onclick = async () => { const pid = b.closest("[data-pid]").dataset.pid; const k = b.dataset.p; if (k === "fix" || k === "use") return corregir(pid, k === "use"); if (k === "ir") return verPar(pid); b.disabled = true; if (k === "lue") { if (!await RV().ponLuego(pid, !RV().luego(pid)) && b.isConnected) b.disabled = false; return; } if (!await palSt(pid, b.dataset.p)) { if (b.isConnected) b.disabled = false; } });
+    L.forEach(async ([pid]) => { try { const h = await huellas(pid), s = el.querySelector(`[data-who="${CSS.escape(pid)}"]`), q = RV().quien(h); if (s && q) s.innerHTML = "👤 " + q; } catch (e) { console.warn(e); } });
     if (A.tab === "sus" && L.length) window.VDTr.dic().then(ok => { if (ok) L.forEach(([pid, p]) => { const s = el.querySelector(`[data-dym="${CSS.escape(pid)}"]`), x = [D().parecida(p.w1, p.l1), D().parecida(p.w2, p.l2)].filter(Boolean); if (s && x.length) s.innerHTML = ` · <b class="bbdym">${esc(x.map(y => "¿" + y + "?").join(" "))}</b>`; }); });
   }
-  async function palSt(pid, st) { try { const p = await B.get("bib/pal/" + pid); if (!p) return true; await B.update("", { ["bib/pal/" + pid]: { ...p, st }, ...dirs({ ...p, pid }, st, p.n) }); return true; } catch (e) { console.error(e); toast(t("saveError"), true); return false; } }
+  const huellas = pid => memo(A.who, pid, () => B.get("bib/palh/" + pid));
+  /* 📍 la pareja, con quién la puso */
+  async function verPar(pid) { const p = A.sus[pid] || A.nue[pid] || await B.get("bib/pal/" + pid); if (!p) return; const h = await huellas(pid).catch(() => null) || {}; return RV().lugares({ titulo: parHTML(p), busca: { par: pid }, quien: RV().quien(h), ajena: Object.keys(h).length > 0 && !h[me()], desde: { par: pid } }); }
+  /* al volver de corregir en la tarjeta: si la pareja ya no está en ningún sitio y solo era mía, sale de la biblioteca (borrada, no rechazada) */
+  async function olvida(pid, falta) { const p = await B.get("bib/pal/" + pid); if (!p || !/^(new|sus)$/.test(p.st)) return false; const h = Object.keys(await B.get("bib/palh/" + pid) || {}); if (h.length !== 1 || h[0] !== me() || !await falta()) return false; await B.update("", { ["bib/pal/" + pid]: null, ["bib/palh/" + pid]: null, ...dirs({ ...p, pid }, "no", 0), ...RV().limpia(pid) }); S.hecho.delete(pid); return true; }
+  async function palSt(pid, st) { try { const p = await B.get("bib/pal/" + pid); if (!p) return true; await B.update("", { ["bib/pal/" + pid]: { ...p, st }, ...dirs({ ...p, pid }, st, p.n), ...RV().limpia(pid) }); return true; } catch (e) { console.error(e); toast(t("saveError"), true); return false; } }
   /* 16C · una sugerencia de los alumnos aceptada: entra revisada (o coloquial). Devuelve las escrituras, que van junto con la de la sugerencia */
   async function acepta(la, wa, lb, wb, st) {
     const p = pareja(palabra(la, wa), palabra(lb, wb)); if (!p) return {}; const c = await B.get("bib/pal/" + p.pid), x = c ? { ...c, st } : { l1: p.l1, w1: p.w1, l2: p.l2, w2: p.w2, st, n: 1, at: B.now() };
     return { ["bib/pal/" + p.pid]: x, ...dirs({ ...x, pid: p.pid }, st, x.n), ...(c ? {} : { [`bib/palh/${p.pid}/${me()}`]: B.now() }) };
   }
-  /* la corregida entra revisada con los profesores que usaban la mala; la mala queda rechazada. Los sets de nadie cambian */
-  async function corregir(pid) {
-    const p = await B.get("bib/pal/" + pid); if (!p) return; await window.VDTr.dic(); const dym = (w, l) => D().listo() ? D().parecida(w, l) : "", f = (n, l, w) => { const s = dym(w, l); return `<label for="bf${n}">${esc(t("vlLang_" + l))}</label><input class="field w" id="bf${n}" maxlength="40" lang="${l}" value="${esc(s || w)}">${s ? `<small class="muted">${esc(t("bbEra", { w }))}</small>` : ""}`; };
-    const r = await openModal(`<h2>✎ ${esc(t("bbFix"))}</h2>${f(1, p.l1, p.w1)}${f(2, p.l2, p.w2)}<p class="muted" style="font-size:14px">${esc(t("bbFixH"))}</p><p class="msg" id="bfM"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="bfOk">${esc(t("save"))}</button></div>`,
-      { sticky: true, onOpen: (m, done) => { m.querySelector("#bfOk").onclick = () => { const a = palabra(p.l1, $("bf1").value), b = palabra(p.l2, $("bf2").value); if (!a || !b) { $("bfM").className = "msg bad"; $("bfM").textContent = t("bbFixBad"); return; } done(pareja(a, b)); }; } });
-    if (!r) return;
+  /* la corregida entra revisada con los profesores que usaban la mala; la mala queda rechazada. v0.43-b1.1: con la casilla, cambia también en mis tarjetas, sets y 🧲 (los de los demás, nunca) */
+  async function corregir(pid, usar) {
+    const p = await B.get("bib/pal/" + pid); if (!p) return; await window.VDTr.dic(); const pr = listo() ? RV().propuesta(p) : null, ya = pr && (usar || pr.por !== "dic") ? pr : p; let L = null;
+    const f = n => { const l = p["l" + n], w = p["w" + n], v = ya["w" + n], O = listo() ? RV().opciones(p, n).filter(x => x !== v) : []; return `<label for="bf${n}">${esc(t("vlLang_" + l))}</label><input class="field w" id="bf${n}" maxlength="40" lang="${l}" value="${esc(v)}">${v !== w ? `<small class="muted">${esc(t("bbEra", { w }))}</small>` : ""}${O.length ? `<div class="rvop">📖 ${O.map(x => `<button type="button" class="chip" data-op="${n}" lang="${l}">${esc(x)}</button>`).join(" ")}</div>` : ""}`; };
+    const r = await openModal(`<h2>✎ ${esc(t("bbFix"))}</h2>${p.l2 === "es" ? f(2) + f(1) : f(1) + f(2)}<div id="bfD" class="rvdon"><span class="muted">⏳ ${esc(t("rvBusca"))}</span></div><p class="muted" style="font-size:14px">${esc(t("rvFixH"))}</p><p class="msg" id="bfM"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="bfOk">${esc(t("save"))}</button></div>`,
+      { sticky: true, onOpen: (m, done) => {
+        RV().donde({ par: pid }).then(x => { L = x; const d = m.querySelector("#bfD"); if (!d) return; d.innerHTML = L.length ? `<label class="cuchk"><input type="checkbox" id="bfMio" checked> <span><b>${esc(t(L.length > 1 ? "rvMioN" : "rvMio1", { n: L.length }))}</b></span></label><details class="cudet"><summary>${esc(t("rvVer"))}</summary>${L.map((y, i) => RV().sitioHTML(y, i)).join("")}</details>` : `<span class="muted">${esc(t("rvNoMio"))}</span>`; V.hydrate(d); }).catch(e => { console.error(e); const d = m.querySelector("#bfD"); if (d) d.innerHTML = `<span class="msg bad">${esc(t("loadError"))}</span>`; });
+        m.querySelectorAll("[data-op]").forEach(b => b.onclick = () => { $("bf" + b.dataset.op).value = b.textContent; });
+        m.querySelector("#bfOk").onclick = () => { const a = palabra(p.l1, $("bf1").value), b = palabra(p.l2, $("bf2").value); if (!a || !b) { $("bfM").className = "msg bad"; $("bfM").textContent = t("bbFixBad"); return; } if (!L) { $("bfM").className = "msg"; $("bfM").textContent = t("rvBusca"); return; } done({ r: pareja(a, b), raw: [$("bf1").value, $("bf2").value], mio: !!(m.querySelector("#bfMio") || {}).checked }); }; } });
+    if (!r) return; const N = r.r;
     try {
-      if (r.pid === pid) { const x = { ...p, w1: r.w1, w2: r.w2, st: "ok" }; await B.update("", { ["bib/pal/" + pid]: x, ...dirs({ ...x, pid }, "ok", x.n) }); }
-      else { const [o, h1, h2] = await Promise.all([B.get("bib/pal/" + r.pid), B.get("bib/palh/" + pid), B.get("bib/palh/" + r.pid)]), H = { ...(h1 || {}), ...(h2 || {}) }, x = { l1: r.l1, w1: r.w1, l2: r.l2, w2: r.w2, st: "ok", n: Math.max(1, Object.keys(H).length), at: (o && o.at) || B.now() }, up = { ["bib/pal/" + r.pid]: x, ...dirs({ ...x, pid: r.pid }, "ok", x.n), ["bib/pal/" + pid]: { ...p, st: "no" }, ...dirs({ ...p, pid }, "no", p.n) };
-        ents(h1).forEach(([u, at]) => { if (!(h2 || {})[u]) up[`bib/palh/${r.pid}/${u}`] = at; }); await B.update("", up); }
-      toast("✔ " + t("bbFixed"));
+      const n = r.mio ? await RV().corrige(L, p, N, r.raw) : 0; if (r.mio) await corrigeImgs(p, N);
+      if (N.pid === pid) { const x = { ...p, w1: N.w1, w2: N.w2, st: "ok" }; await B.update("", { ["bib/pal/" + pid]: x, ...dirs({ ...x, pid }, "ok", x.n), ...RV().limpia(pid) }); }
+      else { const [o, h1, h2] = await Promise.all([B.get("bib/pal/" + N.pid), B.get("bib/palh/" + pid), B.get("bib/palh/" + N.pid)]), H = { ...(h1 || {}), ...(h2 || {}) }, x = { l1: N.l1, w1: N.w1, l2: N.l2, w2: N.w2, st: "ok", n: Math.max(1, Object.keys(H).length), at: (o && o.at) || B.now() }, up = { ["bib/pal/" + N.pid]: x, ...dirs({ ...x, pid: N.pid }, "ok", x.n), ["bib/pal/" + pid]: { ...p, st: "no" }, ...dirs({ ...p, pid }, "no", p.n), ...RV().limpia(pid) };
+        ents(h1).forEach(([u, at]) => { if (!(h2 || {})[u]) up[`bib/palh/${N.pid}/${u}`] = at; }); await B.update("", up); }
+      toast("✔ " + t("bbFixed") + (n ? " · " + t(n > 1 ? "rvHechoN" : "rvHecho1", { n }) : ""));
     } catch (e) { console.error(e); toast(t("saveError"), true); }
   }
+  /* las palabras de mis imágenes que llevaban esa pareja, y las de su copia en la biblioteca */
+  async function corrigeImgs(p, r) {
+    const C = [1, 2].filter(n => r["w" + n] !== p["w" + n]).map(n => [`${p["l" + n]}:${keyOf(p["w" + n])}`, `${p["l" + n]}:${r["w" + n]}`]), par = [1, 2].map(n => `${p["l" + n]}:${keyOf(p["w" + n])}`), k = x => { const w = palabra(x.l, x.w); return w ? w.l + ":" + w.k : ""; };
+    for (const [id, m] of ents(V.imgs())) { const W = X.palOf(m), K = W.map(k); if (!m.pal || !par.every(x => K.includes(x))) continue; const N = [...new Set(W.map((x, i) => { const c = C.find(y => y[0] === K[i]); return c ? c[1] : x.l + ":" + x.w; }))]; await marcaImg(id, { pal: N });
+      if (IID.test(m.bid || "") && await B.get("bib/img/" + m.bid)) { const up = {}; C.forEach(([a, b]) => { const y = lws([{ l: b.slice(0, 2), w: b.slice(3) }])[0]; up[lwPath(m.bid, a)] = null; up[`bib/imgk/${m.bid}/${a}`] = null; if (y) { up[lwPath(m.bid, y)] = true; up[`bib/imgk/${m.bid}/${y}`] = true; } }); await B.update("", up); A.pal.delete(m.bid); } }
+  }
   /* --- imágenes --- */
-  const imgHTML = L => `${A.tab === "img" ? `<div class="row bbsel"><span class="sp"></span><button class="btn small acc" id="biAll">✔ ${esc(t("bbKeepAll", { n: L.length }))}</button></div>` : ""}<div class="bbgrid adm">${L.map(([iid]) => `<button class="bbc" data-iid="${iid}"><img data-m="${iid}" alt=""><small data-k="${iid}">…</small></button>`).join("")}</div>`;
+  const imgHTML = L => `<div id="biEsp"></div>${A.tab === "img" ? `<div class="row bbsel"><span class="sp"></span><button class="btn small acc" id="biAll">✔ ${esc(t("bbKeepAll", { n: L.length }))}</button></div>` : ""}<div class="bbgrid adm">${L.map(([iid]) => `<button class="bbc" data-iid="${iid}"><img data-m="${iid}" alt=""><small data-k="${iid}">…</small></button>`).join("")}</div>`;
   const memo = (M, k, f) => { if (!M.has(k)) M.set(k, f().catch(e => { M.delete(k); throw e; })); return M.get(k); };
   const mini = iid => memo(A.mini, iid, () => B.get("bib/imgm/" + iid)), pals = iid => memo(A.pal, iid, () => B.get("bib/imgk/" + iid).then(v => Object.keys(v || {})));
   function imgWire(el, L) {
     L.forEach(async ([iid]) => { try { const [m, k] = await Promise.all([mini(iid), pals(iid)]), i = el.querySelector(`[data-m="${iid}"]`), s = el.querySelector(`[data-k="${iid}"]`); if (i && m) i.src = m; if (s) s.textContent = k.map(x => x.slice(3)).join(" · ") || "—"; } catch (e) { console.warn(e); } });
     el.querySelectorAll("[data-iid]").forEach(b => b.onclick = () => ficha(b.dataset.iid));
+    if (A.tab !== "den") Promise.all(L.map(([iid]) => pals(iid).then(k => k.filter(x => RV().esp(x.slice(0, 2), x.slice(3))).map(x => [iid, x])).catch(() => []))).then(M => { const h = el.querySelector("#biEsp"), Q = M.flat(); if (!h || !listo() || !Q.length) return;      // palabras españolas puestas en otro idioma, en las imágenes de esta página
+      h.innerHTML = `<div class="cunote rvbar2"><span>⚠ ${esc(t("rvImgEsp", { w: [...new Set(Q.map(x => `${x[1].slice(3)} (${x[1].slice(0, 2).toUpperCase()})`))].slice(0, 6).join(", ") }))}</span><button class="btn small" id="biEspOk">🧹 ${esc(t("rvImgQuitar", { n: Q.length }))}</button></div>`;
+      $("biEspOk").onclick = async e => { e.currentTarget.disabled = true; try { await B.update("", Object.fromEntries(Q.flatMap(([iid, x]) => [[lwPath(iid, x), null], [`bib/imgk/${iid}/${x}`, null]]))); Q.forEach(([iid]) => A.pal.delete(iid)); toast("✔ " + t("bbDone", { n: Q.length })); draw(); } catch (x) { console.error(x); toast(t("saveError"), true); draw(); } }; });
     const a = $("biAll"); if (a) a.onclick = async () => { a.disabled = true; try { await B.update("", Object.fromEntries(L.map(([iid]) => [`bib/img/${iid}/st`, "ok"]))); toast("✔ " + t("bbDone", { n: L.length })); } catch (e) { console.error(e); toast(t("saveError"), true); if (a.isConnected) a.disabled = false; } };
   }
   async function ficha(iid) {
@@ -267,12 +303,15 @@ window.VDBib = function (V, X) {
       <p class="muted" style="font-size:14px">${m.w}×${m.h} · ${ents(h).map(([u, at]) => esc(t("bbSubio", { name: quien(u), d: f(at) }))).join(" · ")}</p>
       <label>🏷 ${esc(t("imWords"))}</label><div class="row" id="bkL"></div><div class="row"><input class="field" id="bkW" maxlength="40" style="flex:1;min-width:130px" placeholder="${esc(t("imWordAdd"))}" aria-label="${esc(t("imWordAdd"))}"><select class="field" id="bkG" aria-label="${esc(t("bbLang"))}">${LG.map(l => `<option value="${l}">${esc(t("vlLang_" + l))}</option>`).join("")}</select><button class="btn small" id="bkA">＋</button></div>
       <details class="cudet"${m.st === "den" ? " open" : ""}><summary>🗑 ${esc(t("bbOut"))}</summary><label class="cuchk"><input type="radio" name="bkR" value="a"${malo ? " checked" : ""}> <span>${esc(t("bbOutA"))}</span></label><label class="cuchk"><input type="radio" name="bkR" value="b"${malo ? "" : " checked"}> <span>${esc(t("bbOutB"))}</span></label><button class="btn small bad" id="bkOut">🗑 ${esc(t("bbOut"))}</button></details>
-      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="bkOk">✔ ${esc(t("bbKeep"))}</button></div>`,
-      { wide: true, onOpen: (mm, done) => { const L = mm.querySelector("#bkL"), w = mm.querySelector("#bkW"), pinta = () => { L.innerHTML = W.map((x, i) => `<span class="chip on">${esc(x.slice(3))} <small>${esc(x.slice(0, 2).toUpperCase())}</small> <button class="btn icon" data-rm="${i}" aria-label="${esc(t("delete"))}">✕</button></span>`).join("") || `<span class="muted">—</span>`; }; pinta();
+      <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small" id="bkIr">📍 ${esc(t("rvIrI"))}</button>${m.st === "den" ? "" : `<button class="btn small" id="bkLue">${RV().luego(iid) ? "↩ " + esc(t("rvLuegoX")) : "🕓 " + esc(t("rvLuego"))}</button>`}<button class="btn small acc" id="bkOk">✔ ${esc(t("bbKeep"))}</button></div>`,
+      { wide: true, onOpen: (mm, done) => { const L = mm.querySelector("#bkL"), w = mm.querySelector("#bkW"), pinta = () => { L.innerHTML = W.map((x, i) => `<span class="chip on${listo() && RV().esp(x.slice(0, 2), x.slice(3)) ? " rvmal" : ""}">${listo() && RV().esp(x.slice(0, 2), x.slice(3)) ? "⚠ " : ""}${esc(x.slice(3))} <small>${esc(x.slice(0, 2).toUpperCase())}</small> <button class="btn icon" data-rm="${i}" aria-label="${esc(t("delete"))}">✕</button></span>`).join("") || `<span class="muted">—</span>`; }; pinta();
         const add = () => { const p = palabra(mm.querySelector("#bkG").value, w.value); if (p && !W.includes(p.l + ":" + p.k)) W.push(p.l + ":" + p.k); if (p) w.value = ""; pinta(); };
         mm.querySelector("#bkA").onclick = () => { add(); w.focus(); }; w.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } }; L.onclick = e => { const b = e.target.closest("[data-rm]"); if (b) { W.splice(+b.dataset.rm, 1); pinta(); } };
+        mm.querySelector("#bkIr").onclick = () => done("ir"); const bl = mm.querySelector("#bkLue"); if (bl) bl.onclick = () => done("lue");
         mm.querySelector("#bkOk").onclick = () => { add(); done("ok"); }; mm.querySelector("#bkOut").onclick = () => done(mm.querySelector("[name=bkR]:checked").value); } });
-    if (!r) return; const up = {};
+    if (!r) return; if (r === "lue") return void await RV().ponLuego(iid, !RV().luego(iid));
+    if (r === "ir") return RV().lugares({ titulo: W0.map(x => `<b>${esc(x.slice(3))}</b> <small>${esc(x.slice(0, 2).toUpperCase())}</small>`).join(" · "), busca: { img: ents(V.imgs()).filter(([, x]) => x && (x.bid === iid || x.bc === iid)).map(x => x[0]) }, quien: RV().quien(h), ajena: !(h || {})[me()], desde: { img: iid } });
+    const up = { ...RV().limpia(iid) };
     if (r === "ok") { up[`bib/img/${iid}/st`] = "ok"; W0.filter(x => !W.includes(x)).forEach(x => { up[lwPath(iid, x)] = null; up[`bib/imgk/${iid}/${x}`] = null; }); W.filter(x => !W0.includes(x)).forEach(x => { up[lwPath(iid, x)] = true; up[`bib/imgk/${iid}/${x}`] = true; }); }
     else { if (!await confirmBox(t("bbOutQ"), t("bbOut"))) return; ["img", "imgd", "imgm", "imgh", "imgk", "den"].forEach(x => { up[`bib/${x}/${iid}`] = null; }); W0.forEach(x => { up[lwPath(iid, x)] = null; }); up["bib/ret/" + iid] = r === "a" ? B.now() : -B.now(); }
     try { await B.update("", up); A.pal.delete(iid); toast(r === "ok" ? "✔ " + t("bbKept") : "🗑 " + t("bbOuted")); draw(); } catch (e) { console.error(e); toast(t("saveError"), true); }
@@ -287,5 +326,5 @@ window.VDBib = function (V, X) {
   }
   function off() { S.seq++; S.on = false; clearTimeout(S.tm); S.q.clear(); S.run = false; S.hecho.clear(); S.bulk = 0; S.ret = {}; ["bibBar", "bibRet"].forEach(i => { const h = $(i); if (h) { h.style.display = "none"; h.innerHTML = ""; } }); }
   function relang() { if (!S.on) return; avisoRet(); avance(); if ($("bbYes")) preguntar(); }
-  return { on, off, tocar, trad, comunes, usar, denunciar, privada, cambiada, repasar, relang, adminOn, adminOff, renderAdmin, pending: cuantos, acepta, _: { palabra, pareja, parejas, enDic, contarPareja, compartir, vaciar, lista, S, A } };
+  return { olvida, on, off, tocar, trad, comunes, usar, denunciar, privada, cambiada, repasar, relang, adminOn, adminOff, renderAdmin, pending: cuantos, acepta, _: { palabra, pareja, parejas, enDic, contarPareja, compartir, vaciar, lista, deQ, deCl, S, A } };
 };

@@ -186,7 +186,7 @@ window.VDLesson = (function () {
       const tot = S.ok + S.bad, pct = tot ? Math.round(100 * S.ok / tot) : 0;
       const pass = o.pass || o.stars[0];
       const passed = out === "done" && pct >= pass;
-      const stars = out === "done" ? (pct >= o.stars[2] ? 3 : pct >= o.stars[1] ? 2 : pct >= o.stars[0] ? 1 : 0) : 0;
+      const st0 = out === "done" ? (pct >= o.stars[2] ? 3 : pct >= o.stars[1] ? 2 : pct >= o.stars[0] ? 1 : 0) : 0, stars = o.kind === "boss" ? (passed ? Math.max(1, st0) : 0) : st0;      // fallo 18 (v0.43-b1.1): contra un jefe manda «Para vencerlo» (ganar = al menos 1 ⭐; perder = 0), como en Tenis y Flota
       tick(); const res = { pct, ok: S.ok, bad: S.bad, tot, stars, passed, ms: S.act, wall: Date.now() - S.t0, hearts: S.hearts, out, d: S.d };
       if (out === "quit") { close(); o.onQuit && o.onQuit(res); o.onEnd && o.onEnd(res); return; }
       const big = out === "hearts" ? `<div class="slend bad"><div class="slbig">💔</div><h2>${esc(tr("slNoHearts"))}</h2><p>${esc(tr("slNoHeartsH"))}</p></div>`

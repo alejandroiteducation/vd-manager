@@ -203,6 +203,7 @@ window.VDCuentas = function (V, X) {
     el.querySelectorAll("[data-adt]").forEach(b => b.onclick = () => { A.tab = b.dataset.adt; render(); });
     if (A.tab === "copy") { if (window.CP) CP.renderAdmin($("adBody")); } else if (A.tab === "com") { if (window.COM) COM.renderAdmin($("adBody")); } else if (A.tab === "sug") { if (window.SUG) SUG.renderAdmin($("adBody")); } else if (A.tab === "bib") { if (window.BIB) BIB.renderAdmin($("adBody")); } else drawProfs($("adBody"));
     if (act && $(act)) $(act).focus({ preventScroll: true });
+    if (window.REV) REV.llega();                                                      // v0.43-b1.1: si se vuelve de «📍 Ir a la palabra»
   }
   function drawProfs(el) {
     if (!A.ready) { el.innerHTML = `<p class="muted">${esc(t("loading"))}</p>`; return; }
