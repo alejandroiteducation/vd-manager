@@ -1,0 +1,381 @@
+VD Manager · pruebas (completas) · versión 0.43-b1.2 · sello bb99d3f · commit 0d9e63f · 2026-12-24 12:59 UTC
+✔ Sello de los archivos: bb99d3f · index.html: bb99d3f · sw.js: bb99d3f
+✔ Chromium 159.0.8154.112
+
+
+════════ Demo 12a (escritorio + móvil) ════════
+PASS M A1 Historia: lista vacía con ayuda y botones (nueva, importar, ChatGPT)
+PASS M A2 nueva historia: curso 7.º por defecto y nombre «Mundo 7.º»
+PASS M A3 cambiar a 8.º cambia el nombre propuesto
+PASS M A4 se crea la historia con los 6 mundos del currículo en orden
+PASS M A5 cada mundo trae Pruebas finales por defecto (8/10/10/12, jefe prueba 15 preguntas, 70 %)
+PASS M A6 la vista de la historia enseña 6 filas de mundos y los chips de ajustes
+PASS M B1 «recarga» solo se ve con vidas globales; racha semanal pide nº de lecciones
+PASS M B2 ajustes guardados: grupo 7A, 4 vidas que se recargan cada 20 min, racha diaria sin fines de semana, ★ 50/75/90, tildes desde N4, clasificación
+PASS M B3 los chips de la historia muestran grupo, vidas y racha
+PASS M C1 ↓ cambia el orden de los mundos (se guarda en order)
+PASS M D1 mundo abierto: 5 etapas, 1 Vocabulario, 2 Gramática, 5 Pruebas finales
+PASS M D2 ↑ pone Comprensión auditiva en el 3.º y escrita en el 4.º
+PASS M D3 nombre e icono se guardan solos
+PASS M E1 ⚡ desde 2 sets: lecciones, cofre, pausa de juego y repaso en el Vocabulario
+PASS M E2 tipos generados: imagen↔palabra, traducción, parejas, escribir de imagen, dictado, tilde y colorea
+PASS M E3 «el perro» con imagen im0 y traducción «koer»
+PASS M E4 el repaso pide escribir sin ayuda (N4) y la tilde escrita
+PASS M E5 barra de preguntas por nivel con N1–N4
+PASS M E6 la lista del camino enseña los pasos con sus niveles
+PASS M F1 añadir lección abre su editor
+PASS M F2 nivel automático: hueco N2, V/F N1, frase con sobrantes N3, clasifica N2, dictado de frase N4
+PASS M F3 aviso en la pregunta incompleta («arbol» no lleva tilde)
+PASS M F4 al corregirla desaparece el aviso
+PASS M F5 nivel a mano: V/F pasa a N4✎
+PASS M F6 duplicar y borrar preguntas
+PASS M F7 lección guardada con 6 preguntas limpias (hueco con incorrectas, clasifica con grupos 0/1, V/F con lv 4)
+PASS M F8 📋 pegar: 4 líneas → 4 preguntas (una línea simple se toma como traducción)
+PASS M F9 la V/F pegada con «f» es falsa y la de opciones tiene sus incorrectas
+PASS M G1 lectura con texto y pregunta de opciones
+PASS M G2 escucha: 🔊 lee el texto con la voz del navegador
+PASS M G3 vídeo con enlace de YouTube: se crea en 🎬 Vídeos y el nodo lo enlaza
+PASS M G4 ▶ de la pausa de juego abre Explotaglobos con las palabras de la etapa
+PASS M G5 flashcards enlazadas a un set de la Biblioteca
+PASS M G6 ⋯ mover un paso a otra etapa
+PASS M H1 Pruebas finales: P1–P4 y jefe, como pasos
+PASS M H2 P1 con 5 preguntas y jefe «Hundir la flota» difícil al 80 %
+PASS M I1 JSON del mundo: tipo vd-world (formato 2), imágenes por nombre (no por id) y el vídeo con su enlace
+PASS M J1 ▶ vista previa del mundo: aviso y sus 5 etapas
+PASS M J1b y el camino de una etapa
+PASS M J2 tocar una lección la juega (motor de la 12B)
+PASS M J3 Pruebas finales en la vista previa: P1–P4 + jefe (🚢 por ser Flota)
+PASS M J4 el jefe Flota abre su partida
+PASS M J5 mapa de la historia con 6 islas
+PASS M K1 informe: 2 mundos, 1 vídeo creado, 1 elemento descartado y la imagen «sol» que falta
+PASS M K2 historia importada (8.º) con 2 mundos; «perro» enlazada a im0; jefe Tenis al 75 %
+PASS M K3 la imagen que falta queda vacía y avisa en el editor
+PASS M K1b tras importar se abre la historia nueva
+PASS M K4 🤖 instrucciones para ChatGPT: formato vd-world, los 15 tipos y aviso de textos originales
+PASS M L1 «un mundo por set» crea 2 mundos nuevos con su Vocabulario
+PASS M L2 el set de colores genera «Colorea» (tocar el color y pintar un dibujo)
+PASS M L3 borrar un mundo (con confirmación) lo quita de la historia
+PASS M M1 en estonio: «Etapid» y «Uus etapp»
+PASS M M2 tras recargar siguen las 2 historias
+PASS M N1 duplicar historia (con sus mundos)
+PASS M N2 la copia tiene sus propios mundos
+PASS M N3 borrar historia (con confirmación) borra también sus mundos
+
+Errores de página: ninguno
+
+112/112 correctas
+
+════════ Demo 12b (escritorio + móvil) ════════
+PASS D E4 🐢 = velocidad lenta
+PASS D E5 hueco por audio contestado bien
+PASS D F1 Pruebas finales en la vista previa: P1–P4 + jefe
+PASS D F2 P1 = 5 preguntas solo N1; P2–P4 = 6 preguntas, ordenadas y con su nivel tope
+PASS D F3 jefe (prueba): todo mal → «El jefe ha ganado» y sin repetir falladas
+PASS D G1 jefe Tenis: pantalla de inicio con instrucciones
+PASS D G2 Tenis: se juega con preguntas hasta el final
+PASS D G3 Tenis: marcador del partido visible al acabar
+PASS D G1 jefe Flota: pantalla de inicio con instrucciones
+PASS D G2 Flota: se juega con preguntas y disparos hasta el final
+PASS D G3 Flota: marcador del partido visible al acabar
+PASS D H0 ✏ desde la vista previa abre la etapa que se estaba viendo
+PASS D H1 ▶ en la lista de pasos juega la lección
+PASS D H2 ▶ Probar dentro del editor del paso (con lo que hay sin guardar)
+PASS D H3 ▶ de un vídeo abre la tarea del vídeo a pantalla completa
+PASS D H4 ✕ cierra el vídeo
+PASS D H5 en estonio: «Kontrolli»
+PASS M A1 vista previa: el aviso dice que los pasos se juegan
+PASS M B1 se abre el motor: barra, corazones (❤ 3) y «Comprobar»
+PASS M B2 las preguntas van de menos a más nivel
+PASS M B3 los 15 tipos se contestan bien y salen en verde
+PASS M B4 final: 3 estrellas, 100 % y 15/15
+PASS M B5 «Continuar» cierra el motor
+PASS M C1 fallo: aviso rojo con la solución y ❤ 2
+PASS M C2 la fallada vuelve al final (5.ª pregunta)
+PASS M C3 resultado: 3/4 = 75 % → ★ (umbrales 60/80/95)
+PASS M C4 sin corazones tras 3 fallos: pantalla 💔 y «Repetir»
+PASS M C5 «Repetir» empieza de nuevo con ❤ 3
+PASS M C6 ✕ (con confirmación) sale sin resultado
+PASS M D1 N4 sin ayuda: «arbol» sin tilde cuenta como fallo («falta una tilde»)
+PASS M D2 N3 con primera letra: «Empieza por «p»»
+PASS M D3 colorea con dibujo: se pinta la zona
+PASS M D4 traducción de frase: fichas para construir en español
+PASS M D5 tilde escrita (N4): campo de texto
+PASS M D6 sin vidas: el marcador dice ∞
+PASS M D7 tildes «nunca»: «arbol» es acierto con aviso
+PASS M E1 lectura: primero el texto y «Empezar»
+PASS M E2 📄 vuelve a enseñar el texto durante las preguntas
+PASS M E3 escucha: suena sola al empezar (voz es-ES) y 🐢 la repite despacio
+PASS M E4 🐢 = velocidad lenta
+PASS M E5 hueco por audio contestado bien
+PASS M F1 Pruebas finales en la vista previa: P1–P4 + jefe
+PASS M F2 P1 = 5 preguntas solo N1; P2–P4 = 6 preguntas, ordenadas y con su nivel tope
+PASS M F3 jefe (prueba): todo mal → «El jefe ha ganado» y sin repetir falladas
+PASS M G1 jefe Tenis: pantalla de inicio con instrucciones
+PASS M G2 Tenis: se juega con preguntas hasta el final
+PASS M G3 Tenis: marcador del partido visible al acabar
+PASS M G1 jefe Flota: pantalla de inicio con instrucciones
+PASS M G2 Flota: se juega con preguntas y disparos hasta el final
+PASS M G3 Flota: marcador del partido visible al acabar
+PASS M H0 ✏ desde la vista previa abre la etapa que se estaba viendo
+PASS M H1 ▶ en la lista de pasos juega la lección
+PASS M H2 ▶ Probar dentro del editor del paso (con lo que hay sin guardar)
+PASS M H3 ▶ de un vídeo abre la tarea del vídeo a pantalla completa
+PASS M H4 ✕ cierra el vídeo
+PASS M H5 en estonio: «Kontrolli»
+
+Errores de página: ninguno
+
+78/78 correctas
+
+════════ Demo 12c (escritorio + móvil) ════════
+PASS D B3 barra superior: apodo, ⭐ 0 y ❤ 3 (corazones por lección)
+PASS D B4 tocar un mundo cerrado no entra
+PASS D B5 mundo: 5 etapas; Vocabulario abierto y el resto con candado
+PASS D B6 camino: el 1.º paso abierto (con el avatar) y los demás cerrados
+PASS D C1 progreso guardado: ★★★, 100 %, 1 intento, tiempo activo y mundo/submundo
+PASS D C2 aciertos por tipo de pregunta (V/F: 4 de 4)
+PASS D C3 en el camino: paso 1 hecho con ★★★ y el 2.º abierto; ⭐ 3 arriba
+PASS D C4 repetir con un fallo: se queda la mejor nota (★★★) y suma intentos y errores
+PASS D C5 flashcards: tarjeta con imagen y «Continuar» bloqueado hasta verlas todas
+PASS D C6 tocar la tarjeta enseña la traducción
+PASS D C7 tarjetas vistas → paso hecho
+PASS D C8 cofre abierto → hecho y se abre el siguiente paso
+PASS D D1 Vocabulario completo → Gramática se abre (✔ en Vocabulario)
+PASS D D2 la primera etapa pendiente (Gramática), resaltada
+PASS D D3 con los 4 submundos hechos se abren las Pruebas finales: P1 abierta, el resto cerrado
+PASS D D4 P1 superada se guarda con el id del mundo (p0_w1) y abre P2
+PASS D E1 vidas globales: ❤ 2 en la barra
+PASS D E2 dos fallos → sin corazones; se guardan 0 vidas
+PASS D E3 sin vidas no deja empezar (aviso con los minutos)
+PASS D E4 a los 31 min se recarga 1 vida (❤ 1)
+PASS D F1 retirar: se borran la copia, las imágenes y el índice; el progreso del alumno se queda
+PASS D F2 el alumno ya no la ve («Tu profe aún no ha publicado…»)
+PASS M A1 historia sin publicar: chip «Sin publicar» y botón 📤 Publicar
+PASS M A2 copia publicada: meta con 2 mundos, grupos y sus etapas en orden
+PASS M A3 las flashcards llevan su baraja copiada (con artículo, traducción e imagen)
+PASS M A4 imágenes copiadas a storyimg (las de las preguntas y las tarjetas)
+PASS M A5 índice por grupo: storyl/…/g1/st1
+PASS M A6 vídeo copiado con la historia
+PASS M A7 chip «Publicada» y panel de mundos abiertos (7A × 2 mundos, cerrados)
+PASS M A8 abrir «La casa» para 7A
+PASS M A9 tras editar: aviso «Hay cambios sin publicar»
+PASS M A10 «Actualizar publicación» sube la versión y conserva los mundos abiertos
+PASS M B1 alumno: «Mi perfil» enseña la historia de su grupo
+PASS M B2 mapa: 2 islas; «La casa» abierta y «El barrio nuevo» con candado («La abre tu profe»)
+PASS M B3 barra superior: apodo, ⭐ 0 y ❤ 3 (corazones por lección)
+PASS M B4 tocar un mundo cerrado no entra
+PASS M B5 mundo: 5 etapas; Vocabulario abierto y el resto con candado
+PASS M B6 camino: el 1.º paso abierto (con el avatar) y los demás cerrados
+PASS M C1 progreso guardado: ★★★, 100 %, 1 intento, tiempo activo y mundo/submundo
+PASS M C2 aciertos por tipo de pregunta (V/F: 4 de 4)
+PASS M C3 en el camino: paso 1 hecho con ★★★ y el 2.º abierto; ⭐ 3 arriba
+PASS M C4 repetir con un fallo: se queda la mejor nota (★★★) y suma intentos y errores
+PASS M C5 flashcards: tarjeta con imagen y «Continuar» bloqueado hasta verlas todas
+PASS M C6 tocar la tarjeta enseña la traducción
+PASS M C7 tarjetas vistas → paso hecho
+PASS M C8 cofre abierto → hecho y se abre el siguiente paso
+PASS M D1 Vocabulario completo → Gramática se abre (✔ en Vocabulario)
+PASS M D2 la primera etapa pendiente (Gramática), resaltada
+PASS M D3 con los 4 submundos hechos se abren las Pruebas finales: P1 abierta, el resto cerrado
+PASS M D4 P1 superada se guarda con el id del mundo (p0_w1) y abre P2
+PASS M E1 vidas globales: ❤ 2 en la barra
+PASS M E2 dos fallos → sin corazones; se guardan 0 vidas
+PASS M E3 sin vidas no deja empezar (aviso con los minutos)
+PASS M E4 a los 31 min se recarga 1 vida (❤ 1)
+PASS M F1 retirar: se borran la copia, las imágenes y el índice; el progreso del alumno se queda
+PASS M F2 el alumno ya no la ve («Tu profe aún no ha publicado…»)
+
+Errores de página: ninguno
+
+68/68 correctas
+
+════════ Demo 12d (escritorio + móvil) ════════
+PASS D D2 al elegir: monedas y cromo de una palabra del mundo
+PASS D D3 cromo guardado en el álbum (página del mundo con su total de palabras)
+PASS D D4 monedas del cofre sumadas
+PASS D E1 tienda: pestañas Fondo/Marco/Accesorio/Insignias y 🪙 100
+PASS D E2 tocar un fondo de pago pide confirmación dentro de la tienda
+PASS D E3 comprado y puesto: −30 🪙, en el inventario y en el avatar
+PASS D E4 la tienda sigue abierta y marca «Puesto»
+PASS D E5 accesorio 🧢 comprado: capa de accesorio en el avatar
+PASS D E6 👑 bloqueada por insignia: no se compra
+PASS D E7 insignias: conseguidas encendidas (≥2) y el resto apagadas
+PASS D E8 con vidas por debajo del máximo aparece «❤ +1 · 🪙 5»
+PASS D E9 vida comprada: ❤ 2 y −5 🪙 (100 − 30 − 40 − 5)
+PASS D E10 el avatar de la barra lleva las capas nuevas
+PASS D F1 ranking: el alumno resaltado, primero en la semana; Kati (semana pasada) con 0 XP semanales
+PASS D G1 racha de ayer (día lectivo) sigue viva: 🔥 2
+PASS D G2 jugar hoy: 🔥 3 e insignia de racha
+PASS D G3 racha rota (hace días): 🔥 0
+PASS D G4 racha semanal: 🔥 0 con contador 0/2
+PASS D G5 una sesión: 1/2
+PASS D G6 dos sesiones: objetivo cumplido → 🔥 1 · 2/2
+PASS D H1 «Mi perfil» enseña nivel, XP y monedas
+PASS M A1 barra: avatar, apodo, Nivel 1, 🪙 0, 🔥 0 (racha diaria), ❤ 3, 🔁 Repasar (desactivado) y 🏆
+PASS M B1 lección ★★★: +33 XP (3★ × 10 + 3 de práctica) y +15 🪙 en el perfil común
+PASS M B2 insignias «Primer paso» y «Tres estrellas»
+PASS M B3 XP de esta historia y de la semana guardadas
+PASS M B4 racha diaria: 1 (🔥 1 arriba)
+PASS M B5 barra: 🪙 15
+PASS M B6 fila del ranking: apodo, XP total y semanal
+PASS M B7 repetir con las mismas estrellas: solo +3 XP de práctica, sin monedas
+PASS M C1 la pregunta fallada vuelve a la caja 1 y toca repasarla ya
+PASS M C2 🔁 Repasar se activa con el número de preguntas pendientes
+PASS M C3 se abre la lección de repaso
+PASS M C4 acertada en el repaso: sube de caja y suma XP
+PASS M C5 sin pendientes: 🔁 desactivado
+PASS M D1 cofre: 3 cofres para elegir y «Continuar» oculto
+PASS M D2 al elegir: monedas y cromo de una palabra del mundo
+PASS M D3 cromo guardado en el álbum (página del mundo con su total de palabras)
+PASS M D4 monedas del cofre sumadas
+PASS M E1 tienda: pestañas Fondo/Marco/Accesorio/Insignias y 🪙 100
+PASS M E2 tocar un fondo de pago pide confirmación dentro de la tienda
+PASS M E3 comprado y puesto: −30 🪙, en el inventario y en el avatar
+PASS M E4 la tienda sigue abierta y marca «Puesto»
+PASS M E5 accesorio 🧢 comprado: capa de accesorio en el avatar
+PASS M E6 👑 bloqueada por insignia: no se compra
+PASS M E7 insignias: conseguidas encendidas (≥2) y el resto apagadas
+PASS M E8 con vidas por debajo del máximo aparece «❤ +1 · 🪙 5»
+PASS M E9 vida comprada: ❤ 2 y −5 🪙 (100 − 30 − 40 − 5)
+PASS M E10 el avatar de la barra lleva las capas nuevas
+PASS M F1 ranking: el alumno resaltado, primero en la semana; Kati (semana pasada) con 0 XP semanales
+PASS M G1 racha de ayer (día lectivo) sigue viva: 🔥 2
+PASS M G2 jugar hoy: 🔥 3 e insignia de racha
+PASS M G3 racha rota (hace días): 🔥 0
+PASS M G4 racha semanal: 🔥 0 con contador 0/2
+PASS M G5 una sesión: 1/2
+PASS M G6 dos sesiones: objetivo cumplido → 🔥 1 · 2/2
+PASS M H1 «Mi perfil» enseña nivel, XP y monedas
+
+Errores de página: ninguno
+
+70/70 correctas
+
+════════ Demo 12e (escritorio + móvil) ════════
+PASS D A7 filtro Gramática: Kati 0/1 y sin el aviso de pasos (sí «sin empezar» para Juan)
+PASS D A8 filtro mundo «El barrio»: 0/6
+PASS D A9 CSV: cabecera y una fila por alumno (nombre real y grupo)
+PASS D A10 mapa de calor: 3 filas; Kati ★★★ en «Corta» y ✘ en «Todos los tipos»
+PASS D A11 más falladas: tipos (imagen ↔ palabra 20 % arriba), paso «Todos los tipos» y la pregunta pendiente con su texto
+PASS D A12 perfil del alumno: apodo, nivel, insignias, mundos con avance y tiempos, últimos pasos
+PASS D B1 deber guardado en la copia publicada (mundo, submundo, objetivo, grupo, plazo)
+PASS D B2 lista: 0/3 ✔
+PASS D B3 deber «3 ⭐» en todo el mundo: Kati ya lo cumple (1/3 ✔)
+PASS D C1 «Mi perfil»: la historia avisa de 2 deberes
+PASS D C2 mapa: los 2 deberes con su avance (⏳ 0/4 y ⏳ 0/3)
+PASS D C3 tras una lección ★★★: el deber de estrellas se marca solo (✔ 3/3) y el otro sube a 1/4
+PASS D D1 enviar informe: resumen de lo que verá el profe
+PASS D D2 informe guardado con la foto del progreso y el mensaje
+PASS D D3 «Informe enviado» y ⬇ imagen PNG
+PASS D E1 aviso 📥 1 en el botón de estadísticas
+PASS D E2 bandeja: informe de Mari, nuevo, «coincide», con el mensaje
+PASS D E3 ✔ → visto y aprobado; sin aviso nuevo
+PASS D E4 comentario guardado y visible
+PASS D E5 imagen del informe para el profe
+PASS D E6 informe con datos que no cuadran → «no coincide»
+PASS D E7 deberes: Mari ya cuenta en el de estrellas (2/3 ✔)
+PASS D E8 borrar informe
+PASS D E9 borrar deber
+PASS D E10 ← vuelve a la historia
+PASS M A1 historia publicada: botón 📊 Estadísticas
+PASS M A2 resumen: 1/3 activos (Pedro es de otro grupo), nota media 70 %, 3 con aviso
+PASS M A3 tabla: 3 alumnos; Kati con ⚠ «3+ intentos sin aprobar: … Todos los tipos»
+PASS M A4 Juan: «sin empezar»
+PASS M A5 ordenar por XP: Kati primero (▼)
+PASS M A6 Kati: 1/18 hechos (los 2 mundos con sus 5 finales), ⭐ 3, 9 errores
+PASS M A7 filtro Gramática: Kati 0/1 y sin el aviso de pasos (sí «sin empezar» para Juan)
+PASS M A8 filtro mundo «El barrio»: 0/6
+PASS M A9 CSV: cabecera y una fila por alumno (nombre real y grupo)
+PASS M A10 mapa de calor: 3 filas; Kati ★★★ en «Corta» y ✘ en «Todos los tipos»
+PASS M A11 más falladas: tipos (imagen ↔ palabra 20 % arriba), paso «Todos los tipos» y la pregunta pendiente con su texto
+PASS M A12 perfil del alumno: apodo, nivel, insignias, mundos con avance y tiempos, últimos pasos
+PASS M B1 deber guardado en la copia publicada (mundo, submundo, objetivo, grupo, plazo)
+PASS M B2 lista: 0/3 ✔
+PASS M B3 deber «3 ⭐» en todo el mundo: Kati ya lo cumple (1/3 ✔)
+PASS M C1 «Mi perfil»: la historia avisa de 2 deberes
+PASS M C2 mapa: los 2 deberes con su avance (⏳ 0/4 y ⏳ 0/3)
+PASS M C3 tras una lección ★★★: el deber de estrellas se marca solo (✔ 3/3) y el otro sube a 1/4
+PASS M D1 enviar informe: resumen de lo que verá el profe
+PASS M D2 informe guardado con la foto del progreso y el mensaje
+PASS M D3 «Informe enviado» y ⬇ imagen PNG
+PASS M E1 aviso 📥 1 en el botón de estadísticas
+PASS M E2 bandeja: informe de Mari, nuevo, «coincide», con el mensaje
+PASS M E3 ✔ → visto y aprobado; sin aviso nuevo
+PASS M E4 comentario guardado y visible
+PASS M E5 imagen del informe para el profe
+PASS M E6 informe con datos que no cuadran → «no coincide»
+PASS M E7 deberes: Mari ya cuenta en el de estrellas (2/3 ✔)
+PASS M E8 borrar informe
+PASS M E9 borrar deber
+PASS M E10 ← vuelve a la historia
+
+Errores de página: ninguno
+
+62/62 correctas
+
+════════ Demo 12f (escritorio + móvil) ════════
+PASS D A1 Alumnos: aviso de privacidad nuevo (nombre real solo para el profe)
+PASS D A2 lista de apodos prohibidos copiada para los alumnos (nban)
+PASS D A3 nombre real guardado en la cuenta del profe (no en la ficha del alumno) y visible en la lista
+PASS D A4 fijar el apodo → nickLock y 🔒 en la lista
+PASS D A5 dejar cambiar el apodo
+PASS D B1 «Mi perfil»: botón 🏷 Apodo (con el usuario de momento)
+PASS D B2 apodo con palabra prohibida del profe: no se guarda
+PASS D B3 apodo demasiado corto: aviso
+PASS D B4 apodo válido guardado
+PASS D B5 «Mi perfil» enseña el apodo
+PASS D B6 en la Historia aparece el apodo
+PASS D B7 la clasificación guarda el apodo, no el usuario
+PASS D C1 el profe ve el apodo del alumno en la lista
+PASS D C2 apodo borrado y fijado
+PASS D C3 bloquear (con confirmación) → blk y ⛔ en la lista
+PASS D C4 alumno bloqueado: solo ve el aviso y «Salir» (ni Historia ni deberes)
+PASS D C5 apodo fijado: el botón 🏷 está desactivado
+PASS D D1 tabla: nombre real junto al apodo
+PASS D D2 ficha: nombre real, usuario, alta y último acceso, y botones de gestión
+PASS D D3 bloquear desde la ficha: ⛔ en la ficha y en la tabla
+PASS D D4 desbloquear
+PASS D D5 reiniciar progreso: se borran el de la historia y su fila del ranking; XP y monedas del perfil se quedan
+PASS D D6 la tabla ya enseña 0 ⭐ para Kati
+PASS D D7 cambiar de grupo desde la ficha (7B no está en la historia → sale de la tabla)
+PASS D D8 en estonio: «Statistika»
+PASS M A1 Alumnos: aviso de privacidad nuevo (nombre real solo para el profe)
+PASS M A2 lista de apodos prohibidos copiada para los alumnos (nban)
+PASS M A3 nombre real guardado en la cuenta del profe (no en la ficha del alumno) y visible en la lista
+PASS M A4 fijar el apodo → nickLock y 🔒 en la lista
+PASS M A5 dejar cambiar el apodo
+PASS M B1 «Mi perfil»: botón 🏷 Apodo (con el usuario de momento)
+PASS M B2 apodo con palabra prohibida del profe: no se guarda
+PASS M B3 apodo demasiado corto: aviso
+PASS M B4 apodo válido guardado
+PASS M B5 «Mi perfil» enseña el apodo
+PASS M B6 en la Historia aparece el apodo
+PASS M B7 la clasificación guarda el apodo, no el usuario
+PASS M C1 el profe ve el apodo del alumno en la lista
+PASS M C2 apodo borrado y fijado
+PASS M C3 bloquear (con confirmación) → blk y ⛔ en la lista
+PASS M C4 alumno bloqueado: solo ve el aviso y «Salir» (ni Historia ni deberes)
+PASS M C5 apodo fijado: el botón 🏷 está desactivado
+PASS M D1 tabla: nombre real junto al apodo
+PASS M D2 ficha: nombre real, usuario, alta y último acceso, y botones de gestión
+PASS M D3 bloquear desde la ficha: ⛔ en la ficha y en la tabla
+PASS M D4 desbloquear
+PASS M D5 reiniciar progreso: se borran el de la historia y su fila del ranking; XP y monedas del perfil se quedan
+PASS M D6 la tabla ya enseña 0 ⭐ para Kati
+PASS M D7 cambiar de grupo desde la ficha (7B no está en la historia → sale de la tabla)
+PASS M D8 en estonio: «Statistika»
+
+Errores de página: ninguno
+
+50/50 correctas
+
+════════ RESUMEN (completas) · versión 0.43-b1.2 · sello bb99d3f ════════
+✔ | Demo 12a (escritorio + móvil) | 112/112 correctas | 99 s
+✔ | Demo 12b (escritorio + móvil) | 78/78 correctas | 235 s
+✔ | Demo 12c (escritorio + móvil) | 68/68 correctas | 107 s
+✔ | Demo 12d (escritorio + móvil) | 70/70 correctas | 116 s
+✔ | Demo 12e (escritorio + móvil) | 62/62 correctas | 78 s
+✔ | Demo 12f (escritorio + móvil) | 50/50 correctas | 85 s
+
+6 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN
