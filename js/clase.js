@@ -19,7 +19,7 @@ window.VDClase = function (V) {
   const tName = k => t("clT_" + k);
   const LANGS = ["es", "et", "en", "ru"];
   const lName = l => t("vlLang_" + l);
-  const ST = { cur: V.LSget("vdmClFolder", "") || "", q: "", sort: V.LSget("vdmClSort", "updated") || "updated", ed: null, pl: null };
+  const ST = { cur: V.LSget("vdmClFolder", "") || "", q: "", ed: null, pl: null };
   const SETS = () => (V.sets && V.sets()) || {};
   const isCl = h => !!h && h.motor === "cl";
   const titleOf = h => (h && (h.titulo || h.name)) || "—";
@@ -28,24 +28,21 @@ window.VDClase = function (V) {
 
   /* ======================= LISTA (pestaña 🧲) ======================= */
   function list() { return Object.entries(SETS()).filter(([, h]) => isCl(h)).map(([id, h]) => Object.assign({ id }, h)); }
-  function ordena(L, por) {
-    const byName = (a, b) => titleOf(a).localeCompare(titleOf(b), "es", { sensitivity: "base", numeric: true });
-    const SORT = { az: byName, za: (a, b) => byName(b, a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) };
-    return L.sort(SORT[por] || SORT.updated);
-  }
+  const ordena = L => ORD.sort("cl", L, h => ({ n: titleOf(h), c: h.n || 0, cr: ORD.nace(h.id, h), up: h.updatedAt }));
+  ORD.def("cl", () => { if (!ST.ed) render(); });
   function render() {
     const el = $("pCl"); if (!el || V.MAIN() !== "cl") return;
     if (ST.ed) return renderEd();
     const all = list(), q = norm(ST.q), folders = V.bfolders(), cur = folders[ST.cur] ? ST.cur : "";
-    const arr = ordena(all.filter(h => q ? norm(titleOf(h)).includes(q) : ((h.carpeta && folders[h.carpeta]) ? h.carpeta : "") === cur), ST.sort);
-    const fl = q ? [] : V.bfSorted(cur), path = V.bfPath(cur);
+    const arr = ordena(all.filter(h => q ? norm(titleOf(h)).includes(q) : ((h.carpeta && folders[h.carpeta]) ? h.carpeta : "") === cur));
+    const fl = q ? [] : V.bfSorted(cur, "cl"), path = V.bfPath(cur);
     const inF = id => { const ids = V.bfDesc(id); return all.filter(h => ids.has(h.carpeta || "x")).length; };
     NAV.orden("cl", arr.map(h => h.id));                                            // v0.42-b1.2: ‹ ›
     el.innerHTML = `<div class="row clhead"><h2 style="margin:0">🧲 ${esc(t("nv_cl"))}</h2><span class="sp"></span>
         <button class="btn acc" id="clNew">➕ ${esc(t("clNew"))}</button><button class="btn small" id="clNewF">${esc(t("bfNew"))}</button></div>
       <p class="muted" style="margin:4px 0 10px">${esc(t("clHelp"))}</p>
       <div class="row"><input class="field" id="clQ" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(ST.q)}" style="flex:1;min-width:160px">
-        <select class="field" id="clSort">${[["updated", "sortUpdated"], ["created", "sortCreated"], ["az", "sortAZ"], ["za", "sortZA"]].map(([k, l]) => `<option value="${k}"${ST.sort === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div>
+        ${ORD.html("cl")}</div>
       ${q ? "" : `<div class="crumbs">${`<button class="crumb${cur ? "" : " on"}" data-clcrumb="">${esc(t("nv_cl"))}</button>` + path.map((p, i) => `<span class="sep">›</span><button class="crumb${i === path.length - 1 ? " on" : ""}" data-clcrumb="${p.id}">${esc(p.name)}</button>`).join("")}</div>`}
       <div class="blist grid" id="clFolders">${fl.map(f => `<div class="bcard bfold"><div class="bcov" data-clf="${f.id}">📁<button class="btn icon" data-clfmore="${f.id}" aria-label="${esc(t("actions"))}">⋯</button></div><div class="bbody"><div class="bname" data-clf="${f.id}" style="cursor:pointer">${esc(f.name)}</div><div class="bmeta">${esc(t("clInF", { n: inF(f.id) }))}</div></div></div>`).join("")}</div>
       <div class="blist grid" id="clList">${arr.map(h => V.setCardHTML(h, false, "cl")).join("") || `<div class="empty muted" style="grid-column:1/-1">${esc(t(all.length ? (q ? "noMatchesBanks" : "bfEmpty") : "clEmpty"))}</div>`}</div>`;
@@ -53,7 +50,6 @@ window.VDClase = function (V) {
     $("clNew").onclick = () => newModal();
     $("clNewF").onclick = () => V.bfModal(null, cur);
     $("clQ").oninput = e => { ST.q = e.target.value; const pos = e.target.selectionStart; render(); const i = $("clQ"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) {} } };
-    $("clSort").onchange = e => { ST.sort = e.target.value; V.LSset("vdmClSort", ST.sort); render(); };
   }
   document.addEventListener("click", e => {
     if (!e.target.closest("#pCl")) return;
@@ -101,7 +97,7 @@ window.VDClase = function (V) {
   }
   async function goTab(push) { if (V.MAIN() !== "cl") await V.setMain("cl"); else render(); window.scrollTo(0, 0); if (push === false) V.navReplace(); else V.navPush(); }
   /* v0.42-b1.2: ‹ › entre las actividades de la carpeta, sean del tipo que sean. Primero se guarda; si no se puede, no se pasa */
-  NAV.def("cl", { hay: id => isCl(SETS()[id]) && !(window.OFF && OFF.orig("sets", id)), nombre: id => titleOf(SETS()[id]), ids: id => { const f = (SETS()[id] || {}).carpeta || "", by = ST.sort; return ordena(list().filter(h => (h.carpeta || "") === f), by).map(h => h.id); },
+  NAV.def("cl", { hay: id => isCl(SETS()[id]) && !(window.OFF && OFF.orig("sets", id)), nombre: id => titleOf(SETS()[id]), ids: id => { const f = (SETS()[id] || {}).carpeta || ""; return ordena(list().filter(h => (h.carpeta || "") === f)).map(h => h.id); },
     abrir: async id => { if (window.NUEVO && !await NUEVO.salir()) return; if (ST.ed && ST.ed.dirty && !await save(true)) return toast("⚠ " + t("clNotSaved"), true); if (ST.ed) clearTimeout(ST.ed.tm); await edit(id, { push: false }); } });
   async function leave() { if (ST.ed && ST.ed.dirty) await save(true); ST.ed = null; }
   /* v0.41-b2 · lo que necesita js/nuevo.js de una actividad recién creada */
@@ -383,7 +379,7 @@ window.VDClase = function (V) {
   function poolDe(P) { const out = []; (P || []).forEach(q => { (q.correcta || []).slice(0, 1).forEach(a => out.push(a)); if (q.texto && ["letras", "anagrama", "ahorcado", "dictado", "voz", "clasifica"].includes(q.tipo)) out.push(q.texto); }); return [...new Set(out.filter(Boolean))]; }
   /* 📍 Importar de 📍 Diagrama: la imagen y sus chinchetas (mismas posiciones en %) */
   async function importarDiagrama() {
-    const E = ST.ed; if (!E) return; const L = Object.entries(SETS()).filter(([, h]) => h && h.motor === "ex" && h.creacion === "diagrama").map(([id, h]) => ({ id, name: titleOf(h) })).sort((a, b) => a.name.localeCompare(b.name, "es"));
+    const E = ST.ed; if (!E) return; const L = Object.entries(SETS()).filter(([, h]) => h && h.motor === "ex" && h.creacion === "diagrama").map(([id, h]) => ({ id, name: titleOf(h) })).sort((a, b) => ORD.cmp(a.name, b.name));
     if (!L.length) return toast(t("clNoDiag"), true);
     const id = await pickFrom(L, "📍 " + t("clDiag")); if (!id || !ST.ed) return; let ex = null; try { ex = await B.get(P("setx/" + id)); } catch (e) { console.error(e); }
     const d = ex && ex.diag; if (!d || !d.img) return toast(t("clNoDiag"), true);
@@ -512,7 +508,7 @@ window.VDClase = function (V) {
     }
     if (kind === "f") { const rows = window.VL ? VL.setRows() : []; if (!rows.length) return toast(t("clNoFc"), true);
       const id = await pickFrom(rows.map(r => ({ id: r.id, name: (r.path ? r.path + " › " : "") + r.name + " (" + r.n + ")" })), "🃏 Flashcards"); if (!id) return; S = window.PLTS ? await PLTS.srcOfFlash(id) : null; }
-    else { const L = Object.entries(SETS()).filter(([, h]) => h && h.motor === "q").map(([id, h]) => ({ id, name: titleOf(h) })).sort((a, b) => a.name.localeCompare(b.name, "es")); if (!L.length) return toast(t("clNoSets"), true);
+    else { const L = Object.entries(SETS()).filter(([, h]) => h && h.motor === "q").map(([id, h]) => ({ id, name: titleOf(h) })).sort((a, b) => ORD.cmp(a.name, b.name)); if (!L.length) return toast(t("clNoSets"), true);
       const id = await pickFrom(L, "🎮 " + t("clASet")); if (!id) return; S = window.PLTS ? await PLTS.srcOfSets(id) : null; }
     if (!S) return; const lg = await langPick(S); if (!lg || !ST.ed) return;
     const r = LS().aActividad(S.src, E.tipo, Object.assign({ imgOf: V.autoImg, hasImg: V.hasImg, idioma: S.idioma }, lg));

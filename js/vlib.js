@@ -22,14 +22,14 @@ window.VDVlib = function (V) {
   const COLORS = ["", "#e63946", "#f4a261", "#2ec4b6", "#4caf50", "#4d96ff", "#9b5de5", "#f15bb5", "#8d99ae"];
   const fine = () => window.matchMedia && matchMedia("(pointer:fine)").matches;
   const langName = l => l ? t("vlLang_" + l) : t("vlLangNone");
-  const byName = (a, b) => (a.name || "").localeCompare(b.name || "", "es", { numeric: true, sensitivity: "base" });
+  const byName = (a, b) => ORD.cmp(a.name || "", b.name || "");
   const fmtDate = ms => ms ? new Date(ms).toLocaleDateString(V.locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
   const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v && typeof v === "object" ? Object.values(v).filter(x => x != null) : [];
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   /* ======================= ESTADO ======================= */
   let F = {}, S = {}, offs = [], ready = { f: false, s: false }, shell = false;
-  const X = { cur: "", hist: [], fwd: [], sel: new Set(), anchor: null, focus: null, items: [], view: LSget("vlView", "list"), sort: LSget("vlSort", "name"),
+  const X = { cur: "", hist: [], fwd: [], sel: new Set(), anchor: null, focus: null, items: [], view: LSget("vlView", "list"), 
     q: "", open: new Set(LSget("vlOpen", [])), clip: null, undo: [], selMode: false, drawer: false, drag: null, lastClick: { k: "", at: 0 } };
   let ED = null;
   const BANK_INDEX = new Map();
@@ -55,10 +55,12 @@ window.VDVlib = function (V) {
     const b0 = base.replace(/ \(\d+\)$/, ""); for (let i = 2; ; i++) { const n = `${b0} (${i})`; if (!taken.has(norm(n))) return n; }
   }
   function sortItems(list) {
-    const cmp = X.sort === "date" ? (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || byName(a, b)
-      : X.sort === "manual" ? (a, b) => (a.order ?? 0) - (b.order ?? 0) || byName(a, b) : byName;
-    return [...list.filter(x => x.k === "f").sort(cmp), ...list.filter(x => x.k === "s").sort(cmp)];
+    const S0 = s => ({ n: s.name, c: s.n || 0, cr: ORD.nace(s.id, s), up: s.updatedAt, man: s.order ?? 0 });                                                    // «Ordenar por» (js/orden.js)
+    const F0 = f => ({ n: f.name, c: kidsF(f.id).length + kidsS(f.id).length, cr: ORD.nace(f.id, f), up: f.updatedAt, man: f.order ?? 0 });
+    return [...ORD.sort("fc", list.filter(x => x.k === "f"), F0), ...ORD.sort("fc", list.filter(x => x.k === "s"), S0)];
   }
+  const aMano = () => ORD.get("fc").k === "man";
+  ORD.def("fc", () => { if (!ED && shell) render(); });
   function listItems() {
     const q = norm(X.q);
     if (q) return sortItems([...Object.entries(F).map(([id, f]) => ({ k: "f", id, ...f })), ...Object.entries(S).map(([id, s]) => ({ k: "s", id, ...s }))].filter(x => norm(x.name).includes(q)));
@@ -221,7 +223,7 @@ window.VDVlib = function (V) {
         <button class="btn small acc" id="vlNewS">＋ ${esc(t("vlNewSet"))}</button>
         <button class="btn small" id="vlImp">${esc(t("importBtn"))}</button><input type="file" id="vlFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" multiple hidden>
         <span class="sp"></span>
-        <select class="field vlsort" id="vlSort" title="${esc(t("vlSortT"))}"><option value="name">${esc(t("vlSortName"))}</option><option value="date">${esc(t("vlSortDate"))}</option><option value="manual">${esc(t("vlSortManual"))}</option></select>
+        ${ORD.html("fc")}
         <button class="btn icon" id="vlView" title="${esc(t("vlViewT"))}"></button>
         <button class="btn icon" id="vlUndo" title="${esc(t("vlUndoT"))}">↶</button>
         <button class="btn icon" id="vlMore" title="${esc(t("actions"))}">⋯</button>
@@ -243,7 +245,7 @@ window.VDVlib = function (V) {
     $("vlQ").style.display = ED ? "none" : "";
     renderPath();
     if (ED) { $("vlBanner").innerHTML = ""; $("vlStatus").textContent = ""; return; }
-    $("vlSort").value = X.sort; $("vlView").textContent = X.view === "icons" ? "☰" : "▦";
+    $("vlView").textContent = X.view === "icons" ? "☰" : "▦";
     renderTree(); renderPane(); renderStatus(); renderBanner(); if (window.NAV) NAV.orden("fc", listItems().filter(x => x.k === "s").map(x => x.id));
   }
   function relang() { if (!shell) return; shell = false; const keepEd = ED; buildShell(); if (keepEd && !keepEd.loading) buildEd(); render(); }
@@ -262,7 +264,7 @@ window.VDVlib = function (V) {
   }
   const folderIc = (f, cls = "") => `<span class="vlfold ${cls}"${f && f.color ? ` style="--fc:${esc(f.color)}"` : ""}></span>`;
   function renderTree() {
-    const node = (pid, d) => kidsF(pid).sort(byName).map(f => {
+    const node = (pid, d) => sortItems(kidsF(pid)).map(f => {
       const kids = kidsF(f.id).length, op = X.open.has(f.id);
       return `<div class="vltn${f.id === X.cur ? " on" : ""}" data-go="${f.id}" data-drop="${f.id}" style="padding-left:${4 + d * 14}px">
         <button class="vltog" data-tog="${f.id}"${kids ? "" : " style=\"visibility:hidden\""} tabindex="-1">${op ? "▾" : "▸"}</button>${folderIc(f, "s")}<span class="vltnn">${esc(f.name)}</span></div>${op && kids ? node(f.id, d + 1) : ""}`;
@@ -652,7 +654,6 @@ window.VDVlib = function (V) {
     $("vlNewF").onclick = () => newFolder(X.cur); $("vlNewS").onclick = () => newSet(X.cur);
     $("vlImp").onclick = () => $("vlFile").click();
     $("vlFile").onchange = async e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) importFiles(f, X.cur); };
-    $("vlSort").onchange = e => { X.sort = e.target.value; LSset("vlSort", X.sort); render(); };
     $("vlView").onclick = toggleView; $("vlUndo").onclick = undo; $("vlMore").onclick = e => { e.stopPropagation(); moreMenu(e.currentTarget); };
     $("vlQ").oninput = e => { X.q = e.target.value; X.sel.clear(); renderPath(); renderPane(); renderStatus(); };
     root.addEventListener("click", e => {
@@ -697,7 +698,7 @@ window.VDVlib = function (V) {
       const d = e.target.closest("[data-drop]"), it = e.target.closest("#vlPane [data-k]");
       clearDrop();
       if (d && !(X.drag.some(x => x.k === "f" && fDesc(x.id).has(d.dataset.drop)))) { e.preventDefault(); e.dataTransfer.dropEffect = e.ctrlKey || e.altKey || e.metaKey ? "copy" : "move"; d.classList.add("dropinto"); }
-      else if (it && X.sort === "manual" && !X.q && !X.sel.has(it.dataset.k)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; it.classList.add("dropbefore"); }
+      else if (it && aMano() && !X.q && !X.sel.has(it.dataset.k)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; it.classList.add("dropbefore"); }
     });
     root.addEventListener("dragleave", e => { if (e.target.classList) e.target.classList.remove("dropinto", "dropbefore"); });
     root.addEventListener("drop", async e => {
@@ -707,7 +708,7 @@ window.VDVlib = function (V) {
       const items = X.drag; X.drag = null;
       const d = e.target.closest("[data-drop]"), it = e.target.closest("#vlPane [data-k]");
       if (d) return (e.ctrlKey || e.altKey || e.metaKey) ? copyItems(items, d.dataset.drop) : moveItems(items, d.dataset.drop);
-      if (it && X.sort === "manual") return reorder(items, it.dataset.k);
+      if (it && aMano()) return reorder(items, it.dataset.k);
     });
     root.addEventListener("dragend", () => { X.drag = null; clearDrop(); });
     wireEd();
@@ -994,8 +995,10 @@ window.VDVlib = function (V) {
   /* 16B · a la biblioteca común va solo lo que ha cambiado: parejas de palabras nuevas o corregidas (sin las 🤖) y la imagen recién puesta */
   function aBib(id, s, a, b) {
     if (ED && ED.id === id) ED.bib0 = JSON.parse(JSON.stringify(b)); if (!window.BIB) return; const w = c => JSON.stringify(c ? rowWords(s, c) : []), L = [];
-    for (const [cid, c] of Object.entries(b)) { const o = a[cid], p = w(o) !== w(c) && rowWords(s, c).length > 1, i = c.img && (!o || o.img !== c.img); if (p || i) L.push(`fc|${id}|${cid}|${p ? "p" : ""}${i ? "i" : ""}`); } if (L.length) BIB.tocar(L);
+    for (const [cid, c] of Object.entries(b)) { const o = a[cid], p = w(o) !== w(c) && rowWords(s, c).length > 1, i = c.img && (!o || o.img !== c.img); if (p || i) L.push(`fc|${id}|${cid}|${p ? "p" : ""}${i ? "i" : ""}`); if (o && c.img && o.img === c.img && w(o) !== w(c)) L.push(...viejas(id, cid, s, o, c)); } if (L.length) BIB.tocar(L);
   }
+  /* fallo 23 · palabras que la ficha tenía y ya no tiene, con la misma imagen: hay que quitárselas a la imagen (js/bib.js, palVieja) */
+  function viejas(id, cid, s, o, c) { const K = x => { const p = BIB._.palabra(x.l, x.w); return p ? p.l + ":" + p.k : ""; }, hay = new Set(rowWords(s, c).map(K)); return [...new Set(rowWords(s, o).map(K))].filter(k => k && !hay.has(k)).map(k => `pal|${c.img}|${id}|${cid}|${k}`); }
   async function bibCard(sid, cid) { const s = S[sid], c = s && ((await rawOf(sid)) || {})[cid]; return c ? { words: rowWords(s, c), img: c.img && c.img !== "" ? c.img : "" } : null; }
   async function bibAll() { const out = []; for (const [id, s] of Object.entries(S)) if (!(window.NUEVO && NUEVO.es("fc", id))) for (const c of Object.values(await rawOf(id))) if (c) { const w = rowWords(s, c); if (w.length > 1) out.push(w); } return out; }
   /* v0.43-b1.1 · «📍 Ir a la palabra» (js/revisa.js): fichas que cumplen test(palabras, ficha), con su número en la lista y la tarjeta entera */
@@ -1010,7 +1013,7 @@ window.VDVlib = function (V) {
     const s = S[id]; if (!s) return 0; if (ED && ED.id === id && await closeEd(true) === false) return 0;
     const all = await rawOf(id), c = all[cid]; if (!c) return 0; const N = JSON.parse(JSON.stringify(c)), up = {}, pon = (k, col, v) => { up[P(`vlib/c/${id}/${cid}/${k}/${col}`)] = v || null; if (v) (N[k] = N[k] || {})[col] = v; else if (N[k]) delete N[k][col]; }; let n = 0;
     textCols(s).forEach(col => { const v = String((c.v || {})[col.id] || "").trim(); if (!v || (c.tr && c.tr[col.id])) return; const r = f(lgOf(c, col), v, col.art ? (c.a || {})[col.id] || "" : null); if (!r) return; n++; pon("v", col.id, r.w); if (r.art !== undefined && col.art) pon("a", col.id, r.art); if ((c.sy || {})[col.id]) pon("sy", col.id, null); });
-    if (!n) return 0; up[P(`vlib/s/${id}/updatedAt`)] = B.now(); await B.update("", up); rawSet(id, { ...all, [cid]: N }); if (S[id] && S[id].pub) publish(id, { quiet: true }); return n;
+    if (!n) return 0; up[P(`vlib/s/${id}/updatedAt`)] = B.now(); await B.update("", up); rawSet(id, { ...all, [cid]: N }); if (c.img && window.BIB) { const L = viejas(id, cid, s, c, N); if (L.length) BIB.tocar(L); } if (S[id] && S[id].pub) publish(id, { quiet: true }); return n;
   }
   const bibEditing = () => { const tr = ED && document.activeElement && document.activeElement.closest && document.activeElement.matches("input,textarea") && document.activeElement.closest("#vlEd tr[data-id]"); return tr ? ED.id + "|" + tr.dataset.id : ""; };
   async function flush() { if (ED) { commitPending(); if (ED.timer || ED.metaP) await saveNow(); } }
@@ -1878,7 +1881,7 @@ window.VDVlib = function (V) {
   }
   /* 11C · para «Crear actividad» y «Añadir palabras de la Biblioteca» */
   const setRows = () => Object.entries(S).map(([id, s]) => ({ id, name: s.name, path: fPath(sFol(s)).map(p => p.name).join(" › "), n: s.n || 0, langs: langsOf(s), codes: [...new Set(textCols(s).map(c => c.lang).filter(Boolean))], img: !!imgCol(s) }))
-    .sort((a, b) => (a.path + "\u0001" + a.name).localeCompare(b.path + "\u0001" + b.name, "es", { numeric: true, sensitivity: "base" }));
+    .sort((a, b) => ORD.cmp(a.path, b.path) || ORD.cmp(a.name, b.name));
   async function wordCards(ids) {
     if (ED && ids.includes(ED.id)) await flush();
     const out = [], seen = new Set();

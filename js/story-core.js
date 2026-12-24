@@ -57,7 +57,7 @@ window.VDStoryCore = (function () {
     writeimg: { ico: "⌨️", f: [["a", "text"], ["img", "img"], ["help", "help"]], lv: q => q.help === "none" ? 4 : q.help === "first" ? 3 : 2, need: q => !q.a ? "a" : !q.img ? "img" : "" },
     expr:     { ico: "💬", f: [["s", "text"], ["a", "text"], ["w", "list"]], lv: () => 3, need: q => !q.s ? "s" : !q.a ? "a" : !list(q.w).length ? "w" : "" },
     audiogap: { ico: "🔉", f: [["s", "sent"]], lv: () => 3, need: q => !hasGap(q.s) ? "s" : "" },
-    dictado:  { ico: "🎧", f: [["a", "text"]], lv: q => core(q.a) > 1 ? 4 : 3, need: q => !q.a ? "a" : "" },
+    dictado:  { ico: "🎧", f: [["a", "text"]], lv: q => core(str(q.a).split(/[|/]/)[0]) > 1 ? 4 : 3, need: q => !q.a ? "a" : "" },
     build:    { ico: "🧱", f: [["a", "text"], ["extra", "list"]], lv: q => list(q.extra).length ? 3 : 2, need: q => words(q.a) < 2 ? "a" : "" },
     classify: { ico: "🗂", f: [["g", "list"], ["it", "groups"]], lv: () => 2, need: q => list(q.g).length < 2 ? "g" : vals(q.it).filter(x => x.t).length < 2 ? "it" : "" },
     label:    { ico: "📍", f: [["img", "img"], ["pins", "pins"]], lv: () => 2, need: q => !q.img ? "img" : vals(q.pins).filter(p => p.t).length < 2 ? "pins" : "" },

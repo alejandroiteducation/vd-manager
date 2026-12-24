@@ -31,3 +31,9 @@ table.vltab th.c-acts{width:150px}
   table.vltab tbody tr.vlr{grid-template-areas:"chk num img l1 drag dup" "chk num img l2 more del"}
   table.vltab td.c-dup{grid-area:dup}
 }
+/* v0.43-b1.2 · «Ordenar por» (js/orden.js): el desplegable y el botón ↑↓, siempre juntos */
+.ordw{display:inline-flex;gap:6px;align-items:stretch;max-width:100%}
+.ordw .ordk{padding:6px;font-size:15px;min-width:0;max-width:240px}
+.ordw .ordd{white-space:nowrap}
+.ordw .ordd small{font-weight:400;opacity:.85}
+@media(max-width:640px){.ordw{flex:1 1 100%}.ordw .ordk{flex:1 1 auto;max-width:none}}

@@ -45,7 +45,7 @@ window.VDStudents = function (V) {
   function teacherOff() { TS.offs.forEach(u => { try { u(); } catch (e) {} }); TS.offs = []; TS.students = {}; TS.invites = {}; TS.roster = {}; TS.nickok = {}; TS.nb = null; }
   const groupsMap = () => { const o = {}; V.groups().forEach(g => o[g.id] = g); return o; };
   const gName = id => { const g = groupsMap()[id]; return g ? g.name : ""; };
-  const stuList = () => Object.entries(TS.students || {}).map(([sid, s]) => ({ sid, ...s })).sort((a, b) => (a.u || "").localeCompare(b.u || "", "es", { numeric: true, sensitivity: "base" }));
+  const stuList = () => Object.entries(TS.students || {}).map(([sid, s]) => ({ sid, ...s })).sort((a, b) => ORD.cmp(a.u || "", b.u || ""));
   const invList = () => Object.entries(TS.invites || {}).map(([code, x]) => ({ code, ...x })).sort((a, b) => (a.at || 0) - (b.at || 0) || a.code.localeCompare(b.code));
   const inGrp = x => TS.grp === "all" || (TS.grp === "none" ? !(x.grp && groupsMap()[x.grp]) : x.grp === TS.grp);
   /* el nombre del grupo se copia en la ficha del alumno (el alumno no puede leer los grupos del profesor) */

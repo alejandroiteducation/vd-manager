@@ -29,7 +29,7 @@ window.VDFlash = function (V) {
   async function editModal(id, preBanks, parent) {
     const n = id ? lib()[id] : null; if (id && !n) return;
     const c = n ? { ...DEF, ...(n.cfg || {}) } : { ...DEF, banks: preBanks };
-    const banks = Object.entries(V.banks()).map(([bid, b]) => ({ id: bid, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { numeric: true, sensitivity: "base" }));
+    const banks = Object.entries(V.banks()).map(([bid, b]) => ({ id: bid, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     const nameDef = n ? n.name : (preBanks.length === 1 && V.banks()[preBanks[0]] ? V.banks()[preBanks[0]].name : "");
     const sel = new Set((c.banks || []).filter(b => V.banks()[b]));
     const faceBox = (side, on) => FACES.map(f => `<label class="fcopt"><input type="checkbox" data-side="${side}" value="${f}" ${on.includes(f) ? "checked" : ""}> ${esc(faceName(f))}</label>`).join("");

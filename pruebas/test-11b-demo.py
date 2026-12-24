@@ -287,10 +287,10 @@ def run(mobile):
             page.locator("#vlPane").click(position={"x": 20, "y": 330}); item(page, "Unidad 1").click(); page.keyboard.press("ArrowDown"); page.wait_for_timeout(150)
             ok(tag + " G19 flechas mueven la selección", "sel" in (item(page, "Unidad 2").get_attribute("class") or ""))
             # orden manual
-            page.select_option("#vlSort", "manual"); page.wait_for_timeout(200)
+            page.select_option("#vlSort", "man"); page.wait_for_timeout(200)
             names0 = [x.strip() for x in page.locator("#vlPane [data-k] .vlnm").all_inner_texts()]
             ok(tag + " G20 orden manual disponible", names0[:2] == ["Unidad 1", "Unidad 2"], names0)
-            page.select_option("#vlSort", "name")
+            page.select_option("#vlSort", "n")
             item(page, "Unidad 1").click(); item(page, "Unidad 2").click(modifiers=["Control"]); page.wait_for_timeout(150)
             ok(tag + " G21 barra de selección (varios) con Copiar, Cortar, Mover, Borrar", vis(page, "#vlBulk.on") and "2 seleccionados" in page.inner_text("#vlBulk") and page.locator("#vlBulk [data-bk]").count() == 4)
             page.click("#vlSelEnd"); page.wait_for_timeout(150)
