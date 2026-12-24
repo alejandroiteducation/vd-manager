@@ -49,7 +49,9 @@
 <script src="i18n/s42b12.js"></script>
 <script src="i18n/s43b1.js"></script>
 <script src="i18n/s43b11.js"></script>
+<script src="i18n/s43b12.js"></script>
 <script src="i18n/en-ui.js"></script>
+<script src="js/orden.js"></script>
 <script src="js/silabeo.js"></script>
 <script src="js/nickfilter.js"></script>
 <script src="js/preguntas.js"></script>
@@ -600,12 +602,7 @@
     <div class="row">
       <input class="field" id="bSearch" type="search" autocomplete="off" style="flex:1 1 220px" data-i18n-ph="searchPh">
       <select class="field" id="bCat" style="display:none"></select>
-      <select class="field" id="bSort">
-        <option value="az" data-i18n="sortAZ"></option>
-        <option value="za" data-i18n="sortZA"></option>
-        <option value="created" data-i18n="sortCreated"></option>
-        <option value="updated" data-i18n="sortUpdated"></option>
-      </select>
+      <span class="ordw" data-ordw="set"></span>
       <button class="btn icon" id="bView" title="" style="display:none"></button>
     </div>
     <div class="chips s14kinds" id="bKind"></div>
@@ -652,7 +649,7 @@
         <input type="file" id="iFile" accept="image/*" multiple hidden>
         <input type="file" id="iDir" webkitdirectory multiple hidden>
       </div>
-      <div class="row"><input class="field" id="iSearch" type="search" autocomplete="off" style="flex:1" data-i18n-ph="imgSearchPh"></div>
+      <div class="row"><input class="field" id="iSearch" type="search" autocomplete="off" style="flex:1" data-i18n-ph="imgSearchPh"><span class="ordw" data-ordw="img"></span></div>
       <div class="chips" id="iFolders" style="margin:4px 0 6px"></div>
       <div class="row" style="margin:4px 0 10px">
         <label class="muted" style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="iAll"> <span data-i18n="selectAll"></span></label>
@@ -748,8 +745,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.43-b1.1";
-const APP_BUILD = "702bc64";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.43-b1.2";
+const APP_BUILD = "bb99d3f";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -769,6 +766,7 @@ const t = (k, p) => { let s = (I18N[LANG] && I18N[LANG][k] != null) ? I18N[LANG]
   if (p) for (const x in p) s = s.split("{" + x + "}").join(p[x]); return s; };
 const locale = () => ({ et: "et-EE", en: "en-GB", ru: "ru-RU" })[LANG] || "es-ES";
 function applyLang() {
+  ORD.pinta();
   document.documentElement.lang = LANG;
   document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = t(e.dataset.i18n));
   if (typeof showVer === "function" && $("sVer")) try { showVer(); } catch (e) {}
@@ -931,13 +929,13 @@ function makeDemo(){
 let B = null, user = null, subs = [];
 let cats = {}, banks = {}, imgs = {};
 let ED = null;                                   // editor abierto
-const LS = { q: "", cat: "all", sort: LSget("vdmSort", "updated"), view: LSget("vdmView", "list"), sel: new Set(), order: [] };
+const LS = { q: "", cat: "all", view: LSget("vdmView", "list"), sel: new Set(), order: [] };
 const P = p => `teachers/${user.uid}/${p}`;
 const unsubAll = () => { subs.forEach(u => { try { u(); } catch (e) {} }); subs = []; };
 function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); $("fab").classList.toggle("on", id === "sDash"); window.scrollTo(0, 0); }
 const params = new URLSearchParams(location.search);
 const catName = id => (cats[id] && cats[id].name) || t("noCat");
-const sortedCats = () => Object.entries(cats || {}).map(([id, c]) => ({ id, ...c })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, "es"));
+const sortedCats = () => Object.entries(cats || {}).map(([id, c]) => ({ id, ...c })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || ORD.cmp(a.name, b.name));
 const fmtDate = ms => ms ? new Date(ms).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
 
 /* ===================== Menú y modal ===================== */
@@ -1297,7 +1295,7 @@ function favList() {
   Object.entries(banks || {}).forEach(([id, b]) => { if (b && b.fav) out.push({ id, k: "q", name: b.name, ico: "🎮", meta: t("s14NQ", { n: b.n || 0 }) }); });
   Object.entries(ex).forEach(([id, e]) => { if (e && e.fav) out.push({ id, k: "ex", name: e.name, ico: (window.VDExCore && VDExCore.T[e.tpl] || {}).ico || "🧩", meta: t("exT_" + e.tpl) }); });
   Object.entries(lib || {}).forEach(([id, n]) => { if (n && n.type === "pz" && n.fav) out.push({ id, k: "pz", name: n.name, ico: PZ.icoOf(n), meta: PZ.meta(n) }); });
-  return out.sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" }));
+  return out.sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
 }
 function renderFav() {
   if (UI.v14) return renderFav14();                                              // 14B: la misma tarjeta que en Sets
@@ -1345,11 +1343,8 @@ function visibleSets() {
   const q = norm(LS.q), kindOk = h => SL.kind === "all" || (SL.kind === "q" ? h.motor === "q" : h.motor !== "q");
   return sortSets(setsList().filter(h => kindOk(h) && (q ? norm(setTitle(h)).includes(q) : setFolder(h) === BF.cur)));
 }
-function sortSets(arr) {
-  const byName = (a, b) => setTitle(a).localeCompare(setTitle(b), "es", { sensitivity: "base", numeric: true });
-  const S = { az: byName, za: (a, b) => byName(b, a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) };
-  return arr.sort(S[LS.sort] || S.updated);
-}
+const setDato = h => ({ n: setTitle(h), c: h.motor === "q" ? setCount(h) : h.n || 0, cr: ORD.nace(h.id, h), up: h.updatedAt });      // «Ordenar por» (js/orden.js)
+const sortSets = arr => ORD.sort("set", arr, setDato);
 function setCardHTML(h, fav, mode) {                                            // 14F: mode "cl" = pestaña 🧲 (sin casilla de selección; 📝 → 👤)
   const id = h.id, k = setK(h), cl = h.motor === "cl";
   paCheck(id, h); const pa = !(h.portada && imgs[h.portada]) && h.pa && imgs[h.pa] ? h.pa : "";      // v0.39-b3: sin portada, la primera imagen
@@ -1373,7 +1368,6 @@ function navSets() {
 function renderSets14() {
   if (!user || user.anon || !$("bList")) return;
   const all = setsList(), arr = visibleSets(), fl = visibleFolders(), q = norm(LS.q); LS.order = arr.map(b => b.id); if (!(window.SE && SE.cur())) navOrden(arr);
-  $("bSort").value = LS.sort;
   const path = bfPath(BF.cur);
   $("bCrumbs").innerHTML = q ? "" : `<button class="crumb${BF.cur ? "" : " on"}" data-bcrumb="">${esc(t("banksTitle"))}</button>` + path.map((p, i) => `<span class="sep">›</span><button class="crumb${i === path.length - 1 ? " on" : ""}" data-bcrumb="${p.id}">${esc(p.name)}</button>`).join("");
   const nk = { all: all.length, q: all.filter(h => h.motor === "q").length, tpl: all.filter(h => h.motor !== "q").length };
@@ -1491,7 +1485,7 @@ async function copySet14(id) {
 const qCount = qs => { const L = Object.values(qs || {}); const n = L.filter(qLegacy).length; return { n, nx: L.length - n, nw: L.filter(q => q.tipo === "auto").length, nq: L.filter(q => q.tipo === "elegir" || q.tipo === "elegir_audio").length }; };
 async function mergeSet14(id) {
   const A = SETS[id]; if (!A) return;
-  const others = setsList().filter(h => h.id !== id && h.motor === A.motor && (A.motor === "q" || h.creacion === A.creacion)).sort((a, b) => setTitle(a).localeCompare(setTitle(b), "es"));
+  const others = setsList().filter(h => h.id !== id && h.motor === A.motor && (A.motor === "q" || h.creacion === A.creacion)).sort((a, b) => ORD.cmp(setTitle(a), setTitle(b)));
   if (!others.length) return toast(t("s14bMergeNone"), true);
   const r = await openModal(`<h2>🔀 ${esc(t("s14bMergeT", { a: setTitle(A) }))}</h2><p class="muted" style="font-size:14px">${esc(t("s14bMergeHelp"))}</p>
     <input class="field w" id="mgQ" type="search" placeholder="${esc(t("searchPh"))}" style="margin-bottom:6px"><select class="field w" id="mgS" size="8" style="font-size:16px">${others.map(h => `<option value="${esc(h.id)}">${esc(setTitle(h))} · ${esc(setLabel(h))}</option>`).join("")}</select>
@@ -1518,7 +1512,7 @@ async function mergeSet14(id) {
 }
 async function infoSet14(id) {
   const h = SETS[id]; if (!h) return;
-  const names = Object.values(imgs || {}).map(m => m.name).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+  const names = Object.values(imgs || {}).map(m => m.name).sort((a, b) => ORD.cmp(a, b));
   const r = await openModal(`<h2>ℹ ${esc(t("s14bInfo"))}</h2>
     <label>${esc(t("s14bTitle"))} *</label><input class="field w" id="siT" maxlength="80" value="${esc(setTitle(h))}">
     <label>${esc(t("s14bDesc"))}</label><textarea class="field w" id="siD" maxlength="500" style="min-height:70px">${esc(h.desc || "")}</textarea>
@@ -1567,10 +1561,11 @@ async function restoreSet14(d) {
   await B.update("", up);
 }
 /* ---------- ⭐ Favoritos con la misma tarjeta ---------- */
+ORD.def("fav", () => renderFav());
 function renderFav14() {
   const el = $("pFav"); if (!el || MAIN !== "fav") return;
-  const L = setsList().concat(Object.entries(SETS || {}).filter(([, h]) => h && h.motor === "cl").map(([id, h]) => ({ id, ...h }))).filter(h => h.fav).sort((a, b) => setTitle(a).localeCompare(setTitle(b), "es", { sensitivity: "base" }));
-  el.innerHTML = `<h2 style="margin:0 0 4px">⭐ ${esc(t("nv_fav"))}</h2><p class="muted" style="margin-top:0">${esc(t("s14bFavHelp"))}</p>
+  const L0 = setsList().concat(Object.entries(SETS || {}).filter(([, h]) => h && h.motor === "cl").map(([id, h]) => ({ id, ...h }))).filter(h => h.fav); const L = ORD.sort("fav", L0, setDato);
+  el.innerHTML = `<div class="row" style="margin:0 0 4px"><h2 style="margin:0">⭐ ${esc(t("nv_fav"))}</h2><span class="sp"></span>${ORD.html("fav")}</div><p class="muted" style="margin-top:0">${esc(t("s14bFavHelp"))}</p>
     <div class="blist grid" id="favList">${L.map(h => setCardHTML(h, true)).join("") || `<div class="empty muted">${esc(t("s14FavEmpty"))}</div>`}</div><div id="favCom"></div>`;
   if (window.NAV) { navOrden(L); NAV.orden("cl", L.filter(h => h.motor === "cl").map(h => h.id)); }
   hydrate(el); if (window.COM) COM.favoritos($("favCom"));
@@ -1712,7 +1707,7 @@ async function nsPickCover() {
 /* portada de un set (14B; 14C: también desde ✏ Info del editor) → id, "" (sin portada) o null (cancelado) */
 async function coverModal(cur, forName) {
   const NS = { portada: cur || "" };
-  const all = imgs || {}, ids = Object.keys(all).sort((a, b) => (all[a].name || "").localeCompare(all[b].name || "", "es"));
+  const all = imgs || {}, ids = Object.keys(all).sort((a, b) => ORD.cmp(all[a].name || "", all[b].name || ""));
   const btn = id => `<button data-id="${id}"><img data-img="${id}" alt="">${esc(all[id].name || "")}</button>`;
   const r = await openModal(`<h2>🖼 ${esc(t("s14bCover"))}</h2><div class="row"><button class="btn small acc" id="cvUp">⬆ ${esc(t("uploadNew"))}</button>${NS.portada ? `<button class="btn small" id="cvNone">${esc(t("removeImg"))}</button>` : ""}<input type="file" id="cvFile" accept="image/*" hidden></div>
     <input class="field w" id="cvQ" type="search" placeholder="${esc(t("imgSearchPh"))}" style="margin-top:8px"><div class="pick" id="cvL">${ids.slice(0, 60).map(btn).join("")}</div><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
@@ -1888,8 +1883,12 @@ function renderCatFilter() {
 /* ===================== MIS BANCOS: carpetas y tarjetas (Fase 6A) ===================== */
 let bfolders = {};
 const bfLoad = { cats: false, banks: false, folders: false };
-const bfSorted = parent => Object.entries(bfolders).map(([id, f]) => ({ id, ...f })).filter(f => (f.parent || "") === parent)
-  .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" }));
+const bfSorted = (parent, sec) => bfOrden(Object.entries(bfolders).map(([id, f]) => ({ id, ...f })).filter(f => (f.parent || "") === parent), sec);
+/* carpetas: en las ventanas de elegir, por nombre; en Sets y en 🧲, como la lista (sec): cuántos hay dentro y el cambio más reciente de lo de dentro */
+function bfOrden(L, sec) {
+  if (!sec) return L.sort((a, b) => ORD.cmp(a.name, b.name)); const H = Object.values(SETS || {}).filter(h => h && (h.motor === "cl") === (sec === "cl"));
+  return ORD.sort(sec, L, f => { const ids = bfDesc(f.id), D = H.filter(h => ids.has(h.carpeta || "x")); return { n: f.name, c: D.length, cr: ORD.nace(f.id, f), up: Math.max(0, ...D.map(h => h.updatedAt || 0)) }; });
+}
 const bankFolder = b => b.folder && bfolders[b.folder] ? b.folder : "";
 function bfPath(id) { const out = []; let c = id, g = 0; while (c && bfolders[c] && g++ < 30) { out.unshift({ id: c, name: bfolders[c].name }); c = bfolders[c].parent || ""; } return out; }
 function bfDesc(id) { const out = new Set([id]); let ch = true; while (ch) { ch = false; for (const [k, f] of Object.entries(bfolders)) if (!out.has(k) && out.has(f.parent || "x")) { out.add(k); ch = true; } } return out; }
@@ -1920,13 +1919,11 @@ function visibleBanks() {
   const q = norm(LS.q);
   let arr = Object.entries(banks || {}).map(([id, b]) => ({ id, ...b }));
   arr = q ? arr.filter(b => norm(b.name).includes(q)) : arr.filter(b => bankFolder(b) === BF.cur);
-  const byName = (a, b) => (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" });
-  const S = { az: byName, za: (a, b) => byName(b, a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) };
-  return arr.sort(S[LS.sort] || S.updated);
+  return ORD.sort("set", arr, b => ({ n: b.name, c: b.n || 0, cr: ORD.nace(b.id, b), up: b.updatedAt }));
 }
 function visibleFolders() {
   const q = norm(LS.q);
-  return q ? Object.entries(bfolders).map(([id, f]) => ({ id, ...f })).filter(f => norm(f.name).includes(q)).sort((a, b) => a.name.localeCompare(b.name, "es")) : bfSorted(BF.cur);
+  return q ? bfOrden(Object.entries(bfolders).map(([id, f]) => ({ id, ...f })).filter(f => norm(f.name).includes(q)), "set") : bfSorted(BF.cur, "set");
 }
 function folderCover(f) {
   if (f.img && imgs[f.img]) return f.img;
@@ -1939,7 +1936,6 @@ function renderBanks() {
   if (UI.v14) return renderSets14();                                             // 14B: una sola lista (sets y plantillas)
   const arr = visibleBanks(), fl = visibleFolders(); LS.order = arr.map(b => b.id);
   const total = Object.keys(banks || {}).length, q = norm(LS.q);
-  $("bSort").value = LS.sort;
   const path = bfPath(BF.cur);
   $("bCrumbs").innerHTML = q ? "" : `<button class="crumb${BF.cur ? "" : " on"}" data-bcrumb="">${esc(t("banksTitle"))}</button>` + path.map((p, i) => `<span class="sep">›</span><button class="crumb${i === path.length - 1 ? " on" : ""}" data-bcrumb="${p.id}">${esc(p.name)}</button>`).join("");
   $("bCount").textContent = total ? t("countBanks", { n: arr.length, total }) : "";
@@ -1992,7 +1988,7 @@ $("bAll").onchange = e => { const ids = (UI.v14 ? visibleSets() : visibleBanks()
 $("bSearch").oninput = e => { LS.q = e.target.value; renderBanks(); };
 window.addEventListener("pageshow", () => { $("bSearch").value = LS.q; $("iSearch").value = IS.q; });
 $("bCat").onchange = () => {};
-$("bSort").onchange = e => { LS.sort = e.target.value; LSset("vdmSort", LS.sort); renderBanks(); };
+ORD.def("set", () => renderBanks());
 $("bNew").onclick = () => UI.v14 ? openNewSet() : newActivity([]);
 $("bKind").addEventListener("click", e => { const b = e.target.closest("[data-skind]"); if (!b) return; SL.kind = b.dataset.skind; LSset("vdmSetKind", SL.kind); LS.sel.clear(); renderBanks(); });
 $("bMore").onclick = e => { e.stopPropagation(); openMenu(e.currentTarget, [
@@ -2018,7 +2014,7 @@ function folderMenu(anchor, id) {
 }
 async function bfModal(id, parent) {
   const f = id ? bfolders[id] : { name: "", img: "" }; if (id && !f) return;
-  const names = Object.values(imgs || {}).map(m => m.name).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+  const names = Object.values(imgs || {}).map(m => m.name).sort((a, b) => ORD.cmp(a, b));
   const r = await openModal(`<h2>${esc(t(id ? "bfEdit" : "bfNew"))}</h2>
     <label>${esc(t("bankName"))} *</label><input class="field w" id="mName" maxlength="60" value="${esc(f.name)}">
     <label>${esc(t("bfImg"))}</label><input class="field w" id="mImg" list="mImgL" autocomplete="off" value="${esc(f.img && imgs[f.img] ? imgs[f.img].name : "")}"><datalist id="mImgL">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
@@ -2031,7 +2027,7 @@ async function bfModal(id, parent) {
   if (!r) return;
   const hit = r.img ? Object.entries(imgs || {}).find(([, m]) => norm(m.name) === norm(r.img)) : null, img = hit ? hit[0] : "";
   if (id) { await B.update(P("bankfolders/" + id), { name: r.name, img }); bfolders[id] = { ...f, name: r.name, img }; }
-  else { const nid = rid(), nf = { name: r.name, parent: parent != null ? parent : BF.cur, img, order: Date.now() }; await B.set(P("bankfolders/" + nid), nf); bfolders[nid] = nf; }
+  else { const nid = rid(), nf = { name: r.name, parent: parent != null ? parent : BF.cur, img, order: Date.now(), createdAt: Date.now() }; await B.set(P("bankfolders/" + nid), nf); bfolders[nid] = nf; }
   renderBanks(); if (MAIN === "cl" && window.CL) CL.render();
 }
 async function folderMoveModal(id) {
@@ -2369,7 +2365,7 @@ const imgsByKey = key => { key = sinArtKey(key); return Object.entries(imgs || {
    Sin lista propia valen su nombre y las palabras de las tarjetas que la usan. */
 const palOf = m => (m && m.pal ? Object.values(m.pal) : []).map(x => { const i = String(x).indexOf(":"); return { l: String(x).slice(0, i), w: String(x).slice(i + 1) }; }).filter(x => x.w);
 const palSet = async (id, L) => { const seen = new Set(), pal = L.map(x => (x.l || "") + ":" + x.w.trim().slice(0, 60)).filter(x => { const k = x.toLowerCase(); return !/:$/.test(x) && !seen.has(k) && seen.add(k); }).slice(0, 40); if (!imgs[id]) return;
-  imgs[id].pal = pal.length ? pal : [":"]; try { await B.update(P("images/" + id), { pal: imgs[id].pal }); if (window.BIB) BIB.tocar("img|" + id); } catch (e) { console.error(e); } };      // 16B: al quedar unida a una palabra, entra en la biblioteca común
+  imgs[id].pal = pal.length ? pal : [":"]; imgs[id].updatedAt = B.now(); try { await B.update(P("images/" + id), { pal: imgs[id].pal, updatedAt: imgs[id].updatedAt }); if (window.BIB) BIB.tocar("img|" + id); } catch (e) { console.error(e); } };      // 16B: al quedar unida a una palabra, entra en la biblioteca común
 const nameWord = m => { const w = sinArtKey(m.key || imgKey(m.name)); return w ? [{ l: "", w }] : []; };
 const sinDup = L => L.filter((x, i) => !L.some((y, j) => j !== i && norm(y.w) === norm(x.w) && (x.l ? y.l === x.l && j < i : y.l || j < i)));      // «lluvia» en español hace innecesaria «lluvia» en cualquier idioma
 async function imgWordsOf(id, used) { const m = imgs[id]; if (!m) return []; if (m.pal) return palOf(m); used = used || (window.VL && VL.imgWords ? await VL.imgWords() : {}); return sinDup([...nameWord(m), ...(used[id] || [])]); }
@@ -2611,11 +2607,12 @@ async function filesFromDrop(dt) {
 
 /* --- biblioteca de imágenes (pantalla) --- */
 function showSub(sub) { goSub("settings", sub === "trash" ? "trash" : "imgs"); }
+const imgDato = m => { const cr = ORD.nace(m.id, m); return { n: m.name, c: palOf(m).length, cr, up: Math.max(+m.updatedAt || 0, +m.v || 0, cr) }; };
+ORD.def("img", () => renderImgs());
 function visibleImgs() {
   const q = norm(IS.q);
-  return Object.entries(imgs || {}).map(([id, m]) => ({ id, ...m })).filter(m => !q || norm(m.name).includes(q))
-    .filter(m => IS.folder === "all" || (IS.folder === "none" ? !imgFolderOf(m) : imgFolderOf(m) === IS.folder))
-    .sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { numeric: true, sensitivity: "base" }));
+  return ORD.sort("img", Object.entries(imgs || {}).map(([id, m]) => ({ id, ...m })).filter(m => !q || norm(m.name).includes(q))
+    .filter(m => IS.folder === "all" || (IS.folder === "none" ? !imgFolderOf(m) : imgFolderOf(m) === IS.folder)), imgDato);
 }
 function renderImgs() {
   if (!user || MAIN !== "settings" || $("subImgs").style.display === "none") return;
@@ -2702,7 +2699,7 @@ async function renameImg(id) {
     <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="mOk">${esc(t("save"))}</button></div>`,
     { onOpen: (mm, done) => { const i = mm.querySelector("#mName"); i.focus(); i.select(); const ok = () => i.value.trim() && done(i.value.trim()); mm.querySelector("#mOk").onclick = ok; i.onkeydown = e => { if (e.key === "Enter") ok(); }; } });
   if (!r || r === m.name) return;
-  await B.update(P("images/" + id), { name: r, key: imgKey(r) }); toast(t("savedOk"));
+  await B.update(P("images/" + id), { name: r, key: imgKey(r), updatedAt: B.now() }); toast(t("savedOk"));
 }
 async function usageOf(ids) {          // descarga solo texto (fichas de todos los bancos y de la Biblioteca), nunca imágenes
   const use = {};
@@ -2749,7 +2746,8 @@ async function deleteImgs(ids) {
 /* ===================== CARPETAS DE IMÁGENES (un nivel) ===================== */
 /* teachers/{uid}/imgfolders/{id} = {name, order}; cada imagen guarda su carpeta en images/{id}/folder (vacío = «Sin carpeta»).
    Solo sirven para ordenar: la asignación automática por nombre busca en todas las carpetas. */
-const sortedImgFolders = () => Object.entries(ifolders || {}).map(([id, f]) => ({ id, ...f })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.name || "").localeCompare(b.name || "", "es"));
+const sortedImgFolders = lista => { const L = Object.entries(ifolders || {}).map(([id, f]) => ({ id, ...f })); if (!lista) return L.sort((a, b) => ORD.cmp(a.name, b.name));      // en las ventanas, por nombre; en la pantalla, como las imágenes
+  return ORD.sort("img", L, f => { const D = Object.entries(imgs || {}).filter(([, m]) => m.folder === f.id).map(([id, m]) => imgDato({ id, ...m })); return { n: f.name, c: D.length, cr: ORD.nace(f.id, f), up: Math.max(0, ...D.map(x => x.up)) }; }); };
 const curImgFolder = () => ifolders[IS.folder] ? IS.folder : "";
 const dirNameOf = files => { const f = files && files[0]; return f && f.webkitRelativePath ? f.webkitRelativePath.split("/")[0] : ""; };
 async function ensureImgFolder(name) {
@@ -2762,7 +2760,7 @@ function renderImgFolders() {
   const all = Object.values(imgs || {}), cnt = {}; let none = 0;
   all.forEach(m => { const f = imgFolderOf(m); if (f) cnt[f] = (cnt[f] || 0) + 1; else none++; });
   const chip = (v, label, n) => `<button class="chip${IS.folder === v ? " on" : ""}" data-if="${v}">${esc(label)} (${n})</button>`;
-  $("iFolders").innerHTML = chip("all", t("imgAllF"), all.length) + sortedImgFolders().map(f => chip(f.id, "📁 " + f.name, cnt[f.id] || 0)).join("") +
+  $("iFolders").innerHTML = chip("all", t("imgAllF"), all.length) + sortedImgFolders(true).map(f => chip(f.id, "📁 " + f.name, cnt[f.id] || 0)).join("") +
     (sortedImgFolders().length ? chip("none", t("imgNoF"), none) : "") + `<button class="chip" data-ifm="1">${esc(t("imgFolders"))}</button>`;
 }
 $("iFolders").onclick = e => { const m = e.target.closest("[data-ifm]"); if (m) return imgFoldersModal();
@@ -3220,7 +3218,7 @@ function imgPickModal(o) {
       const paintC = () => { const L = props().slice(0, 4); cbox.innerHTML = L.length ? L.map(btn).join("") : `<p class="muted" style="grid-column:1/-1">${esc(t(rank || !words.length ? "imNoProp" : "trLoading"))}</p>`; hydrate(cbox); };
       const draw = async () => {
         const me = ++tk, v = q.value.trim(), nq = norm(v); let L;
-        if (!nq) { if (!more) { all.innerHTML = ""; return; } const P4 = props(); L = [...P4.slice(4), ...Object.entries(imgs).filter(([id, x]) => !P4.includes(id) && !x.fondo).sort((a, b) => (a[1].name || "").localeCompare(b[1].name || "", "es", { numeric: true })).map(([id]) => id)]; }
+        if (!nq) { if (!more) { all.innerHTML = ""; return; } const P4 = props(); L = [...P4.slice(4), ...Object.entries(imgs).filter(([id, x]) => !P4.includes(id) && !x.fondo).sort((a, b) => ORD.cmp(a[1].name || "", b[1].name || "")).map(([id]) => id)]; }
         else L = Object.entries(imgs).filter(([, x]) => norm(x.name).includes(nq)).map(([id]) => id);
         const put = () => { const S = L.slice(0, 60); all.innerHTML = S.length ? S.map(btn).join("") : `<p class="muted">${esc(t("noMatches"))}</p>`; hydrate(all); }; put();
         if (nq) { const X = await imgFind(v); if (me !== tk || !alive()) return; const N = [...X, ...L.filter(id => !X.includes(id))]; if (N.join() !== L.join()) { L = N; put(); } } };
@@ -3954,7 +3952,7 @@ const libName = n => !n ? "" : n.fixed === "generic" ? t("libGeneric") : (n.name
 const libAll = () => Object.entries(lib || {}).map(([id, n]) => ({ id, ...n }));
 const libKids = pid => libAll().filter(n => (n.parent || null) === (pid || null) || (n.parent && !lib[n.parent] && !pid));   // huérfanos → raíz
 function libSorted(arr) {
-  const byName = (a, b) => libName(a).localeCompare(libName(b), "es", { numeric: true, sensitivity: "base" });
+  const byName = (a, b) => ORD.cmp(libName(a), libName(b));
   const cmp = LB.sort === "az" ? byName : (a, b) => (a.order ?? 0) - (b.order ?? 0) || byName(a, b);
   return [...arr.filter(isFolder).sort(cmp), ...arr.filter(n => !isFolder(n)).sort(cmp)];
 }
@@ -4094,7 +4092,7 @@ function chooseImage(title, cur, seed) {
     { wide: true, onOpen: (m, done) => {
       const all = m.querySelector("#kAll"), q = m.querySelector("#kQ");
       const draw = () => { const nq = norm(q.value);
-        const list = Object.entries(imgs).filter(([, x]) => !nq || norm(x.name).includes(nq)).sort((a, b) => (a[1].name || "").localeCompare(b[1].name || "", "es", { numeric: true })).slice(0, 60);
+        const list = Object.entries(imgs).filter(([, x]) => !nq || norm(x.name).includes(nq)).sort((a, b) => ORD.cmp(a[1].name || "", b[1].name || "")).slice(0, 60);
         all.innerHTML = list.length ? list.map(([id, x]) => `<button data-id="${id}" class="${id === cur ? "on" : ""}"><img data-img="${id}" alt="">${esc(x.name)}</button>`).join("") : `<p class="muted">${esc(t(Object.keys(imgs).length ? "noMatches" : "imgsEmpty"))}</p>`; hydrate(all, true); };
       q.oninput = draw; draw();
       all.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) done({ img: b.dataset.id }); });
@@ -4326,7 +4324,7 @@ async function copyCardsModal(opts = {}) {
   if (!ED) return; commitPending(); await flushSave();
   const srcId = ED.id, ty = ED.tab, isQ = ty === "q", rows = rowsOf(ty).filter(mainOf);
   if (!rows.length) return toast(t("exportEmpty"), true);
-  const others = Object.entries(banks).filter(([id]) => id !== srcId).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" }));
+  const others = Object.entries(banks).filter(([id]) => id !== srcId).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
   const sel = new Set((opts.pre || []).filter(id => rows.some(x => x.id === id))), mv = !!opts.move;
   const r = await openModal(`<h2>${esc(t(mv ? "moveCardsT" : "copyCardsT"))}</h2>${mv ? `<p class="msg bad" style="display:block;font-size:14px">${esc(t("moveWarn"))}</p>` : ""}
     <p class="muted" style="font-size:14px">${esc(t(isQ ? "copyCardsHelpQ" : "copyCardsHelpW"))}</p>
@@ -4446,7 +4444,7 @@ function syncBan() {
   if (Object.keys(upd).length) Promise.resolve(B.update(`rooms/${roomPin}`, upd)).catch(e => console.error(e));
 }
 const cleanName = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 16);
-const sortedGroups = () => Object.entries(groups || {}).map(([id, g]) => ({ id, ...g })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { numeric: true, sensitivity: "base" }));
+const sortedGroups = () => Object.entries(groups || {}).map(([id, g]) => ({ id, ...g })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
 const roomPlayers = () => Object.entries((room && room.players) || {}).map(([uid, p]) => ({ uid, ...p })).filter(p => p.name).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
 
 /* ---------- PROFESOR: sala ---------- */
@@ -4643,7 +4641,7 @@ function renderListEditor(kind) {
   const g = kind === "groups";
   const cfg = g ? { el: "v_groups", data: groups, path: "groups", field: "name", title: "groupsTitle", help: "groupsHelp", ph: "groupPh", empty: "groupsEmpty" }
                 : { el: "v_ban", data: banned, path: "banned", field: "w", title: "banTitle", help: "banHelp", ph: "banPh", empty: "banEmpty" };
-  const items = Object.entries(cfg.data || {}).map(([id, x]) => ({ id, v: (x && x[cfg.field]) || "" })).sort((a, b) => a.v.localeCompare(b.v, "es", { numeric: true, sensitivity: "base" }));
+  const items = Object.entries(cfg.data || {}).map(([id, x]) => ({ id, v: (x && x[cfg.field]) || "" })).sort((a, b) => ORD.cmp(a.v, b.v));
   const el = $(cfg.el);
   el.innerHTML = `<h2>${esc(t(cfg.title))}</h2><p class="muted" style="font-size:14px">${esc(t(cfg.help))}</p>
     <div class="catrow"><input class="field" data-new maxlength="30" placeholder="${esc(t(cfg.ph))}"><button class="btn small acc" data-add>${esc(t("add"))}</button></div>
@@ -4938,7 +4936,7 @@ async function retJoin() {
     }
     const mod = await Promise.resolve(B.get(`rooms/${pin}/game/mod`)).catch(() => null);
     if (mod === "duel" || mod === "ko") return setMsg("jMsg", "b6RetDuel", "bad");
-    const L2 = Object.entries(rv.players || {}).filter(([k, p]) => k !== uid && p && p.name && !p.rej).sort((a, b) => a[1].name.localeCompare(b[1].name, "es", { sensitivity: "base" }));
+    const L2 = Object.entries(rv.players || {}).filter(([k, p]) => k !== uid && p && p.name && !p.rej).sort((a, b) => ORD.cmp(a[1].name, b[1].name));
     if (!L2.length) return setMsg("jMsg", "b6RetNone", "bad");
     $("jMsg").textContent = ""; lastMsg.j = null;
     $("jRetBox").innerHTML = `<h3 style="margin:12px 0 6px">${esc(t("b6RetWho"))}</h3><div class="jretl">${L2.map(([k, p]) => `<button class="btn" data-ret="${esc(k)}">${avImg(p.av)} ${esc(p.name)}</button>`).join("")}</div>`;
@@ -5072,7 +5070,7 @@ const VDM = {
   goEditor: () => { closeMenu(); NS.open = false; if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); },
   leftEditor: o => { applyMain(); renderBanks(); if (!(o && o.silent)) navPush(); window.scrollTo(0, 0); },
   /* 14F · 🧲 actividades de clase (js/clase.js) */
-  setMain: k => setMain(k), setCardHTML: (h, fav, mode) => setCardHTML(h, fav, mode), sets14Click: e => sets14Click(e), bfolders: () => bfolders, bfSorted: p => bfSorted(p), bfPath: id => bfPath(id), bfDesc: id => bfDesc(id), folderMenu: (a, id) => folderMenu(a, id),
+  setMain: k => setMain(k), setCardHTML: (h, fav, mode) => setCardHTML(h, fav, mode), sets14Click: e => sets14Click(e), bfolders: () => bfolders, bfSorted: (p, sec) => bfSorted(p, sec), bfPath: id => bfPath(id), bfDesc: id => bfDesc(id), folderMenu: (a, id) => folderMenu(a, id),
   bfModal: (id, parent) => bfModal(id, parent), qCount: qs => qCount(qs), setEdit: id => setEdit(id), sayQ: (x, slow, lang) => sayQ(x, slow, lang), students: () => window.STUD && STUD.list ? Object.entries(STUD.list() || {}).map(([sid, s]) => ({ sid, ...s })) : []
 };
 
@@ -5090,7 +5088,7 @@ $("goTeacherPw").onclick = () => { if (window.CU) CU.openPw("in"); };
 $("pfBack").onclick = () => show("sHome");
 $("logout").onclick = async () => { commitPendingSafe(); await flushSave(); B.logout(); };
 const commitPendingSafe = () => { if (ED) commitPending(); };
-applyLang();
+ORD.init(t); applyLang();
 function verTxt() { return "v" + APP_VERSION + (APP_BUILD ? " · " + APP_BUILD : "") + (APP_TEST ? " · 🧪 " + t("verTest") : ""); }   // 13.0: el pie sale de APP_VERSION
 function showVer() {                                                                             // 14D·b2: pie y Ajustes con versión, sello y «🧪 prueba»
   $("appVer").textContent = verTxt(); $("appVer").title = t("verHelp");
