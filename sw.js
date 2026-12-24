@@ -6,15 +6,15 @@
    - Firebase, Google, YouTube y CDN no se tocan (van siempre directos).
    - Subir VERSION con cada versión de la app (la prueba test-pwa la compara con APP_VERSION) y mantener SHELL completa
      (test-13-0-offline lo comprueba: todo archivo de la app debe estar aquí). */
-const VERSION = "0.43-b1.1";
-const BUILD = "702bc64";                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir): con cada cambio, copia sin conexión nueva
+const VERSION = "0.43-b1.2";
+const BUILD = "bb99d3f";                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir): con cada cambio, copia sin conexión nueva
 const CACHE = "vdm-" + VERSION + (BUILD ? "-" + BUILD : "");
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./data/a-mi-burro.json", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png",
   "./icons/icon-512.png", "./icons/maskable-512.png", "./css/ex.css", "./css/frame.css", "./css/se.css", "./css/clase.css", "./css/game.css", "./css/lesson.css", "./css/cuentas.css", "./css/bib.css", "./css/com.css", "./css/nav.css", "./css/story.css",
   "./css/stu.css", "./css/video.css", "./css/vlib.css", "./i18n/ac.js", "./i18n/en.js", "./i18n/es.js", "./i18n/et.js", "./i18n/ex.js",
-  "./i18n/f13.js", "./i18n/fl.js", "./i18n/guia.js", "./i18n/pz.js", "./i18n/ru.js", "./i18n/s14.js", "./i18n/s14a.js", "./i18n/s14c.js", "./i18n/s14d.js", "./i18n/s14d2.js", "./i18n/s3a0.js", "./i18n/s3a.js", "./i18n/s14f.js", "./i18n/s39b3.js", "./i18n/s39b4.js", "./i18n/s39b5.js", "./i18n/s39b6.js", "./i18n/s39b7.js", "./i18n/s40b5.js", "./i18n/s40b6.js", "./i18n/s41b1.js", "./i18n/s41b2.js", "./i18n/s41b3.js", "./i18n/s41b4.js", "./i18n/s42b1.js", "./i18n/s42b12.js", "./i18n/s43b1.js", "./i18n/s43b11.js", "./i18n/en-ui.js", "./i18n/st.js", "./i18n/tn.js", "./i18n/vd.js", "./i18n/vl.js",
-  "./js/avatars.js", "./js/encuadre.js", "./js/cuentas.js", "./js/copia.js", "./js/revisa.js", "./js/bib.js", "./js/sug.js", "./js/offline.js", "./js/com.js", "./js/nav.js", "./js/nuevo.js", "./js/ex-core.js", "./js/ex.js", "./js/flash.js", "./js/flota.js", "./js/game.js", "./js/hw.js",
+  "./i18n/f13.js", "./i18n/fl.js", "./i18n/guia.js", "./i18n/pz.js", "./i18n/ru.js", "./i18n/s14.js", "./i18n/s14a.js", "./i18n/s14c.js", "./i18n/s14d.js", "./i18n/s14d2.js", "./i18n/s3a0.js", "./i18n/s3a.js", "./i18n/s14f.js", "./i18n/s39b3.js", "./i18n/s39b4.js", "./i18n/s39b5.js", "./i18n/s39b6.js", "./i18n/s39b7.js", "./i18n/s40b5.js", "./i18n/s40b6.js", "./i18n/s41b1.js", "./i18n/s41b2.js", "./i18n/s41b3.js", "./i18n/s41b4.js", "./i18n/s42b1.js", "./i18n/s42b12.js", "./i18n/s43b1.js", "./i18n/s43b11.js", "./i18n/s43b12.js", "./i18n/en-ui.js", "./i18n/st.js", "./i18n/tn.js", "./i18n/vd.js", "./i18n/vl.js",
+  "./js/avatars.js", "./js/encuadre.js", "./js/cuentas.js", "./js/copia.js", "./js/revisa.js", "./js/bib.js", "./js/sug.js", "./js/offline.js", "./js/com.js", "./js/nav.js", "./js/orden.js", "./js/nuevo.js", "./js/ex-core.js", "./js/ex.js", "./js/flash.js", "./js/flota.js", "./js/game.js", "./js/hw.js",
   "./js/nickfilter.js", "./js/preguntas.js", "./js/formas.js", "./js/leerset.js", "./js/tplset.js", "./js/tablero.js", "./js/clase.js", "./js/informe.js", "./js/vq.js", "./js/motor.js", "./js/mando.js", "./js/seteditor.js", "./js/importar.js", "./js/prefs.js", "./js/puzzles.js", "./js/qgen.js", "./js/qrcode.js", "./js/ruleta-bank.js", "./js/sets.js", "./js/silabeo.js", "./js/story-core.js",
   "./js/story-lesson.js", "./js/story-vista.js", "./js/story-rewards.js", "./js/story-stats.js", "./js/story-student.js", "./js/story.js", "./js/students.js",
   "./js/tenis.js", "./js/traduccion.js", "./js/frases.js", "./js/diccionario.js", "./js/trmenu.js", "./js/video-live.js", "./js/video.js", "./js/vlib.js", "./avatars/a01.webp", "./avatars/a02.webp", "./avatars/a03.webp",

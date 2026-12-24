@@ -506,7 +506,7 @@ window.VDGame = function (V) {
     renderStepSet();
   }
   function bankPicker(q) {
-    const banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" }));
+    const banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     const rows = banks.filter(b => !q || norm(b.name).includes(norm(q)));
     return `<div class="bpick">${rows.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}>
         <span><b>${esc(b.name)}</b><small>${esc(V.bankPath ? V.bankPath(b) : V.catName(b.cat))} · ${esc(V.cuentaSet(b))}</small></span></label>`).join("") || `<p class="muted">${esc(t("setupNoBanks"))}</p>`}</div>`;
@@ -715,7 +715,7 @@ window.VDGame = function (V) {
   /* sets para los golpes largos (7 en adelante): automático = los de Países y Capitales de Europa si existen */
   function xbAuto() { return Object.entries(V.banks()).filter(([id, b]) => { const n = norm(b.name); return n.includes("europa") && (n.includes("capital") || n.includes("pais")); }).map(([id]) => id); }
   function xbPicker() {
-    const T = SU.tn, auto = xbAuto(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" }));
+    const T = SU.tn, auto = xbAuto(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     return `<h3>${esc(t("tnXb"))}</h3><p class="muted" style="font-size:14px;margin:2px 0">${esc(t("tnXbHelp"))}</p>
       <div class="seg2">${["auto", "pick", "none"].map(x => `<button class="tgl${T.xm === x ? " on" : ""}" data-xbm="${x}">${esc(t("tnXb_" + x))}</button>`).join("")}</div>
       ${T.xm === "auto" ? `<p class="muted" style="font-size:14px">${auto.length ? esc(t("tnXbFound", { n: auto.length, names: auto.map(id => V.banks()[id].name).join(", ") })) : esc(t("tnXbNone0"))}</p>` : ""}
@@ -3021,7 +3021,7 @@ window.VDGame = function (V) {
     else if (LI.mode === "new") h += `<input class="field w" id="lgName" maxlength="16" value="${esc(V.myName())}" placeholder="${esc(t("leagueNamePh"))}" style="font-size:20px;text-align:center">
       <input class="field pin4" id="lgPin" inputmode="numeric" maxlength="4" placeholder="${esc(t("leaguePinNew"))}"><input class="field pin4" id="lgPin2" inputmode="numeric" maxlength="4" placeholder="${esc(t("leaguePinRepeat"))}">
       <p class="muted" style="font-size:13px">${esc(t("leaguePinHelp"))}</p><div class="row c"><button class="btn small" id="lgBack">${esc(t("back"))}</button><button class="btn acc" id="lgGo">${esc(t("create"))}</button></div>`;
-    else h += `<div class="lgnames">${ents(mem).sort((a, b) => a[1].n.localeCompare(b[1].n, "es")).map(([k, m]) => `<button class="btn small" data-lgk="${k}">${esc(m.n)}</button>`).join("")}</div>
+    else h += `<div class="lgnames">${ents(mem).sort((a, b) => ORD.cmp(a[1].n, b[1].n)).map(([k, m]) => `<button class="btn small" data-lgk="${k}">${esc(m.n)}</button>`).join("")}</div>
       <button class="btn acc" id="lgNew" style="margin-top:8px">🆕 ${esc(t("leagueImNew"))}</button>`;
     return h + `<p class="msg bad" id="lgErr"></p></div>`;
   }
@@ -3148,7 +3148,7 @@ window.VDGame = function (V) {
         <p class="muted" style="font-size:13px">${esc(t("bdOnlyTouch"))}</p>` : ""}`;
   }
   function renderBoardSetup() {
-    const c = BD.cfg, ctx = suCtx(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es"));
+    const c = BD.cfg, ctx = suCtx(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = SU.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-ty="${ty}" ${n || on ? "" : "disabled"}>${esc(qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
     $("sBoard").innerHTML = `<div class="gtop"><button class="btn small" id="bdBack">← ${esc(t("backPanel"))}</button><span class="sp"></span><b>🖥 ${esc(t("boardT"))}</b></div>
       <div class="card"><p class="muted">${esc(t("boardHelp"))}</p>

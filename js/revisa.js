@@ -1,4 +1,5 @@
 /* VD Manager · 🛡 → 📚: «📍 Ir a la palabra», «💡 Propuesta», 👤 quién y 🕓 «Para luego» (v0.43-b1.1; fase16.md §19). index.html lo arranca con VDRevisa(VDM, {…}) → window.REV.
+   v0.43-b1.2: ✎ Corregir (n), varias parejas a la vez (la ventana está en js/bib.js, corregirVarias).
    Lo usan js/bib.js (palabras e imágenes) y js/sug.js (sugerencias de los alumnos).
    - DÓNDE ESTÁ: solo se mira el contenido de la cuenta que está abierta (Flashcards, preguntas de los sets, 🧲 actividades y sus imágenes). El de otros profesores no se lee: las reglas no dejan.
    - ESPAÑOL EN EL OTRO LADO: «la cara» puesta como estonio. Ya no entra en la biblioteca, y las que habían entrado se señalan y se quitan juntas.
@@ -47,6 +48,15 @@ window.VDRevisa = function (V, X) {
       if (busca.par ? hay(deCl({ lados: L, pares: [p] })) : busca.pal ? una(w) : I.has(a.img) || I.has(b.img)) out.push({ k: "cl", set: id, id: i, name: nomSet(id), n: +i + 1, words: w, img: a.img || b.img || "" }); }); }
     (busca.img || []).forEach(id => { const m = V.imgs()[id]; if (m) out.push({ k: "img", set: "", id, name: m.name || "", n: 0, words: X.palOf(m), img: id }); });
     return out;
+  }
+  /* lo mismo para varias parejas, leyendo una sola vez → Map(pareja → [sitios]) */
+  async function dondeVarias(pids) {
+    const { parejas, deQ, deCl } = P(), M = new Map(pids.map(p => [p, []])), de = L => [...new Set(L.map(p => p.pid))].filter(p => M.has(p)), cola = [];
+    const F = window.VL ? await VL.fichas(w => { const h = de(parejas(w)); if (h.length) cola.push(h); return h.length > 0; }) : []; F.forEach((x, i) => cola[i].forEach(p => M.get(p).push(x)));
+    const [Q, C] = await Promise.all([B.get(T("setq")), B.get(T("setx"))]);
+    for (const [id, qs] of ents(Q)) if (nomSet(id) && !nuevo("q", id)) porPos(qs).forEach(([qid, q], i) => de(deQ(q)).forEach(p => M.get(p).push({ k: "q", set: id, id: qid, name: nomSet(id), n: i + 1, words: palQ(q), img: (q.media || {}).img || imgsQ(q)[0] || "" })));
+    for (const [id, x] of ents(C)) if (nomSet(id) && x && x.pares && !nuevo("cl", id)) { const L = x.lados || []; ents(x.pares).forEach(([i, p]) => { if (!p) return; const a = p.a || {}, b = p.b || {}; de(deCl({ lados: L, pares: [p] })).forEach(z => M.get(z).push({ k: "cl", set: id, id: i, name: nomSet(id), n: +i + 1, words: [{ l: L[0] || "", w: a.t || "" }, { l: L[1] || "", w: b.t || "" }].filter(y => y.w), img: a.img || b.img || "" })); }); }
+    return M;
   }
   const ICO = { fc: "🃏", q: "🎮", cl: "🧲", img: "🖼" };
   const sitioHTML = (x, i, boton) => `<div class="curow rvs"${boton ? ` data-si="${i}"` : ""}>${x.img ? `<img class="bbth" data-img="${esc(x.img)}" alt="">` : ""}<div class="cuinfo"><b>${ICO[x.k]} ${esc(x.name || "—")}</b><small class="muted">${esc(t("rvN_" + x.k, { n: x.n }))}</small>
@@ -115,5 +125,5 @@ window.VDRevisa = function (V, X) {
   async function ponLuego(k, on) { try { await B.update("", { [T("bibl/" + k)]: on ? B.now() : null }); toast(on ? "🕓 " + t("rvLuegoOk") : "↩ " + t("rvLuegoNo")); return true; } catch (e) { console.error(e); toast(t("saveError"), true); return false; } }
   function adminOn(cb) { adminOff(); A.off = B.on(T("bibl"), v => { A.luego = v || {}; cb(); }); }
   function adminOff() { if (A.off) try { A.off(); } catch (e) {} A.off = null; A.luego = {}; A.v = null; barra(); }
-  return { esp, mal, propuesta, opciones, donde, sitioHTML, lugares, ir, llega, corrige, quien, luego, limpia: k => A.luego[k] ? { [T("bibl/" + k)]: null } : {}, ponLuego, adminOn, adminOff, _: { A, cambio } };
+  return { esp, mal, propuesta, opciones, donde, dondeVarias, sitioHTML, lugares, ir, llega, corrige, quien, luego, limpia: k => A.luego[k] ? { [T("bibl/" + k)]: null } : {}, ponLuego, adminOn, adminOff, _: { A, cambio } };
 };

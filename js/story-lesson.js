@@ -5,6 +5,7 @@
    VDLesson.boss({mode:"tenis"|"flota", lvl, items, …mismas opciones}) → partido contra el jefe con TN / FL (las preguntas salen de items).
    VDLesson.teo({n: paso 📜, …}) → teoría: lectura con reloj, cuestionario y pantalla protegida (18A; ver más abajo).
    textos:[pasos 📜] (en play, boss y cards) = teorías que se pueden consultar: botón 📖 arriba, que abre el texto encima de la pregunta sin perderla. onRetry(p) = qué hacer con «↻ Repetir» (p = lo que devuelve onEnd).
+   Un toque (v0.43-b1.2): en imgword, trans de una palabra, tf, gap, pick, expr, tilde y color sin dibujo, tocar es contestar; no sale «Comprobar» (R.uno).
    Tipos (js/story-core.js): imgword pairs trans color tf gap tilde writeimg build classify label pick expr audiogap dictado. */
 window.VDLesson = (function () {
   "use strict";
@@ -16,7 +17,7 @@ window.VDLesson = (function () {
   const ART = /^(el|la|los|las|un|una|unos|unas|lo)\s+/i;
   const clean = s => String(s || "").toLowerCase().replace(/[¡!¿?.,;:"«»()]/g, " ").replace(/\s+/g, " ").trim();
   const noAcc = s => s.replace(/ñ/g, "\u0001").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\u0001/g, "ñ");
-  /* compara una respuesta escrita: alternativas con | o /; con «strict» la tilde cuenta como fallo; sin «strict», acierto con aviso */
+  /* compara una respuesta escrita: alternativas con | o / (también en el dictado y el hueco con audio); con «strict» la tilde cuenta como fallo; sin «strict», acierto con aviso */
   function cmp(inp, target, strict) {
     const a = clean(inp), alts = String(target || "").split(/\s*[|/]\s*/).map(clean).filter(Boolean);
     const forms = x => [x, x.replace(ART, "")];                      // con o sin artículo
@@ -31,7 +32,9 @@ window.VDLesson = (function () {
       const vs = speechSynthesis.getVoices ? speechSynthesis.getVoices() : []; const v = vs.find(x => x.lang && x.lang.toLowerCase().startsWith((lang || "es").toLowerCase())); if (v) u.voice = v;
       speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
-  const fill = s => String(s || "").replace(/\[([^\]]+)\]/g, "$1");
+  const una = s => String(s == null ? "" : s).split(/\s*[|/]\s*/).find(x => x.trim()) || "";                      // «doce|12»: la que se dice y se enseña es la primera; al escribir valen todas (cmp)
+  const fill = s => String(s || "").replace(/\[([^\]]+)\]/g, (_, x) => una(x));
+  const LISTA = 350, PAUSA = 250;                                                                                 // un toque (v0.43-b1.2): en el cuestionario de la teoría, lo que tarda en admitir el siguiente toque y lo que se ve la elección antes de pasar
   /* clave estable de una pregunta (repaso y estadísticas): js/story-core.js, solo con los campos de siempre de cada tipo */
   const keyOf = q => C().keyOf(q);
   const COLORS = () => C().COLORS;
@@ -78,11 +81,12 @@ window.VDLesson = (function () {
   /* ---------- palabras del mundo para distractores ---------- */
   function wordsOf(items) {
     const es = new Set(), b = new Set(), ph = new Set();
+    const fichas = x => una(x).replace(/[¡!¿?.,;:«»"()…]/g, " ").split(/\s+/).forEach(w => { if (w.length > 1) ph.add(w); });      // fallo 20: a las fichas de sobra van palabras sueltas, nunca una frase
     vals(items).forEach(q => {
-      if (q.t === "imgword" || q.t === "writeimg" || q.t === "dictado" || q.t === "tilde") { if (q.a && !/\s.+\s/.test(q.a)) es.add(q.a); }
-      if (q.t === "trans") { (String(q.a).replace(ART, "").split(" ").length > 1 ? ph : es).add(q.a); if (q.b) b.add(q.b); }
+      if (q.t === "imgword" || q.t === "writeimg" || q.t === "dictado" || q.t === "tilde") { const a = una(q.a); if (a && !/\s.+\s/.test(a)) es.add(a); }
+      if (q.t === "trans") { if (String(q.a).replace(ART, "").split(" ").length > 1) fichas(q.a); else es.add(q.a); if (q.b) b.add(q.b); }
       if (q.t === "pairs") vals(q.p).forEach(p => { es.add(p.l); b.add(p.r); });
-      if (q.t === "build" || q.t === "dictado") String(q.a || "").split(/\s+/).forEach(w => { if (w.length > 1) ph.add(w); });
+      if (q.t === "build" || q.t === "dictado") fichas(q.a);
     });
     return { es: [...es], b: [...b], ph: [...ph] };
   }
@@ -158,7 +162,7 @@ window.VDLesson = (function () {
     function ask(q, lv, cb) {
       const R = render(q, lv, o, W, imgs);
       frame(`<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`,
-        `<span class="sllv">N${lv}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto ? "style=\"display:none\"" : "disabled"}>${esc(tr("slCheck"))}</button>`);
+        `<span class="sllv">N${lv}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto || R.uno ? "disabled style=\"display:none\"" : "disabled"}>${esc(tr("slCheck"))}</button>`);
       const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo");
       const ready = v => { go.disabled = !v; };
       R.wire(box, ready, res => done(res));
@@ -213,21 +217,23 @@ window.VDLesson = (function () {
   function ytId(u) { const m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : /^[\w-]{11}$/.test(u) ? u : ""; }
 
   /* ======================= RENDER POR TIPO =======================
-     Devuelve {prompt, html, wire(box, ready, done), check() → {ok, sol, warn, acc, say} | null, auto?} */
+     Devuelve {prompt, html, wire(box, ready, done), check() → {ok, sol, warn, acc, say} | null, auto? (se corrige sola), uno? (un toque = respuesta)} */
   function render(q, lv, o, W, imgs) {
     const strict = lv >= (o.tildeFrom || 3) && (o.tildeFrom || 3) <= 4;
     const pic = k => imgs[k] ? `<img class="slimg" src="${imgs[k]}" alt="">` : "";
+    /* un clic o un toque = respuesta, sin «Comprobar» (R.uno). La caja se cierra: un segundo toque no cambia nada */
+    const toque = (b, elige, fin, R) => { const c = b.closest(".slq"); if (!c || c.dataset.fin || (c.dataset.desde && Date.now() < +c.dataset.desde)) return; c.dataset.fin = "1"; elige(); fin(R.check()); };
     const choice = (prompt, html, options, right, extra) => {
-      let sel = null;
-      return Object.assign({ prompt, html: html + `<div class="slopts">${options.map((x, i) => `<button class="slopt" data-o="${i}">${esc(x)}</button>`).join("")}</div>`,
-        wire(box, ready) { box.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { sel = +b.dataset.o; box.querySelectorAll("[data-o]").forEach(x => x.classList.toggle("on", x === b)); ready(true); }); },
-        check() { if (sel == null) return null; const ok = clean(options[sel]) === clean(right); return { ok, sol: right }; } }, extra || {});
+      let sel = null; const igual = s => String(s == null ? "" : s).normalize("NFC").replace(/\s+/g, " ").trim();      // fallo 21: «Estonia» y «estonia» son dos opciones distintas
+      return Object.assign({ prompt, uno: true, html: html + `<div class="slopts">${options.map((x, i) => `<button class="slopt" data-o="${i}">${esc(x)}</button>`).join("")}</div>`,
+        wire(box, ready, fin) { box.querySelectorAll("[data-o]").forEach(b => b.onclick = () => toque(b, () => { sel = +b.dataset.o; box.querySelectorAll("[data-o]").forEach(x => x.classList.toggle("on", x === b)); }, fin, this)); },
+        check() { if (sel == null) return null; return { ok: igual(options[sel]) === igual(right), sol: right }; } }, extra || {});
     };
     const tildeBar = `<div class="sltilde">${["á", "é", "í", "ó", "ú", "ñ", "ü", "¿", "¡"].map(c => `<button tabindex="-1" data-ch="${c}">${c}</button>`).join("")}</div>`;
     const wireInput = (box, ready) => { const f = box.querySelector("input"); f.oninput = () => ready(!!f.value.trim());
       box.querySelectorAll("[data-ch]").forEach(b => b.onmousedown = e => e.preventDefault()); box.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { const s = f.selectionStart ?? f.value.length, e = f.selectionEnd ?? s; f.value = f.value.slice(0, s) + b.dataset.ch + f.value.slice(e); f.setSelectionRange(s + 1, s + 1); f.focus(); ready(true); }); };
     const writeQ = (prompt, html, target, sayTxt) => ({ prompt, html: html + `<input class="field slin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(tr("slTypePh"))}">${tildeBar}`,
-      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"); const r = cmp(inp.value, target, strict); return Object.assign(r, { sol: String(target).split("|")[0], say: sayTxt || String(target).split("|")[0] }); } });
+      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"); const r = cmp(inp.value, target, strict); return Object.assign(r, { sol: una(target), say: sayTxt || una(target) }); } });
     const audioBtns = txt => `<div class="row c slaud"><button class="btn big" data-say>🔊</button><button class="btn" data-slow>🐢</button></div>`;
     const wireAudio = (box, txt) => { box.querySelector("[data-say]").onclick = () => say(txt, "es"); box.querySelector("[data-slow]").onclick = () => say(txt, "es", true); setTimeout(() => say(txt, "es"), 300); };
     const tiles = (prompt, html, words, right, extra) => {
@@ -278,8 +284,8 @@ window.VDLesson = (function () {
         const palette = `<div class="slpal">${pal.map(k => `<button class="slsw" data-c="${k}" title="${esc(k)}" style="background:${CL[k]}"></button>`).join("")}</div>`;
         if (!q.obj || !DRAW[q.obj]) {
           let sel = null;
-          return { prompt: esc(tr("slP_color1")) + ` <b>${esc(q.a)}</b> <button class="btn small" data-say>🔊</button>`, html: palette,
-            wire(box, ready) { box.querySelector("[data-say]").onclick = () => say(q.a, "es"); box.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { sel = b.dataset.c; box.querySelectorAll("[data-c]").forEach(x => x.classList.toggle("on", x === b)); ready(true); }); },
+          return { uno: true, prompt: esc(tr("slP_color1")) + ` <b>${esc(q.a)}</b> <button class="btn small" data-say>🔊</button>`, html: palette,
+            wire(box, ready, fin) { box.querySelector("[data-say]").onclick = () => say(q.a, "es"); box.querySelectorAll("[data-c]").forEach(b => b.onclick = () => toque(b, () => { sel = b.dataset.c; box.querySelectorAll("[data-c]").forEach(x => x.classList.toggle("on", x === b)); }, fin, this)); },
             check: () => ({ ok: sel === key, sol: q.a, say: q.a }) };
         }
         let sel = null, painted = null;
@@ -299,9 +305,9 @@ window.VDLesson = (function () {
         if (q.write) return writeQ(esc(tr("slP_tildeW")), audioBtns(q.a), q.a, q.a);
         const base = noAcc(q.a).split(""); let pick = -1;
         const isV = c => /[aeiouAEIOU]/.test(c), ACC = { a: "á", e: "é", i: "í", o: "ó", u: "ú", A: "Á", E: "É", I: "Í", O: "Ó", U: "Ú" };
-        return { prompt: esc(tr("slP_tilde")), html: `<div class="slword">${base.map((c, i) => isV(c) ? `<button class="slch" data-v="${i}">${esc(c)}</button>` : `<span class="slch">${esc(c)}</span>`).join("")}</div>`,
-          wire(box, ready) { box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const i = +b.dataset.v; pick = pick === i ? -1 : i;
-            box.querySelectorAll("[data-v]").forEach(x => { const k = +x.dataset.v; x.textContent = k === pick ? ACC[base[k]] : base[k]; x.classList.toggle("on", k === pick); }); ready(pick >= 0); }); },
+        return { uno: true, prompt: esc(tr("slP_tilde")), html: `<div class="slword">${base.map((c, i) => isV(c) ? `<button class="slch" data-v="${i}">${esc(c)}</button>` : `<span class="slch">${esc(c)}</span>`).join("")}</div>`,
+          wire(box, ready, fin) { box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => toque(b, () => { pick = +b.dataset.v;
+            box.querySelectorAll("[data-v]").forEach(x => { const k = +x.dataset.v; x.textContent = k === pick ? ACC[base[k]] : base[k]; x.classList.toggle("on", k === pick); }); }, fin, this)); },
           check: () => { const w = base.map((c, i) => i === pick ? ACC[c] : c).join(""); return { ok: w === q.a, sol: q.a, say: q.a }; } };
       }
       case "writeimg": {
@@ -310,7 +316,7 @@ window.VDLesson = (function () {
         const w = writeQ(esc(tr("slP_writeimg")) + (q.help === "first" ? ` <span class="slhint">${esc(tr("slFirst", { c: target[0] }))}</span>` : ""), head, q.a, target);
         return w;
       }
-      case "build": { const ws = String(q.a).replace(/[¡!¿?.,]/g, "").split(/\s+/).filter(Boolean); return tiles(esc(tr("slP_build")), "", shuf([...ws, ...vals(q.extra)]), ws.join(" ")); }
+      case "build": { const ws = String(q.a).replace(/[¡!¿?.,]/g, "").split(/\s+/).filter(Boolean), sobra = vals(q.extra).filter(x => clean(x) !== clean(q.a)); return tiles(esc(tr("slP_build")), "", shuf([...ws, ...sobra]), ws.join(" ")); }
       case "classify": {
         const G = vals(q.g), its = shuf(vals(q.it)); const asg = {};
         return { prompt: esc(tr("slP_classify")), html: `<div class="slchips" data-free></div><div class="slgroups">${G.map((g, k) => `<div class="slgrp" data-g="${k}"><b>${esc(g)}</b><div data-in="${k}"></div></div>`).join("")}</div><p class="muted c">${esc(tr("slClassH"))}</p>`,
@@ -343,7 +349,7 @@ window.VDLesson = (function () {
         const w = writeQ(esc(tr("slP_audiogap")), audioBtns(full) + `<p class="slbigtxt">${esc(String(q.s).replace(/\[[^\]]+\]/, "____"))}</p>`, word, full);
         const wire0 = w.wire; w.wire = (box, ready) => { wire0(box, ready); wireAudio(box, full); }; return w;
       }
-      case "dictado": { const w = writeQ(esc(tr("slP_dictado")), audioBtns(q.a), q.a, q.a); const wire0 = w.wire; w.wire = (box, ready) => { wire0(box, ready); wireAudio(box, q.a); }; return w; }
+      case "dictado": { const w = writeQ(esc(tr("slP_dictado")), audioBtns(q.a), q.a), wire0 = w.wire; w.wire = (box, ready) => { wire0(box, ready); wireAudio(box, una(q.a)); }; return w; }      // fallo 22: la voz lee solo la primera respuesta
     }
     return { prompt: "?", html: "", wire() {}, check: () => ({ ok: true }) };
   }
@@ -367,7 +373,7 @@ window.VDLesson = (function () {
     function askOne(score) {
       return new Promise(res => {
         const q = nextQ(), lvq = C().lvOf(q), R = render(q, lvq, o, W, imgs); api._last = { _S: { cur: { q, lv: lvq } }, boss: true };
-        shell(score, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `<span class="sllv">N${lvq}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto ? "style=\"display:none\"" : "disabled"}>${esc(tr("slCheck"))}</button>`);
+        shell(score, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `<span class="sllv">N${lvq}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto || R.uno ? "disabled style=\"display:none\"" : "disabled"}>${esc(tr("slCheck"))}</button>`);
         const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo");
         const fin = r => { go.disabled = true; if (r.ok) st.ok++; else st.bad++; st.d.push({ t: q.t, lv: lvq, ok: !!r.ok, a: r.sol || "", k: keyOf(q) });
           const f = ov.querySelector("#slFoot"); f.className = "slfoot " + (r.ok ? "ok" : "bad");
@@ -515,10 +521,11 @@ window.VDLesson = (function () {
     }
     function pregunta() {
       const q = S.q[S.i], lv = C().lvOf(q); R = render(q, lv, o, W, imgs); let ya = false;
-      marco(`<div class="slbar"><i style="width:${Math.round(100 * S.i / S.q.length)}%"></i></div><span>${S.i + 1}/${S.q.length}</span>${n.tq ? `<b class="teoq" id="teoQ"></b>` : ""}`, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `<span class="muted">${esc(tr("teoSinSol"))}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto ? "style=\"display:none\"" : "disabled"}>${esc(tr(S.i < S.q.length - 1 ? "teoSig" : "teoAcabar"))} ➜</button>`);
+      marco(`<div class="slbar"><i style="width:${Math.round(100 * S.i / S.q.length)}%"></i></div><span>${S.i + 1}/${S.q.length}</span>${n.tq ? `<b class="teoq" id="teoQ"></b>` : ""}`, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `<span class="muted">${esc(tr("teoSinSol"))}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto || R.uno ? "disabled style=\"display:none\"" : "disabled"}>${esc(tr(S.i < S.q.length - 1 ? "teoSig" : "teoAcabar"))} ➜</button>`);
       const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo"), sig = r => { if (ya || S.fase !== "quiz") return; ya = true; S.fin = 0; try { speechSynthesis.cancel(); } catch (e) {} S.d.push({ t: q.t, lv, ok: !!r.ok, a: r.sol || "", k: keyOf(q), q }); S.i++; if (S.i < S.q.length) pregunta(); else nota(); };
       S.tarde = () => { let r = null; try { r = R.check(); } catch (e) {} sig({ ok: false, sol: r && r.sol || "" }); };                    // se acabó el tiempo: cuenta como fallo
-      R.wire(box, v => { go.disabled = !v; }, sig); go.onclick = () => { const r = R.check(); if (r) sig(r); }; S.fin = n.tq ? Date.now() + n.tq * 1000 : 0; relojQ();
+      if (R.uno) box.dataset.desde = Date.now() + LISTA;                                                          // aquí se pasa solo a la siguiente: un doble toque no puede contestar dos preguntas
+      R.wire(box, v => { go.disabled = !v; }, r => { if (!R.uno) return sig(r); if (ya) return; S.fin = 0; setTimeout(() => sig(r), PAUSA); }); go.onclick = () => { const r = R.check(); if (r) sig(r); }; S.fin = n.tq ? Date.now() + n.tq * 1000 : 0; relojQ();
       const f = box.querySelector("input"); if (f && !("ontouchstart" in window)) setTimeout(() => f.focus(), 50);
     }
     function relojQ() { const e = ov.querySelector("#teoQ"); if (!e || !S.fin) return; const r = S.fin - Date.now(); e.textContent = "⏱ " + Math.max(0, Math.ceil(r / 1000)); e.classList.toggle("poco", r < 5000); if (r <= 0) S.tarde(); }

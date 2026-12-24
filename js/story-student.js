@@ -40,7 +40,7 @@ window.VDStoryStudent = function (V) {
   }
   function meList() {
     const el = $("meStList"); if (!el) return;
-    const L = Object.entries(S.list || {}).sort((a, b) => String(a[1].curso || "").localeCompare(String(b[1].curso || ""), "es", { numeric: true }));
+    const L = Object.entries(S.list || {}).sort((a, b) => ORD.cmp(String(a[1].curso || ""), String(b[1].curso || "")));
     const pm = S.pme || {}, ls = R.levelSpan(pm.xp || 0), nb = Object.keys(pm.badges || {}).length;
     el.innerHTML = (L.length ? `<div class="meprof">${avx(34)}<b>${esc(t("ssLvl", { n: ls.L }))}</b><span class="xpbar"><i style="width:${ls.pct}%"></i></span><span>🪙 ${pm.coins || 0}</span><span>🎖 ${nb}</span><button class="btn small" id="meAvx">🎨 ${esc(t("ssMyAv"))}</button></div>` : "")
       + (L.length ? L.map(([id, x]) => {

@@ -148,7 +148,7 @@ window.VDPuzzles = function (V) {
   async function editModal(id, preBanks, parent, kind0) {
     const n = id ? lib()[id] : null; if (id && !n) return;
     const c = n ? { ...DEF, ...(n.cfg || {}) } : { ...DEF, kind: kind0 || DEF.kind, banks: preBanks };
-    const banks = Object.entries(V.banks()).map(([bid, b]) => ({ id: bid, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { numeric: true, sensitivity: "base" }));
+    const banks = Object.entries(V.banks()).map(([bid, b]) => ({ id: bid, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     const nameDef = n ? n.name : (preBanks.length === 1 && V.banks()[preBanks[0]] ? V.banks()[preBanks[0]].name : "");
     const sel = new Set((c.banks || []).filter(b => V.banks()[b]));
     const opt = (list, cur, lab) => list.map(v => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${esc(lab ? lab(v) : v)}</option>`).join("");
@@ -362,7 +362,7 @@ window.VDPuzzles = function (V) {
         `<button class="pzcard" data-i="${i}" type="button" aria-label="?"><span class="pzfront">?</span><span class="pzback">${faceHTML(x.s === "a" ? S.cfg.a : S.cfg.b, x.c)}</span></button>`).join("")}</div>`;
     } else if (k === "ws") {
       S.ws = { found: new Set(), first: null, drag: null };
-      const order = shuffle(g.placed.map((_, i) => i)).sort((a, b) => g.placed[a].w.localeCompare(g.placed[b].w, "es"));
+      const order = shuffle(g.placed.map((_, i) => i)).sort((a, b) => ORD.cmp(g.placed[a].w, g.placed[b].w));
       main = `<p class="pzstat" id="pzStat"></p><div class="pzwsw"><div class="pzboard pzws" style="--pc:${g.size};--ar:1" id="pzBoard">${g.g.map((ch, i) => `<div class="pzc" data-r="${Math.floor(i / g.size)}" data-c="${i % g.size}">${esc(ch)}</div>`).join("")}</div>
         <ul class="pzlist" id="pzList">${order.map(i => `<li data-w="${i}">${clueOf(g.placed[i].c, S.cfg, S.cfg.clue === "word" ? 0 : g.placed[i].w.length, null)}</li>`).join("")}</ul></div>`;
     } else {

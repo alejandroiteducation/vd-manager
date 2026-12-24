@@ -14,7 +14,7 @@ window.VDCom = function (V, X) {
   const PID = /^[\w@:-]{1,64}_[fs]_[\w@~: -]{1,80}$/, IDOK = /^[\w@~: -]{1,80}$/, IID = /^[a-f0-9]{40}$/, MAXT = 8e6, MAXJ = 990000, MAXI = 560000, MAXA = 1300000, PAG = 24;
   const ICO = { fc: "🃏", set: "🎮", tpl: "🧩", cl: "🧲" }, KS = ["fc", "set", "tpl", "cl"], LV = ["A1", "A2", "B1", "B2", "C1"], WHY = ["der", "per", "ina", "otr"];
   const denied = e => /permission[-_ ]?denied/i.test(String((e && (e.code || "")) + " " + ((e && e.message) || "")));
-  const S = { on: false, seq: 0, cat: null, at: 0, tab: "cat", f: { q: "", k: "", l: "", lv: "", fav: false, o: "new" }, n: PAG, fav: {}, off: null, mini: new Map(), una: new Map(), busy: false };
+  const S = { on: false, seq: 0, cat: null, at: 0, tab: "cat", f: { q: "", k: "", l: "", lv: "", fav: false }, n: PAG, fav: {}, off: null, mini: new Map(), una: new Map(), busy: false };
   const A = { on: false, off: null, den: {}, q: "", cat: null, ret: null };
   const pidDe = (tp, id) => `${me()}_${tp}_${id}`, mia = p => !!V.user && String(p).startsWith(me() + "_");
   const FC = () => (window.VL ? VL._state().S : {}) || {}, SETS = () => V.sets() || {};
@@ -149,10 +149,12 @@ window.VDCom = function (V, X) {
   }
   async function estrella(p, on = !S.fav[p]) { try { await B.set(T("favcom/" + p), on ? B.now() : null); if (on) S.fav[p] = 1; else delete S.fav[p]; toast(on ? "⭐ " + t("s14Faved") : t("s14Unfaved")); pinta(); } catch (e) { console.error(e); toast(t("saveError"), true); } }
   const pasa = f => { const q = norm(S.f.q), F = S.f; return (!q || norm([f.t, f.tema, f.d, f.oname].filter(Boolean).join(" ")).includes(q)) && (!F.k || f.k === F.k) && (!F.l || String(f.lg).split(",").includes(F.l)) && (!F.lv || f.lvl === F.lv); };
+  const dato = f => ({ n: f.t, c: f.n, cr: f.at0 || f.at, up: f.at });                    // «Ordenar por» (js/orden.js)
+  ORD.def("com", () => { S.n = PAG; lista(); });
   function lista() {
     const el = $("cmList"); if (!el || !S.cat) return; const C = copias(); let L = ents(S.cat);
     if (S.tab === "mias") L = L.filter(([p]) => mia(p)); else L = L.filter(([p, f]) => f.st !== "den" && pasa(f) && (!S.f.fav || S.fav[p]));
-    L.sort(S.f.o === "az" && S.tab !== "mias" ? (a, b) => String(a[1].t).localeCompare(String(b[1].t), "es", { sensitivity: "base", numeric: true }) : (a, b) => b[1].at - a[1].at);
+    L = ORD.sort("com", L, x => dato(x[1]));
     NAV.orden("com", L.map(([p]) => p));                                            // v0.42-b1.2: ‹ ›
     const n = $("cmN"); if (n) n.textContent = t(L.length === 1 ? "cmHay1" : "cmHay", { n: L.length }); const vacio = S.tab === "mias" ? "cmMias0" : ents(S.cat).some(([, f]) => f.st !== "den") ? "cmNinguno" : "cmCat0";
     el.innerHTML = L.slice(0, S.n).map(([p, f]) => ficha(p, f, C, { mias: S.tab === "mias" })).join("") || `<div class="empty muted">${esc(t(vacio))}</div>`;
@@ -164,10 +166,10 @@ window.VDCom = function (V, X) {
     const F = S.f, op = (L, v) => L.map(([k, x]) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(x)}</option>`).join("");
     el.innerHTML = `<div class="row" style="margin-top:0"><h2 style="margin:0">🌍 ${esc(t("nv_com"))}</h2><span class="sp"></span><button class="btn small" id="cmRe" title="${esc(t("cmRe"))}" aria-label="${esc(t("cmRe"))}">🔄</button></div><p class="muted" style="margin-top:4px">${esc(t("cmH"))}</p>
       <div class="subtabs"><button class="tab${S.tab === "cat" ? " on" : ""}" data-ct="cat">${esc(t("cmTCat"))}</button><button class="tab${S.tab === "mias" ? " on" : ""}" data-ct="mias">${esc(t("cmTMias"))}</button></div>
-      ${S.tab === "cat" ? `<input class="field w" id="cmQ" type="search" value="${esc(F.q)}" placeholder="${esc(t("cmBusca"))}" aria-label="${esc(t("cmBusca"))}"><div class="row cmf"><select class="field" id="cmK" aria-label="${esc(t("cmTipo"))}">${op([["", t("cmTodo")], ...KS.map(k => [k, ICO[k] + " " + t("cmK_" + k)])], F.k)}</select><select class="field" id="cmL" aria-label="${esc(t("cmLang"))}">${op([["", t("cmLang")], ...["es", "et", "en", "ru"].map(l => [l, t("vlLang_" + l)])], F.l)}</select><select class="field" id="cmLv" aria-label="${esc(t("cmLvl"))}">${op([["", t("cmLvl")], ...LV.map(x => [x, x])], F.lv)}</select><select class="field" id="cmO" aria-label="${esc(t("cmOrden"))}">${op([["new", t("cmNew")], ["az", t("cmAz")]], F.o)}</select><label class="cuchk cmfav"><input type="checkbox" id="cmF"${F.fav ? " checked" : ""}> <span>⭐ ${esc(t("cmSoloFav"))}</span></label></div>` : `<p class="muted">${esc(t("cmMiasH"))}</p>`}
+      ${S.tab === "cat" ? `<input class="field w" id="cmQ" type="search" value="${esc(F.q)}" placeholder="${esc(t("cmBusca"))}" aria-label="${esc(t("cmBusca"))}"><div class="row cmf"><select class="field" id="cmK" aria-label="${esc(t("cmTipo"))}">${op([["", t("cmTodo")], ...KS.map(k => [k, ICO[k] + " " + t("cmK_" + k)])], F.k)}</select><select class="field" id="cmL" aria-label="${esc(t("cmLang"))}">${op([["", t("cmLang")], ...["es", "et", "en", "ru"].map(l => [l, t("vlLang_" + l)])], F.l)}</select><select class="field" id="cmLv" aria-label="${esc(t("cmLvl"))}">${op([["", t("cmLvl")], ...LV.map(x => [x, x])], F.lv)}</select>${ORD.html("com")}<label class="cuchk cmfav"><input type="checkbox" id="cmF"${F.fav ? " checked" : ""}> <span>⭐ ${esc(t("cmSoloFav"))}</span></label></div>` : `<p class="muted">${esc(t("cmMiasH"))}</p><div class="row"><span class="sp"></span>${ORD.html("com")}</div>`}
       <p class="muted" id="cmN" aria-live="polite"></p><div class="cmlist" id="cmList"><p class="muted">⏳ ${esc(t("loading"))}</p></div><div class="row c"><button class="btn" id="cmMas" hidden></button></div>`;
     el.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { S.tab = b.dataset.ct; S.n = PAG; render(); }); $("cmRe").onclick = () => { S.at = 0; S.mini.clear(); render(); };
-    const on = (id, ev, f) => { const x = $(id); if (x) x[ev] = () => { f(x); S.n = PAG; lista(); }; }; on("cmQ", "oninput", x => { F.q = x.value; }); on("cmK", "onchange", x => { F.k = x.value; }); on("cmL", "onchange", x => { F.l = x.value; }); on("cmLv", "onchange", x => { F.lv = x.value; }); on("cmO", "onchange", x => { F.o = x.value; }); on("cmF", "onchange", x => { F.fav = x.checked; });
+    const on = (id, ev, f) => { const x = $(id); if (x) x[ev] = () => { f(x); S.n = PAG; lista(); }; }; on("cmQ", "oninput", x => { F.q = x.value; }); on("cmK", "onchange", x => { F.k = x.value; }); on("cmL", "onchange", x => { F.l = x.value; }); on("cmLv", "onchange", x => { F.lv = x.value; }); on("cmF", "onchange", x => { F.fav = x.checked; });
     wire($("cmList")); const s = S.seq; try { await carga(); if (s === S.seq) lista(); } catch (e) { console.error(e); if ($("cmList")) $("cmList").innerHTML = `<p class="msg bad">${esc(t("loadError"))}</p>`; }
   }
   const pinta = () => { if (V.MAIN() === "com") { if ($("cmList")) lista(); else render(); } if (V.MAIN() === "fav") X.favs(); if (V.MAIN() === "admin") adraw(); X.redraw(); };
@@ -216,7 +218,7 @@ window.VDCom = function (V, X) {
   }
 
   /* ======================= COPIAR A MI CUENTA ======================= */
-  function carpetas() { const F = (window.VL ? VL._state().F : {}) || {}, out = [], baja = (p, n) => ents(F).filter(([, f]) => (f.parent || "") === p).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name), "es")).forEach(([id, f]) => { if (n > 20) return; out.push([id, "  ".repeat(n) + f.name]); baja(id, n + 1); }); baja("", 0); return `<option value="">${esc(t("cmRaiz"))}</option>` + out.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join(""); }
+  function carpetas() { const F = (window.VL ? VL._state().F : {}) || {}, out = [], baja = (p, n) => ents(F).filter(([, f]) => (f.parent || "") === p).sort((a, b) => ORD.cmp(String(a[1].name), String(b[1].name))).forEach(([id, f]) => { if (n > 20) return; out.push([id, "  ".repeat(n) + f.name]); baja(id, n + 1); }); baja("", 0); return `<option value="">${esc(t("cmRaiz"))}</option>` + out.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join(""); }
   async function copiar(W) {
     if (!listo() || S.busy) return; const { D, f, p } = W, fc = D.k === "fc";
     const dir = await openModal(`<h2>⬇ ${esc(t("cmCopiar"))}</h2><p><b>${ICO[f.k]} ${esc(f.t)}</b></p><p>${esc(t("cmCopiaH"))}</p><label for="cyF">${esc(t("bfFolder"))}</label><select class="field w" id="cyF">${fc ? carpetas() : V.bfOptions("")}</select><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="cyOk">⬇ ${esc(t("exCopy"))}</button></div>`, { onOpen: (m, done) => { m.querySelector("#cyOk").onclick = () => done({ f: m.querySelector("#cyF").value }); } });
@@ -244,8 +246,9 @@ window.VDCom = function (V, X) {
 
   /* ======================= ⭐ FAVORITOS DE COMPAÑEROS ======================= */
   async function favoritos(el) {
-    if (!el) return; const ids = ents(S.fav).sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(p => PID.test(p)); if (!listo() || !ids.length) { el.innerHTML = listo() ? `<h3>👥 ${esc(t("cmFavT"))}</h3><p class="muted">${esc(t("cmFav0"))}</p>` : ""; return; }
-    const F = await Promise.all(ids.map(p => { if (S.cat && S.cat[p]) return S.cat[p]; if (!S.una.has(p)) S.una.set(p, B.get("cat/" + p).catch(() => undefined)); return S.una.get(p); })), C = copias(); if (!el.isConnected) return;
+    if (!el) return; let ids = Object.keys(S.fav).filter(p => PID.test(p)); if (!listo() || !ids.length) { el.innerHTML = listo() ? `<h3>👥 ${esc(t("cmFavT"))}</h3><p class="muted">${esc(t("cmFav0"))}</p>` : ""; return; }
+    let F = await Promise.all(ids.map(p => { if (S.cat && S.cat[p]) return S.cat[p]; if (!S.una.has(p)) S.una.set(p, B.get("cat/" + p).catch(() => undefined)); return S.una.get(p); })), C = copias(); if (!el.isConnected) return;
+    { const J = ORD.sort("fav", ids.map((p, i) => ({ p, f: F[i] })), x => x.f ? dato(x.f) : {}); ids = J.map(x => x.p); F = J.map(x => x.f); }                      // el mismo orden que los favoritos propios
     el.innerHTML = `<h3>👥 ${esc(t("cmFavT"))}</h3><div class="cmlist">${ids.map((p, i) => F[i] && F[i].st !== "den" ? ficha(p, F[i], C) : `<div class="cmcard den" data-p="${esc(p)}"><div class="cmin"><b>${esc(t(F[i] === undefined ? "loadError" : "cmYaNo"))}</b></div><button class="btn small" data-noes="1">✕ ${esc(t("s14Unfav"))}</button></div>`).join("")}</div>`; wire(el); minis(el);
   }
 
@@ -281,7 +284,7 @@ window.VDCom = function (V, X) {
   /* ======================= AL ENTRAR: retiradas y lo que estaba marcado 🌐 ======================= */
   const bar = html => { const h = $("comBar"); if (!h) return null; h.style.display = html ? "" : "none"; h.innerHTML = html || ""; return h; };
   function on() { off(); S.on = true; const s = S.seq; S.off = B.on(T("favcom"), v => { S.fav = v || {}; if (V.MAIN() === "fav") X.favs(); if (V.MAIN() === "com") lista(); }); if (V.MAIN() === "com") render(); setTimeout(() => entrar(s).catch(e => console.warn("comunidad", e)), window.VDM_COM_MS || 2500); }
-  function off() { S.seq++; if (S.off) try { S.off(); } catch (e) {} S.off = null; S.on = false; S.cat = null; S.at = 0; S.fav = {}; S.mini.clear(); S.una.clear(); S.tab = "cat"; S.f = { q: "", k: "", l: "", lv: "", fav: false, o: "new" }; bar(""); espera(""); }
+  function off() { S.seq++; if (S.off) try { S.off(); } catch (e) {} S.off = null; S.on = false; S.cat = null; S.at = 0; S.fav = {}; S.mini.clear(); S.una.clear(); S.tab = "cat"; S.f = { q: "", k: "", l: "", lv: "", fav: false }; bar(""); espera(""); }
   const todas = () => [...ents(FC()).map(([id, h]) => ({ tp: "f", id, h })), ...ents(SETS()).map(([id, h]) => ({ tp: "s", id, h }))].filter(x => x.h);
   async function entrar(s) {
     if (s !== S.seq || !listo()) return; const L = todas(), P = L.filter(x => x.h.comu);

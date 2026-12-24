@@ -80,7 +80,7 @@ window.VDTplSet = function (V) {
   /* «Palabras de un set» al crear una plantilla: desplegable de fuentes + idiomas → texto para la lista de palabras (copia) e imágenes por palabra */
   function fromPickerHTML() {
     const rows = window.VL ? VL.setRows() : [], sets = Object.entries((V.sets && V.sets()) || {}).filter(([, h]) => h && h.motor === "q").map(([id, h]) => ({ id, name: h.titulo || h.name || "—" }));
-    const by = (a, b) => String(a.name).localeCompare(String(b.name), "es", { sensitivity: "base", numeric: true });
+    const by = (a, b) => ORD.cmp(String(a.name), String(b.name));
     if (!rows.length && !sets.length) return "";
     return `<div class="tplfrom"><div class="row"><label>📥 ${esc(t("tplFrom"))} <select class="field" id="tplFrom"><option value="">—</option>
       ${rows.length ? `<optgroup label="🃏 Flashcards">${rows.slice().sort(by).map(r => `<option value="f:${esc(r.id)}">${esc(r.name)}</option>`).join("")}</optgroup>` : ""}
