@@ -69,7 +69,7 @@ def run(mobile):
         ok(tag + " A3 filtro: Plantillas → solo las 2 plantillas · Sets → solo los sets manuales", "Sopa de animales" in lt and "Parejas de animales" in lt and "Capitales" not in lt and "Capitales" in lq and "Sopa" not in lq)
         p.locator("#bKind [data-skind=all]").click(); p.fill("#bSearch", "anim"); p.wait_for_timeout(300); ls = p.inner_text("#bList")
         ok(tag + " A4 buscador: encuentra en todas las carpetas (Animales dentro de «Carpeta 7»)", "Animales" in ls and "Sopa de animales" in ls and "Parejas de animales" in ls and "Capitales" not in ls)
-        p.fill("#bSearch", ""); p.select_option("#bSort", "az"); p.wait_for_timeout(300)
+        p.fill("#bSearch", ""); p.select_option("#bSort", "n"); p.wait_for_timeout(300)
         names = p.locator("#bList .s14card .bname").all_inner_texts()
         ok(tag + " A5 ordenar A → Z", names == sorted(names, key=lambda x: x.lower()), names)
         mq, me, mp = menu_text(p, "Capitales"), menu_text(p, "Sopa de animales"), menu_text(p, "Parejas de animales")

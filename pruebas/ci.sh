@@ -97,6 +97,8 @@ run "Fase 15 · proveedor MyMemory, caché y clave local" node test-traduccion.j
 run "v0.40-b5 · diccionario es·en·et·ru: dos sentidos, tildes, ¿Querías decir…?, filtro" node test-diccionario.js "$APP"
 run "v0.40-b6 · frases: TartuNLP y MyMemory con respaldo, qué se traduce, chivatos, et/en/ru en la pregunta y el importador" node test-frases.js "$APP"
 run "v0.43-b1 · 18A Historia, núcleo: conversión comparada con el código de la v0.42, claves del repaso, qué se abre, sellos, deberes, banco «hasta aquí», duplicados, JSON y teoría" node test-18a-core.js
+runb "v0.43-b1.2 · un toque en la Historia, «Ordenar por» en las nueve secciones, ✎ Corregir (n) en 🛡 y fallos 20–24; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-b12-demo.py
+runb "v0.43-b1.2 · importar Madrid y Granada y jugarlas enteras; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-b12-historia-demo.py
 runb "v0.43-b1 · 18A Historia por etapas: conversión y progreso, editor, ⧉ duplicar, 📜 teoría (profesor y alumno), lo superado, deberes, estadísticas, vidas al repetir, ‹ ›, copias y avatares; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-18a-demo.py
 runb "v0.42-b1.2 · ‹ › entre sets, Flashcards, actividades, vídeos, plantillas, deberes, informes, ligas y Comunidad; pregunta (para al final, duplicar), borrar con S/N y Enter, mover y duplicar fichas (escritorio + móvil)" "$PY" test-nav-demo.py
 runb "v0.42-b1.2 · fallos menores: avisos, eventos, 🎭 y verdadero o falso en el idioma de cada pantalla; contadores; Traducir; textos; Tenis en la Pizarra" "$PY" test-menores-demo.py

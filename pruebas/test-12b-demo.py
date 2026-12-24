@@ -66,7 +66,7 @@ SOLVE = r"""(good) => {
 def step(p, good=True):
     t = p.evaluate(SOLVE, good); p.wait_for_timeout(120)
     if t == "noq": return t
-    if t != "auto":
+    if t != "auto" and not p.locator(".slwrap #slNext").count():                      # b1.2: con un toque ya está contestada
         g = p.locator(".slwrap #slGo")
         if g.is_visible() and g.is_enabled(): g.click()
         else: return "nogo:" + t
@@ -225,7 +225,7 @@ def run(mobile):
         p.locator(".slwrap #svX").click(); p.wait_for_timeout(300)
         ok(tag + " H4 ✕ cierra el vídeo", p.locator(".slwrap").count() == 0)
         p.select_option("#lang", "et"); p.wait_for_timeout(300); p.locator(".synrow").nth(2).locator("[data-nplay]").click(); p.wait_for_timeout(500)
-        ok(tag + " H5 en estonio: «Kontrolli»", "Kontrolli" in p.inner_text(".slwrap"))
+        ok(tag + " H5 en estonio: «Kontrolli»", "Kontrolli" in p.locator(".slwrap #slGo").text_content())
         p.locator(".slwrap #slX").click(); p.select_option("#lang", "es"); p.wait_for_timeout(200)
         b.close()
 
