@@ -327,7 +327,7 @@ window.VDSetEd = function (V) {
     if (dupN) toast(t("seImpDup", { n: dupN }));
   }
   async function impSet() {
-    const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && id !== S.id).map(([id, h]) => ({ id, h })).sort((a, b) => (a.h.titulo || "").localeCompare(b.h.titulo || "", "es"));
+    const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && id !== S.id).map(([id, h]) => ({ id, h })).sort((a, b) => ORD.cmp(a.h.titulo || "", b.h.titulo || ""));
     if (!L.length) return toast(t("seNoSets"), true);
     const pick = await openModal(`<h2>🎮 ${esc(t("seImpSetT"))}</h2><input class="field w" id="isQ" type="search" placeholder="${esc(t("searchPh"))}" style="margin-bottom:6px">
       <select class="field w" id="isS" size="8" style="font-size:16px">${L.map(x => `<option value="${esc(x.id)}">${esc(x.h.titulo || "—")} · ${esc(t("s14NQ", { n: (x.h.n || 0) + (x.h.nx || 0) }))}</option>`).join("")}</select>
@@ -450,7 +450,7 @@ window.VDSetEd = function (V) {
     const ok = await write(m, null, { snap: sn }); renderList(); if (ok) toast(t("savedOk"));
   }
   async function copyTo(ids) {
-    const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && id !== S.id).sort((a, b) => (a[1].titulo || "").localeCompare(b[1].titulo || "", "es"));
+    const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && id !== S.id).sort((a, b) => ORD.cmp(a[1].titulo || "", b[1].titulo || ""));
     if (!L.length) return toast(t("seNoSets"), true);
     const r = await openModal(`<h2>⧉ ${esc(t("seCopyTo"))}</h2><p class="muted">${esc(t("nSelected", { n: ids.length }))}</p><select class="field w" id="ctS" size="8" style="font-size:16px">${L.map(([id, h]) => `<option value="${esc(id)}">${esc(h.titulo || "—")}</option>`).join("")}</select>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ctOk">${esc(t("seCopy"))}</button></div>`,
@@ -637,7 +637,7 @@ window.VDSetEd = function (V) {
   const clasModo = tab => `<div class="seg swcmodo" role="group" aria-label="${esc(t("b5ClasModo"))}"><span class="muted">${esc(t("b5ClasModo"))}</span>${[[false, "b5Clas_uno"], [true, "b5Clas_tab"]].map(([v, k]) => `<button type="button" class="btn small${tab === v ? " on" : ""}" data-w="cmodo" data-v="${v ? 1 : 0}" aria-pressed="${tab === v}">${esc(t(k))}</button>`).join("")}</div>`;
   /* b5 (H1/H2): «Falsas de» (las incorrectas automáticas o la palabra falsa del V/F, de este set o de otro) */
   function falsasSel(q, inline) {
-    const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && S && id !== S.id).sort((a, b) => (a[1].titulo || "").localeCompare(b[1].titulo || "", "es"));
+    const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && S && id !== S.id).sort((a, b) => ORD.cmp(a[1].titulo || "", b[1].titulo || ""));
     return `<label class="swl${inline ? " swfalsas" : ""}">🎲 ${esc(t("b5Falsas"))} <select class="field" id="swFalsas"><option value="">${esc(t("b5FalsasThis"))}</option>${L.map(([id, h]) => `<option value="${esc(id)}"${q.falsas_de === id ? " selected" : ""}>${esc(h.titulo || "—")}</option>`).join("")}</select></label>`;
   }
   /* b5 (H7): audio de cada respuesta (grabado ≤ 15 s o subido); sin audio, la voz automática lee su texto */

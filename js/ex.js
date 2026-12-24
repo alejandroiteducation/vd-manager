@@ -165,7 +165,7 @@ window.VDEx = function (V) {
   /* imágenes */
   async function imgsOf(e) { const ks = new Set([...vals(e.items).map(i => i.img), e.diag && e.diag.img].filter(Boolean)), out = {}; for (const k of ks) { const s = (e.imgs && e.imgs[k]) || await V.getImg(k); if (s) out[k] = s; } return out; }
   async function pickImg() {
-    const lib = Object.entries(V.imgs()).map(([id, m]) => ({ id, ...m })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es"));
+    const lib = Object.entries(V.imgs()).map(([id, m]) => ({ id, ...m })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     return openModal(`<h2>🖼 ${esc(t("vdImg"))}</h2><div class="row"><input class="field" id="piQ" type="search" placeholder="${esc(t("imgSearchPh"))}" style="flex:1"><button class="btn small" id="piX">✕ ${esc(t("vdImgRemove"))}</button></div>
       <div class="vdpick">${lib.map(m => `<button class="vdpi" data-pi="${m.id}" data-n="${esc(norm(m.name || ""))}"><img data-pimg="${m.id}" alt=""><small>${esc(m.name || "")}</small></button>`).join("") || `<p class="muted">${esc(t("vdNoImgs"))}</p>`}</div><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { m.querySelectorAll("[data-pimg]").forEach(async im => { const s = await V.getImg(im.dataset.pimg); if (s) im.src = s; });
@@ -181,7 +181,7 @@ window.VDEx = function (V) {
     return (await VL.wordCards([id])).map(w => ({ a: ((w.art ? w.art + " " : "") + w.es).trim(), b: w.et || w.en || w.ru || "", img: w.img || "", w: [] }));
   }
   async function fromAct() {
-    const bs = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es")); if (!bs.length) return null;
+    const bs = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || "")); if (!bs.length) return null;
     const id = await openModal(`<h2>🎮 ${esc(t("exFromAct"))}</h2><select class="field w" id="faS">${bs.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="faOk">${esc(t("import"))}</button></div>`,
       { onOpen: (m, done) => m.querySelector("#faOk").onclick = () => done(m.querySelector("#faS").value) });
     if (!id) return null;

@@ -157,8 +157,10 @@ window.VDVideo = function (V) {
   }
 
   /* ======================= LISTA ======================= */
-  const folders = () => Object.entries(D.f).map(([id, f]) => ({ id, ...f })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.name || "").localeCompare(b.name || "", "es", { numeric: true }));
-  const vids = () => Object.entries(D.v).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const vids = () => ORD.sort("vid", Object.entries(D.v).map(([id, v]) => ({ id, ...v })), v => ({ n: v.name, c: nQs(v), cr: ORD.nace(v.id, v), up: v.updatedAt }));      // «Ordenar por» (js/orden.js)
+  const folders = lista => { const L = Object.entries(D.f).map(([id, f]) => ({ id, ...f })); if (!lista) return L.sort((a, b) => ORD.cmp(a.name, b.name));
+    return ORD.sort("vid", L, f => { const I = Object.values(D.v).filter(v => v && v.folder === f.id); return { n: f.name, c: I.length, cr: ORD.nace(f.id, f), up: Math.max(0, ...I.map(v => v.updatedAt || 0)) }; }); };
+  ORD.def("vid", () => { if (!D.ed) render(); });
   function render() {
     const el = $("pVid"); if (!el) return;
     if (D.ed) return renderEd();
@@ -170,9 +172,9 @@ window.VDVideo = function (V) {
     el.innerHTML = `<div class="row"><h2 style="margin:0">🎬 ${esc(t("vdTitle"))}</h2><span class="sp"></span>
         <button class="btn small" id="vdImp">⬆ ${esc(t("vdImport"))} ▾</button><button class="btn small" id="vdNewF">📁 ${esc(t("vdNewFolder"))}</button><button class="btn acc" id="vdNew">+ ${esc(t("vdNew"))}</button></div>
       <p class="muted" style="font-size:14px;margin:4px 0 8px">${esc(t("vdHelp"))}</p>
-      <div class="row"><input class="field" id="vdQ" type="search" autocomplete="off" placeholder="${esc(t("searchPh"))}" value="${esc(D.q)}" style="flex:1;max-width:360px"></div>
+      <div class="row"><input class="field" id="vdQ" type="search" autocomplete="off" placeholder="${esc(t("searchPh"))}" value="${esc(D.q)}" style="flex:1;max-width:360px">${ORD.html("vid")}</div>
       <div class="chips vdfol"><button class="chip${D.folder === "all" ? " on" : ""}" data-vf="all">${esc(t("vdAll"))} <small>${vids().length}</small></button>
-        ${folders().map(f => `<button class="chip${D.folder === f.id ? " on" : ""}" data-vf="${f.id}">📁 ${esc(f.name)} <small>${cnt(f.id)}</small></button>`).join("")}
+        ${folders(true).map(f => `<button class="chip${D.folder === f.id ? " on" : ""}" data-vf="${f.id}">📁 ${esc(f.name)} <small>${cnt(f.id)}</small></button>`).join("")}
         ${cnt("none") && folders().length ? `<button class="chip${D.folder === "none" ? " on" : ""}" data-vf="none">${esc(t("vdNoFolder"))} <small>${cnt("none")}</small></button>` : ""}
         ${D.f[D.folder] ? `<button class="btn small" id="vdFMenu">⋯</button>` : ""}</div>
       <div class="vdgrid">${L.map(v => `<div class="vdcard" data-v="${v.id}"><div class="vdth" data-vedit="${v.id}">${thumb(v)}</div>
@@ -515,7 +517,7 @@ window.VDVideo = function (V) {
   }
   /* elegir imagen: de «Mis imágenes» (se copia al vídeo) o subir una nueva. Devuelve la clave, "" para quitarla o null */
   async function pickImage(canRemove) {
-    const lib = Object.entries(V.imgs()).map(([id, m]) => ({ id, ...m })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es"));
+    const lib = Object.entries(V.imgs()).map(([id, m]) => ({ id, ...m })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     const r = await openModal(`<h2>🖼 ${esc(t("vdImg"))}</h2><div class="row"><input class="field" id="piQ" type="search" placeholder="${esc(t("imgSearchPh"))}" style="flex:1"><label class="btn small acc">📤 ${esc(t("uploadImgs"))}<input type="file" id="piF" accept="image/*" hidden></label>${canRemove ? `<button class="btn small" id="piX">✕ ${esc(t("vdImgRemove"))}</button>` : ""}</div>
       <div class="vdpick" id="piG">${lib.map(m => `<button class="vdpi" data-pi="${m.id}" data-n="${esc(norm(m.name || ""))}"><img data-pimg="${m.id}" alt=""><small>${esc(m.name || "")}</small></button>`).join("") || `<p class="muted">${esc(t("vdNoImgs"))}</p>`}</div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,

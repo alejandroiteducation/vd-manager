@@ -50,7 +50,9 @@ window.VDStory = function (V) {
   const ST = window.VDStoryStats ? window.VDStoryStats(V, { S, C, VI, qText: q => qText(q), go: (v, x) => go(v, x), rerender: () => { if (isOn() && S.view !== "world" && S.view !== "preview") render(); } }) : null;
   let mueve = false;                                                                       // mientras se arrastra una fila no se repinta
   function live() { if (!isOn() || mueve) return; if (S.view === "world" && S.W) return; render(); }           // mientras se edita un mundo no se repinta desde fuera
-  const stories = () => Object.entries(S.st).map(([id, s]) => ({ id, ...s })).sort((a, b) => String(a.curso || "").localeCompare(String(b.curso || ""), "es", { numeric: true }) || (a.name || "").localeCompare(b.name || "", "es"));
+  const nMundos = s => s.id === S.sid ? Object.keys(S.w).length : vals(s.order).length;
+  const stories = () => ORD.sort("st", Object.entries(S.st).map(([id, s]) => ({ id, ...s })), s => ({ n: s.name, c: nMundos(s), cr: ORD.nace(s.id, s), up: s.updatedAt, cur: s.curso }));      // «Ordenar por» (js/orden.js)
+  ORD.def("st", () => { if (S.view === "list") render(); });
   function worldIds(sid) {
     const s = S.st[sid] || {}, ids = Object.keys(S.w), ord = vals(s.order).filter(id => S.w[id]);
     return [...ord, ...ids.filter(id => !ord.includes(id)).sort((a, b) => (S.w[a].createdAt || 0) - (S.w[b].createdAt || 0))];
@@ -60,7 +62,9 @@ window.VDStory = function (V) {
   function saveW(now) {
     if (!S.W || !S.sid || !S.wid) return Promise.resolve();
     clearTimeout(S.timer);
-    const go = () => { const w = clone(C.normWorld(S.W, S.wid)); w.updatedAt = B.now(); S.w[S.wid] = w; return B.set(P(`story/w2/${S.sid}/${S.wid}`), w).catch(e => { console.error(e); toast(t("saveError"), true); }); };
+    const go = () => { const w = clone(C.normWorld(S.W, S.wid)), sin = x => JSON.stringify(Object.assign({}, x, { updatedAt: 0 })), otro = !S.w[S.wid] || sin(clone(C.normWorld(S.w[S.wid], S.wid))) !== sin(w); w.updatedAt = B.now(); S.w[S.wid] = w;
+      if (otro) B.update(P("story/s/" + S.sid), { updatedAt: w.updatedAt }).catch(e => console.warn("historia", e));                                                             // «Por última modificación»: cuenta también lo que se cambia en sus etapas
+      return B.set(P(`story/w2/${S.sid}/${S.wid}`), w).catch(e => { console.error(e); toast(t("saveError"), true); }); };
     if (now) return go();
     S.timer = setTimeout(go, 500); return Promise.resolve();
   }
@@ -105,8 +109,8 @@ window.VDStory = function (V) {
     const L = stories(); NAV.orden("st", L.map(s => s.id));
     el.innerHTML = `<div class="row"><h2 style="margin:0">🗺 ${esc(t("stTitle"))}</h2><span class="sp"></span>
         <button class="btn small" id="syGpt">🤖 ${esc(t("vdGptBtn"))}</button><button class="btn small" id="syImp">⬆ ${esc(t("import"))}</button><button class="btn acc" id="syNew">➕ ${esc(t("syNewStory"))}</button></div>
-      <p class="muted" style="margin-top:4px">${esc(t("syHelp"))}</p>
-      <div class="sylist">${L.map(s => { const n = s.id === S.sid ? Object.keys(S.w).length : vals(s.order).length;
+      <p class="muted" style="margin-top:4px">${esc(t("syHelp"))}</p>${L.length > 1 ? `<div class="row" style="margin:0 0 8px"><span class="sp"></span>${ORD.html("st")}</div>` : ""}
+      <div class="sylist">${L.map(s => { const n = nMundos(s);
         return `<div class="sycard"><div class="syico" data-open="${s.id}">🗺</div><div class="syinfo"><b data-open="${s.id}">${esc(s.name || "—")}</b>
           <small>${s.curso ? esc(t("syCursoN", { n: s.curso })) + " · " : ""}${esc(t("syNWorlds", { n }))} · ${esc(groupNames(s) || t("syNoGroups"))}${S.mig[s.id] === "mal" ? ` · <span class="sywarn">⚠ ${esc(t("syMigOld"))}</span>` : ""}</small></div>
           <div class="syacts"><button class="btn small acc" data-open="${s.id}">✏ ${esc(t("edit"))}</button><button class="btn small" data-pv="${s.id}">▶ ${esc(t("syPreview"))}</button><button class="btn small" data-smenu="${s.id}">⋯</button></div></div>`; }).join("")
@@ -484,7 +488,7 @@ window.VDStory = function (V) {
           <button class="btn small" id="neSay">🔊 ${esc(t("syListenTry"))}</button></div>
         <label class="lbl">▶ ${esc(t("syListenYt"))}</label><div class="row"><input class="field" id="neYt" style="flex:1;min-width:220px" placeholder="https://youtu.be/…" value="${esc(N.yt || "")}">
           <label>${esc(t("syFrom"))} <input class="field num" type="number" min="0" id="neA" value="${N.a || 0}"> s</label><label>${esc(t("syTo"))} <input class="field num" type="number" min="0" id="neB" value="${N.b || 0}"> s</label></div>` : ""}
-      ${N.k === "video" ? `<label class="lbl">🎬 ${esc(t("syVideoPick"))}</label><select class="field w" id="neVid"><option value="">—</option>${Object.entries(VIDS).sort((a, b) => (a[1].name || "").localeCompare(b[1].name || "", "es")).map(([id, v]) => `<option value="${id}"${N.vid === id ? " selected" : ""}>${esc(v.name || id)}</option>`).join("")}</select>
+      ${N.k === "video" ? `<label class="lbl">🎬 ${esc(t("syVideoPick"))}</label><select class="field w" id="neVid"><option value="">—</option>${Object.entries(VIDS).sort((a, b) => ORD.cmp(a[1].name || "", b[1].name || "")).map(([id, v]) => `<option value="${id}"${N.vid === id ? " selected" : ""}>${esc(v.name || id)}</option>`).join("")}</select>
         <label class="lbl">${esc(t("syVideoYt"))}</label><input class="field w" id="neYt" placeholder="https://youtu.be/…" value="${esc(N.vid ? "" : N.yt || "")}"><p class="muted" style="font-size:13px">${esc(t("syVideoH"))}</p>` : ""}
       ${N.k === "game" ? `<div class="row"><label>🎮 ${esc(t("syGameTpl"))} <select class="field" id="neTpl">${C.GAMES.map(k => `<option value="${k}"${N.tpl === k ? " selected" : ""}>${esc(t("exT_" + k))}</option>`).join("")}</select></label>
           <label><input type="checkbox" id="neAuto" ${N.items.length ? "" : "checked"}> ${esc(t("syGameAuto"))}</label><button class="btn small" id="neTry">▶ ${esc(t("vdTest"))}</button></div>
@@ -615,7 +619,7 @@ window.VDStory = function (V) {
     });
   }
   async function pickImg() {
-    const lib = Object.entries(V.imgs()).map(([id, m]) => ({ id, ...m })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es"));
+    const lib = Object.entries(V.imgs()).map(([id, m]) => ({ id, ...m })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     return openModal(`<h2>🖼 ${esc(t("vdImg"))}</h2><div class="row"><input class="field" id="piQ" type="search" placeholder="${esc(t("imgSearchPh"))}" style="flex:1"><button class="btn small" id="piX">✕ ${esc(t("vdImgRemove"))}</button></div>
       <div class="vdpick">${lib.map(m => `<button class="vdpi" data-pi="${m.id}" data-n="${esc(norm(m.name || ""))}"><img data-pimg="${m.id}" alt=""><small>${esc(m.name || "")}</small></button>`).join("") || `<p class="muted">${esc(t("vdNoImgs"))}</p>`}</div><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { m.querySelectorAll("[data-pimg]").forEach(async im => { const s = await V.getImg(im.dataset.pimg); if (s) im.src = s; });

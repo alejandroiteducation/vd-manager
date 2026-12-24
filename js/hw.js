@@ -103,20 +103,22 @@ window.VDHw = function (V) {
   function counts(id, h) { const rows = rowsOf(id, h.gids || Object.keys(h.groups || {})); const c = { tot: rows.length, done: 0, doing: 0, none: 0 };
     rows.forEach(x => { const st = stuState(x.r, h); if (st === "done" || st === "late") c.done++; else c[st]++; }); return c; }
 
+  /* «Ordenar por» (js/orden.js). Los cerrados tienen su propio orden: de serie, lo último primero */
+  const ordenHw = sec => ORD.sort(sec, vals(TH.list), h => ({ n: h.title, c: h.goal || 0, cr: h.at, up: h.up || h.at, due: h.dueAt }));
+  ["hw", "hwc"].forEach(s => ORD.def(s, () => render()));
   function render() {
     const el = $("pHw"); if (!el || !me() || me().anon || V.MAIN() !== "hw") return;
     if (TH.view === "form") return; // el formulario no se repinta solo
     if (TH.view === "detail" && TH.cur) return renderDetail(el);
-    const now = B.now(), all = vals(TH.list).sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0));
+    const now = B.now(), sec = TH.filter === "closed" ? "hwc" : "hw", all = ordenHw(sec);
     const n = st => all.filter(h => st === "all" || stateOf(h, now) === st).length;
     const L = all.filter(h => TH.filter === "all" || stateOf(h, now) === TH.filter);
-    if (TH.filter === "closed") L.reverse();
     const gm = groupsMap();
     const chip = (k, label) => `<button class="chip${TH.filter === k ? " on" : ""}" data-hf="${k}">${esc(label)} (${n(k)})</button>`;
     NAV.orden("hw", L.map(h => h.id));                                              // v0.42-b1.2: ‹ ›
     el.innerHTML = `<div class="row"><h2 style="margin:0">📝 ${esc(t("hwTitle"))}</h2><span class="sp"></span><button class="btn acc small" id="hwNew">➕ ${esc(t("hwNew"))}</button></div>
       <p class="muted" style="font-size:14px;margin-top:4px">${esc(t("hwHelp"))}</p>
-      <div class="chips" style="margin:8px 0 12px">${chip("open", t("hwOpen"))}${chip("soon", t("hwSoon"))}${chip("closed", t("hwClosed"))}${chip("all", t("stuAll"))}</div>
+      <div class="chips" style="margin:8px 0 12px">${chip("open", t("hwOpen"))}${chip("soon", t("hwSoon"))}${chip("closed", t("hwClosed"))}${chip("all", t("stuAll"))}<span class="sp"></span>${ORD.html(sec)}</div>
       ${L.length ? `<div class="hwlist">${L.map(h => { const c = counts(h.id, h), st = stateOf(h, now);
         return `<div class="hwrow" data-hopen="${esc(h.id)}"><div class="hwico">${gameIco(h.game)}</div><div class="hwmain"><b>${esc(h.title)}</b>
           <span class="muted">${esc(h.gids.map(g => (gm[g] || {}).name || "?").join(", "))} · ${esc(st === "soon" ? t("hwOpensAt", { d: fmtWhen(h.openAt) }) : st === "closed" ? t("hwClosedAt", { d: fmtWhen(h.dueAt) }) : t("hwDueAt", { d: fmtWhen(h.dueAt) }))}</span></div>
@@ -162,7 +164,7 @@ window.VDHw = function (V) {
   async function renderForm() {
     const F = TH.form, el = $("pHw"); if (!el || TH.view !== "form") return;
     const ctx = QG.context(await cardsOf(F.banks), F.cats);
-    const banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "es", { sensitivity: "base" }));
+    const banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
     const bq = (F._bq || "").trim();
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = F.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-fty="${ty}" ${n || on ? "" : "disabled"} title="${esc(t("qth_" + ty))}">${esc(K().qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
     const grp = (g, title) => { const L = QG.ORDER.filter(x => QG.TYPES[x].g === g); return L.length ? `<div class="tgroup"><div class="tgh">${esc(t(title))}</div>${L.map(typeChip).join("")}</div>` : ""; };
@@ -339,7 +341,7 @@ window.VDHw = function (V) {
     if (r.gp) upd[`hw/${id}/gp`] = r.gp;
     const old = Object.keys(h.groups || {});
     old.filter(g => !groups[g]).forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = null);
-    r.gids.forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = { title: r.title, game: h.game, goal: r.goal, ...(r.gp ? { gp: r.gp } : {}), openAt: r.openAt, dueAt: r.dueAt, at: h.at || B.now() });
+    r.gids.forEach(g => upd[`hwl/${me().uid}/${g}/${id}`] = { title: r.title, game: h.game, goal: r.goal, ...(r.gp ? { gp: r.gp } : {}), openAt: r.openAt, dueAt: r.dueAt, at: h.at || B.now(), up: B.now() });
     try { await B.update("", upd); delete TH.full[id]; toast(t(reopen ? "hwReopened" : "savedOk")); if (TH.view === "detail") openDetail(id); }
     catch (e) { console.error(e); toast(t("saveError"), true); }
   }
@@ -353,7 +355,7 @@ window.VDHw = function (V) {
   }
 
   /* ---- detalle: estadísticas sin nota ---- */
-  NAV.def("hw", { hay: id => !!TH.list[id], nombre: id => (TH.list[id] || {}).title || "", ids: () => vals(TH.list).sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0)).map(h => h.id), abrir: async id => { await openDetail(id); window.scrollTo(0, 0); } });
+  NAV.def("hw", { hay: id => !!TH.list[id], nombre: id => (TH.list[id] || {}).title || "", ids: () => ordenHw(TH.filter === "closed" ? "hwc" : "hw").map(h => h.id), abrir: async id => { await openDetail(id); window.scrollTo(0, 0); } });
   async function openDetail(id) {
     if (window.setMainHw) await window.setMainHw();
     TH.view = "detail"; TH.cur = id; TH.perQ = null; unsubDetail();
@@ -373,7 +375,7 @@ window.VDHw = function (V) {
   function rankRows(id) {
     const h = TH.full[id], A = TH.ans;
     return rowsOf(id, Object.keys(h.groups || {})).map(x => { const X = A ? recalc(h, A[x.sid] || {}) : null; return { ...x, X, df: X ? diffOf(x.r, X) : [], g: (TH.grades || {})[x.sid] || null }; })
-      .sort((a, b) => ((b.r && b.r.pts) || 0) - ((a.r && a.r.pts) || 0) || ((b.X || b.r || {}).cor || 0) - ((a.X || a.r || {}).cor || 0) || String(a.s.u || "").localeCompare(String(b.s.u || ""), "es"));
+      .sort((a, b) => ((b.r && b.r.pts) || 0) - ((a.r && a.r.pts) || 0) || ((b.X || b.r || {}).cor || 0) - ((a.X || a.r || {}).cor || 0) || ORD.cmp(String(a.s.u || ""), String(b.s.u || "")));
   }
   /* % y tiempo: con la clave (X) si ya están las respuestas; si no, lo que dice el móvil (r) */
   const accOf = x => { const o = x.X || x.r || {}, n = x.X ? x.X.n : (o.cor || 0) + (o.wr || 0); return { n, p: n ? pct(o.cor || 0, n) : null, ms: o.ms || 0 }; };
@@ -794,12 +796,12 @@ window.VDHw = function (V) {
     try { sid = await mySid(); A = await B.get("album/" + sid) || {}; if (!owner) { const s = await B.get("students/" + sid); owner = s && s.t; } } catch (e) { console.error(e); }
     K().setImgSrc(async im => { const k = "g/" + owner + "/" + im; let d = V.conCabecera(await V.IDB.get(k)); if (!d && owner) { try { d = V.conCabecera(await B.get(`teachers/${owner}/imgdata/${im}`)); } catch (e) { d = null; } if (d) V.IDB.set(k, d); } return d; });
     const pages = ents(A).map(([bk, p]) => ({ bk, m: p.m || {}, c: ents(p.c).map(([k, x]) => ({ k, ...x })) })).filter(p => p.c.length)
-      .sort((a, b) => String(a.m.name || "").localeCompare(String(b.m.name || ""), "es", { sensitivity: "base" }));
+      .sort((a, b) => ORD.cmp(String(a.m.name || ""), String(b.m.name || "")));
     const tot = pages.reduce((a, p) => a + p.c.length, 0), full = pages.filter(p => p.m.n && p.c.length >= p.m.n).length;
     const RI = K().RAR_ICO;
     box.innerHTML = `<div class="row"><button class="btn small" id="albBack">← ${esc(t("meBack"))}</button><h1 style="margin:0">🃏 ${esc(t("albTitle"))}</h1></div>
       <p class="muted" style="font-size:16px">${esc(t("albSum", { n: tot, p: full }))}</p>
-      ${pages.length ? pages.map(p => { const n = Math.max(p.m.n || 0, p.c.length), done = p.m.n && p.c.length >= p.m.n, cs = p.c.sort((a, b) => (b.r || 0) - (a.r || 0) || String(a.w).localeCompare(String(b.w), "es"));
+      ${pages.length ? pages.map(p => { const n = Math.max(p.m.n || 0, p.c.length), done = p.m.n && p.c.length >= p.m.n, cs = p.c.sort((a, b) => (b.r || 0) - (a.r || 0) || ORD.cmp(String(a.w), String(b.w)));
         return `<div class="albpage${done ? " done" : ""}"><div class="row" style="margin:0 0 6px"><h2 style="margin:0">📒 ${esc(p.m.name || "?")}</h2><span class="sp"></span><b class="albcnt">${p.c.length}/${n}</b>${done ? `<span class="albdone">🏆 ${esc(t("albComplete"))}</span>` : ""}</div>
           <div class="hwprog"><div style="width:${pct(p.c.length, n)}%"></div></div>
           <div class="albgrid">${cs.map(c => `<div class="cromo r${c.r || 0}">${c.im ? `<img class="qimg cimg" data-qimg="${esc(c.im)}" alt="">` : `<div class="cimg emo">${RI[c.r || 0]}</div>`}<b>${esc(c.w)}</b><span>${RI[c.r || 0]} ${esc(t("rar" + (c.r || 0)))}${(c.n || 1) > 1 && (c.r || 0) < 2 ? ` · ${c.n}/3` : ""}</span></div>`).join("")}
