@@ -20,7 +20,7 @@ def uid(p): return p.evaluate(UID)
 W1 = json.loads(json.dumps(WORLD)); W1["name"] = "La casa"
 W1["subs"]["voc"]["nodes"] = [W1["subs"]["voc"]["nodes"][2], {"id": "c1", "k": "cards", "name": "Tarjetas", "set": "s1"}, {"id": "ch1", "k": "chest", "name": "Cofre"}, W1["subs"]["voc"]["nodes"][0]]
 W2 = {"name": "El barrio", "ico": "🏙", "col": "#e76f51", "createdAt": 2, "updatedAt": 2, "subs": {"voc": {"nodes": [{"id": "x1", "k": "lesson", "name": "Barrio 1", "items": [{"t": "tf", "s": "Hay un parque.", "a": True}]}]}}}
-CFG = {"stars": [60, 80, 95], "lives": {"mode": "lesson", "n": 3, "refill": 30}, "streak": {"mode": "none", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": False, "langB": "et"}
+CFG = {"stars": [60, 80, 95], "lives": {"mode": "lesson", "n": 3, "refill": 30, "ya": 1}, "streak": {"mode": "none", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": False, "langB": "et"}
 
 def teacher_setup(p):
     u = uid(p)

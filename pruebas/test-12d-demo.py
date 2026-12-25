@@ -10,7 +10,7 @@ login, nav, step, nxt, db, dbset, uid, as_student, reopen, nodebtn, play_all, W1
 res = []; errs = []
 def ok(name, cond, extra=""):
     res.append((name, bool(cond))); print(("PASS " if cond else "FAIL ") + name + (" " + str(extra) if (extra and not cond) else ""))
-CFG = {"stars": [60, 80, 95], "lives": {"mode": "global", "n": 3, "refill": 30}, "streak": {"mode": "day", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": True, "langB": "et", "shop": {"lives": True, "price": 5}}
+CFG = {"stars": [60, 80, 95], "lives": {"mode": "global", "n": 3, "refill": 30, "ya": 1}, "streak": {"mode": "day", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": True, "langB": "et", "shop": {"lives": True, "price": 5}}
 def prev_school_day():
     d = datetime.date.today() - datetime.timedelta(days=1)
     while d.weekday() >= 5: d -= datetime.timedelta(days=1)

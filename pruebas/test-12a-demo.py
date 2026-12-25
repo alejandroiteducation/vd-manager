@@ -87,7 +87,7 @@ def run(mobile):
         modal_ok(p, "#ssOk"); p.wait_for_timeout(400)
         cfg = story(p)["s"][sid]["cfg"]
         ok(tag + " B2 ajustes guardados: grupo 7A, 4 vidas que se recargan cada 20 min, racha diaria sin fines de semana, ★ 50/75/90, tildes desde N4, clasificación",
-           story(p)["s"][sid].get("groups") == {"g1": True} and cfg["lives"] == {"mode": "global", "n": 4, "refill": 20} and cfg["streak"]["mode"] == "day" and cfg["streak"]["skipWe"] is True
+           story(p)["s"][sid].get("groups") == {"g1": True} and cfg["lives"] == {"mode": "global", "n": 4, "refill": 20, "ya": 1} and cfg["streak"]["mode"] == "day" and cfg["streak"]["skipWe"] is True
            and cfg["stars"] == [50, 75, 90] and cfg["tildeFrom"] == 4 and cfg["rank"] is True, cfg)
         ok(tag + " B3 los chips de la historia muestran grupo, vidas y racha", "7A" in p.inner_text(".sychips") and "4 vidas" in p.inner_text(".sychips") and "Racha diaria" in p.inner_text(".sychips"))
         # ---------- C. reordenar mundos ----------

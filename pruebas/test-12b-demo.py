@@ -80,7 +80,7 @@ def setup(p, cfg=None):
     p.evaluate("""([w, cfg]) => { const u = JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid; const db = JSON.parse(localStorage.getItem('vdmDemoDB') || '{}'); const me = db.teachers[u];
       me.story = { s: { st1: { name: 'Historia prueba', curso: '7', groups: {}, cfg, order: ['w1'], createdAt: 1, updatedAt: 1 } }, w: { st1: { w1: w } } };
       me.videos = { v: { v1: { name: 'Vídeo local', folder: '', src: { type: 'yt', id: 'dQw4w9WgXcQ', url: 'https://youtu.be/dQw4w9WgXcQ' }, trim: { a: 0, b: 0 }, cuts: [], stops: [], pre: [], post: [], cfg: {}, createdAt: 1, updatedAt: 1 } } };
-      localStorage.setItem('vdmDemoDB', JSON.stringify(db)); }""", [WORLD, cfg or {"stars": [60, 80, 95], "lives": {"mode": "lesson", "n": 3, "refill": 30}, "streak": {"mode": "none", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": False, "langB": "et"}])
+      localStorage.setItem('vdmDemoDB', JSON.stringify(db)); }""", [WORLD, cfg or {"stars": [60, 80, 95], "lives": {"mode": "lesson", "n": 3, "refill": 30, "ya": 1}, "streak": {"mode": "none", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": False, "langB": "et"}])
     p.reload(); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(600); nav(p, "story", "Historia")
 def open_pv(p, sub="voc"):
     if p.locator("#pvBack").count() == 0:

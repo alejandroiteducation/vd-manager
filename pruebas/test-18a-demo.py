@@ -13,7 +13,7 @@ CAP = os.environ.get("CAPTURAS"); res, errs, ops = [], [], []
 def ok(tag, name, yes, extra=""): res.append(bool(yes)); print(("PASS " if yes else "FAIL ") + tag + " " + name + (" · " + str(extra)[:600] if not yes else ""), flush=True)
 tf = lambda *L: [{"t": "tf", "s": s, "a": True} for s in L]
 lec = lambda i, n, *q, **k: dict({"id": i, "k": "lesson", "name": n, "items": tf(*q)}, **k)
-CFG = {"stars": [60, 80, 95], "lives": {"mode": "global", "n": 3, "refill": 30}, "streak": {"mode": "none", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": True, "langB": "et"}
+CFG = {"stars": [60, 80, 95], "lives": {"mode": "global", "n": 3, "refill": 30, "ya": 1}, "streak": {"mode": "none", "n": 3, "skipWe": True}, "tildeFrom": 3, "rank": True, "langB": "et"}
 def viejo(name, ico, at): return {"name": name, "ico": ico, "col": "#4d96ff", "order34": "read", "createdAt": at, "updatedAt": at, "subs": {"voc": {"nodes": [lec("a1", "Saludos", "a", "b"), lec("a2", "Días", "c"), {"id": "ch", "k": "chest", "name": "Cofre"}]}, "gram": {"nodes": [lec("g1", "Ser", "d", "e")]}, "read": {"nodes": [{"id": "r1", "k": "read", "name": "Ana", "text": "Ana vive aquí.", "items": tf("f")}]}, "listen": {"nodes": [{"id": "l1", "k": "listen", "name": "Pablo", "text": "Hola", "lang": "es", "items": tf("g")}]}}, "final": {"tests": [3, 3, 3, 3], "boss": {"mode": "test", "n": 5, "pass": 60}}}
 CLAVE = """(s) => { const q = VDStoryCore.normQ({ t: 'tf', s, a: true }); return VDStoryCore.keyOf(q); }"""
 

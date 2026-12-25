@@ -22,21 +22,23 @@ window.VDLesson = (function () {
   /* compara una respuesta escrita: alternativas con | o / (también en el dictado y el hueco con audio). strict = true: la tilde cuenta como fallo solo en él, tú, té, está, estás y están (v0.43-b2);
      en las demás palabras, sin tilde es acierto con aviso. strict = "todo" (fichas): cuentan todas */
   const difTilde = (a, b) => { const A = a.normalize("NFC").split(" "), D = b.normalize("NFC").split(" "); return A.some((x, i) => x !== D[i] && (C().esTilde(x) || C().esTilde(D[i] || ""))); };
-  /* art (hueco y traducción escritos): "todo" = el artículo cuenta · "falta" = se puede dejar sin poner, pero no poner otro. Sin él, como siempre: con o sin artículo */
-  function cmp(inp, target, strict, art) {
+  /* artículo (fallo 36, v0.43-b2.1). art = "todo": tal cual (lo que se oye y lo que completa una frase) · "falta" (una palabra suelta): se puede dejar sin poner; «una mesa» vale por «la mesa»; «el mesa», no.
+     gen(palabra) = artículo de esa palabra, si se sabe, para cuando la respuesta no lo lleva. Sin art, con o sin artículo (así comparan las fichas) */
+  const GEN = { el: "ms", un: "ms", la: "fs", una: "fs", los: "mp", unos: "mp", las: "fp", unas: "fp", lo: "n" }, deArt = x => { const m = ART.exec(x); return m ? GEN[m[1]] : ""; }, sinA = x => x.replace(ART, "");
+  function cmp(inp, target, strict, art, gen) {
     const a = clean(inp), alts = String(target || "").split(/\s*[|/]\s*/).map(clean).filter(Boolean);
     const forms = x => [x, x.replace(ART, "")];                      // con o sin artículo
-    const pares = b => art === "todo" ? [[a, b]] : art === "falta" ? (ART.test(a) ? [[a, b]] : [[a, b], [a, b.replace(ART, "")]]) : forms(a).flatMap(x => forms(b).map(y => [x, y]));
+    const pares = b => art === "todo" ? [[a, b]] : art === "falta" ? (g => !deArt(a) || !g || g === deArt(a) ? [[a, b], [sinA(a), sinA(b)]] : [[a, b]])(deArt(b) || deArt((gen && gen(b)) || "")) : forms(a).flatMap(x => forms(b).map(y => [x, y]));
     const same = (f) => alts.some(b => pares(b).some(([x, y]) => f(x) === f(y)));
     if (same(x => x)) return { ok: true };
-    if (!same(noAcc)) return { ok: false };
+    if (!same(noAcc)) return art && alts.some(b => noAcc(sinA(a)) === noAcc(sinA(b))) ? { ok: false, art: true } : { ok: false };
     const mal = strict === "todo" || (strict && !alts.some(b => pares(b).some(([x, y]) => noAcc(x) === noAcc(y) && !difTilde(x, y))));
     return mal ? { ok: false, acc: true } : { ok: true, warn: true };
   }
   /* además de la solución, las otras respuestas correctas de la pregunta (alt). pon = cómo se mira cada una (el hueco admite la frase entera) */
-  function cmpAlt(inp, target, strict, alt, art) {
-    const r = cmp(inp, target, strict, art); if (r.ok && !r.warn) return r;
-    for (const a of vals(alt)) { const x = cmp(inp, a, strict, art); if (x.ok && (!r.ok || !x.warn)) return { ok: true, alt: true }; if (x.acc && !r.ok) r.acc = true; } return r;
+  function cmpAlt(inp, target, strict, alt, art, gen) {
+    const r = cmp(inp, target, strict, art, gen); if (r.ok && !r.warn) return r;
+    for (const a of vals(alt)) { const x = cmp(inp, a, strict, art, gen); if (x.ok && (!r.ok || !x.warn)) return { ok: true, alt: true }; if (x.acc && !r.ok) r.acc = true; } return r;
   }
   const LANGS = { es: "es-ES", et: "et-EE", en: "en-GB", ru: "ru-RU" };
   /* diálogo (v0.43-b2): líneas «Ana: …», «Leo: …» → una voz para cada uno (si el equipo solo tiene una, dos tonos); el nombre no se lee */
@@ -89,7 +91,7 @@ window.VDLesson = (function () {
     p.addEventListener("pointerdown", e => { if (e.target === p) cierra(); }); pinta(); p.querySelector("[data-tx]").focus();
   }
   /* pie de una pregunta ya contestada: igual en las lecciones, la prueba y los jefes */
-  const pieRes = (r, ok, regla) => `<div class="slverd"><b>${r.ok ? "✔ " + esc(tr(r.warn ? "slOkAcc" : ok)) : "✘ " + esc(tr(r.acc ? "slAccent" : "slWrong"))}</b>${r.sol && (!r.ok || r.warn) ? `<span>${esc(tr("slSol"))}: <b>${esc(r.sol)}</b></span>` : r.ok && r.alt ? `<span>${esc(tr("slAlt"))}: <b>${esc(r.sol)}</b></span>` : ""}</div>
+  const pieRes = (r, ok, regla) => `<div class="slverd"><b>${r.ok ? "✔ " + esc(tr(r.warn ? "slOkAcc" : ok)) : "✘ " + esc(tr(r.acc ? "slAccent" : r.art ? "slArt" : "slWrong"))}</b>${r.sol && (!r.ok || r.warn) ? `<span>${esc(tr("slSol"))}: <b>${esc(r.sol)}</b></span>` : r.ok && r.alt ? `<span>${esc(tr("slAlt"))}: <b>${esc(r.sol)}</b></span>` : ""}</div>
         ${regla ? `<button class="btn" id="slRegla">📖 ${esc(tr("slRegla"))}</button>` : ""}`;
   const reglaPara = (o, q, r) => !r.ok && o.regla ? o.regla(q) : null;
   const sinQ = x => { const o = { t: x.t, lv: x.lv, ok: !!x.ok, k: x.k, e: x.e }; if (x.pt) o.pt = x.pt; return o; };
@@ -288,7 +290,7 @@ window.VDLesson = (function () {
     const ayuda = (h, w) => { if (h === "first") return ` <span class="slhint">${esc(tr("slFirst", { c: w.trim()[0] || "" }))}</span>`; if (h !== "letters") return "";
       const mez = p => { if (new Set(p).size < 2) return p; let x = p, k = 0; while (x === p && k++ < 20) x = shuf(p.split("")).join(""); return x; }; return `<div class="slletras" aria-label="${esc(tr("slLetras"))}">${w.trim().split(/\s+/).map(p => `<span>${mez(p.normalize("NFC")).split("").map(c => `<i>${esc(c)}</i>`).join("")}</span>`).join("")}</div>`; };
     const writeQ = (prompt, html, target, sayTxt, alt, art) => ({ prompt, html: html + `<input class="field slin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(tr("slTypePh"))}">${tildeBar}`,
-      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"); const r = cmpAlt(inp.value, target, strict, typeof alt === "function" ? alt(inp.value) : alt, art); return Object.assign(r, { sol: una(target), say: sayTxt || una(target) }); } });
+      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"); const r = cmpAlt(inp.value, target, strict, typeof alt === "function" ? alt(inp.value) : alt, art, w => W.es.find(x => ART.test(x) && noAcc(clean(sinA(x))) === noAcc(w))); return Object.assign(r, { sol: una(target), say: sayTxt || una(target) }); } });
     const audioBtns = txt => `<div class="row c slaud"><button class="btn big" data-say>🔊</button><button class="btn" data-slow>🐢</button></div>`;
     const conAudio = (w, txt) => { const f = w.wire; w.wire = (box, ready) => { f(box, ready); wireAudio(box, txt); }; return w; };
     const wireAudio = (box, txt) => { box.querySelector("[data-say]").onclick = () => say(txt, "es"); box.querySelector("[data-slow]").onclick = () => say(txt, "es", true); setTimeout(() => say(txt, "es"), 300); };
@@ -371,7 +373,7 @@ window.VDLesson = (function () {
         return choice(esc(tr("slP_" + q.t)), head, opts, right);
       }
       case "tilde": {
-        if (q.write) return conAudio(writeQ(esc(tr("slP_tildeW")), audioBtns(q.a), q.a, q.a), una(q.a));
+        if (q.write) return conAudio(writeQ(esc(tr("slP_tildeW")), audioBtns(q.a), q.a, q.a, null, "todo"), una(q.a));
         const base = noAcc(q.a).split(""); let pick = -1;
         const isV = c => /[aeiouAEIOU]/.test(c), ACC = { a: "á", e: "é", i: "í", o: "ó", u: "ú", A: "Á", E: "É", I: "Í", O: "Ó", U: "Ú" };
         return { uno: true, prompt: esc(tr("slP_tilde")), html: `<div class="slword">${base.map((c, i) => isV(c) ? `<button class="slch" data-v="${i}">${esc(c)}</button>` : `<span class="slch">${esc(c)}</span>`).join("")}</div>`,
@@ -382,7 +384,7 @@ window.VDLesson = (function () {
       case "writeimg": {
         const target = String(q.a).split("|")[0], head = `<div class="slpic">${pic(q.img) || `<b class="slbigtxt">🖼</b>`}</div>`;
         if (q.help === "letters") { const ls = target.replace(/\s+/g, "").split(""); return tiles(esc(tr("slP_writeimg")), head, shuf(ls), target.replace(/\s+/g, ""), { joiner: "" }, vals(q.alt).map(a => a.replace(/\s+/g, ""))); }
-        const w = writeQ(esc(tr("slP_writeimg")) + (q.help === "first" ? ` <span class="slhint">${esc(tr("slFirst", { c: target[0] }))}</span>` : ""), head, q.a, target, q.alt);
+        const w = writeQ(esc(tr("slP_writeimg")) + (q.help === "first" ? ` <span class="slhint">${esc(tr("slFirst", { c: target[0] }))}</span>` : ""), head, q.a, target, q.alt, "falta");
         return w;
       }
       case "build": { const ws = String(q.a).replace(/[¡!¿?.,]/g, "").split(/\s+/).filter(Boolean), sobra = vals(q.extra).filter(x => clean(x) !== clean(q.a)); return tiles(esc(tr("slP_build")), "", shuf([...ws, ...sobra]), ws.join(" "), null, q.alt, String(q.a)); }
@@ -416,10 +418,10 @@ window.VDLesson = (function () {
       }
       case "audiogap": {
         const word = C().gapsOf(q.s)[0] || "", full = fill(q.s);
-        const w = writeQ(esc(tr("slP_audiogap")), audioBtns(full) + `<p class="slbigtxt">${esc(String(q.s).replace(/\[[^\]]+\]/, "____"))}</p>`, word, full);
+        const w = writeQ(esc(tr("slP_audiogap")), audioBtns(full) + `<p class="slbigtxt">${esc(String(q.s).replace(/\[[^\]]+\]/, "____"))}</p>`, word, full, null, "todo");
         return conAudio(w, full);
       }
-      case "dictado": return conAudio(writeQ(esc(tr("slP_dictado")), audioBtns(q.a), q.a, "", q.alt), una(q.a));      // fallo 22: la voz lee solo la primera respuesta
+      case "dictado": return conAudio(writeQ(esc(tr("slP_dictado")), audioBtns(q.a), q.a, "", q.alt, "todo"), una(q.a));      // fallo 22: la voz lee solo la primera respuesta
     }
     return { prompt: "?", html: "", wire() {}, check: () => ({ ok: true }) };
   }

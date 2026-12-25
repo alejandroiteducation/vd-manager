@@ -324,7 +324,7 @@ window.VDStory = function (V) {
         m.querySelector("#ssOk").onclick = () => { const g = {}; m.querySelectorAll("[data-g]").forEach(i => { if (i.checked) g[i.dataset.g] = true; });
           const st = [...m.querySelectorAll("[data-st]")].map(i => +i.value);
           done({ name: m.querySelector("#ssN").value.trim() || s.name, curso: m.querySelector("#ssC").value, groups: g,
-            cfg: C.normCfg({ stars: st, langB: m.querySelector("#ssL").value, lives: { mode: m.querySelector("#ssLm").value, n: +m.querySelector("#ssLn").value, refill: +m.querySelector("#ssLr").value },
+            cfg: C.normCfg({ stars: st, langB: m.querySelector("#ssL").value, lives: { mode: m.querySelector("#ssLm").value, n: +m.querySelector("#ssLn").value, refill: +m.querySelector("#ssLr").value, ya: 1 },
               streak: { mode: m.querySelector("#ssKm").value, n: +m.querySelector("#ssKn").value, skipWe: m.querySelector("#ssKw").checked }, tildeFrom: +m.querySelector("#ssT").value, rank: m.querySelector("#ssR").checked, rew: m.querySelector("#ssRew").checked, shop: { lives: m.querySelector("#ssSL").checked, price: +m.querySelector("#ssSP").value } }) }); }; } });
     if (!r) return;
     const st = [...r.cfg.stars]; if (!(st[0] <= st[1] && st[1] <= st[2])) toast(t("syStarsBad"), true);
@@ -361,8 +361,8 @@ window.VDStory = function (V) {
     $("swIco").onclick = e => { e.stopPropagation(); openMenu($("swIco"), ICONS.map(i => ({ label: i, run: () => { W.ico = i; saveW(); render(); } }))); };
     $("swName").oninput = e => { W.name = e.target.value; saveW(); };
     $("swCol").oninput = e => { W.col = e.target.value; saveW(); el.querySelector(".swhead").style.setProperty("--c", W.col); };
-    $("swL").onchange = e => { const v = e.target.value; if (v) W.lives = C.normLives({ mode: v, n: W.lives ? W.lives.n : 3 }); else delete W.lives; saveW(); render(); };
-    if ($("swLn")) $("swLn").onchange = e => { W.lives.n = Math.max(1, Math.min(10, +e.target.value || 3)); saveW(); };
+    $("swL").onchange = e => { const v = e.target.value; if (v) W.lives = C.normLives({ mode: v, n: W.lives ? W.lives.n : 5 }); else delete W.lives; saveW(); render(); };
+    if ($("swLn")) $("swLn").onchange = e => { W.lives.n = Math.max(1, Math.min(10, +e.target.value || 5)); saveW(); };
     $("swOrd").onclick = () => { delete W.lib; saveW(); render(); }; $("swLib").onclick = () => { W.lib = true; saveW(); render(); };
     $("swEtAdd").onclick = () => { const e = C.normEt({ ico: "⭐" }); W.et.push(e); S.et = e.id; saveW(); render(); const i = el.querySelector(`[data-ename="${e.id}"]`); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } };
     const pon = ids => { W.et = ids.map(id => W.et.find(e => e.id === id)); cambiado(); };

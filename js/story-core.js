@@ -247,13 +247,16 @@ window.VDStoryCore = (function () {
     return { ok: a.tot > 0 && a.d >= a.tot, have: a.d, need: a.tot, at: Math.max(0, ...L.map(e => +((M || {})[marca(h.w, e.id)] || 0) || fechaDe(P, cuentan(e).map(n => n.id)))) };
   }
 
-  const normLives = l => ({ mode: ["none", "lesson", "global"].includes(l && l.mode) ? l.mode : "lesson", n: Math.max(1, Math.min(10, +(l && l.n) || 3)), refill: Math.max(1, Math.min(1440, +(l && l.refill) || 30)) });
-  const CFG0 = () => ({ stars: [60, 80, 95], lives: { mode: "lesson", n: 3, refill: 30 }, streak: { mode: "week", n: 3, skipWe: true }, tildeFrom: 3, rank: false, langB: "et", rew: true, shop: { lives: false, price: 30 } });
+  /* vidas (Alejandro, 25/12): 5 en vez de 3. ya: 1 = elegidas con la v0.43-b2.1 o posterior. Un 3 sin esa marca es el de siempre y vale por 5, también en lo ya publicado: no se escribe nada */
+  const VIDAS = 5;
+  const normLivesCfg = l => { const o = normLives(l); if (l && l.ya) o.ya = 1; else if (o.n === 3) o.n = VIDAS; return o; };
+  const normLives = l => ({ mode: ["none", "lesson", "global"].includes(l && l.mode) ? l.mode : "lesson", n: Math.max(1, Math.min(10, +(l && l.n) || VIDAS)), refill: Math.max(1, Math.min(1440, +(l && l.refill) || 30)) });
+  const CFG0 = () => ({ stars: [60, 80, 95], lives: { mode: "lesson", n: VIDAS, refill: 30 }, streak: { mode: "week", n: 3, skipWe: true }, tildeFrom: 3, rank: false, langB: "et", rew: true, shop: { lives: false, price: 30 } });
   function normCfg(c) {
     c = c || {}; const d = CFG0(), s = vals(c.stars).map(Number);
     const st = s.length === 3 && s.every(x => x >= 1 && x <= 100) && s[0] <= s[1] && s[1] <= s[2] ? s : d.stars;
     const k = c.streak || {};
-    return { stars: st, lives: normLives(c.lives || d.lives), streak: { mode: ["none", "day", "week"].includes(k.mode) ? k.mode : d.streak.mode, n: Math.max(1, Math.min(30, +k.n || 3)), skipWe: k.skipWe !== false },
+    return { stars: st, lives: normLivesCfg(c.lives || d.lives), streak: { mode: ["none", "day", "week"].includes(k.mode) ? k.mode : d.streak.mode, n: Math.max(1, Math.min(30, +k.n || 3)), skipWe: k.skipWe !== false },
       tildeFrom: [1, 2, 3, 4, 5].includes(+c.tildeFrom) ? +c.tildeFrom : 3, rank: !!c.rank, langB: ["et", "en", "ru"].includes(c.langB) ? c.langB : "et",
       rew: c.rew !== false,                                                  // 12.1: monedas, cofres y tienda (se pueden apagar)
       shop: { lives: !!(c.shop && c.shop.lives), price: Math.max(1, Math.min(500, +(c.shop && c.shop.price) || 30)) } };

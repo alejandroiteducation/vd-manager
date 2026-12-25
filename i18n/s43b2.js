@@ -1,6 +1,7 @@
 /* VD Manager · textos de la v0.43-b2: escribir más, corregir con justicia, jefes por tramos, 📖 Ver la regla y 🔁 Actualizar desde un JSON (docs: historia-encargo.md) */
 (() => {
 const es = {
+  slArt: "Casi: mira el artículo (el, la, un, una…)",
   slTapTiles2: "Toca las fichas en orden o arrástralas",
   slClassH2: "Arrastra cada palabra a su grupo, o tócala y después toca el grupo.",
   slP_gapW: "Escribe la palabra que falta",
@@ -80,6 +81,7 @@ const es = {
   syGptMas: "CAMPOS NUEVOS (opcionales):\n- \"esc\": true en gap y trans = el alumno escribe la respuesta. En gap, \"help\": \"letters\" (letras desordenadas), \"first\" (primera letra) o \"none\". Varias respuestas en el hueco: [voy|vamos]. Con \"esc\", gap no necesita \"w\".\n- \"alt\": [\"…\"] en build, trans, writeimg, dictado y gap con \"esc\" = otras respuestas correctas, enteras.\n- \"no\": [\"…\"] en imgword y trans de una palabra = palabras que no pueden salir como opción porque también serían verdad.\n- \"pt\": \"ser-estar\" en una pregunta = punto que practica; en una teoría, \"pt\": [\"ser-estar\"] = puntos que explica.\n- En una teoría, «**📏 Regla**» y «**⚠️ Error típico**», cada una seguida de una lista, salen en su recuadro."
 };
 const et = {
+  slArt: "Peaaegu: vaata artiklit (el, la, un, una…)",
   slTapTiles2: "Puuduta sõnu õiges järjekorras või lohista neid",
   slClassH2: "Lohista iga sõna oma rühma või puuduta sõna ja siis rühma.",
   slP_gapW: "Kirjuta puuduv sõna",
@@ -159,6 +161,7 @@ const et = {
   syGptMas: "CAMPOS NUEVOS (opcionales):\n- \"esc\": true en gap y trans = el alumno escribe la respuesta. En gap, \"help\": \"letters\" (letras desordenadas), \"first\" (primera letra) o \"none\". Varias respuestas en el hueco: [voy|vamos]. Con \"esc\", gap no necesita \"w\".\n- \"alt\": [\"…\"] en build, trans, writeimg, dictado y gap con \"esc\" = otras respuestas correctas, enteras.\n- \"no\": [\"…\"] en imgword y trans de una palabra = palabras que no pueden salir como opción porque también serían verdad.\n- \"pt\": \"ser-estar\" en una pregunta = punto que practica; en una teoría, \"pt\": [\"ser-estar\"] = puntos que explica.\n- En una teoría, «**📏 Regla**» y «**⚠️ Error típico**», cada una seguida de una lista, salen en su recuadro."
 };
 const en = {
+  slArt: "Almost: check the article (el, la, un, una…)",
   slTapTiles2: "Tap the tiles in order, or drag them",
   slClassH2: "Drag each word to its group, or tap the word and then the group.",
   slP_gapW: "Type the missing word",
@@ -238,6 +241,7 @@ const en = {
   syGptMas: "CAMPOS NUEVOS (opcionales):\n- \"esc\": true en gap y trans = el alumno escribe la respuesta. En gap, \"help\": \"letters\" (letras desordenadas), \"first\" (primera letra) o \"none\". Varias respuestas en el hueco: [voy|vamos]. Con \"esc\", gap no necesita \"w\".\n- \"alt\": [\"…\"] en build, trans, writeimg, dictado y gap con \"esc\" = otras respuestas correctas, enteras.\n- \"no\": [\"…\"] en imgword y trans de una palabra = palabras que no pueden salir como opción porque también serían verdad.\n- \"pt\": \"ser-estar\" en una pregunta = punto que practica; en una teoría, \"pt\": [\"ser-estar\"] = puntos que explica.\n- En una teoría, «**📏 Regla**» y «**⚠️ Error típico**», cada una seguida de una lista, salen en su recuadro."
 };
 const ru = {
+  slArt: "Почти: проверьте артикль (el, la, un, una…)",
   slTapTiles2: "Нажимайте карточки по порядку или перетаскивайте их",
   slClassH2: "Перетащите каждое слово в его группу или нажмите слово, а затем группу.",
   slP_gapW: "Напишите пропущенное слово",
