@@ -109,9 +109,9 @@ def run(mobile):
         w = story(p)["w2"][sid][wid]; V = nodes(w, "voc"); ks = [n["k"] for n in V]
         ok(tag + " E1 ⚡ desde 2 sets: lecciones, cofre, pausa de juego y repaso en el Vocabulario", ks.count("lesson") >= 4 and "chest" in ks and "game" in ks and V[-2]["name"].startswith("Repaso"), ks)
         allq = [q for n in V for q in n.get("items", []) if "t" in q]; types = {q["t"] for q in allq}
-        ok(tag + " E2 tipos generados: imagen↔palabra, traducción, parejas, escribir de imagen, dictado, tilde y colorea", {"imgword", "trans", "pairs", "writeimg", "dictado", "tilde", "color"} <= types, types)
+        ok(tag + " E2 tipos generados: imagen↔palabra, traducción, parejas, escribir de imagen, dictado y colorea; de tilde, solo con las seis de la lista (v0.43-b2)", {"imgword", "trans", "pairs", "writeimg", "dictado", "color"} <= types and "tilde" not in types, types)
         ok(tag + " E3 «el perro» con imagen im0 y traducción «koer»", any(q["t"] == "imgword" and q["a"] == "el perro" and q["img"] == "im0" for q in allq) and any(q["t"] == "trans" and q["a"] == "el perro" and q["b"] == "koer" for q in allq))
-        ok(tag + " E4 el repaso pide escribir sin ayuda (N4) y la tilde escrita", any(q["t"] == "writeimg" and q.get("help") == "none" for q in V[-2]["items"]) and any(q["t"] == "tilde" and q.get("write") for q in V[-2]["items"]))
+        ok(tag + " E4 el repaso pide escribir sin ayuda (N4), sin tildes de fuera de la lista (v0.43-b2)", any(q["t"] == "writeimg" and q.get("help") == "none" for q in V[-2]["items"]) and not any(q["t"] == "tilde" for q in V[-2]["items"]))
         bar = p.inner_text(".sylvbar"); ok(tag + " E5 barra de preguntas por nivel con N1–N4", all(f"N{i}" in bar for i in range(1, 5)), bar)
         ok(tag + " E6 la lista del camino enseña los pasos con sus niveles", p.locator(".synrow").count() == len(V) and p.locator(".synrow .sylv").count() > 0)
         # ---------- F. lección de Gramática a mano ----------

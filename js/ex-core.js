@@ -8,17 +8,17 @@
 window.VDExCore = (() => {
   "use strict";
   const TX = {
-    es: { score: "Puntos", time: "Tiempo", lives: "Vidas", next: "Siguiente", check: "Comprobar", skip: "Saltar", again: "Otra vez", end: "Terminar", done: "¡Terminado!", correct: "¡Correcto!", wrong: "No…", sol: "Solución",
+    es: { score: "Puntos", time: "Tiempo", lives: "Vidas", next: "Siguiente", check: "Comprobar", skip: "Saltar", again: "Otra vez", cont: "Continuar", end: "Terminar", done: "¡Terminado!", correct: "¡Correcto!", wrong: "No…", sol: "Solución",
       spin: "Girar", deal: "Sacar carta", open: "Abrir", reveal: "Ver respuesta", know: "Lo sé", dontknow: "Repasar", flip: "Dar la vuelta", match: "Coinciden", nomatch: "No coinciden", buzz: "¡Lo sé!", bet: "¿Cuánto apuestas?",
       clear: "Borrar", seen: "¿Cuáles has visto?", memorize: "Memoriza…", ready: "¡Ya!", left: "Quedan", copy: "Copiar", write: "Escribe la respuesta", listen: "Escucha y escribe", tapOrder: "Toca en orden", tapGroup: "Toca un elemento y luego su grupo",
       tapGap: "Toca una palabra y luego su hueco", tapPin: "Toca una etiqueta y luego su chincheta", findWords: "Toca la primera y la última letra de cada palabra", across: "Horizontales", down: "Verticales", fifty: "50:50", plusT: "+10 s", empty: "No hay contenido suficiente",
       sTrue: "Verdadero", sFalse: "Falso", hit: "Golpea solo:", avoid: "", moveHelp: "Flechas o botones para moverte", start: "Empezar", pairsLeft: "Parejas", rest: "Quedan {n}", yourSentence: "Tu frase", ok: "Correctas", ko: "Fallos" },
-    en: { score: "Points", time: "Time", lives: "Lives", next: "Next", check: "Check", skip: "Skip", again: "Again", end: "Finish", done: "Finished!", correct: "Correct!", wrong: "No…", sol: "Solution",
+    en: { score: "Points", time: "Time", lives: "Lives", next: "Next", check: "Check", skip: "Skip", again: "Again", cont: "Continue", end: "Finish", done: "Finished!", correct: "Correct!", wrong: "No…", sol: "Solution",
       spin: "Spin", deal: "Draw a card", open: "Open", reveal: "See answer", know: "I know it", dontknow: "Review", flip: "Flip", match: "They match", nomatch: "They don't match", buzz: "I know it!", bet: "How much do you bet?",
       clear: "Delete", seen: "Which ones did you see?", memorize: "Memorise…", ready: "Go!", left: "Left", copy: "Copy", write: "Type the answer", listen: "Listen and type", tapOrder: "Tap in order", tapGroup: "Tap an item and then its group",
       tapGap: "Tap a word and then its gap", tapPin: "Tap a label and then its pin", findWords: "Tap the first and last letter of each word", across: "Across", down: "Down", fifty: "50:50", plusT: "+10 s", empty: "There isn't enough content",
       sTrue: "True", sFalse: "False", hit: "Hit only:", avoid: "", moveHelp: "Arrows or buttons to move", start: "Start", pairsLeft: "Pairs", rest: "{n} left", yourSentence: "Your sentence", ok: "Correct", ko: "Mistakes" },
-    et: { score: "Punktid", time: "Aeg", lives: "Elud", next: "Edasi", check: "Kontrolli", skip: "Jäta vahele", again: "Uuesti", end: "Lõpeta", done: "Valmis!", correct: "Õige!", wrong: "Ei…", sol: "Lahendus",
+    et: { score: "Punktid", time: "Aeg", lives: "Elud", next: "Edasi", check: "Kontrolli", skip: "Jäta vahele", again: "Uuesti", cont: "Jätka", end: "Lõpeta", done: "Valmis!", correct: "Õige!", wrong: "Ei…", sol: "Lahendus",
       spin: "Keeruta", deal: "Võta kaart", open: "Ava", reveal: "Näita vastust", know: "Tean", dontknow: "Kordan", flip: "Pööra", match: "Sobivad", nomatch: "Ei sobi", buzz: "Tean!", bet: "Kui palju panustad?",
       clear: "Kustuta", seen: "Milliseid nägid?", memorize: "Jäta meelde…", ready: "Nüüd!", left: "Jäänud", copy: "Kopeeri", write: "Kirjuta vastus", listen: "Kuula ja kirjuta", tapOrder: "Puuduta õiges järjekorras", tapGroup: "Puuduta elementi ja siis selle rühma",
       tapGap: "Puuduta sõna ja siis lünka", tapPin: "Puuduta silti ja siis nõela", findWords: "Puuduta iga sõna esimest ja viimast tähte", across: "Paremale", down: "Alla", fifty: "50:50", plusT: "+10 s", empty: "Sisu ei piisa",
@@ -245,7 +245,7 @@ window.VDExCore = (() => {
         const mv = d => { lane = Math.max(0, Math.min(2, lane + (d === "up" ? -1 : 1))); };
         c.area.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => mv(b.dataset.mv)); c.key(e => { if (e.key === "ArrowUp") mv("up"); if (e.key === "ArrowDown") mv("down"); });
         c.every(() => { const lh = H() / 3; pl.style.transform = `translate(10px,${lane * lh + lh / 2 - 20}px)`;
-          O.forEach(o => { if (o.gone) return; o.px -= 2.2; o.d.style.transform = `translate(${o.px}px,${o.lane * lh + lh / 2 - 16}px)`;
+          O.forEach(o => { if (o.gone) return; o.px -= 2.2 * Math.max(1, W() / 700); o.d.style.transform = `translate(${o.px}px,${o.lane * lh + lh / 2 - 16}px)`;
             if (o.px < 60 && o.px > 0 && o.lane === lane) { o.gone = true; o.d.classList.add(o.x === Q.right ? "good" : "bad"); fin(o.x === Q.right); } });
           if (O.every(o => o.px < -o.d.offsetWidth)) fin(false); }, 30);
       } else {
@@ -289,10 +289,13 @@ window.VDExCore = (() => {
   def("globos", { ico: "🎈", cat: "pairs", need: needN(3, hasAI), run(c) {
     const its = c.items.filter(i => i.a && (i.b || i.img)).slice(0, 12); const order = shuffle(its.map((_, k) => k)); let cur = 0;
     c.area.innerHTML = `<div class="exarena globos"></div><div class="extrain" id="exTrain"></div>`;
-    const ar = c.area.querySelector(".exarena"), B = its.map((it, k) => { const d = document.createElement("button"); d.className = "exballoon c" + (k % 4); d.innerHTML = fA(c, it); ar.append(d); return { d, k, x: rnd(80), y: 100 + rnd(80), v: .25 + Math.random() * .35 }; });
+    const ar = c.area.querySelector(".exarena"), B = its.map((it, k) => { const d = document.createElement("button"); d.className = "exballoon c" + (k % 4) + (n => n > 11 ? " largo muy" : n > 9 ? " largo" : "")(Math.max(...String(it.a).split(/\s+/).map(w => w.length))); d.innerHTML = fA(c, it); ar.append(d); return { d, k }; });
+    /* cada globo sube por su calle y los de la misma calle van a la misma velocidad, separados: no se tapan (v0.43-b2) */
+    let calles = 0; const reparte = () => { const n = Math.max(1, Math.min(B.length, Math.floor((ar.clientWidth || 320) / 104))); if (n === calles) return; calles = n; const V = Array.from({ length: n }, () => .28 + Math.random() * .3), O = shuffle(Array.from({ length: n }, (_, i) => i)), alto = 100 * 122 / (ar.clientHeight || 340);
+      shuffle(B).forEach((b, i) => { b.c = O[i % n]; b.v = V[b.c]; b.x = (b.c + .5) * 100 / n; b.y = 100 - (b.c % 2) * alto * .4 + Math.floor(i / n) * alto * 1.08; }); };
     const show = () => { if (cur >= order.length) return c.end(); c.area.querySelector("#exTrain").innerHTML = `🚂 ${fB(c, its[order[cur]])}`; };
     B.forEach(b => b.d.onclick = () => { if (b.pop) return; const ok = b.k === order[cur]; if (ok) { b.pop = true; b.d.classList.add("pop"); c.mark(its[b.k].a, true); cur++; show(); } else { b.d.classList.add("bad"); setTimeout(() => b.d.classList.remove("bad"), 400); c.bad(); } });
-    c.every(() => B.forEach(b => { if (b.pop) return; b.y -= b.v; if (b.y < -15) b.y = 100; b.d.style.left = b.x + "%"; b.d.style.top = b.y + "%"; }), 40);
+    c.every(() => { reparte(); const alto = 100 * 122 / (ar.clientHeight || 340); B.forEach(b => { if (b.pop) return; b.y -= b.v; if (b.y < -alto) b.y = Math.max(100, ...B.filter(x => x !== b && !x.pop && x.c === b.c).map(x => x.y + alto * 1.08)); b.d.style.left = `calc(${b.x}% - 48px)`; b.d.style.top = b.y + "%"; }); }, 40);
     show();
   } });
   def("flash", { ico: "📇", cat: "pairs", need: needN(1), run(c) {
@@ -459,6 +462,7 @@ window.VDExCore = (() => {
     let alive = true, lives = ex.opts.lives || tp.lives || 3; const t0 = Date.now();
     const result = { score: 0, ok: 0, bad: 0, tot: 0, ms: 0, d: [] };
     root.innerHTML = `<div class="explayer exs-${esc(ex.style || "pizarra")}${o.board ? " board" : ""}"><div class="exhud"><b class="exttl">${tp.ico} ${esc(ex.name || "")}</b><span class="sp"></span><span data-hs>⭐ 0</span><span data-hk>✔ 0 · ✘ 0</span><span data-ht></span><button class="exx" data-x title="${L("end")}">✕</button></div><div class="exarea"></div></div>`;
+    if (o.boton) root.querySelector(".exhud").insertBefore(o.boton, root.querySelector("[data-x]"));
     const area = root.querySelector(".exarea"), hud = () => { const s = root.querySelector("[data-hs]"); if (s) { s.textContent = "⭐ " + result.score; root.querySelector("[data-hk]").textContent = `✔ ${result.ok} · ✘ ${result.bad}`; } };
     const kh = e => keys.forEach(f => f(e)); document.addEventListener("keydown", kh);
     const c = {
@@ -476,7 +480,8 @@ window.VDExCore = (() => {
         result.ms = Date.now() - t0; result.tot = result.tot || result.d.length || ex.items.length; Object.assign(result, extra || {});
         area.innerHTML = `<div class="exend"><div class="exbig">🏁 ${L("done")}</div><div class="exstat"><span>⭐ ${result.score}</span><span>✔ ${result.ok}</span><span>✘ ${result.bad}</span><span>⏱ ${Math.round(result.ms / 1000)} s</span></div>
           ${result.d.length ? `<div class="exdl">${result.d.map(x => `<span class="${x.ok ? "good" : "bad"}">${x.ok ? "✔" : "✘"} ${esc(x.a)}</span>`).join("")}</div>` : ""}${result.text ? `<div class="excard">${esc(result.text)}</div>` : ""}
-          ${o.noAgain ? "" : `<div class="exrow"><button class="exbtn acc big" data-again>↻ ${L("again")}</button></div>`}</div>`;
+          ${o.noAgain && !o.cont ? "" : `<div class="exrow">${o.noAgain ? "" : `<button class="exbtn ${o.cont ? "" : "acc "}big" data-again>↻ ${L("again")}</button>`}${o.cont ? `<button class="exbtn acc big" data-cont>${L("cont")} ➜</button>` : ""}</div>`}</div>`;
+        const co = area.querySelector("[data-cont]"); if (co) { co.onclick = () => o.onClose && o.onClose(); co.focus(); }
         const ag = area.querySelector("[data-again]"); if (ag) ag.onclick = () => play(root, exIn, o);
         o.onEnd && o.onEnd(result); }
     };

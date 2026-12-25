@@ -30,7 +30,7 @@ body.slopen{overflow:hidden}
 button.slch{background:var(--panel2);color:var(--ink);border:2px solid var(--line);cursor:pointer}button.slch.on{border-color:var(--accent);color:var(--accent)}
 .slgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.slgrp{background:var(--panel2);border:2px dashed var(--line);border-radius:14px;padding:10px;min-height:90px;cursor:pointer}
 .slgrp b{display:block;margin-bottom:6px}.slgrp>div{display:flex;flex-wrap:wrap;gap:6px}
-.sllabel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}.sldiag{position:relative}.sldiag img{width:100%;border-radius:12px;background:#fff}
+.sllabel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}.sldiag{position:relative;width:fit-content;max-width:100%;margin:0 auto}.sldiag img{width:auto;max-width:100%;aspect-ratio:auto;display:block;border-radius:12px;background:#fff}
 .slpin{position:absolute;transform:translate(-50%,-50%);background:var(--accent);color:var(--dark);border:2px solid #fff;border-radius:999px;font-weight:800;min-width:30px;height:30px;cursor:pointer}.slpin.on{outline:3px solid var(--ok)}
 .slpinl{display:flex;flex-wrap:wrap;gap:6px}.slpinl p{width:100%;margin:0 0 4px;font-size:18px}
 .slfoot{display:flex;align-items:center;gap:10px;padding:14px;margin:0 -14px;border-top:2px solid var(--line);min-height:62px;flex-wrap:wrap}
@@ -43,6 +43,15 @@ button.slch{background:var(--panel2);color:var(--ink);border:2px solid var(--lin
 .slyt{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;margin-bottom:10px}.slyt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .slpanel{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:64;display:flex;align-items:center;justify-content:center;padding:14px}.slpbox{background:var(--panel);border:2px solid var(--accent);border-radius:18px;padding:16px;max-width:720px;width:100%;max-height:90vh;overflow:auto}
 .slfl .flgrid{max-width:100%}
+/* ===== v0.43-b2 ===== */
+.sldiag .slimg{max-height:52vh}
+.sltr{font-size:15px;color:var(--muted);white-space:nowrap}.sltr b{color:var(--ink)}
+.slletras{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center}.slletras span{display:flex;flex-wrap:wrap;gap:4px}.slletras i{font-style:normal;font-weight:800;font-size:20px;background:var(--panel2);border:1px dashed var(--line);border-radius:8px;min-width:30px;padding:4px 6px;text-align:center}
+.slarr [data-p]:not([disabled]),.slarr [data-a],.slarr [data-i],.slarr [data-lb]{touch-action:none;user-select:none;-webkit-user-select:none}
+.slfant{position:fixed !important;z-index:70;pointer-events:none;margin:0;box-sizing:border-box;box-shadow:0 8px 20px rgba(0,0,0,.45);transform:rotate(-2deg) scale(1.04);opacity:.96}.slcoge{opacity:.25 !important}
+.slsobre{outline:3px dashed var(--accent);outline-offset:2px;border-radius:12px}
+.teoficha{border:2px solid var(--accent);border-left-width:8px;border-radius:14px;padding:12px 14px;margin:0 0 14px;background:var(--panel2)}.teoficha.error{border-color:var(--bad)}.teoficha .teofit{display:block;font-size:1.08em;margin-bottom:6px}.teoficha>:last-child{margin-bottom:0}
+@media (max-width:640px){.sltr{font-size:13px}.slscore{font-size:15px}.sltop{gap:8px}}
 @media (max-width:640px){.slprompt{font-size:20px}.slbigtxt{font-size:22px}.slopt{font-size:18px;padding:12px 8px}.sllabel{grid-template-columns:1fr}.slstars{font-size:54px}}
 .slcard{background:var(--panel2);border:2px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--ink);min-height:40vh;justify-content:center;width:100%}
 /* ===== v0.43-b1 (18A) · 📜 teoría ===== */
@@ -57,4 +66,4 @@ button.slch{background:var(--panel2);color:var(--ink);border:2px solid var(--lin
 .teorel{font-size:18px;font-weight:700}.teoq{font-size:22px;min-width:70px;text-align:right}.teoq.poco{color:#ff8a95}
 .teoreg{display:inline-block;text-align:left;font-size:18px;line-height:1.7;list-style:none;padding:0;margin:8px 0}
 .teonota{font-size:24px}.teosol{text-align:left;background:var(--panel2);border-radius:14px;padding:10px 16px;margin:12px auto;max-width:560px}.teosol ul{margin:6px 0 0;padding-left:20px;line-height:1.6}
-.slpbox.c{text-align:center}.slpanel.con .slpbox{max-height:86vh;overflow:auto}.slsuelto{position:fixed;top:8px;right:60px;z-index:95}.slsuelto .slpanel{z-index:96}
+.slpbox.c{text-align:center}.slpanel.con .slpbox{max-height:86vh;overflow:auto}

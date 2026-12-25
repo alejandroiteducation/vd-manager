@@ -197,11 +197,11 @@ window.VDEx = function (V) {
 
   /* ======================= JUGAR / PIZARRA ======================= */
   async function playId(id, board) { const e = S.ex[id]; if (!e) return; const ex = clone(e); ex.imgs = await imgsOf(ex); tryPlay(ex, board); }
-  function tryPlay(ex, board, onEnd) {
+  function tryPlay(ex, board, onEnd, x) {      // x (Historia, v0.43-b2): {cont: true = «Continuar» al acabar, boton: elemento que va en la barra}
     const scr = $("sEx"), prev = document.querySelector(".screen.on"); if (!scr) return;
     scr.classList.add("on"); scr.style.zIndex = 90; $("exRoot").innerHTML = ""; document.body.classList.add("exopen");
     const close = () => { if (S.play) S.play.stop(); scr.classList.remove("on"); document.body.classList.remove("exopen"); };
-    S.play = X.play($("exRoot"), ex, { board, lang: (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0], onClose: close, onEnd });      // 12B: onEnd para las pausas de juego de la Historia
+    S.play = X.play($("exRoot"), ex, { board, lang: (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0], onClose: close, onEnd, cont: !!(x && x.cont), boton: x && x.boton });      // 12B: onEnd para las pausas de juego de la Historia
     if (board && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
 

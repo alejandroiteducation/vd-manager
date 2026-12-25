@@ -117,3 +117,8 @@
 .ssfuera{border-top:2px dashed var(--line);margin:6px 0 30px;padding-top:10px;text-align:center}.ssfuera h3{margin:0 0 10px;font-size:16px;color:var(--muted)}.ssfl{display:flex;flex-wrap:wrap;gap:16px 22px;justify-content:center}.ssfl .stnode{transform:none;width:130px}.ssfl .stnode button{width:62px;height:62px;font-size:27px}
 .sstteo td{white-space:nowrap}
 .stnode.lock.chest button{background:#3b4a6b}
+/* ===== v0.43-b2 ===== */
+.syesc{color:var(--muted);white-space:nowrap}.sypts{margin:4px 0 0}
+.syqx{margin-top:6px}.syqx summary{cursor:pointer;color:var(--muted);font-size:14px}.syqx[open] summary{margin-bottom:6px}.syqx .syqhelp{display:block;margin-top:4px}.syqalt{display:block}
+.syactr{font-size:17px}.syact{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}.syact summary{cursor:pointer;font-size:17px}.syactn{color:var(--muted);font-size:15px;margin-left:8px}
+.syactb{margin:8px 0}.syactb ul{margin:4px 0 0;padding-left:20px;line-height:1.5}.syactb .row{padding:5px 0;border-bottom:1px solid var(--line);gap:8px 14px;flex-wrap:wrap}.syactb .row:last-child{border-bottom:0}.syactt{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.syactb.mano{border-left:4px solid var(--warn);padding-left:10px}

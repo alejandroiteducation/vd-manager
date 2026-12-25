@@ -8,6 +8,9 @@
    Etapa: {id, name?, ico, fin? (con lib: se abre al terminar las demás), nodes:[paso]}   Lo convertido conserva los id voc · gram · read · listen · final; sin name = nombre traducido de siempre.
    Paso: {id, k, name, …} con k = lesson | read | listen | video | game | cards | chest | test {lv 1–4, n, de} | boss {mode, n, pass, lvl, de} | teo {text, text_et…, tr, img, min, bl, items, nq, pass, tq, prot, sal, con}
      ob:0 = no hay que superarlo para seguir · fuera:true = fuera del camino (tras = id del paso al que hay que llegar; sin él, siempre abierto) · de: "mundo" | "hasta" (lo visto hasta aquí)
+   Campos opcionales (v0.43-b2; no entran en la clave del repaso, KEYF): esc:true = se escribe (gap, trans) · help letters|first|none (gap con esc) · alt:[otras respuestas correctas] (build, trans, gap con esc, writeimg, dictado)
+     no:[palabras que no pueden salir como opción] (imgword, trans de una palabra) · pt:"ser-estar" = punto que practica (en una 📜, pt:[…] = los que explica)
+   Paso boss: jefe = nombre del rival (sin él, Don Trampas). Mundo: sit = sitio del mapa · fr {in:{es,et}, fin:{es,et}} = frases (18C). Paso: h = huella de lo importado, para saber si se ha cambiado a mano.
    Pregunta: {t:tipo, lv?:1–4, …campos} de la Historia o {tipo, …} de los Sets: conviven (decisión 8). Las de los Sets se guardan tal cual y se jugarán en la 18B. tg:[…] = etiquetas (18B).
    Progreso del alumno (stp/{sid}/{t}_{stId}): n/{paso} · et/{wId}_{etId} = fecha en que superó la etapa · et/{wId} = fecha en que terminó el mundo. Lo superado queda superado. */
 window.VDStoryCore = (function () {
@@ -21,6 +24,8 @@ window.VDStoryCore = (function () {
   const hasGap = s => /\[[^\]]+\]/.test(str(s));
   const gapsOf = s => (str(s).match(/\[([^\]]+)\]/g) || []).map(x => x.slice(1, -1).trim());
   const TILDE = /[áéíóúÁÉÍÓÚ]/;
+  /* palabras en las que la tilde cuenta (Alejandro, 24/12): en las demás, sin tilde también vale y se enseña bien escrita */
+  const TILDES = new Set(["él", "tú", "té", "está", "estás", "están"]), esTilde = w => TILDES.has(str(w).normalize("NFC").toLowerCase());
 
   /* ---------- submundos y nodos ---------- */
   const SUBS = ["voc", "gram", "read", "listen"];                    // el 5.º (Pruebas finales) no tiene nodos propios
@@ -47,12 +52,13 @@ window.VDStoryCore = (function () {
 
   /* ---------- tipos de pregunta: campos, nivel automático y validación ----------
      Campos: text = línea · sent = frase (con [huecos] si gap) · list = alternativas separadas por | · img · bool · help · obj · pairs · groups · pins */
+  const LVH = h => h === "none" ? 4 : h === "first" ? 3 : 2;                    // cuánto ayuda: letras desordenadas · primera letra · nada
   const QT = {
     imgword:  { ico: "🖼", f: [["a", "text"], ["img", "img"]], lv: () => 1, need: q => !q.a ? "a" : !q.img ? "img" : "" },
     pairs:    { ico: "🔗", f: [["p", "pairs"]], lv: () => 1, need: q => vals(q.p).filter(x => x.l && x.r).length < 3 ? "p" : "" },
-    trans:    { ico: "🌍", f: [["a", "text"], ["b", "text"]], lv: q => core(q.a) > 1 ? 2 : 1, need: q => !q.a ? "a" : !q.b ? "b" : "" },
+    trans:    { ico: "🌍", f: [["a", "text"], ["b", "text"]], lv: q => q.esc ? (core(q.a) > 1 ? 4 : 3) : core(q.a) > 1 ? 2 : 1, need: q => !q.a ? "a" : !q.b ? "b" : "" },
     color:    { ico: "🎨", f: [["a", "text"], ["obj", "obj"]], lv: q => q.obj ? 2 : 1, need: q => !colorKey(q.a) ? "color" : "" },
-    gap:      { ico: "🧩", f: [["s", "sent"], ["w", "list"]], lv: () => 2, need: q => !hasGap(q.s) ? "s" : !list(q.w).length ? "w" : "" },
+    gap:      { ico: "🧩", f: [["s", "sent"], ["w", "list"]], lv: q => q.esc ? LVH(q.help) : 2, need: q => !hasGap(q.s) ? "s" : !q.esc && !list(q.w).length ? "w" : "" },
     tilde:    { ico: "´", f: [["a", "text"], ["write", "bool"]], lv: q => q.write ? 4 : 2, need: q => !TILDE.test(str(q.a)) ? "tilde" : "" },
     writeimg: { ico: "⌨️", f: [["a", "text"], ["img", "img"], ["help", "help"]], lv: q => q.help === "none" ? 4 : q.help === "first" ? 3 : 2, need: q => !q.a ? "a" : !q.img ? "img" : "" },
     expr:     { ico: "💬", f: [["s", "text"], ["a", "text"], ["w", "list"]], lv: () => 3, need: q => !q.s ? "s" : !q.a ? "a" : !list(q.w).length ? "w" : "" },
@@ -64,6 +70,14 @@ window.VDStoryCore = (function () {
     tf:       { ico: "✅", f: [["s", "text"], ["a", "bool"]], lv: () => 1, need: q => !q.s ? "s" : "" },
     pick:     { ico: "❓", f: [["q", "text"], ["a", "text"], ["w", "list"]], lv: () => 2, need: q => !q.q ? "q" : !q.a ? "a" : !list(q.w).length ? "w" : "" }
   };
+  /* campos opcionales de cada tipo, aparte de los de siempre (v0.43-b2). help, solo con esc · alt en gap, solo con esc */
+  const QX = { gap: [["esc", "bool"], ["help", "help"], ["alt", "list"]], trans: [["esc", "bool"], ["alt", "list"], ["no", "list"]], build: [["alt", "list"]], writeimg: [["alt", "list"]], dictado: [["alt", "list"]], imgword: [["no", "list"]] };
+  const si = v => v === true || v === "true" || v === 1 || v === "1" || v === "sí" || v === "si", AYUDA = ["letters", "first", "none"];
+  const punto = v => str(v).toLowerCase().replace(/\s+/g, "-").slice(0, 40);
+  function extras(q, o) {
+    vals(QX[q.t]).forEach(([f, k]) => { if (k === "bool") { if (si(q[f])) o[f] = true; } else if (k === "help") { if (o.esc) o[f] = AYUDA.includes(q[f]) ? q[f] : "letters"; } else if (f !== "alt" || q.t !== "gap" || o.esc) { const l = list(q[f]).map(x => x.slice(0, 300)).slice(0, 12); if (l.length) o[f] = l; } });
+    const pt = punto(q.pt); if (pt) o.pt = pt; return o;
+  }
   const QORDER = ["imgword", "pairs", "trans", "color", "tf", "gap", "tilde", "writeimg", "build", "classify", "label", "pick", "expr", "audiogap", "dictado"];
   const lvAuto = q => (QT[q.t] ? QT[q.t].lv(q) : 1);
   const lvOf = q => (q.lv >= 1 && q.lv <= 4 ? +q.lv : lvAuto(q));
@@ -84,7 +98,7 @@ window.VDStoryCore = (function () {
       else if (kind === "groups") { const it = vals(v).map(x => Array.isArray(x) ? { t: str(x[0]), g: +x[1] || 0 } : { t: str(x && x.t), g: +(x && x.g) || 0 }).filter(x => x.t); if (it.length) o[f] = it; }
       else if (kind === "pins") { const p = vals(v).map(x => ({ x: Math.max(0, Math.min(100, +x.x || 0)), y: Math.max(0, Math.min(100, +x.y || 0)), t: str(x.t) })); if (p.length) o[f] = p; }
     });
-    if (q.lv >= 1 && q.lv <= 4) o.lv = +q.lv;
+    extras(q, o); if (q.lv >= 1 && q.lv <= 4) o.lv = +q.lv;
     const tg = list(q.tg).map(x => x.slice(0, 60)).slice(0, 20); if (tg.length) o.tg = tg;                  // etiquetas: se guardan ya; se usan en la 18B
     return o;
   }
@@ -92,7 +106,7 @@ window.VDStoryCore = (function () {
   const KEYF = { imgword: "a img", pairs: "p", trans: "a b", color: "a obj", gap: "s w", tilde: "a write", writeimg: "a img help", expr: "s a w", audiogap: "s", dictado: "a", build: "a extra", classify: "g it", label: "img pins", tf: "s a", pick: "q a w" };
   Object.keys(KEYF).forEach(k => { KEYF[k] = new Set(["t", ...KEYF[k].split(" ")]); });
   function keyOf(q) {
-    const F = KEYF[q.t], o = {}; Object.keys(q).forEach(k => { if (F ? F.has(k) : !["lv", "__seen", "tg", "dif"].includes(k)) o[k] = q[k]; });
+    const F = KEYF[q.t], o = {}; Object.keys(q).forEach(k => { if (F ? F.has(k) : !["lv", "__seen", "tg", "dif", "esc", "alt", "no", "pt"].includes(k)) o[k] = q[k]; });
     let h = 5381; const s = JSON.stringify(o); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return "q" + h.toString(36);
   }
   const num = (v, a, b, d) => { const n = v === "" || v == null ? NaN : +v; return Number.isFinite(n) ? Math.max(a, Math.min(b, Math.round(n))) : d; };
@@ -112,12 +126,14 @@ window.VDStoryCore = (function () {
       const tr = {}; TRAD.forEach(l => { if (n.tr && n.tr[l] && o["text_" + l]) tr[l] = 1; }); if (Object.keys(tr).length) o.tr = tr;                 // tr = traducción automática sin revisar
       if (str(n.img)) o.img = str(n.img); o.min = num(n.min, 0, 3600, leeMin(o.text)); o.bl = n.bl === "mundo" ? "mundo" : "et";
       o.nq = num(n.nq, 0, 30, 5); o.pass = num(n.pass, 10, 100, 80); o.tq = num(n.tq, 0, 600, 20); o.prot = !no(n.prot); o.sal = SAL.includes(n.sal) ? n.sal : "aviso"; if (n.con === true || +n.con === 1 || +n.con === 2) o.con = +n.con || 1;
+      const pt = [...new Set(list(n.pt).map(punto).filter(Boolean))].slice(0, 20); if (pt.length) o.pt = pt;
     }
     if (n.k === "listen") { o.text = str(n.text).slice(0, 3000); o.lang = str(n.lang) || "es"; if (str(n.yt)) { o.yt = str(n.yt); o.a = Math.max(0, +n.a || 0); o.b = Math.max(0, +n.b || 0); } }
     if (n.k === "video") { if (str(n.vid)) o.vid = str(n.vid); if (str(n.yt)) o.yt = str(n.yt); }
     if (n.k === "game") { o.tpl = GAMES.includes(n.tpl) ? n.tpl : "globos"; const its = vals(n.items).map(x => ({ a: str(x.a), b: str(x.b), img: str(x.img) })).filter(x => x.a); if (its.length) o.items = its.map(x => x.img ? x : { a: x.a, b: x.b }); }
     if (n.k === "cards" && str(n.set)) o.set = str(n.set);
     if (n.k === "cards" && n.cards) { const cs = vals(n.cards).map(c => ({ a: str(c.a), b: str(c.b), img: str(c.img) })).filter(c => c.a).map(c => c.img ? c : { a: c.a, b: c.b }); if (cs.length) o.cards = cs; }      // copia publicada
+    if (n.k === "boss" && str(n.jefe)) o.jefe = str(n.jefe).slice(0, 40); if (/^h[0-9a-z]{1,12}$/.test(n.h || "")) o.h = n.h;
     if (n.fuera === true || n.fuera === "true" || +n.fuera === 1) { o.fuera = true; if (str(n.tras)) o.tras = str(n.tras); } else if (no(n.ob)) o.ob = 0;                    // §19.2: fuera del camino · «Hay que superarla para seguir»
     return o;
   }
@@ -145,12 +161,15 @@ window.VDStoryCore = (function () {
     if (e && (e.fin === true || +e.fin === 1)) o.fin = true; o.nodes = vals(e && e.nodes).map(normNode).filter(Boolean);
     const cam = new Set(o.nodes.filter(n => !n.fuera).map(n => n.id)); o.nodes.forEach(n => { if (n.tras && !cam.has(n.tras)) delete n.tras; }); return o;
   }
+  /* frases de historia {in:{es,et}, fin:{es,et}} (18C): se guardan ya; se enseñarán con los escenarios */
+  function frasesDe(f) { const o = {}; ["in", "fin"].forEach(k => { const x = {}; ["es", "et"].forEach(l => { const s = str(f && f[k] && f[k][l]).slice(0, 300); if (s) x[l] = s; }); if (Object.keys(x).length) o[k] = x; }); return Object.keys(o).length ? o : null; }
   /* mundo limpio. Admite los dos formatos: lo antiguo sale ya por etapas. wid hace falta para lo antiguo (orden sorteado e identificadores de las pruebas) */
   function normWorld(w, wid) {
     w = w || {};
     const o = { fmt: 2, name: str(w.name).slice(0, 80) || "Mundo", ico: str(w.ico) || "🏝", col: colOk(w.col) };
     if (w.lives && w.lives.mode) o.lives = normLives(w.lives);
     if (w.lib === true || +w.lib === 1) o.lib = true;
+    if (str(w.sit)) o.sit = str(w.sit).slice(0, 60); const fr = frasesDe(w.fr); if (fr) o.fr = fr;
     o.et = (esW2(w) ? vals(w.et).slice(0, MAX_ET) : etDeOld(w, wid)).map(normEt); if (!o.et.length) o.et = [normEt({ id: "e1" })];
     blOk(o); ["createdAt", "updatedAt", "order"].forEach(k => { if (w[k] != null) o[k] = w[k]; });
     return o;
@@ -158,7 +177,7 @@ window.VDStoryCore = (function () {
   /* «Bloquea todo el mundo» solo vale en el primer paso de la primera etapa: en otro sitio dejaría el mundo sin salida (§18.9-4). Devuelve true si ha tenido que cambiar algo */
   function blOk(w) { let c = false; vals(w.et).forEach((e, i) => vals(e.nodes).forEach((n, j) => { if (n.k === "teo" && n.bl === "mundo" && (i || j || opcional(n))) { n.bl = "et"; c = true; } })); return c; }
   /* plantillas de un mundo nuevo: las 5 etapas de siempre o una vacía */
-  const plantilla = k => k === "curr" ? [...SUBS.map(s => ({ id: s, ico: SUBICO[s], nodes: [] })), { id: "final", ico: SUBICO.final, fin: true, nodes: [...[0, 1, 2, 3].map(i => normNode({ k: "test", lv: i + 1, de: "hasta" })), normNode({ k: "boss", de: "hasta" })] }] : [{ id: rid(), ico: "⭐", nodes: [] }];
+  const plantilla = k => k === "curr" ? [...SUBS.map(s => ({ id: s, ico: SUBICO[s], nodes: [] })), { id: "final", ico: SUBICO.final, fin: true, nodes: [...[0, 1, 2, 3].map(i => normNode({ k: "test", lv: i + 1, de: "hasta" })), normNode({ k: "boss", de: "hasta", lvl: "easy" })] }] : [{ id: rid(), ico: "⭐", nodes: [] }];
   /* copia con identificadores nuevos: empieza de cero para los alumnos */
   function newIds(w, wid) { const c = normWorld(JSON.parse(JSON.stringify(w)), wid); c.et.forEach(e => nuevosIds(e.nodes)); return c; }
   function nuevosIds(L) { const m = {}; L.forEach(n => { const k = rid(); m[n.id] = k; n.id = k; }); L.forEach(n => { if (n.tras) { if (m[n.tras]) n.tras = m[n.tras]; else delete n.tras; } }); return L; }
@@ -261,7 +280,7 @@ window.VDStoryCore = (function () {
   }
   /* cuántas preguntas hay para esa prueba y cuántas pide: {have, need, falta} */
   function reserva(w, n) {
-    const b = bank(w, n), c = [1, 2, 3, 4].map(l => b[l].filter(x => n.k !== "boss" || n.mode === "test" || x.q.t !== "pairs").length), have = (n.k === "test" ? c.slice(0, n.lv) : c).reduce((x, y) => x + y, 0), nec = n.k === "boss" && n.mode !== "test" ? 1 : n.n;
+    const b = bank(w, n), c = [1, 2, 3, 4].map(l => b[l].filter(x => n.k !== "boss" || n.mode === "test" || x.q.t !== "pairs").length), have = (n.k === "test" ? c.slice(0, n.lv) : c).reduce((x, y) => x + y, 0), nec = n.k === "boss" ? (n.mode === "test" ? Math.min(JEFE.n, n.n) : 1) : n.n;
     return { have, need: nec, falta: have < nec };
   }
   /* pregunta que se puede jugar */
@@ -272,6 +291,17 @@ window.VDStoryCore = (function () {
     if (n.k === "teo") return !n.text ? "text" : n.nq && vals(n.items).filter(vale).length < n.nq ? (vals(n.items).some(vale) ? "pocas" : "q") : "";
     if (KINDS[n.k].items) return vals(n.items).some(vale) ? "" : "q";
     return n.k === "video" ? (n.vid ? "" : "video") : n.k === "cards" ? (n.set || vals(n.cards).length ? "" : "set") : "";
+  }
+  /* ---------- «Escribir: 38 %» (v0.43-b2) ---------- preguntas en las que el alumno teclea o compone la palabra letra a letra. Sin las teorías ni lo que va fuera del camino */
+  const escrita = q => q.t === "writeimg" || q.t === "audiogap" || q.t === "dictado" || (q.t === "tilde" && !!q.write) || ((q.t === "gap" || q.t === "trans") && !!q.esc);
+  function escribir(L) { let n = 0, e = 0; vals(L).forEach(x => { if (["lesson", "read", "listen"].includes(x.k) && !x.fuera) vals(x.items).forEach(q => { if (QT[q.t]) { n++; if (escrita(q)) e++; } }); }); return { n, e, pct: n ? Math.round(100 * e / n) : 0 }; }
+  /* puntos que se preguntan y no explica ninguna teoría de estos mundos: [{pt, n}] */
+  function sinTeoria(W) { const T = new Set(), Q = {}; vals(W).forEach(w => vals(w.et).forEach(e => vals(e.nodes).forEach(n => { if (n.k === "teo") vals(n.pt).forEach(p => T.add(p)); if (KINDS[n.k] && KINDS[n.k].items) vals(n.items).forEach(q => { if (q.pt) Q[q.pt] = (Q[q.pt] || 0) + 1; }); }))); return Object.keys(Q).filter(p => !T.has(p)).sort().map(pt => ({ pt, n: Q[pt] })); }
+  /* frases de «alt» que no se pueden componer con las fichas de la pregunta */
+  const limpia = x => str(x).normalize("NFC").toLowerCase().replace(/[¡!¿?.,;:"«»()…]/g, " ").split(/\s+/).filter(Boolean);
+  function altFuera(q) {
+    if (q.t !== "build" && !(q.t === "trans" && !q.esc && core(q.a) > 1)) return []; const F = limpia(q.a).concat(q.t === "build" ? list(q.extra).flatMap(limpia) : []);
+    return list(q.alt).filter(f => { const R = F.slice(); return limpia(f).some(p => { const i = R.indexOf(p); if (i < 0) return true; R.splice(i, 1); return false; }); });
   }
   const levels = items => { const c = [0, 0, 0, 0]; vals(items).forEach(q => { if (QT[q.t]) c[lvOf(q) - 1]++; }); return c; };
 
@@ -292,7 +322,7 @@ window.VDStoryCore = (function () {
         ...ch.filter(w => w.img).map(w => ({ t: "writeimg", a: w.es, img: w.img, help: "letters" }))]);
       L(`${names.words || "Palabras"} ${n} · ${names.write || "escribe"}`, [
         ...ch.map(w => w.img ? { t: "writeimg", a: w.es, img: w.img, help: "first" } : { t: "dictado", a: w.es }),
-        ...ch.filter(w => TILDE.test(w.es)).map(w => ({ t: "tilde", a: w.es })),
+        ...ch.filter(w => esTilde(w.es)).map(w => ({ t: "tilde", a: w.es })),
         ...cols.map(w => ({ t: "color", a: w.es, obj: DRAW[(i * 3 + cols.indexOf(w)) % DRAW.length] })),
         ...withB.slice(0, 3).map(w => ({ t: "trans", a: w.a, b: w.b }))]);
       if (n % 2 === 0 && n < chunks.length) nodes.push({ id: rid(), k: "chest", name: names.chest || "Cofre" });
@@ -300,7 +330,7 @@ window.VDStoryCore = (function () {
     if (W.length >= 3) nodes.push({ id: rid(), k: "game", name: (names.game || "Pausa de juego") + " · Explotaglobos", tpl: "globos", items: W.filter(w => w.b).map(w => w.img ? { a: w.a, b: w.b, img: w.img } : { a: w.a, b: w.b }) });
     if (W.length) L(names.review || "Repaso del vocabulario", [
       ...W.map(w => w.img ? { t: "writeimg", a: w.es, img: w.img, help: "none" } : { t: "dictado", a: w.es }),
-      ...W.filter(w => TILDE.test(w.es)).map(w => ({ t: "tilde", a: w.es, write: true }))]);
+      ...W.filter(w => esTilde(w.es)).map(w => ({ t: "tilde", a: w.es, write: true }))]);
     if (nodes.length) nodes.push({ id: rid(), k: "chest", name: names.chest || "Cofre" });
     return nodes.map(normNode).filter(Boolean);
   }
@@ -349,7 +379,7 @@ window.VDStoryCore = (function () {
       return c;
     };
     const worlds = raws.map(r => {
-      const base = { fmt: 2, name: r.name || r.nombre, ico: r.ico || r.icono, col: r.col || r.color, lib: r.lib, lives: r.lives };
+      const base = { fmt: 2, name: r.name || r.nombre, ico: r.ico || r.icono, col: r.col || r.color, lib: r.lib, lives: r.lives, sit: r.sitio || r.sit, fr: r.fr || (r.frases && { in: r.frases.llegada, fin: r.frases.final }) };
       if (esW2(r)) {
         const ya = new Set(); if (vals(r.et).length > MAX_ET) dropped += vals(r.et).length - MAX_ET;
         base.et = vals(r.et).slice(0, MAX_ET).map(e => { const id = BASE_ET.includes(e.id) && !ya.has(e.id) ? e.id : rid(); ya.add(id);
@@ -369,21 +399,85 @@ window.VDStoryCore = (function () {
   }
   function toJSON(w, imgName, wid) {
     const nm = id => (imgName && imgName(id)) || id;
-    const x = normWorld(w, wid), out = { type: "vd-world", fmt: 2, name: x.name, ico: x.ico, color: x.col }; if (x.lib) out.lib = true;
+    const x = normWorld(w, wid), out = { type: "vd-world", fmt: 2, name: x.name, ico: x.ico, color: x.col }; if (x.lib) out.lib = true; if (x.sit) out.sitio = x.sit; if (x.fr) { out.frases = {}; if (x.fr.in) out.frases.llegada = x.fr.in; if (x.fr.fin) out.frases.final = x.fr.fin; }
     out.et = x.et.map(e => { const o = {}, cam = e.nodes.filter(n => !n.fuera); if (BASE_ET.includes(e.id)) o.id = e.id; if (e.name) o.name = e.name; o.ico = e.ico; if (e.fin) o.fin = true;
-      o.nodes = e.nodes.map(n => { const c = Object.assign({}, n); delete c.id; delete c.tr; if (n.k === "video") delete c.vid; if (c.img) c.img = nm(c.img);
+      o.nodes = e.nodes.map(n => { const c = Object.assign({}, n); delete c.id; delete c.tr; delete c.h; if (n.k === "video") delete c.vid; if (c.img) c.img = nm(c.img);
         if (c.tras) { const i = cam.findIndex(y => y.id === c.tras), t = cam[i]; if (t && t.name && cam.filter(y => y.name === t.name).length === 1 && !/^#\d+$/.test(t.name)) c.tras = t.name; else c.tras = "#" + (i + 1); }
         if (c.items) c.items = c.items.map(q => { const y = Object.assign({}, q); if (typeof y.img === "string" && y.img) y.img = nm(y.img); return y; }); return c; }); return o; });
     return out;
   }
   const storyJSON = (s, worlds, imgName) => ({ type: "vd-story", fmt: 2, name: s.name, curso: s.curso || "", worlds: worlds.map(w => toJSON(w, imgName, w.id)) });
 
+  /* ---------- «Actualizar desde un JSON» (v0.43-b2) ----------
+     huella(paso) = resumen de su contenido, sin identificadores. Se guarda en h al importar y al actualizar: si después no coincide, se ha cambiado a mano.
+     compara(w, wid, nuevo) → {E:[{e, de, L:[{x, n, est, mano}]}], faltan:[…]}: est = "igual" | "cambia" | "nueva"; mano = 1 (cambiada a mano) | 0 (no) | null (no consta: importada antes de la v0.43-b2)
+     aplica(w, wid, cmp, dec) → mundo con lo nuevo y los identificadores de siempre. */
+  const orden = v => Array.isArray(v) ? v.map(orden) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, orden(v[k])])) : v;
+  const sinId = n => { const c = normNode(JSON.parse(JSON.stringify(n))); ["id", "h", "tras", "tr"].forEach(k => delete c[k]); return c; };
+  const huella = n => "h" + hash(JSON.stringify(orden(sinId(n)))).toString(36);
+  const nk = s => str(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  /* empareja por nombre dos listas; con nombres repetidos, por orden. Sin nombre, por clase y orden. Devuelve Map(nuevo → viejo) */
+  function pares(V, N, nom, clase) {
+    const M = new Map(), usa = new Set(), pasa = f => N.forEach(n => { if (M.has(n)) return; const v = V.find(x => !usa.has(x) && f(x, n)); if (v) { M.set(n, v); usa.add(v); } });
+    pasa((v, n) => nom(n) && nom(v) === nom(n) && clase(v) === clase(n)); if (clase(N[0] || {}) === undefined) pasa((v, n) => nom(n) && nom(v) === nom(n)); pasa((v, n) => !nom(n) && !nom(v) && clase(v) === clase(n)); return { M, usa };
+  }
+  const nomEt = e => e.name ? "n:" + nk(e.name) : BASE_ET.includes(e.id) ? "b:" + e.id : "";
+  function compara(w0, wid, w1) {
+    const V = normWorld(JSON.parse(JSON.stringify(w0)), wid), N = normWorld(JSON.parse(JSON.stringify(w1))), P = pares(V.et, N.et, nomEt, () => 0), E = [], faltan = [], cogidos = new Set();
+    const parejas = N.et.map(e => { const v = P.M.get(e), q = v ? pares(v.nodes, e.nodes, n => nk(n.name), n => n.k) : { M: new Map() }; q.M.forEach(x => cogidos.add(x)); return [e, v, q.M]; });
+    /* una base que ha pasado a otra subetapa: la misma clase y el mismo nombre, y solo una */
+    parejas.forEach(([e, v, M]) => e.nodes.forEach(n => { if (M.has(n) || !nk(n.name)) return; const L = V.et.flatMap(x => x.nodes).filter(x => !cogidos.has(x) && x.k === n.k && nk(x.name) === nk(n.name)); if (L.length === 1) { M.set(n, L[0]); cogidos.add(L[0]); } }));
+    parejas.forEach(([e, v, M]) => E.push({ e, de: v || null, L: e.nodes.map(n => { const x = M.get(n) || null; if (!x) return { n, x, est: "nueva", mano: 0 }; hereda(x, n); const igual = huella(x) === huella(n); return { n, x, est: igual ? "igual" : "cambia", mano: igual ? 0 : x.h ? (x.h === huella(x) ? 0 : 1) : null, q: difQ(x, n) }; }) }));
+    V.et.forEach(e => e.nodes.forEach(n => { if (!cogidos.has(n)) faltan.push({ e, x: n }); }));
+    const etf = V.et.filter(e => !P.usa.has(e)), dif = { sit: !!N.sit && N.sit !== V.sit, fr: !!N.fr && JSON.stringify(orden(N.fr)) !== JSON.stringify(orden(V.fr || {})) };
+    return { V, N, E, faltan, etf, dif, cambia: E.some(x => !x.de || x.L.some(y => y.est !== "igual")) || dif.sit || dif.fr };
+  }
+  /* lo que un JSON no trae y la base ya tenía: el vídeo guardado, la imagen de una pregunta que no se ha encontrado en la biblioteca y el nombre del jefe */
+  function hereda(x, n) {
+    if (n.k === "video" && x.vid && (!n.yt || !x.yt || n.yt === x.yt)) { n.vid = x.vid; if (x.yt) n.yt = x.yt; else delete n.yt; }
+    if (n.k === "boss" && !n.jefe && x.jefe) n.jefe = x.jefe; if (n.k === "cards" && !n.set && x.set && !n.cards) n.set = x.set; if (n.k === "teo" && !n.img && x.img) n.img = x.img;
+    const Q = vals(x.items); vals(n.items).forEach(q => { if (q.img || !["imgword", "writeimg", "label"].includes(q.t)) return; const v = Q.find(y => y.t === q.t && y.img && (q.t === "label" ? JSON.stringify(vals(y.pins).map(p => p.t)) === JSON.stringify(vals(q.pins).map(p => p.t)) : nk(y.a) === nk(q.a))); if (v) q.img = v.img; });
+  }
+  function difQ(x, n) { const A = vals(x.items).filter(q => q.t).map(keyOf), B = vals(n.items).filter(q => q.t).map(keyOf); return { mas: B.filter(k => !A.includes(k)).length, menos: A.filter(k => !B.includes(k)).length }; }
+  /* dec = {mia: Set(ids de bases que se quedan como están), quita: Set(ids de las que no aparecen y se borran), es: {id de la que no aparece: paso nuevo que es ella con otro nombre}} */
+  function aplica(cmp, dec) {
+    const D = Object.assign({ mia: new Set(), quita: new Set(), es: {} }, dec), W = JSON.parse(JSON.stringify(cmp.V)), ref = new Map(), out = [], pon = (n, h) => { const c = normNode(JSON.parse(JSON.stringify(n))); c.h = h || huella(c); return c; };
+    const otra = new Map(Object.entries(D.es || {}).filter(([, n]) => n).map(([id, n]) => [n, cmp.faltan.find(f => f.x.id === id)]).filter(([, f]) => f)), van = new Set([...otra.values()].map(f => f.x.id));
+    cmp.E.forEach(({ e, de, L }) => {
+      const nodes = L.map(({ n, x }) => { const v = x || (otra.get(n) || {}).x; if (v && !x) hereda(v, n); const c = v && D.mia.has(v.id) ? JSON.parse(JSON.stringify(v)) : pon(n); if (v) c.id = v.id; ref.set(n.id, c.id); return c; });
+      out.push(Object.assign(de ? Object.assign({}, de) : Object.assign({}, e, { id: e.id }), { nodes }));
+    });
+    /* «tras» apunta a los identificadores del JSON: pasan a ser los de verdad. En lo que se queda como estaba ya son los buenos */
+    out.forEach(e => e.nodes.forEach(c => { if (c.tras && ref.has(c.tras)) c.tras = ref.get(c.tras); }));
+    /* lo que no aparece en el JSON se queda donde estaba: detrás de la base que tenía delante */
+    cmp.faltan.forEach(({ e, x }) => { if (D.quita.has(x.id) || van.has(x.id)) return; const v = cmp.V.et.find(y => y.id === e.id), i = v.nodes.findIndex(y => y.id === x.id), d = out.find(y => y.id === e.id); if (!d) return; let j = -1; for (let k = i - 1; k >= 0 && j < 0; k--) j = d.nodes.findIndex(y => y.id === v.nodes[k].id); d.nodes.splice(i ? (j < 0 ? d.nodes.length : j + 1) : 0, 0, JSON.parse(JSON.stringify(x))); });
+    cmp.etf.forEach(e => { const i = cmp.V.et.findIndex(y => y.id === e.id), c = JSON.parse(JSON.stringify(e)); c.nodes = c.nodes.filter(n => !D.quita.has(n.id) && !van.has(n.id)); let j = -1; for (let k = i - 1; k >= 0 && j < 0; k--) j = out.findIndex(y => y.id === cmp.V.et[k].id); if (c.nodes.length || !e.nodes.length) out.splice(j + 1, 0, c); });
+    const ya = new Set(); out.forEach(e => { if (ya.has(e.id)) e.id = rid(); ya.add(e.id); }); W.et = out.slice(0, MAX_ET); if (cmp.N.sit) W.sit = cmp.N.sit; if (cmp.N.fr) W.fr = cmp.N.fr; return normWorld(W);
+  }
+
   /* ---------- texto de la teoría: **negrita**, títulos (#), listas (- o 1.) y tablas (| a | b |). Todo lo demás se escapa ---------- */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const inl = s => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
   const celdas = l => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(x => x.trim()), sepT = l => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l) && l.includes("-"), esT = l => /^\s*\|.*\|/.test(l);
-  function md(txt) {
-    const L = String(txt || "").replace(/\r/g, "").split("\n"), out = []; let i = 0, p = [];
+  /* ficha de una teoría (v0.43-b2): «**📏 Regla**» y «**⚠️ Error típico**», cada una con lo que lleva debajo (listas, o un párrafo), van en su recuadro. Es solo dibujo: el texto no cambia */
+  const FICHA = l => { const m = /^\s*(?:#{1,6}\s+)?\*{0,2}\s*(📏|⚠️?)\s*([^*|]{2,40}?)\s*:?\s*\*{0,2}\s*$/u.exec(l); return !m ? "" : m[1] === "📏" ? "regla" : /^(error|errores|tüüpili|viga|vead|typical|common|mistake|типичн|ошибк)/i.test(m[2]) ? "error" : ""; };
+  /* trozos de la ficha: {regla:[líneas], error:[líneas]} y las demás líneas en su sitio */
+  function bloques(txt) {
+    const L = String(txt || "").replace(/\r/g, "").split("\n"), out = []; let i = 0; const li = l => /^\s*(?:[-•*]|\d{1,2}[.)])\s+/.test(l);
+    while (i < L.length) {
+      const f = FICHA(L[i]); if (!f) { if (!out.length || out[out.length - 1].f) out.push({ f: "", L: [] }); out[out.length - 1].L.push(L[i++]); continue; }
+      const b = { f, tit: L[i++].replace(/^\s*#{1,6}\s+/, "").replace(/\*\*/g, "").trim(), L: [] }; while (i < L.length && !L[i].trim()) i++;
+      if (i < L.length && li(L[i])) while (i < L.length && (li(L[i]) || (!L[i].trim() && li(L[i + 1] || "")))) b.L.push(L[i++]); else while (i < L.length && L[i].trim() && !FICHA(L[i])) b.L.push(L[i++]);
+      out.push(b);
+    }
+    return out;
+  }
+  const caja = b => `<div class="teoficha ${b.f}"><b class="teofit">${esc(b.tit)}</b>${mdL(b.L)}</div>`;
+  const md = txt => bloques(txt).map(b => b.f ? caja(b) : mdL(b.L)).join("");
+  /* solo los recuadros (📖 Ver la regla); "" si esa teoría no los tiene */
+  const reglaDe = txt => { const B = bloques(txt).filter(b => b.f); return B.some(b => b.f === "regla") ? B.map(caja).join("") : ""; };
+  function mdL(L) {
+    const out = []; let i = 0, p = [];
     const suelta = () => { if (p.length) { out.push("<p>" + p.map(inl).join("<br>") + "</p>"); p = []; } };
     while (i < L.length) {
       const l = L[i];
@@ -422,16 +516,53 @@ window.VDStoryCore = (function () {
     let all = main.concat(rest); if (all.length < n) all = all.concat(pickMix((bk[k] || []).filter(x => !all.includes(x)), n - all.length));
     return all.map(x => JSON.parse(JSON.stringify(x.q))).sort((a, b) => lvOf(a) - lvOf(b));
   }
-  function bossItems(w, n, node) {
-    const bk = bank(w, node); let all = pickMix(bk[4].concat(bk[3]), n);
-    if (all.length < n) all = all.concat(pickMix(bk[2], n - all.length)); if (all.length < n) all = all.concat(pickMix(bk[1], n - all.length));
-    return all.map(x => JSON.parse(JSON.stringify(x.q))).sort((a, b) => lvOf(a) - lvOf(b));
+  /* 👹 jefe (v0.43-b2): 20 preguntas de fácil a difícil, 6 (N1–N2) + 8 (N2–N3) + 6 (N3–N4), sin repetir. Si faltan de un nivel, del más cercano.
+     mas = preguntas de reserva detrás, de las difíciles (Tenis y Flota pueden pasar de 20). El rival acierta más en cada tramo. */
+  const JEFE = { n: 20, tr: [6, 8, 6], tope: 24, rival: { easy: [.4, .5, .6], mid: [.5, .6, .7], hard: [.6, .7, .8] } };
+  const tramos = n => { if (n >= JEFE.n) return JEFE.tr.slice(); const a = Math.round(n * .3); return [a, Math.max(0, n - 2 * a), a]; };
+  const tramoDe = (i, T) => i < T[0] ? 0 : i < T[0] + T[1] ? 1 : 2;
+  function bossItems(w, node, mas = 0) {
+    const bk = bank(w, node), usa = new Set(), k = x => keyOf(x.q), libres = L => { const v = new Set(); return L.flatMap(l => bk[l]).filter(x => { const y = k(x); if (usa.has(y) || v.has(y)) return false; v.add(y); return true; }); },
+      vale = x => !node || node.mode === "test" || x.q.t !== "pairs", coge = (L, n) => { const r = pickMix(libres(L).filter(vale), n); r.forEach(x => usa.add(k(x))); return r; };
+    const G = [coge([1, 2], JEFE.tr[0]), [], coge([3, 4], JEFE.tr[2])]; G[1] = coge([2, 3], JEFE.tr[1]);
+    [[0, [[3], [4]]], [2, [[2], [1]]], [1, [[1, 4]]]].forEach(([g, C]) => C.forEach(L => { const f = JEFE.tr[g] - G[g].length; if (f > 0) G[g].push(...coge(L, f)); }));
+    const copia = x => JSON.parse(JSON.stringify(x.q)), out = G.flat().map(copia).sort((a, b) => lvOf(a) - lvOf(b));      // ordenadas, los tramos salen solos: las 6 más fáciles, 8 en medio y las 6 más difíciles
+    if (mas > 0) { let r = coge([3, 4], mas); if (r.length < mas) r = r.concat(coge([2], mas - r.length)); if (r.length < mas) r = r.concat(coge([1], mas - r.length)); out.push(...r.map(copia)); }
+    return out;
+  }
+  /* partidos contra el jefe, sin pantalla (js/story-lesson.js los pinta; pruebas/test-43b2-core.js los simula). pregunta(…, k) → true | false | null (se ha salido); k = nº de pregunta del alumno
+     Tenis: a 2 juegos, tope de 24 preguntas; al tope gana quien va por delante. Flota: 6×6, 2 disparos por acierto, para los dos. El rival acierta según el tramo en el que va el alumno. */
+  const rivalOk = (k, lvl, rnd) => rnd() < (JEFE.rival[lvl] || JEFE.rival.easy)[tramoDe(k, JEFE.tr)];
+  async function jefeTenis(TN, o) {
+    const rnd = o.rnd || Math.random, s = TN.init("g2", rnd() < 0.5 ? 1 : 0); let k = 0;
+    while (s.win === null) {
+      const nx = TN.next(s); if (nx.who === 1) { TN.apply(s, nx, rivalOk(k, o.lvl, rnd), 1500); continue; }
+      if (k >= JEFE.tope) break; const t0 = Date.now(), ok = await o.pregunta(s, nx, k++); if (ok == null) return null; TN.apply(s, nx, !!ok, Date.now() - t0);
+    }
+    const w = s.win !== null ? s.win : TN.leader(s); return { win: w !== 1, final: TN.finalStr(s) + (s.win === null ? ` (${TN.ptsStr(s, 0)}–${TN.ptsStr(s, 1)})` : ""), n: k, tope: s.win === null };
+  }
+  async function jefeFlota(FL, o) {
+    const rnd = o.rnd || Math.random, size = 6, tot = FL.lensOf(size).length, m = { a: "me", b: "bot", at: 1, st: 1, fl: { size, rep: false, pw: false, nt: false, first: rnd() < 0.5 ? 1 : 0, lv: FL.mkLevels(300), pool: {} } };
+    const F = [FL.randomFleet(size, false, rnd), FL.randomFleet(size, false, rnd)], fr = []; let k = 0; const R = () => FL.replay(m, fr, Infinity);
+    for (;;) {
+      const r = R(); if (r.win !== null) return { win: r.win === 0, final: `⚓ ${tot - r.sunk[0].length} – ${tot - r.sunk[1].length}`, n: k };
+      const w = r.nx.who, x = { by: w, k: r.nx.k, ok: 0, at: Date.now() }; let c = [];
+      if (w === 1) { if (rivalOk(k, o.lvl, rnd)) { const rec = new Map(r.rec[0]); for (let i = 0; i < 2; i++) { const z = FL.botShot(size, o.lvl === "hard" ? "hard" : "med", rec, r.sunk[0], rnd); if (z >= 0) { c.push(z); rec.set(z, 0); } } } }
+      else { const ok = await o.pregunta(r, F[0], k++); if (ok == null) return null; if (ok) { c = await o.dispara(R(), F[0], Math.min(2, size * size - r.rec[1].size)); if (!c) return null; } }
+      if (c.length) { const y = FL.resolve(size, F[1 - w], r.rec[1 - w], c); x.ok = 1; x.c = y.c; x.r = y.r; if (y.sk.length) x.sk = y.sk; }
+      fr.push(x); if (o.tras && await o.tras(x, R(), F[0]) === null) return null;
+    }
+  }
+  /* 📖 Ver la regla: la teoría que explica una pregunta. Solo las consultables aquí (con) y con recuadro de regla: la de su punto, si lo tiene; si no, la de su subetapa */
+  function reglaDeQ(w, node) {
+    const dur = node && (node.k === "test" || node.k === "boss") ? 2 : 1, L = vals(w && w.et).map(e => ({ T: e.nodes.filter(n => n.k === "teo" && n.con >= dur && reglaDe(n.text)), K: new Set(e.nodes.flatMap(n => vals(n.items).filter(q => q && q.t).map(keyOf))), aqui: !!node && e.nodes.some(n => n.id === node.id) }));
+    return q => { const k = keyOf(q), e = L.find(x => x.aqui && x.K.has(k)) || L.find(x => x.K.has(k)); return (q.pt && [...(e ? e.T : []), ...L.flatMap(x => x.T)].find(n => vals(n.pt).includes(q.pt))) || (e && e.T[0]) || null; };
   }
   const starsOf = (pct, st) => (pct >= st[2] ? 3 : pct >= st[1] ? 2 : pct >= st[0] ? 1 : 0);
   const allItems = w => vals(w.et).flatMap(e => e.nodes.flatMap(n => vals(n.items).filter(q => q && !(q.tipo && !q.t))));      // sin las de los Sets (18B)
   const nodos = w => vals(w.et).flatMap(e => e.nodes);
 
-  return { testItems, bossItems, starsOf, allItems, nodos, SUBS, SUBICO, BASE_ET, MAX_ET, KINDS, GAMES, BOSS, QT, QORDER, COLORS, DRAW, TEMAS, TRAD, colorKey, lvOf, lvAuto, need, vale, falla, reserva, normQ, normNode, normEt, normWorld, normCfg, CFG0, FINAL0, normLives,
+  return { TILDES, esTilde, QX, JEFE, tramos, tramoDe, jefeTenis, jefeFlota, reglaDeQ, escrita, escribir, sinTeoria, altFuera, reglaDe, punto, huella, compara, aplica, nk, testItems, bossItems, starsOf, allItems, nodos, SUBS, SUBICO, BASE_ET, MAX_ET, KINDS, GAMES, BOSS, QT, QORDER, COLORS, DRAW, TEMAS, TRAD, colorKey, lvOf, lvAuto, need, vale, falla, reserva, normQ, normNode, normEt, normWorld, normCfg, CFG0, FINAL0, normLives,
     esW2, blOk, plantilla, newIds, nuevosIds, textosDe, gameWords, convierte, keyOf, opcional, cuentan, hecho, marca, superada, terminada, etAbierta, pasoAbierto, etIds, avance, jefes, sellos, hwStat, cromos, leeMin, md, trozos, une,
     subOrder, bank, levels, genVocab, subWords, parse, fromJSON, toJSON, storyJSON, gapsOf, hasGap, vals, list, rid };
 })();

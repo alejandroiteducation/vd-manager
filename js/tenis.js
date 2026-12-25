@@ -11,7 +11,7 @@
 (function (root) {
   "use strict";
   /* ---------- parámetros (ajustables) ---------- */
-  const FMT = { g1: { k: "g", to: 1 }, g3: { k: "g", to: 3 }, s1: { k: "s", to: 1 }, b3: { k: "s", to: 2 }, b5: { k: "s", to: 3 } };
+  const FMT = { g1: { k: "g", to: 1 }, g2: { k: "g", to: 2 }, g3: { k: "g", to: 3 }, s1: { k: "s", to: 1 }, b3: { k: "s", to: 2 }, b5: { k: "s", to: 3 } };
   const FMT_ORDER = ["g1", "g3", "s1", "b3", "b5"];
   /* dificultad de cada tipo de pregunta (escala D1–D5 de la especificación, sección 3.4) */
   const DT = { leer: 1, tf: 1, qtf: 1,

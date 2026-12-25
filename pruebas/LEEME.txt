@@ -1,6 +1,8 @@
 Pruebas de VD Manager. Desde la v0.33 van DENTRO del repositorio (carpeta pruebas/) y GitHub Actions las lanza en cada push (ver «v0.33» al final y DESPLIEGUE.md §2b).
 Todo de una vez, como en GitHub:  bash pruebas/ci.sh rapidas   ·   bash pruebas/ci.sh completas   (desde la raíz del repositorio)
 
+test-43b2-core.js [carpeta con más JSON de etapas] · v0.43-b2: núcleo sin navegador. claves-43b12.json = las claves del repaso de Madrid y Granada con el código de la v0.43-b1.2 (congelado: no se actualiza).
+test-43b2-demo.py [d|m|s|all] · v0.43-b2: la Historia con los campos nuevos, un profesor y un alumno a medias. motor-43b2.js pasa preguntas por el motor en la propia página; sirve también en la web publicada, sin leer ni guardar nada.
 test-b12-demo.py [d|m|all] · v0.43-b1.2 (129 en ordenador + 128 en móvil): un toque en la Historia, fallos 20–23, «Ordenar por» en las nueve secciones, carpetas y ventanas de elegir, y ✎ Corregir (n) con 24 parejas. Usa la grabadora de test-16a-demo.py y las reglas de verdad. CAPTURAS=carpeta guarda capturas.
 test-b12-historia-demo.py [d|m|all] · v0.43-b1.2: importa Madrid y Granada (historia-hispano/, transcritos de historia-hispano.md; los JSON del proyecto son la referencia) y las juega enteras.
 test-revisa-demo.py [d|m|all] · v0.43-b1.1 (56 en ordenador + 56 en móvil): 🛡 → 📚 y 💡. Ir a la palabra (ficha, pregunta, 🧲, imagen), volver, propuesta, quién, para luego, corregir también en lo propio, español en los dos lados (fallo 19). Usa la grabadora de test-16a-demo.py y las reglas de verdad.

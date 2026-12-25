@@ -140,7 +140,7 @@ def run(mobile):
             q = p.evaluate("VDLesson._last._S.cur.q")
             if q["t"] == "writeimg" and q.get("help") == "none":
                 p.locator(".slwrap .slin").fill("arbol"); p.locator(".slwrap .slin").dispatch_event("input"); p.click(".slwrap #slGo"); p.wait_for_timeout(150)
-                found["acc"] = p.locator(".slwrap .slfoot.bad").count() == 1 and "tilde" in p.inner_text(".slwrap .slfoot")
+                found["acc"] = p.locator(".slwrap .slfoot.ok").count() == 1 and "tilde" in p.inner_text(".slwrap .slfoot") and "árbol" in p.inner_text(".slwrap .slfoot")
             elif q["t"] == "writeimg" and q.get("help") == "first":
                 found["first"] = "Empieza por «p»" in p.inner_text(".slwrap .slprompt"); step(p, True)
             elif q["t"] == "color":
@@ -151,7 +151,7 @@ def run(mobile):
             elif q["t"] == "tilde":
                 found["tw"] = p.locator(".slwrap .slin").count() == 1; step(p, True)
             nxt(p)
-        ok(tag + " D1 N4 sin ayuda: «arbol» sin tilde cuenta como fallo («falta una tilde»)", found.get("acc"), found)
+        ok(tag + " D1 N4 sin ayuda: «arbol» sin tilde vale y se enseña bien escrito (v0.43-b2: solo cuentan él, tú, té, está, estás y están)", found.get("acc"), found)
         ok(tag + " D2 N3 con primera letra: «Empieza por «p»»", found.get("first"))
         ok(tag + " D3 colorea con dibujo: se pinta la zona", found.get("draw") and found.get("painted"))
         ok(tag + " D4 traducción de frase: fichas para construir en español", found.get("tiles"))
@@ -190,7 +190,7 @@ def run(mobile):
             p.locator(".slwrap #slX").click(); p.wait_for_timeout(250)
         ok(tag + " F2 P1 = 5 preguntas solo N1; P2–P4 = 6 preguntas, ordenadas y con su nivel tope", len(lvls[0]) == 5 and set(lvls[0]) == {1} and all(len(x) == 6 and x == sorted(x) for x in lvls[1:]) and max(lvls[1]) <= 2 and max(lvls[2]) <= 3 and 4 in lvls[3], lvls)
         node(p, 4)
-        for _ in range(8):
+        for _ in range(20):
             if not p.locator(".slwrap .slq").count(): break
             step(p, False); nxt(p)
         ok(tag + " F3 jefe (prueba): todo mal → «El jefe ha ganado» y sin repetir falladas", "jefe ha ganado" in p.inner_text(".slwrap").lower() and "Necesitas un 70 %" in p.inner_text(".slwrap"))
@@ -206,7 +206,7 @@ def run(mobile):
                 p.wait_for_timeout(150)
                 if p.locator(".slwrap .slend").count(): ended = True; break
                 if p.locator(".slwrap .slfl .aim [data-flc]").count():
-                    p.locator(".slwrap .slfl .aim [data-flc]").first.click(); aims += 1; p.wait_for_timeout(1100); continue
+                    p.locator(".slwrap .slfl .aim [data-flc]").first.click(); p.locator(".slwrap .slfl .aim [data-flc]").last.click(); aims += 1; p.wait_for_timeout(1300); continue      # v0.43-b2: dos disparos por acierto
                 if p.locator(".slwrap .slq").count():
                     step(p, True); asked += 1; nxt(p); continue
             ok(tag + f" G2 {name}: se juega con preguntas" + (" y disparos" if mode == "flota" else "") + " hasta el final", asked >= 2 and ended and (aims >= 1 if mode == "flota" else True), (asked, aims, ended))

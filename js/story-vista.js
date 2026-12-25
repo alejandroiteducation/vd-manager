@@ -10,7 +10,7 @@ window.VDStoryVista = function (V) {
   const etName = (w, e) => e.name || (C.BASE_ET.includes(e.id) ? t(e.id === "final" ? "syS_final" : "stS_" + e.id) : t("syEtN", { n: vals(w && w.et).findIndex(x => x.id === e.id) + 1 || "" }).trim());
   const visibles = w => vals(w.et).filter(e => e.nodes.length);                                  // las etapas sin pasos no se enseñan (ni bloquean)
   const icoPaso = n => n.k === "boss" ? (n.mode === "flota" ? "🚢" : n.mode === "tenis" ? "🎾" : "👹") : (C.KINDS[n.k] || {}).ico || "⭐";
-  const nomPaso = n => n.name || (n.k === "test" ? "P" + n.lv : n.k === "boss" ? t("stBoss") : t("syK_" + n.k));
+  const nomPaso = n => n.name || (n.k === "test" ? "P" + n.lv : n.k === "boss" ? n.jefe || t("stTrampas") : t("syK_" + n.k));
   const pos = (i, n) => ({ x: [8, 52, 20, 64, 30, 72, 10, 54][i % 8], y: 4 + i * (86 / Math.max(1, n)) });
   function mapa(W, o) {
     return `<div class="stmap" style="height:${Math.max(420, W.length * 92 + 80)}px">${W.map((w, i) => { const p = pos(i, W.length), ab = o.abierto(w), pc = ab ? o.pct(w) : 0;
@@ -38,15 +38,15 @@ window.VDStoryVista = function (V) {
   }
   /* ---------- poner en marcha un paso ---------- */
   function jugar(o) {
-    const { w, e, n, c } = o, base = { title: nomPaso(n), tildeFrom: c.tildeFrom, langB: c.langB, pool: C.allItems(w), getImg: o.getImg, stars: c.stars, hearts: o.hearts || 0, textos: C.textosDe(e, n), onEnd: o.done, onRetry: o.retry };
+    const { w, e, n, c } = o, base = { title: nomPaso(n), tildeFrom: c.tildeFrom, langB: c.langB, pool: C.allItems(w), getImg: o.getImg, stars: c.stars, hearts: o.hearts || 0, textos: C.textosDe(e, n), regla: C.reglaDeQ(w, n), onEnd: o.done, onRetry: o.retry };
     const copia = L => JSON.parse(JSON.stringify(vals(L)));
     if (n.k === "lesson" || n.k === "read" || n.k === "listen")
       return VDLesson.play(Object.assign(base, { items: copia(n.items), kind: n.k, text: n.text, audio: n.k === "listen" ? { text: n.text, lang: n.lang || "es", yt: n.yt, a: n.a, b: n.b } : null }));
     if (n.k === "teo") return VDLesson.teo(Object.assign(base, { n: JSON.parse(JSON.stringify(n)), hecha: !!o.hecha, sal0: o.sal0 || 0, memo: o.memo, vidas: !!o.vidas, onTry: o.onTry, onSalida: o.onSalida, onVida: o.onVida }));
     if (n.k === "test") return VDLesson.play(Object.assign(base, { title: "🏁 " + base.title, items: copia(C.testItems(w, n.lv, n.n, n)), kind: "test", requeue: false }));
     if (n.k === "boss") {
-      if (n.mode === "test") return VDLesson.play(Object.assign(base, { title: "👹 " + base.title, items: copia(C.bossItems(w, n.n, n)), kind: "boss", requeue: false, pass: n.pass }));
-      return VDLesson.boss(Object.assign(base, { title: n.name || t("syBoss_" + n.mode), mode: n.mode, lvl: n.lvl, items: copia(C.bossItems(w, 40, n)), name: t("stBoss") })); }
+      if (n.mode === "test") return VDLesson.play(Object.assign(base, { title: "👹 " + base.title, items: copia(C.bossItems(w, n)), kind: "boss", requeue: false, pass: n.pass }));
+      return VDLesson.boss(Object.assign(base, { title: n.name || t("syBoss_" + n.mode), mode: n.mode, lvl: n.lvl, items: copia(C.bossItems(w, n, n.mode === "tenis" ? C.JEFE.tope - C.JEFE.n : C.JEFE.n)), name: n.jefe || t("stTrampas") })); }
     if (n.k === "game") return juego(o, base);
     return o[n.k === "cards" ? "cards" : n.k === "chest" ? "chest" : "video"](n, o.done, base);
   }
@@ -55,8 +55,8 @@ window.VDStoryVista = function (V) {
     const imgs = {}; for (const it of items) if (it.img && !imgs[it.img]) { const s = await o.getImg(it.img); if (s) imgs[it.img] = s; }
     const scr = document.getElementById("sEx");
     EX.tryPlay({ name: n.name || t("exT_" + n.tpl), tpl: n.tpl, style: "pizarra", lang: "es", items: items.map(x => ({ a: x.a, b: x.b || x.a, img: x.img || "" })), groups: [], text: "", extra: [], diag: { img: "", pins: [] }, opts: {}, imgs }, false,
-      r => { const tot = r.tot || (r.ok || 0) + (r.bad || 0), pct = tot ? Math.round(100 * (r.ok || 0) / tot) : 0; o.done({ out: "done", pct, ok: r.ok || 0, bad: r.bad || 0, tot, ms: r.ms || 0, d: [] }); });
-    const quita = VDLesson.botonSuelto(base), mira = setInterval(() => { if (!scr || !scr.classList.contains("on")) { clearInterval(mira); quita(); } }, 300);
+      r => { const tot = r.tot || (r.ok || 0) + (r.bad || 0), pct = tot ? Math.round(100 * (r.ok || 0) / tot) : 0; o.done({ out: "done", pct, ok: r.ok || 0, bad: r.bad || 0, tot, ms: r.ms || 0, d: [] }); }, { cont: true, boton: VDLesson.botonJuego(base, scr) });
+    const quita = () => scr && scr.querySelectorAll(".slpanel.con").forEach(p => p.remove()), mira = setInterval(() => { if (!scr || !scr.classList.contains("on")) { clearInterval(mira); quita(); } }, 300);
   }
   /* vídeo con sus paradas: d = {name, vid, imgs} */
   function verVideo(n, d, base, done) {

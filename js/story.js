@@ -28,7 +28,7 @@ window.VDStory = function (V) {
   function teacherOff() { S.offs.forEach(f => { try { f(); } catch (e) {} }); S.offs = []; if (S.offW) { try { S.offW(); } catch (e) {} S.offW = null; } S.st = {}; S.w = {}; S.mig = {}; if (ST) ST.off(); }
   function watchWorlds(sid) {
     if (S.offW) { try { S.offW(); } catch (e) {} }
-    S.w = {}; S.offW = B.on(P("story/w2/" + sid), v => { S.w = v || {}; live(); });
+    S.w = {}; const a = B.on(P("story/w2/" + sid), v => { S.w = v || {}; live(); }), b = B.on(P("story/bki/" + sid), v => { S.bk = v || {}; }); S.bk = {}; S.offW = () => { a(); b(); };
   }
   /* ---------- conversión al formato por etapas (18A, §18.4) ----------
      Sola, la primera vez que se abre 🗺 Historia. Una Historia cada vez y de golpe: story/w2 y la marca fmt van en la misma escritura. story/w no se toca. Lo que no cuadra se queda como estaba y se avisa.
@@ -130,7 +130,7 @@ window.VDStory = function (V) {
     openMenu(anchor, [
       { label: "✏ " + t("edit"), run: () => openStory(sid) }, { label: "⚙ " + t("sySettings"), run: () => settingsModal(sid) },
       { label: "▶ " + t("syPreview"), run: () => openStory(sid, true) },
-      { label: "⧉ " + t("duplicate"), run: () => dupStory(sid) }, { label: "💾 " + t("syExport"), run: () => exportStory(sid) },
+      { label: "⧉ " + t("duplicate"), run: () => dupStory(sid) }, { label: "💾 " + t("syExport"), run: () => exportStory(sid) }, ...(vieja(s) ? [] : [{ label: "🔁 " + t("syAct"), run: () => { if (S.sid !== sid) openStory(sid); ACT.abre(sid, null); } }]),
       ...(s.pub ? [{ label: "📤 " + t("syRepub"), run: () => publish(sid) }, { label: "⛔ " + t("syUnpub"), run: () => unpublish(sid) }] : [{ label: "📤 " + t("syPublish"), run: () => publish(sid) }]),
       { label: "🗑 " + t("delete"), bad: true, run: () => delStory(sid) }]);
   }
@@ -163,7 +163,7 @@ window.VDStory = function (V) {
     const s = S.st[sid]; if (!s) return;
     if (!await quita(t("syDelStoryQ", { name: s.name || "" }))) return;
     if (s.pub) await unpublish(sid, true);
-    await B.remove(P("story/w2/" + sid)); await B.remove(P("story/w/" + sid)); await B.remove(P("story/s/" + sid));
+    await B.remove(P("story/w2/" + sid)); await B.remove(P("story/w/" + sid)); await B.remove(P("story/s/" + sid)); await B.remove(P("story/bk/" + sid)); await B.remove(P("story/bki/" + sid));
     if (S.sid === sid) { S.sid = ""; S.view = "list"; } toast("🗑 " + (s.name || "")); render();
   }
 
@@ -183,7 +183,7 @@ window.VDStory = function (V) {
         <span class="chip ${s.pub ? (pubStale(s) ? "warn" : "okc") : ""}">${s.pub ? (pubStale(s) ? "⚠ " + esc(t("syPubStale")) : "✔ " + esc(t("syPubOk", { d: new Date(s.pubAt).toLocaleString(V.locale ? V.locale() : undefined, { dateStyle: "medium", timeStyle: "short" }) }))) : "✏ " + esc(t("syNotPub"))}</span></div>
       ${s.pub ? openPanel(s, W) : ""}
       <div class="row" style="margin:12px 0 4px"><h3 style="margin:0">🏝 ${esc(t("syWorlds"))} (${W.length})</h3><span class="sp"></span>
-        <button class="btn small" id="syWImp">⬆ ${esc(t("import"))}</button><button class="btn small" id="syWLib">⚡ ${esc(t("syFromSets"))}</button><button class="btn acc small" id="syWNew">➕ ${esc(t("syNewWorld"))}</button></div>
+        <button class="btn small" id="syWAct">🔁 ${esc(t("syAct"))}</button><button class="btn small" id="syWImp">⬆ ${esc(t("import"))}</button><button class="btn small" id="syWLib">⚡ ${esc(t("syFromSets"))}</button><button class="btn acc small" id="syWNew">➕ ${esc(t("syNewWorld"))}</button></div>
       <div class="sywlist" id="syWL">${W.map((w, i) => { const L = pasos(w), c = w.et.slice(0, 8).map(e => `<span title="${esc(en(w, e))}">${esc(e.ico)} ${e.nodes.length}</span>`).join("") + (w.et.length > 8 ? "<span>…</span>" : ""), lv = C.levels(L.flatMap(n => vals(n.items))), mal = L.filter(n => C.falla(w, n)).length;
         return `<div class="sywrow" data-wrow="${w.id}" style="--c:${w.col}">${asa("wrow")}<span class="sywn">${i + 1}</span><span class="sywico" data-wed="${w.id}">${esc(w.ico)}</span><div class="syinfo"><b data-wed="${w.id}">${esc(w.name)}</b><small class="sycnt">${c}<span class="sylvs">${lv.map((n, k) => n ? lvTag(k + 1, true).replace("</span>", ` ${n}</span>`) : "").join("")}</span>${mal ? `<span class="sywarn" title="${esc(t("syFallaH"))}">⚠ ${esc(t("syFallaN", { n: mal }))}</span>` : ""}</small></div>
           <div class="syacts"><button class="btn icon small" data-mv="-1" data-wup="${i}" ${i ? "" : "disabled"} title="↑" aria-label="↑">↑</button><button class="btn icon small" data-mv="1" data-wdn="${i}" ${i < W.length - 1 ? "" : "disabled"} title="↓" aria-label="↓">↓</button>
@@ -194,7 +194,7 @@ window.VDStory = function (V) {
     el.querySelectorAll("[data-oall]").forEach(b => b.onclick = () => openAll(S.sid, b.dataset.oall, W)); $("syPv").onclick = () => { S.pv = { w: "", s: "" }; go("preview"); };
     $("syMore").onclick = e => { e.stopPropagation(); storyMenu($("syMore"), S.sid); };
     if ($("syStats")) $("syStats").onclick = () => ST.open(S.sid);
-    $("syWNew").onclick = () => newWorld(); $("syWImp").onclick = () => importModal(); $("syWLib").onclick = () => fromSetsModal(null);
+    $("syWNew").onclick = () => newWorld(); $("syWImp").onclick = () => importModal(); $("syWAct").onclick = () => ACT.abre(S.sid, null); $("syWLib").onclick = () => fromSetsModal(null);
     if ($("syTemas")) $("syTemas").onclick = async () => { await addTemas(S.sid); toast("🏫 " + t("syTemasOk")); };
     el.querySelectorAll("[data-wed]").forEach(b => b.onclick = () => openWorld(b.dataset.wed));
     el.querySelectorAll("[data-wmenu]").forEach(b => b.onclick = e => { e.stopPropagation(); worldMenu(b, b.dataset.wmenu); });
@@ -210,9 +210,9 @@ window.VDStory = function (V) {
     openMenu(anchor, [
       { label: "✏ " + t("edit"), run: () => openWorld(wid) }, { label: "▶ " + t("syPreview"), run: () => { S.pv = { w: wid, s: "" }; go("preview"); } },
       { label: "⧉ " + t("syDupW"), run: () => dupMundo(wid) },
-      { label: "💾 " + t("syExport"), run: () => exportWorld(wid) },
+      { label: "💾 " + t("syExport"), run: () => exportWorld(wid) }, ...ACT.menu(wid),
       { label: "🗑 " + t("delete"), bad: true, run: async () => { const h = await deberesDe(wid); if (!await quita(t("syDelWorldQ", { name: w.name || "" }) + (h ? " " + t("syDelHw", { n: h }) : ""))) return;
-        await B.remove(P(`story/w2/${S.sid}/${wid}`)); await saveStory(S.sid, { order: worldIds(S.sid).filter(x => x !== wid) }); } }]);
+        await B.remove(P(`story/w2/${S.sid}/${wid}`)); if (S.bk[wid]) await B.update("", { [P(`story/bk/${S.sid}/${wid}`)]: null, [P(`story/bki/${S.sid}/${wid}`)]: null }); await saveStory(S.sid, { order: worldIds(S.sid).filter(x => x !== wid) }); } }]);
   }
   /* ⧉ copia independiente, en esta Historia o en otra: identificadores nuevos, así que empieza de cero y cerrada para los grupos */
   async function dupMundo(wid) {
@@ -336,23 +336,27 @@ window.VDStory = function (V) {
     if (!S.w[wid]) return;
     S.wid = wid; S.W = C.normWorld(clone(S.w[wid]), wid); S.et = S.W.et[0].id; S.view = "world"; render(); window.scrollTo(0, 0);
   }
+  /* «Escribir: 38 %» (v0.43-b2): dato, no bloqueo. Y los puntos que se preguntan en esta etapa y no explica ninguna teoría del Mundo */
+  const escTx = L => { const x = C.escribir(L); return x.n ? `✍ ${esc(t("syEscr", { p: x.pct }))}` : ""; }, escTag = L => { const x = C.escribir(L); return x.n ? `<span class="syesc" title="${esc(t("syEscrH", { e: x.e, n: x.n }))}">${escTx(L)}</span>` : ""; };
+  function puntos(W) { const mias = new Set(C.allItems(W).map(q => q.pt).filter(Boolean)), L = mias.size ? C.sinTeoria([W, ...worldsOf(S.sid).filter(w => w.id !== S.wid)]).filter(x => mias.has(x.pt)) : []; return L.length ? `<p class="sypts sywarn">📖 ${esc(t("syPtSin"))}: ${L.map(x => `<b>${esc(x.pt)}</b>`).join(" · ")}</p>` : ""; }
   function renderWorld(el) {
     const W = S.W, lv = C.levels(C.allItems(W)); if (S.et && !W.et.some(e => e.id === S.et)) S.et = W.et[0].id;
     const LV = { none: "syLivesNone", lesson: "syLivesLesson", global: "syLivesGlobal" };
     el.innerHTML = `<div class="row"><button class="btn small" id="swBack">← ${esc((S.st[S.sid] || {}).name || "")}</button>${NAV.html("stw", S.wid)}<span class="sp"></span>
-        <button class="btn small" id="swPv">▶ ${esc(t("syPreview"))}</button><button class="btn small" id="swMore">⋯</button></div>
+        <button class="btn small" id="swAct">🔁 ${esc(t("syAct"))}</button><button class="btn small" id="swPv">▶ ${esc(t("syPreview"))}</button><button class="btn small" id="swMore">⋯</button></div>
       <div class="row swhead" style="--c:${W.col}"><button class="swico" id="swIco" title="${esc(t("syIcon"))}">${esc(W.ico)}</button>
         <input class="field" id="swName" maxlength="80" value="${esc(W.name)}" style="flex:1;min-width:180px;font-size:20px;font-weight:700">
         <input type="color" id="swCol" value="${W.col}" title="${esc(t("syColor"))}">
         <label>❤ <select class="field" id="swL"><option value="">${esc(t("syLivesInherit"))}</option>${Object.keys(LV).map(k => `<option value="${k}"${W.lives && W.lives.mode === k ? " selected" : ""}>${esc(t(LV[k]))}</option>`).join("")}</select></label>
         ${W.lives ? `<label>× <input class="field num" type="number" min="1" max="10" id="swLn" value="${W.lives.n}"></label>` : ""}</div>
-      <div class="sylvbar">${esc(t("syBank"))}: ${lv.map((n, k) => lvTag(k + 1, true).replace("</span>", ` ${n}</span>`)).join(" ")}</div>
+      <div class="sylvbar">${esc(t("syBank"))}: ${lv.map((n, k) => lvTag(k + 1, true).replace("</span>", ` ${n}</span>`)).join(" ")} ${escTag(pasos(W))}</div>${puntos(W)}
       <div class="row syetbar"><h3 style="margin:0">${esc(t("syEts"))} (${W.et.length})</h3>
         <span class="syseg" role="group" aria-label="${esc(t("syEts"))}"><button class="tgl${W.lib ? "" : " on"}" id="swOrd">🔗 ${esc(t("syEtOrd"))}</button><button class="tgl${W.lib ? " on" : ""}" id="swLib">🔓 ${esc(t("syEtLib"))}</button></span><small class="muted">${esc(t(W.lib ? "syEtLibH" : "syEtOrdH"))}</small>
         <span class="sp"></span><button class="btn small acc" id="swEtAdd" ${W.et.length < C.MAX_ET ? "" : "disabled"}>➕ ${esc(t("syEtAdd"))}</button></div>
       <div class="syets" id="swEts">${W.et.map((e, i) => etRow(W, e, i)).join("")}</div>`;
     $("swBack").onclick = () => go("story"); $("swPv").onclick = async () => { await saveW(true); S.pv = { w: S.wid, s: "" }; go("preview"); };
-    $("swMore").onclick = e => { e.stopPropagation(); openMenu($("swMore"), [{ label: "⧉ " + t("syDupW"), run: () => dupMundo(S.wid) }, { label: "💾 " + t("syExport"), run: async () => { await saveW(true); exportWorld(S.wid); } },
+    $("swAct").onclick = () => ACT.abre(S.sid, S.wid);
+    $("swMore").onclick = e => { e.stopPropagation(); openMenu($("swMore"), [{ label: "⧉ " + t("syDupW"), run: () => dupMundo(S.wid) }, { label: "💾 " + t("syExport"), run: async () => { await saveW(true); exportWorld(S.wid); } }, ...ACT.menu(S.wid),
       { label: "⬆ " + t("syImpNodes"), run: () => importModal(true) }, { label: "🤖 " + t("vdGptBtn"), run: () => gptHelp() }]); };
     $("swIco").onclick = e => { e.stopPropagation(); openMenu($("swIco"), ICONS.map(i => ({ label: i, run: () => { W.ico = i; saveW(); render(); } }))); };
     $("swName").oninput = e => { W.name = e.target.value; saveW(); };
@@ -375,7 +379,7 @@ window.VDStory = function (V) {
   function etRow(W, e, i) {
     const on = S.et === e.id, mal = e.nodes.filter(n => C.falla(W, n)).length, L = W.et.length;
     return `<div class="syet${on ? " on" : ""}" data-et="${esc(e.id)}"><div class="syeth">${asa("et")}<span class="synn">${i + 1}</span><button class="syetico" data-eico="${esc(e.id)}" title="${esc(t("syIcon"))}">${esc(e.ico)}</button>
-        <button class="syetn" data-eop="${esc(e.id)}" aria-expanded="${on}"><b>${esc(en(W, e))}</b><small>${esc(t(e.nodes.length === 1 ? "syNBase1" : "syNBases", { n: e.nodes.length }))}${W.lib && e.fin ? " · 🔒 " + esc(t("syEtFinS")) : ""}${mal ? ` · <span class="sywarn">⚠ ${mal}</span>` : ""}</small></button>
+        <button class="syetn" data-eop="${esc(e.id)}" aria-expanded="${on}"><b>${esc(en(W, e))}</b><small>${esc(t(e.nodes.length === 1 ? "syNBase1" : "syNBases", { n: e.nodes.length }))}${(x => x ? " · " + x : "")(escTx(e.nodes))}${W.lib && e.fin ? " · 🔒 " + esc(t("syEtFinS")) : ""}${mal ? ` · <span class="sywarn">⚠ ${mal}</span>` : ""}</small></button>
         <div class="syacts"><button class="btn icon small" data-mv="-1" data-emv="${esc(e.id)}" ${i ? "" : "disabled"} title="↑" aria-label="↑">↑</button><button class="btn icon small" data-mv="1" data-emv="${esc(e.id)}" ${i < L - 1 ? "" : "disabled"} title="↓" aria-label="↓">↓</button><button class="btn small" data-emenu="${esc(e.id)}">⋯</button><button class="btn icon small" data-eop="${esc(e.id)}" aria-hidden="true" tabindex="-1">${on ? "▴" : "▾"}</button></div></div>
       ${on ? `<div class="syetb"></div>` : ""}</div>`;
   }
@@ -391,12 +395,12 @@ window.VDStory = function (V) {
   function nodeSummary(n) {
     if (n.k === "teo") { const w = n.text ? n.text.split(/\s+/).filter(Boolean).length : 0, tr = C.TRAD.filter(l => n["text_" + l]);
       return `📄 ${w} ${esc(t("syWordsW"))}${tr.length ? " · " + tr.map(l => l.toUpperCase() + (n.tr && n.tr[l] ? " 🤖" : "")).join(" ") : ""} · ⏱ ${n.min} s · ${n.nq ? "❓ " + n.nq + "/" + vals(n.items).filter(C.vale).length + " · " + n.pass + " %" : esc(t("teoNoQ"))}${n.prot ? " · 🛡" : ""}${n.con ? " · 📖" : ""}`; }
-    if (n.k === "test" || n.k === "boss") { const r = C.reserva(S.W, n); return `${n.k === "boss" ? esc(t("syBoss_" + n.mode)) + " · " + n.pass + " %" : esc(t("syPLv" + n.lv))} · ${esc(t("syNQ", { n: n.n }))} · ${esc(t(n.de === "mundo" ? "syDeW" : "syDeH"))} (${r.have})`; }
+    if (n.k === "test" || n.k === "boss") { const r = C.reserva(S.W, n); return `${n.k === "boss" ? esc(t("syBoss_" + n.mode)) + " · " + n.pass + " %" : esc(t("syPLv" + n.lv))} · ${esc(t(n.k === "boss" && n.mode !== "test" ? "syNQca" : "syNQ", { n: n.k === "boss" ? C.JEFE.n : n.n }))} · ${esc(t(n.de === "mundo" ? "syDeW" : "syDeH"))} (${r.have})`; }
     if (C.KINDS[n.k].items) { const bad = vals(n.items).filter(q => q.t && C.need(q)).length, st = vals(n.items).filter(q => !q.t).length;
-      return `${esc(t("syNQ", { n: vals(n.items).length }))} ${lvTags(vals(n.items).filter(q => q.t))}${bad ? ` <span class="sywarn">⚠ ${bad}</span>` : ""}${st ? ` · ${esc(t("syQSets", { n: st }))}` : ""}${n.k === "read" && n.text ? ` · 📄 ${n.text.split(/\s+/).length} ${esc(t("syWordsW"))}` : ""}${n.k === "listen" ? ` · ${n.yt ? "▶ YouTube" : "🔊 " + esc(t("syTTS"))}` : ""}`; }
+      return `${esc(t("syNQ", { n: vals(n.items).length }))} ${lvTags(vals(n.items).filter(q => q.t))}${(x => x ? " · " + x : "")(escTag([Object.assign({}, n, { fuera: false })]))}${bad ? ` <span class="sywarn">⚠ ${bad}</span>` : ""}${st ? ` · ${esc(t("syQSets", { n: st }))}` : ""}${n.k === "read" && n.text ? ` · 📄 ${n.text.split(/\s+/).length} ${esc(t("syWordsW"))}` : ""}${n.k === "listen" ? ` · ${n.yt ? "▶ YouTube" : "🔊 " + esc(t("syTTS"))}` : ""}`; }
     if (n.k === "game") return `${esc(t("exT_" + n.tpl))} · ${n.items ? esc(t("syNWords", { n: n.items.length })) : esc(t("syAutoWords"))}`;
     if (n.k === "video") return n.vid ? esc(videoName(n.vid) || "🎬") : n.yt ? "▶ YouTube" : `<span class="sywarn">⚠ ${esc(t("syNoVideo"))}</span>`;
-    if (n.k === "cards") { const r = setRow(n.set); return r ? esc(r.name) + ` (${r.n})` : `<span class="sywarn">⚠ ${esc(t("syNoSet"))}</span>`; }
+    if (n.k === "cards") { const r = setRow(n.set); return r ? esc(r.name) + ` (${r.n})` : vals(n.cards).length ? "🃏 " + vals(n.cards).length : `<span class="sywarn">⚠ ${esc(t("syNoSet"))}</span>`; }
     return esc(t("syChestH"));
   }
   /* aviso de lo que un alumno no podría terminar, y cómo cuenta el paso */
@@ -471,6 +475,7 @@ window.VDStory = function (V) {
         <div class="row syops"><label>❓ ${esc(t("teoNq"))} ${numI("neNq", N.nq, 0, 30)}</label><label>${esc(t("teoPass"))} ${numI("nePass", N.pass, 10, 100)} %</label><label>${esc(t("teoTq"))} ${numI("neTq", N.tq, 0, 600)} s</label></div><p class="muted" style="font-size:13px;margin:0">${esc(t("teoQH"))}</p>
         <div class="row syops"><label><input type="checkbox" id="neProt" ${N.prot ? "checked" : ""}> 🛡 ${esc(t("teoProtL"))}</label><label>${esc(t("teoSal"))} ${sel("neSal", [["aviso", t("teoSal_aviso")], ...(global ? [["vida", t("teoSal_vida")]] : []), ["leer", t("teoSal_leer")]], N.sal)}</label></div><p class="muted" style="font-size:13px;margin:0">${esc(t("teoProtH"))}</p>
         <div class="row syops"><label><input type="checkbox" id="neCon" ${N.con ? "checked" : ""}> 📖 ${esc(t("teoConL"))}</label><label id="neCon2W"><input type="checkbox" id="neCon2" ${N.con === 2 ? "checked" : ""}> ${esc(t("teoCon2L"))}</label></div>
+        <label class="lbl">🎯 ${esc(t("syPtTeo"))}</label><input class="field w" id="nePt" maxlength="300" placeholder="ser-estar | hay-esta" value="${esc(vals(N.pt).join(" | "))}">
         ${primero ? `<div class="row syops"><label>🔒 ${esc(t("teoBl"))} ${sel("neBl", [["et", t("teoBl_et")], ["mundo", t("teoBl_mundo")]], N.bl)}</label></div>` : ""}`;
     /* cómo cuenta en el camino: obligatoria · fuera del camino (siempre abierta o al llegar a una base) */
     const camBody = () => `<div class="sycam"><label><input type="checkbox" id="neOb" ${N.fuera || N.ob === 0 ? "" : "checked"} ${N.fuera ? "disabled" : ""}> <b>${esc(t("syOb"))}</b></label> <label><input type="checkbox" id="neFu" ${N.fuera ? "checked" : ""}> 🎈 ${esc(t("syFuera"))}</label>
@@ -479,7 +484,7 @@ window.VDStory = function (V) {
       <div class="row"><input class="field" id="neName" maxlength="80" style="flex:1;min-width:200px;font-size:18px" placeholder="${esc(t("syNodeNamePh"))}" value="${esc(N.name)}"></div>
       ${N.k === "teo" ? teoBody() : ""}
       ${N.k === "test" ? `<div class="row syops"><label>${esc(t("syLvSel"))} ${sel("neLv", [1, 2, 3, 4].map(k => [k, "P" + k + " · " + t("syPLv" + k)]), N.lv)}</label><label>${esc(t("syQuestions"))} ${numI("neN", N.n, 3, 30)}</label>${deSel()}</div>` : ""}
-      ${N.k === "boss" ? `<p class="muted">${esc(t("syBossH"))}</p><div class="row syops"><label>${esc(t("syBossMode"))} ${sel("neMode", C.BOSS.map(k => [k, t("syBoss_" + k)]), N.mode)}</label><label id="neNW">${esc(t("syQuestions"))} ${numI("neN", N.n, 5, 40)}</label><label>${esc(t("syPass"))} ${numI("nePass", N.pass, 30, 100)} %</label>
+      ${N.k === "boss" ? `<p class="muted">${esc(t("syBossH2"))}</p><div class="row syops"><label>👹 ${esc(t("syJefe"))} <input class="field" id="neJefe" maxlength="40" placeholder="${esc(t("stTrampas"))}" value="${esc(N.jefe || "")}"></label></div><div class="row syops"><label>${esc(t("syBossMode"))} ${sel("neMode", C.BOSS.map(k => [k, t("syBoss_" + k)]), N.mode)}</label><label>${esc(t("syPass"))} ${numI("nePass", N.pass, 30, 100)} %</label>
           <label id="neLvlW">🤖 ${sel("neLvl", ["easy", "mid", "hard"].map(k => [k, t("syBot_" + k)]), N.lvl)}</label>${deSel()}</div>` : ""}
       ${N.k === "test" || N.k === "boss" ? `<p id="neBk"></p><p class="muted" style="font-size:13px">${esc(t("syDeNote"))}</p>` : ""}
       ${N.k === "read" ? `<label class="lbl">📄 ${esc(t("syReadText"))}</label><textarea class="field w" id="neText" rows="8" placeholder="${esc(t("syReadTextPh"))}">${esc(N.text || "")}</textarea>` : ""}
@@ -495,7 +500,7 @@ window.VDStory = function (V) {
         <div id="neOwn" style="${N.items.length ? "" : "display:none"}"><label class="lbl">${esc(t("syGameOwn", { l: langB }))}</label><textarea class="field w" id="neWords" rows="7" placeholder="el perro = koer">${esc(N.items.map(x => x.a + (x.b ? " = " + x.b : "")).join("\n"))}</textarea></div>` : ""}
       ${N.k === "cards" ? `<label class="lbl">🃏 ${esc(t("sySetPick"))}</label><select class="field w" id="neSet"><option value="">—</option>${(window.VL ? VL.setRows() : []).map(r => `<option value="${r.id}"${N.set === r.id ? " selected" : ""}>${esc((r.path ? r.path + " › " : "") + r.name)} (${r.n})</option>`).join("")}</select>` : ""}
       ${N.k === "chest" ? `<p class="muted">${esc(t("syChestH"))}</p>` : ""}
-      ${isQ ? `<div class="row" style="margin-top:12px"><h3 style="margin:0">❓ ${esc(t("syQuestionsT"))} (${N.items.length})</h3><span class="sp"></span>
+      ${isQ ? `<div class="row" style="margin-top:12px"><h3 style="margin:0">❓ ${esc(t("syQuestionsT"))} (${N.items.length})</h3> <small id="neEsc">${N.k === "teo" ? "" : escTx([Object.assign({}, N, { fuera: false })])}</small><span class="sp"></span>
           ${N.k === "teo" ? "" : `<button class="btn small" id="neTryL">▶ ${esc(t("vdTest"))}</button>`}<button class="btn small" id="neLib">⚡ ${esc(t("syQFromSet"))}</button><button class="btn small" id="nePaste">📋 ${esc(t("syQPaste"))}</button><button class="btn small acc" id="neAdd">➕ ${esc(t("syAddQ"))}</button></div>
         <div class="syqs">${N.items.map((q, i) => qRow(q, i, langB)).join("") || `<p class="muted">${esc(t("syNoQs"))}</p>`}</div>` : ""}
       ${camBody()}
@@ -504,9 +509,9 @@ window.VDStory = function (V) {
       const v = s => m.querySelector(s); N.name = v("#neName").value.trim();
       if (N.k === "teo") {
         const x = v("#neText").value, k = tk(TL); if (x !== (N[k] || "")) { N[k] = x; if (TL !== "es" && N.tr) delete N.tr[TL]; }                         // lo que toca el profesor queda revisado
-        if (!autoMin) N.min = v("#neMin").value; else N.min = C.leeMin(N.text); N.nq = v("#neNq").value; N.pass = v("#nePass").value; N.tq = v("#neTq").value; N.prot = v("#neProt").checked; N.sal = v("#neSal").value; N.con = v("#neCon").checked ? (v("#neCon2").checked ? 2 : 1) : 0; if (v("#neBl")) N.bl = v("#neBl").value;
+        if (!autoMin) N.min = v("#neMin").value; else N.min = C.leeMin(N.text); N.nq = v("#neNq").value; N.pass = v("#nePass").value; N.tq = v("#neTq").value; N.prot = v("#neProt").checked; N.sal = v("#neSal").value; N.con = v("#neCon").checked ? (v("#neCon2").checked ? 2 : 1) : 0; if (v("#neBl")) N.bl = v("#neBl").value; N.pt = C.list(v("#nePt").value);
       } else if (v("#neText")) N.text = v("#neText").value;
-      if (N.k === "test") { N.lv = +v("#neLv").value; N.n = v("#neN").value; } if (N.k === "boss") { N.mode = v("#neMode").value; N.n = v("#neN").value; N.pass = v("#nePass").value; N.lvl = v("#neLvl").value; } if (v("#neDe")) N.de = v("#neDe").value;
+      if (N.k === "test") { N.lv = +v("#neLv").value; N.n = v("#neN").value; } if (N.k === "boss") { N.mode = v("#neMode").value; N.jefe = v("#neJefe").value.trim(); if (!N.jefe) delete N.jefe; N.pass = v("#nePass").value; N.lvl = v("#neLvl").value; } if (v("#neDe")) N.de = v("#neDe").value;
       if (v("#neFu").checked) { N.fuera = true; delete N.ob; N.tras = v("#neTr").value; } else { delete N.fuera; delete N.tras; if (v("#neOb").checked) delete N.ob; else N.ob = 0; }
       if (v("#neLang")) N.lang = v("#neLang").value;
       if (N.k === "listen") { N.yt = v("#neYt").value.trim(); N.a = +v("#neA").value || 0; N.b = +v("#neB").value || 0; }
@@ -529,7 +534,7 @@ window.VDStory = function (V) {
         const q = s => m.querySelector(s);
         m.querySelectorAll("[data-nvd]").forEach(b => b.onclick = () => { if (document.querySelector(".slwrap")) return; paso = NAV.lado("stn", id, +b.dataset.nvd); if (!paso) return; read(m); const o = out(); done(fresh || JSON.stringify(o) !== foto ? o : null); });      // antes de pasar, guarda
         q("#neFu").onchange = () => { read(m); re(); };
-        if (q("#neBk")) { const bk = () => { read(m); const o = out(), r = C.reserva(W, o); q("#neBk").innerHTML = `<span class="${r.falta ? "sywarn" : "muted"}">${r.falta ? "⚠ " : "✔ "}${esc(t("syFalla_banco", r))}</span>`; if (q("#neLvlW")) { q("#neLvlW").hidden = o.mode === "test"; q("#neNW").hidden = o.mode !== "test"; } };
+        if (q("#neBk")) { const bk = () => { read(m); const o = out(), r = C.reserva(W, o); q("#neBk").innerHTML = `<span class="${r.falta ? "sywarn" : "muted"}">${r.falta ? "⚠ " : "✔ "}${esc(t("syFalla_banco", r))}</span>`; if (q("#neLvlW")) { q("#neLvlW").hidden = o.mode === "test"; } };
           ["#neLv", "#neN", "#neDe", "#neMode", "#nePass", "#neLvl"].forEach(x => q(x) && (q(x).onchange = bk)); bk(); }
         if (N.k === "teo") wireTeo(m, q, re);
         if (q("#neAdd")) q("#neAdd").onclick = e => { e.stopPropagation(); read(m); openMenu(q("#neAdd"), C.QORDER.map(k => ({ label: C.QT[k].ico + " " + qn(k) + " · N" + C.lvAuto({ t: k }), run: () => {
@@ -546,6 +551,7 @@ window.VDStory = function (V) {
         m.querySelectorAll("[data-pdel]").forEach(b => b.onclick = () => { read(m); const [qi, pi] = b.dataset.pdel.split(":").map(Number); N.items[qi].pins.splice(pi, 1); re(); });
         m.querySelectorAll("[data-q] input,[data-q] select,[data-q] textarea").forEach(i => i.addEventListener("change", () => { read(m); const row = i.closest("[data-q]"), k = +row.dataset.q, it = N.items[k];
           const msg = C.need(it), w = row.querySelector(".syqmsg"); if (w) { w.textContent = msg ? "⚠ " + t("syNeed_" + msg) : ""; }
+          if (i.dataset.f === "esc") return re(); const am = row.querySelector(".syqalt"); if (am) am.innerHTML = altMsg(it); const en = q("#neEsc"); if (en && N.k !== "teo") en.innerHTML = escTx([Object.assign({}, N, { fuera: false })]);
           const tag = row.querySelector(".syqlv"); if (tag) tag.innerHTML = lvTag(C.lvOf(it), !(it.lv >= 1)); }));
         if (q("#neSay")) q("#neSay").onclick = () => { read(m); speak(N.text, N.lang); };
         if (q("#neAuto")) q("#neAuto").onchange = e => { q("#neOwn").style.display = e.target.checked ? "none" : ""; if (!e.target.checked && !q("#neWords").value.trim()) q("#neWords").value = C.gameWords(S.W, e0.id).map(x => x.a + (x.b ? " = " + x.b : "")).join("\n"); };
@@ -585,6 +591,7 @@ window.VDStory = function (V) {
     }
   }
   /* una fila de pregunta con los campos de su tipo */
+  const altMsg = q => { const L = C.altFuera(q); return L.length ? "⚠ " + esc(t("syAltMal", { l: L.join(" · ") })) : ""; };
   function qRow(q, i, langB) {
     if (q.tipo && !q.t) return `<div class="syq" data-qs="${i}"><div class="row syqh"><b>${i + 1}. 📦 ${esc(t("syQSet1"))}</b><small class="muted">${esc(q.tipo)}${q.texto ? " · " + esc(String(q.texto).slice(0, 80)) : ""}</small><span class="sp"></span><button class="btn icon small" data-qdel="${i}">✕</button></div><small class="muted">${esc(t("syQSetH"))}</small></div>`;      // de los Sets: se guarda, se jugará en la 18B
     const T = C.QT[q.t]; if (!T) return "";
@@ -608,7 +615,8 @@ window.VDStory = function (V) {
     return `<div class="syq" data-q="${i}"><div class="row syqh"><b>${i + 1}. ${T.ico} ${esc(qn(q.t))}</b><span class="syqlv">${lvTag(C.lvOf(q), !(q.lv >= 1))}</span>
         <select class="field small" data-f="lv" data-k="lv" title="${esc(t("syLvSel"))}"><option value="">${esc(t("syLvAutoOpt", { n: C.lvAuto(q) }))}</option>${[1, 2, 3, 4].map(n => `<option value="${n}"${q.lv === n ? " selected" : ""}>N${n}</option>`).join("")}</select>
         <span class="sp"></span><button class="btn icon small" data-qup="${i}" ${i ? "" : "disabled"}>↑</button><button class="btn icon small" data-qdup="${i}">⧉</button><button class="btn icon small" data-qdel="${i}">✕</button></div>
-      <div class="syqf">${T.f.map(fld).join("")}</div><small class="syqmsg sywarn">${msg ? "⚠ " + esc(t("syNeed_" + msg)) : ""}</small><small class="muted syqhelp">${esc(t("syQH_" + q.t))}</small></div>`;
+      <div class="syqf">${T.f.map(fld).join("")}</div>
+      <details class="syqx" ${q.esc || q.no || q.alt || q.pt ? "open" : ""}><summary>${esc(t("syQMas"))}</summary><div class="syqf">${vals(C.QX[q.t]).filter(([f]) => q.t !== "gap" || f === "esc" || q.esc).filter(([f]) => q.t !== "trans" || f !== "no" || !q.esc).map(fld).join("")}<label class="syfl"><span>${esc(t("syF_pt"))}</span><input class="field" data-f="pt" data-k="text" value="${esc(q.pt || "")}" placeholder="ser-estar"></label></div><small class="muted syqhelp">${esc([...vals(C.QX[q.t]).map(x => x[0]).filter(f => f !== "help" && (f !== "alt" || q.t !== "gap" || q.esc)), "pt"].map(f => t("syFH_" + f)).join(" "))}</small><small class="syqalt sywarn">${altMsg(q)}</small></details><small class="syqmsg sywarn">${msg ? "⚠ " + esc(t("syNeed_" + msg)) : ""}</small><small class="muted syqhelp">${esc(t("syQH_" + q.t))}</small></div>`;
   }
   function sheet(html, onOpen) {
     return new Promise(res => {
@@ -720,6 +728,7 @@ window.VDStory = function (V) {
     if (!R.worlds.length) return toast(t("vdBadJson"), true);
     let made = 0;
     for (const v of R.videos) { const id = await makeVideo(v.yt, v.node.name); if (id) { v.node.vid = id; made++; } }
+    R.worlds.forEach(w => pasos(w).forEach(n => { n.h = C.huella(n); }));                                   // para saber después, al actualizar, si se ha cambiado a mano
     const nNodes = R.worlds.reduce((a, w) => a + pasos(w).length, 0), nQ = R.worlds.reduce((a, w) => a + pasos(w).reduce((b, n) => b + vals(n.items).length, 0), 0);
     if (intoWorld && S.W) {                                                                              // a la etapa que se llama igual (o la misma de siempre); si no está, se añade
       const W = S.W, tiene = pasos(W).some(n => n.k === "test" || n.k === "boss"), nk = (w, e) => norm(en(w, e));
@@ -749,12 +758,15 @@ window.VDStory = function (V) {
   async function exportWorld(wid) { const w = S.w[wid]; if (!w) return; await loadVids(); dl(C.toJSON(videoUrls(C.normWorld(w, wid)), imgName, wid), fname(w.name) + ".json"); }
   function videoUrls(w) { pasos(w).forEach(n => { if (n.k === "video" && n.vid && VIDS[n.vid]) n.yt = ((VIDS[n.vid].src || {}).url) || n.yt || ""; }); return w; }
   function gptHelp() {
-    const txt = t("syGptPrompt");
+    const txt = t("syGptPrompt") + "\n\n" + t("syGptMas");
     openModal(`<h2>🤖 ${esc(t("vdGptT"))}</h2><p class="muted" style="font-size:14px">${esc(t("syGptH"))}</p>
       <textarea class="field w" rows="16" readonly style="font-family:monospace;font-size:12.5px">${esc(txt)}</textarea>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button><button class="btn small acc" id="gpC">📋 ${esc(t("copy"))}</button></div>`,
       { wide: true, onOpen: m => { m.querySelector("#gpC").onclick = () => copyText(txt); } });
   }
+
+  /* 🔁 Actualizar desde un JSON (js/story-act.js) */
+  const ACT = window.VDStoryAct(V, { S, C, P, VI, findImg, makeVideo, saveW, saveStory, newWorldRec, vieja, render, openWorld: id => openWorld(id), norm });
 
   /* ======================= ▶ vista previa del alumno ======================= (mismas pantallas que el alumno, js/story-vista.js; todo abierto y sin guardar nada) */
   function renderPreview(el) {
@@ -776,7 +788,7 @@ window.VDStory = function (V) {
     const cfg = C.normCfg((S.st[S.sid] || {}).cfg), lv = w.lives || cfg.lives; if (!e) e = w.et.find(x => x.nodes.some(y => y.id === n.id));
     const done = r => { if (!r || r.out === "quit" || r.out === "empty") return; if (r.stars == null) r.stars = C.starsOf(r.pct || 0, cfg.stars); if (n.k === "game" || n.k === "video") toast(`${"★".repeat(r.stars) || "☆"} · ${r.pct} %`); };
     return VI.jugar({ w, e, n, c: cfg, hearts: lv.mode === "none" ? 0 : lv.n, vidas: lv.mode === "global", getImg: V.getImg, done, memo: {}, onSalida: () => {}, retry: () => playNode(w, e, n),
-      cards: () => { if (window.VL && n.set && setRow(n.set)) VL.openFc(n.set); else toast(t("syNoSet"), true); }, chest: () => toast("🎁 " + t("syChestH")),
+      cards: () => { if (window.VL && n.set && setRow(n.set)) VL.openFc(n.set); else if (vals(n.cards).length) VDLesson.cards({ title: n.name, cards: vals(n.cards), getImg: V.getImg, textos: C.textosDe(e, n), onEnd: () => {} }); else toast(t("syNoSet"), true); }, chest: () => toast("🎁 " + t("syChestH")),
       video: async (x, fin, base) => { let d = null; if (n.vid) { const v = await B.get(P("videos/v/" + n.vid)); if (v) d = { name: v.name, vid: v, imgs: await B.get(P("videos/i/" + n.vid)) || {} }; } VI.verVideo(n, d, base, done); } });
   }
   function qText(q) {

@@ -125,5 +125,5 @@ window.VDRevisa = function (V, X) {
   async function ponLuego(k, on) { try { await B.update("", { [T("bibl/" + k)]: on ? B.now() : null }); toast(on ? "🕓 " + t("rvLuegoOk") : "↩ " + t("rvLuegoNo")); return true; } catch (e) { console.error(e); toast(t("saveError"), true); return false; } }
   function adminOn(cb) { adminOff(); A.off = B.on(T("bibl"), v => { A.luego = v || {}; cb(); }); }
   function adminOff() { if (A.off) try { A.off(); } catch (e) {} A.off = null; A.luego = {}; A.v = null; barra(); }
-  return { esp, mal, propuesta, opciones, donde, dondeVarias, sitioHTML, lugares, ir, llega, corrige, quien, luego, limpia: k => A.luego[k] ? { [T("bibl/" + k)]: null } : {}, ponLuego, adminOn, adminOff, _: { A, cambio } };
+  return { esp, mal, propuesta, opciones, palQ, donde, dondeVarias, sitioHTML, lugares, ir, llega, corrige, quien, luego, limpia: k => A.luego[k] ? { [T("bibl/" + k)]: null } : {}, ponLuego, adminOn, adminOff, _: { A, cambio } };
 };

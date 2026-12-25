@@ -75,7 +75,7 @@ window.VDSetEd = function (V) {
     const c = counts(), now = B.now(); Object.entries(Object.assign(c, extraHead || {}, { updatedAt: now })).forEach(([k, v]) => { up[P("sets/" + id + "/" + k)] = v === undefined ? null : v; });
     setSave("wait", t("saving"));
     try { await B.update("", up); setSave("ok", "✔ " + t("saved")); if (V.dropCards) V.dropCards(id);
-      if (window.BIB) { const L = Object.entries(map).filter(([k, v]) => !k.includes("/") && v && (v.tipo === "auto" || v.tipo === "traduce")).map(([k]) => `q|${id}|${k}`); if (L.length) BIB.tocar(L); } return true; }      // 16B
+      if (window.BIB) { const L = Object.entries(map).filter(([k, v]) => !k.includes("/") && v && (v.tipo === "auto" || v.tipo === "traduce")).map(([k]) => `q|${id}|${k}`); if (o.snap) Object.entries(map).forEach(([k, v]) => { const q = k.split("/")[0]; if (v !== null || k.includes("/")) L.push(...BIB.viejasQ(id, q, o.snap.qs[q], S && S.id === id ? S.qs[q] : v)); }); if (L.length) BIB.tocar([...new Set(L)]); } return true; }      // 16B · fallo 27
     catch (e) {
       console.error(e); setSave("bad", t("saveError")); if (!o.quiet) toast(t("seNotSaved"), true);
       if (S && S.id === id && o.snap) { restore(o.snap); if (!drag) renderList(); }

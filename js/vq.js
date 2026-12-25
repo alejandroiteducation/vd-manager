@@ -39,6 +39,8 @@
   const norm = s => String(s ?? "").normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const sinTildes = s => String(s ?? "").normalize("NFD").replace(/[̀-̂̄-ͯ]/g, "").normalize("NFC");      // ñ (y õ) se quedan: no son tildes
   const ARTS = /^(el|la|los|las|un|una|unos|unas)\s+/;
+  const exacto = s => String(s ?? "").normalize("NFC").replace(/\s+/g, " ").trim();      // fallo 26 (v0.43-b2): entre las opciones que se ven, «Estonia» y «estonia» son dos respuestas
+  const esOpcion = (I, r) => (I.opts || []).some(x => exacto(x.v) === exacto(r)), misma = (I, v, r) => esOpcion(I, r) ? exacto(v) === exacto(r) : norm(v) === norm(r);
   const sinArt = s => norm(s).replace(ARTS, "");
   const uniq = (L, key = norm) => { const seen = new Set(), o = []; L.forEach(v => { const k = key(v); if (k && !seen.has(k)) { seen.add(k); o.push(v); } }); return o; };
   const VAR = (s, vo) => QM && QM.variantes ? QM.variantes(s, vo) : [s];    // v0.37.1: aburrido/a → aburrido, aburrida · tengo/tenía → cualquiera · b5: [opcional] y artículo
@@ -162,7 +164,7 @@
     switch (q.tipo) {
       case "elegir": case "elegir_audio": case "intrusa": {
         const ok = (q.tipo === "intrusa" ? (q.correcta || []).slice(0, 1) : uniq(q.correcta || [], sinArt).slice(0, 6)).map(LIMP);
-        let wr = uniq((q.incorrectas || []).map(LIMP).filter(v => !ok.some(x => sinArt(x) === sinArt(v))));
+        let wr = uniq((q.incorrectas || []).map(LIMP).filter(v => !ok.some(x => exacto(x) === exacto(v) || (norm(x) !== norm(v) && sinArt(x) === sinArt(v)))), v => norm(v) && exacto(v));
         const want = q.tipo === "intrusa" ? 3 : 3;
         /* b6 (F0): respuestas en imagen = TODAS o NINGUNA. Formas automáticas (escucha y elige): 90 % en palabras, 10 % en imagen (si hay imágenes para todas).
            Con «Opciones: 🖼 Imagen» elegido a mano (D10): siempre imagen; las incorrectas automáticas, primero las que tienen imagen. */
@@ -200,9 +202,9 @@
         I.clave = gaps;
         I.partes = String(q.texto || "").split(/\[[^\]]+\]/);
         if (I.modo === "elegir") {
-          const first = gaps.map(g => g[0]); let wr = uniq((q.incorrectas || []).filter(v => !gaps.some(g => g.some(x => norm(x) === norm(v)))));
+          const first = gaps.map(g => g[0]); let wr = uniq((q.incorrectas || []).filter(v => !gaps.some(g => g.some(x => exacto(x) === exacto(v)))), v => norm(v) && exacto(v));
           if (q.auto_incorrectas || !wr.length) wr = wr.concat(autoInc(gaps.flat(), Math.max(2, 4 - first.length) - wr.length, ctx, R, wr));
-          I.opts = shuffle(uniq([...first, ...wr]), R).map(v => ({ v }));
+          I.opts = shuffle(uniq([...first, ...wr], v => norm(v) && exacto(v)), R).map(v => ({ v }));
         }
         break;
       }
@@ -258,11 +260,11 @@
     let res = { ok: false, aviso: null }; const TIL = tilRegla(o);
     if (r == null || r === "") return Object.assign(res, { sol: solDe(I) });
     switch (I.tipo) {
-      case "elegir": case "elegir_audio": case "intrusa": res.ok = I.clave.some(v => norm(v) === norm(r)); break;
+      case "elegir": case "elegir_audio": case "intrusa": res.ok = I.clave.some(v => misma(I, v, r)); break;
       case "vf": { const v = r === true || r === "true" || r === "V" ? true : r === false || r === "false" || r === "F" ? false : null; res.ok = v !== null && v === I.clave; break; }
       case "hueco": {
         const L = Array.isArray(r) ? r : [r]; let ok = true, av = null;
-        I.clave.forEach((g, i) => { const c = I.modo === "elegir" ? compara(L[i], g, "exigir", undefined, NOART) : compara(L[i], g, TIL, I.compara, NOART); if (!c.ok) ok = false; if (c.aviso) av = c.aviso; });
+        I.clave.forEach((g, i) => { const c = I.modo === "elegir" && esOpcion(I, L[i]) ? { ok: g.some(x => exacto(x) === exacto(L[i])) } : I.modo === "elegir" ? compara(L[i], g, "exigir", undefined, NOART) : compara(L[i], g, TIL, I.compara, NOART); if (!c.ok) ok = false; if (c.aviso) av = c.aviso; });
         res = { ok: ok && I.clave.length > 0, aviso: av }; break;
       }
       case "ordena": res.ok = norm((Array.isArray(r) ? r : String(r).split(/\s+/)).join(" ")) === norm(I.clave.join(" ")); break;
@@ -360,13 +362,13 @@
     const media = (showImg ? imgTag(I.media.img) : "") + (hasAud(I) && tipo !== "voz" ? audBtns(I, tipo === "dictado" || tipo === "elegir_audio") : "");
     let tr = trad(I, "texto", RV); const trHTML = () => { const x = tr; tr = ""; return x ? `<div class="vqtrad vqtq" lang="${miLang()}">${esc(x)}</div>` : ""; };
     const texto = t2 => t2 ? `<div class="qText${t2.length > 40 ? " long" : ""}">${esc(t2)}</div>${trHTML()}` : "";
-    const isOk = v => (I.clave || []).some(x => norm(x) === norm(v));
+    const isOk = v => (I.clave || []).some(x => misma(I, x, v));
     switch (tipo) {
       case "elegir": case "elegir_audio": case "intrusa": {
         h.push(media + texto((I.preg === "audio" || I.preg === "imagen") && !RV ? "" : I.texto));      // b5 (H7/H8): con la pregunta en audio o en imagen, el texto no se ve (en audio, es lo que dice la voz)
         const grid = I.opts.length === 4 ? " grid2" : "";
         h.push(`<div class="opts vqopts${grid}${I.opciones ? " vq-" + I.opciones : ""}">` + I.opts.map((x, i) => {
-          const cls = RV ? (x.ok || isOk(x.v) ? " good" : resp != null && norm(resp) === norm(x.v) ? " wrong" : "") : "";
+          const cls = RV ? (x.ok || isOk(x.v) ? " good" : resp != null && misma(I, x.v, resp) ? " wrong" : "") : "";
           let inner;
           if (I.opciones === "imagen" && x.img) inner = imgTag(x.img, "vqoimg") + (RV ? `<small>${esc(x.v)}</small>` : "");
           else if (x.img && I.opciones !== "audio") inner = imgTag(x.img, "vqoimg") + (RV ? `<small>${esc(x.v)}</small>` : "");          // b6 (G4): la respuesta con imagen, solo la imagen (la palabra, al corregir)

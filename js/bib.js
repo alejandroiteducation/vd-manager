@@ -101,11 +101,14 @@ window.VDBib = function (V, X) {
   }
   /* fallo 23 (v0.43-b1.2) · una ficha ha cambiado de palabra y conserva la imagen: la vieja se quita de las palabras de la imagen, aquí y en la biblioteca, si ninguna otra tarjeta, pregunta o pareja la usa con ella.
      Las reglas solo dejan quitar palabras al administrador: los demás retiran la suya y la vuelven a compartir sin ella (si otro profesor también la había subido, en la común se queda) */
+  /* fallo 27 (v0.43-b2): lo mismo con la pregunta de un set que lleva imagen. set = "q:" + set */
+  const preg = async (sid, qid) => { const q = await B.get(T(`setq/${sid}/${qid}`)); return q ? { words: RV().palQ(q), img: (q.media || {}).img || "" } : null; };
+  function viejasQ(sid, qid, a, b) { const i = b && (b.media || {}).img; if (!a || !i || (a.media || {}).img !== i || !RV()) return []; const K = x => { const p = palabra(x.l, x.w); return p ? p.l + ":" + p.k : ""; }, hay = new Set(RV().palQ(b).map(K)); return [...new Set(RV().palQ(a).map(K))].filter(k => k && !hay.has(k)).map(k => `pal|${i}|q:${sid}|${qid}|${k}`); }
   async function palVieja(id, sid, cid, lw) {
     const m = V.imgs()[id], l = lw.slice(0, 2), clave = x => { const p = palabra(x.l, x.w); return p ? p.l + ":" + p.k : ""; }; if (!m || !lw) return;
     const mia = X.palOf(m), propia = mia.some(x => clave(x) === lw), comun = IID.test(m.bid || "") && await B.get(`bib/imgk/${m.bid}/${lw}`); if (!propia && !comun) return;
     if ((await RV().donde({ img: [id] })).some(x => x.k !== "img" && x.words.some(w => clave(w) === lw))) return;
-    const c = window.VL ? await VL.bibCard(sid, cid) : null, nue = c && c.img === id ? c.words.filter(x => x.l === l) : [];
+    const c = sid.startsWith("q:") ? await preg(sid.slice(2), cid) : window.VL ? await VL.bibCard(sid, cid) : null, nue = c && c.img === id ? c.words.filter(x => x.l === l) : [];
     if (propia) { const Q = mia.filter(x => clave(x) !== lw), H = new Set(Q.map(clave)); nue.forEach(x => { if (!H.has(clave(x))) { H.add(clave(x)); Q.push(x); } }); await marcaImg(id, { pal: Q.length ? Q.map(x => x.l + ":" + x.w) : [":"] }); }
     if (!comun) return; const iid = m.bid, L = lws(nue);
     if (window.CU && CU.isAdmin()) { const up = { [lwPath(iid, lw)]: null, [`bib/imgk/${iid}/${lw}`]: null }; L.forEach(x => { up[lwPath(iid, x)] = true; up[`bib/imgk/${iid}/${x}`] = true; }); await B.update("", up); A.pal.delete(iid); return draw(); }
@@ -380,5 +383,5 @@ window.VDBib = function (V, X) {
   }
   function off() { S.seq++; S.on = false; clearTimeout(S.tm); S.q.clear(); S.run = false; S.hecho.clear(); S.bulk = 0; S.ret = {}; ["bibBar", "bibRet"].forEach(i => { const h = $(i); if (h) { h.style.display = "none"; h.innerHTML = ""; } }); }
   function relang() { if (!S.on) return; avisoRet(); avance(); if ($("bbYes")) preguntar(); }
-  return { olvida, on, off, tocar, trad, comunes, usar, denunciar, privada, cambiada, repasar, relang, adminOn, adminOff, renderAdmin, pending: cuantos, acepta, _: { palabra, pareja, parejas, enDic, contarPareja, compartir, vaciar, lista, deQ, deCl, S, A } };
+  return { viejasQ, olvida, on, off, tocar, trad, comunes, usar, denunciar, privada, cambiada, repasar, relang, adminOn, adminOff, renderAdmin, pending: cuantos, acepta, _: { palabra, pareja, parejas, enDic, contarPareja, compartir, vaciar, lista, deQ, deCl, S, A } };
 };

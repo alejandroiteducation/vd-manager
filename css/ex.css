@@ -144,3 +144,10 @@ button.excard{cursor:pointer}.excard.big{font-size:28px;padding:20px 28px;min-wi
 @media (max-width:600px){.stisle{width:110px}.stmap{height:560px}.excl{grid-template-columns:1fr}.exopts{grid-template-columns:1fr}}
 .exsheet{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55);overflow:auto;padding:30px 10px}
 .exsheetbox{position:relative;margin:0 auto;max-width:980px;display:block;background:var(--panel);border:2px solid var(--accent);border-radius:18px;padding:18px}
+/* v0.43-b2: el juego ocupa toda la pantalla y los globos se leen */
+.exscr.on .explayer{min-height:calc(100vh - 20px);min-height:calc(100dvh - 20px);display:flex;flex-direction:column;box-sizing:border-box}
+.exscr.on .exarea{flex:1}.exscr.on .exarena{max-width:1280px;height:auto;flex:1 1 280px;min-height:280px}.exscr.on .exmaze{position:absolute;inset:0;height:auto}
+.exscr.on .exune,.exscr.on .exgroups,.exscr.on .exmem{max-width:1100px}.exscr.on .exend{margin:auto 0}
+.exballoon{overflow-wrap:anywhere;line-height:1.1}.exballoon.largo{font-size:12.5px;padding:4px}.exballoon.muy{font-size:10.5px;padding:3px}
+.exhud .slcon{padding:6px 12px}
+@media (max-width:640px){.exscr.on .exhud{gap:8px;font-size:14px}}

@@ -6,6 +6,8 @@
    VDLesson.teo({n: paso 📜, …}) → teoría: lectura con reloj, cuestionario y pantalla protegida (18A; ver más abajo).
    textos:[pasos 📜] (en play, boss y cards) = teorías que se pueden consultar: botón 📖 arriba, que abre el texto encima de la pregunta sin perderla. onRetry(p) = qué hacer con «↻ Repetir» (p = lo que devuelve onEnd).
    Un toque (v0.43-b1.2): en imgword, trans de una palabra, tf, gap, pick, expr, tilde y color sin dibujo, tocar es contestar; no sale «Comprobar» (R.uno).
+   Jefes (v0.43-b2): 20 preguntas en tres tramos (js/story-core.js, JEFE); los partidos son jefeTenis y jefeFlota. regla(q) = teoría con el recuadro de regla de esa pregunta (📖 Ver la regla, al fallar).
+   Ordenar, letras, clasificar y etiquetar: tocar o arrastrar. En d va además e (1 = escrita) y pt (punto que practica), para las estadísticas.
    Tipos (js/story-core.js): imgword pairs trans color tf gap tilde writeimg build classify label pick expr audiogap dictado. */
 window.VDLesson = (function () {
   "use strict";
@@ -17,17 +19,38 @@ window.VDLesson = (function () {
   const ART = /^(el|la|los|las|un|una|unos|unas|lo)\s+/i;
   const clean = s => String(s || "").toLowerCase().replace(/[¡!¿?.,;:"«»()]/g, " ").replace(/\s+/g, " ").trim();
   const noAcc = s => s.replace(/ñ/g, "\u0001").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\u0001/g, "ñ");
-  /* compara una respuesta escrita: alternativas con | o / (también en el dictado y el hueco con audio); con «strict» la tilde cuenta como fallo; sin «strict», acierto con aviso */
-  function cmp(inp, target, strict) {
+  /* compara una respuesta escrita: alternativas con | o / (también en el dictado y el hueco con audio). strict = true: la tilde cuenta como fallo solo en él, tú, té, está, estás y están (v0.43-b2);
+     en las demás palabras, sin tilde es acierto con aviso. strict = "todo" (fichas): cuentan todas */
+  const difTilde = (a, b) => { const A = a.normalize("NFC").split(" "), D = b.normalize("NFC").split(" "); return A.some((x, i) => x !== D[i] && (C().esTilde(x) || C().esTilde(D[i] || ""))); };
+  /* art (hueco y traducción escritos): "todo" = el artículo cuenta · "falta" = se puede dejar sin poner, pero no poner otro. Sin él, como siempre: con o sin artículo */
+  function cmp(inp, target, strict, art) {
     const a = clean(inp), alts = String(target || "").split(/\s*[|/]\s*/).map(clean).filter(Boolean);
     const forms = x => [x, x.replace(ART, "")];                      // con o sin artículo
-    const same = (f) => alts.some(b => forms(a).some(x => forms(b).some(y => f(x) === f(y))));
+    const pares = b => art === "todo" ? [[a, b]] : art === "falta" ? (ART.test(a) ? [[a, b]] : [[a, b], [a, b.replace(ART, "")]]) : forms(a).flatMap(x => forms(b).map(y => [x, y]));
+    const same = (f) => alts.some(b => pares(b).some(([x, y]) => f(x) === f(y)));
     if (same(x => x)) return { ok: true };
-    if (same(noAcc)) return strict ? { ok: false, acc: true } : { ok: true, warn: true };
-    return { ok: false };
+    if (!same(noAcc)) return { ok: false };
+    const mal = strict === "todo" || (strict && !alts.some(b => pares(b).some(([x, y]) => noAcc(x) === noAcc(y) && !difTilde(x, y))));
+    return mal ? { ok: false, acc: true } : { ok: true, warn: true };
+  }
+  /* además de la solución, las otras respuestas correctas de la pregunta (alt). pon = cómo se mira cada una (el hueco admite la frase entera) */
+  function cmpAlt(inp, target, strict, alt, art) {
+    const r = cmp(inp, target, strict, art); if (r.ok && !r.warn) return r;
+    for (const a of vals(alt)) { const x = cmp(inp, a, strict, art); if (x.ok && (!r.ok || !x.warn)) return { ok: true, alt: true }; if (x.acc && !r.ok) r.acc = true; } return r;
   }
   const LANGS = { es: "es-ES", et: "et-EE", en: "en-GB", ru: "ru-RU" };
+  /* diálogo (v0.43-b2): líneas «Ana: …», «Leo: …» → una voz para cada uno (si el equipo solo tiene una, dos tonos); el nombre no se lee */
+  function turnos(txt) {
+    const L = String(txt || "").split(/\n+/).map(x => x.trim()).filter(Boolean), out = [], Q = []; let q = "";
+    L.forEach(l => { const m = /^[-–—•\s]*(\p{Lu}[\p{L}.' -]{0,24}?)\s*:\s+(.+)$/u.exec(l); if (m) { q = m[1]; if (!Q.includes(q)) Q.push(q); } out.push({ i: q ? Q.indexOf(q) : -1, t: m ? m[2] : l }); });
+    return Q.length > 1 ? out : null;
+  }
+  function dialogo(T, lang, slow) {
+    const vs = (speechSynthesis.getVoices ? speechSynthesis.getVoices() : []).filter(x => x.lang && x.lang.toLowerCase().startsWith((lang || "es").toLowerCase())), loc = (LANGS[lang] || "es-ES").toLowerCase(), bien = vs.filter(x => x.lang.toLowerCase().replace("_", "-") === loc), V = [...bien, ...vs.filter(x => !bien.includes(x))];
+    speechSynthesis.cancel(); T.forEach(x => { const u = new SpeechSynthesisUtterance(x.t), i = Math.max(0, x.i); u.lang = LANGS[lang] || "es-ES"; u.rate = slow ? 0.6 : 0.95; const v = V[i % 2] || V[0]; if (v) u.voice = v; u.pitch = (V.length > 1 ? 1 : i % 2 ? 0.7 : 1.25) + (i > 1 ? 0.2 : 0); speechSynthesis.speak(u); });
+  }
   function say(txt, lang, slow) {
+    try { const T = turnos(txt); if (T) return dialogo(T, lang, slow); } catch (e) { return; }
     try { const u = new SpeechSynthesisUtterance(String(txt || "")); u.lang = LANGS[lang] || "es-ES"; u.rate = slow ? 0.6 : 0.95;
       const vs = speechSynthesis.getVoices ? speechSynthesis.getVoices() : []; const v = vs.find(x => x.lang && x.lang.toLowerCase().startsWith((lang || "es").toLowerCase())); if (v) u.voice = v;
       speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
@@ -57,11 +80,39 @@ window.VDLesson = (function () {
       const im = p.querySelector("[data-ti]"); if (im) { const src = o.getImg ? await o.getImg(n.img) : ""; if (src) im.src = src; else im.remove(); } };
     p.addEventListener("pointerdown", e => { if (e.target === p) cierra(); }); pinta(); const f = p.querySelector("[data-tx]"); if (f) f.focus();
   }
-  const ponCon = (ov, o) => { const b = ov.querySelector("[data-con]"); if (b) b.onclick = () => consulta(ov, o); };
-  /* en las pausas de juego no hay barra propia: botón suelto arriba. Devuelve la función que lo quita */
-  function botonSuelto(o) {
-    if (!conTexto(o).length) return () => {}; const h = document.createElement("div"); h.className = "slsuelto"; h.innerHTML = botonTx(o); document.body.append(h); ponCon(h, o); return () => h.remove();
+  /* 📖 Ver la regla (v0.43-b2): el recuadro de la teoría, encima de la pregunta */
+  function verRegla(caja, n) {
+    if (caja.querySelector(".slpanel.con")) return; let l = idiomas(n).includes(LANG()) ? LANG() : "es"; const p = document.createElement("div"), antes = document.activeElement; p.className = "slpanel con regla"; caja.append(p);
+    const cierra = () => { p.remove(); document.removeEventListener("keydown", k, true); try { antes && antes.focus && antes.focus({ preventScroll: true }); } catch (e) {} }, k = e => { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); cierra(); } }; document.addEventListener("keydown", k, true);
+    const pinta = () => { p.innerHTML = `<div class="slpbox" role="dialog" aria-modal="true" aria-label="${esc(tr("slRegla"))}"><h3>📖 ${esc(n.name || tr("syK_teo"))}</h3>${chipsId(n, l)}<div class="teotxt" lang="${l}">${avisoTr(n, l)}${C().reglaDe(textoDe(n, l)) || C().reglaDe(n.text)}</div><div class="mbtns"><button class="btn acc" data-tx>${esc(tr("slBack"))}</button></div></div>`;
+      p.querySelector("[data-tx]").onclick = cierra; p.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { l = b.dataset.tl; pinta(); }); };
+    p.addEventListener("pointerdown", e => { if (e.target === p) cierra(); }); pinta(); p.querySelector("[data-tx]").focus();
   }
+  /* pie de una pregunta ya contestada: igual en las lecciones, la prueba y los jefes */
+  const pieRes = (r, ok, regla) => `<div class="slverd"><b>${r.ok ? "✔ " + esc(tr(r.warn ? "slOkAcc" : ok)) : "✘ " + esc(tr(r.acc ? "slAccent" : "slWrong"))}</b>${r.sol && (!r.ok || r.warn) ? `<span>${esc(tr("slSol"))}: <b>${esc(r.sol)}</b></span>` : r.ok && r.alt ? `<span>${esc(tr("slAlt"))}: <b>${esc(r.sol)}</b></span>` : ""}</div>
+        ${regla ? `<button class="btn" id="slRegla">📖 ${esc(tr("slRegla"))}</button>` : ""}`;
+  const reglaPara = (o, q, r) => !r.ok && o.regla ? o.regla(q) : null;
+  const sinQ = x => { const o = { t: x.t, lv: x.lv, ok: !!x.ok, k: x.k, e: x.e }; if (x.pt) o.pt = x.pt; return o; };
+  const dato = (q, lv, r) => { const d = { t: q.t, lv, ok: !!r.ok, a: r.sol || "", k: keyOf(q), e: C().escrita(q) ? 1 : 0 }; if (q.pt) d.pt = q.pt; return d; };
+  const NTR = ["slTr1", "slTr2", "slTr3"], ICTR = ["🟢", "🟡", "🔴"], tramoTx = (i, T, n) => { const x = C().tramoDe(i, T); return `<span class="sltr t${x + 1}">${ICTR[x]} <b>${esc(tr(NTR[x]))}</b> · ${i + 1}${n ? "/" + n : ""}</span>`; };
+  /* arrastrar con el dedo, el ratón o el lápiz (tocar sigue valiendo). sel = fichas · dest = sitios · suelta(ficha, sitio, x, y) */
+  function arrastra(box, sel, dest, suelta) {
+    let d = null, clic = false; box.classList.add("slarr");
+    const sitio = (x, y) => { const e = document.elementFromPoint(x, y), s = e && e.closest(dest); if (s && box.contains(s)) return s; let m = null, dm = 34; box.querySelectorAll(dest).forEach(z => { const r = z.getBoundingClientRect(), k = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (k < dm) { dm = k; m = z; } }); return m; };
+    const marca = s => box.querySelectorAll(".slsobre").forEach(z => z !== s && z.classList.remove("slsobre"));
+    const fin = () => { if (!d) return; if (d.g) d.g.remove(); d.f.classList.remove("slcoge"); marca(null); document.removeEventListener("pointermove", mueve); document.removeEventListener("pointerup", sube); document.removeEventListener("pointercancel", fin); d = null; };
+    const mueve = e => {
+      if (!d || e.pointerId !== d.id) return; if (!document.contains(d.f)) return fin(); if (!d.g) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return; const r = d.f.getBoundingClientRect(); d.dx = d.x - r.left; d.dy = d.y - r.top; d.g = d.f.cloneNode(true); d.g.className += " slfant"; d.g.style.width = r.width + "px"; d.g.style.height = r.height + "px"; ["data-p", "data-a", "data-i", "data-lb"].forEach(a => d.g.removeAttribute(a)); box.closest(".slwrap").append(d.g); d.f.classList.add("slcoge"); }
+      e.preventDefault(); d.g.style.left = e.clientX - d.dx + "px"; d.g.style.top = e.clientY - d.dy + "px"; const s = sitio(e.clientX, e.clientY); marca(s); if (s) s.classList.add("slsobre");
+      const w = box.closest(".slwrap"); if (e.clientY < 60) w.scrollBy(0, -10); else if (e.clientY > innerHeight - 60) w.scrollBy(0, 10);
+    };
+    const sube = e => { if (!d || e.pointerId !== d.id) return; const { f, g } = d; if (!g) return fin(); const s = sitio(e.clientX, e.clientY); fin(); clic = true; setTimeout(() => { clic = false; }, 0); if (s) suelta(f, s, e.clientX, e.clientY); };
+    box.addEventListener("pointerdown", e => { if (d || e.button) return; const f = e.target.closest(sel); if (!f || f.disabled) return; try { if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); } catch (x) {} d = { f, x: e.clientX, y: e.clientY, id: e.pointerId, g: null }; document.addEventListener("pointermove", mueve, { passive: false }); document.addEventListener("pointerup", sube); document.addEventListener("pointercancel", fin); });
+    box.addEventListener("click", e => { if (clic) { clic = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+  const ponCon = (ov, o) => { const b = ov.querySelector("[data-con]"); if (b) b.onclick = () => consulta(ov, o); };
+  /* en las pausas de juego, el botón va en la barra del juego (fallo 30) y el texto se abre encima. null = no hay nada que consultar */
+  function botonJuego(o, caja) { if (!conTexto(o).length || !caja) return null; const h = document.createElement("span"); h.innerHTML = botonTx(o); h.firstChild.onclick = () => consulta(caja, o); return h.firstChild; }
   /* dibujos para «Colorea» (N2): una zona que se pinta (.z) y trazos fijos */
   const DRAW = {
     manzana: `<path class="z" d="M50 30c-14-10-36-4-36 22 0 22 16 40 28 40 4 0 6-2 8-2s4 2 8 2c12 0 28-18 28-40 0-26-22-32-36-22z"/><path d="M50 30c0-10 4-16 10-20" class="s"/><path d="M52 18c8-8 18-6 22-2-8 6-16 6-22 2z" class="s"/>`,
@@ -120,7 +171,7 @@ window.VDLesson = (function () {
       const pr = Math.round(100 * Math.min(S.i, total()) / Math.max(1, total()));
       ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX" title="${esc(tr("slQuit"))}">✕</button><div class="slbar"><i style="width:${pr}%"></i></div>
           ${botonTx(o)}${o.kind === "read" && o.text ? `<button class="btn small" id="slTxt">📄</button>` : ""}${o.kind === "listen" && o.audio && o.audio.text ? `<button class="btn small" id="slAud">🔊</button>` : ""}
-          <span class="slhearts">${o.hearts ? "❤ " + S.hearts : "∞"}</span></div>
+          ${o.kind === "boss" && !S.done && S.cur ? tramoTx(S.i, C().tramos(total()), total()) : ""}<span class="slhearts">${o.hearts ? "❤ " + S.hearts : "∞"}</span></div>
         <div class="slmain">${body}</div><div class="slfoot" id="slFoot">${foot || ""}</div></div>`;
       ov.querySelector("#slX").onclick = () => quit(); ponCon(ov, o);
       const tx = ov.querySelector("#slTxt"); if (tx) tx.onclick = () => panel(`<h3>📄 ${esc(o.title || "")}</h3><div class="slread">${esc(o.text)}</div>`);
@@ -172,14 +223,15 @@ window.VDLesson = (function () {
     }
     function answered(q, r) {
       const k = S.cur.idx, firstTry = !(q.__seen);
-      if (firstTry) { q.__seen = 1; if (r.ok) S.ok++; else S.bad++; S.d.push({ t: q.t, lv: S.cur.lv, ok: !!r.ok, a: r.sol || "", k: keyOf(q) }); }
+      if (firstTry) { q.__seen = 1; if (r.ok) S.ok++; else S.bad++; S.d.push(dato(q, S.cur.lv, r)); }
       if (!r.ok) { if (o.requeue && o.kind !== "test" && o.kind !== "boss" && firstTry) S.again.push(q); if (o.hearts) S.hearts--; }
       const foot = ov.querySelector("#slFoot");
       foot.className = "slfoot " + (r.ok ? "ok" : "bad");
-      foot.innerHTML = `<div class="slverd"><b>${r.ok ? "✔ " + esc(tr(r.warn ? "slOkAcc" : pickOk())) : "✘ " + esc(tr(r.acc ? "slAccent" : "slWrong"))}</b>${r.sol && (!r.ok || r.warn) ? `<span>${esc(tr("slSol"))}: <b>${esc(r.sol)}</b></span>` : ""}</div>
+      const rg = reglaPara(o, q, r);
+      foot.innerHTML = `${pieRes(r, pickOk(), rg)}
         ${r.say ? `<button class="btn" id="slSay">🔊</button>` : ""}<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`;
       const hs = ov.querySelector(".slhearts"); if (hs && o.hearts) hs.textContent = "❤ " + S.hearts;
-      const sb = ov.querySelector("#slSay"); if (sb) sb.onclick = () => say(r.say, "es");
+      const sb = ov.querySelector("#slSay"); if (sb) sb.onclick = () => say(r.say, "es"); if (rg) ov.querySelector("#slRegla").onclick = () => verRegla(ov, rg);
       ov.querySelector("#slNext").onclick = () => { if (o.hearts && S.hearts <= 0) return finish("hearts"); S.i = k + 1; next(); };
       ov.querySelector("#slNext").focus();
       try { if (window.GM && GM.kit && GM.kit.sfx) GM.kit.sfx(r.ok ? "ok" : "bad"); } catch (e) {}
@@ -232,37 +284,50 @@ window.VDLesson = (function () {
     const tildeBar = `<div class="sltilde">${["á", "é", "í", "ó", "ú", "ñ", "ü", "¿", "¡"].map(c => `<button tabindex="-1" data-ch="${c}">${c}</button>`).join("")}</div>`;
     const wireInput = (box, ready) => { const f = box.querySelector("input"); f.oninput = () => ready(!!f.value.trim());
       box.querySelectorAll("[data-ch]").forEach(b => b.onmousedown = e => e.preventDefault()); box.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { const s = f.selectionStart ?? f.value.length, e = f.selectionEnd ?? s; f.value = f.value.slice(0, s) + b.dataset.ch + f.value.slice(e); f.setSelectionRange(s + 1, s + 1); f.focus(); ready(true); }); };
-    const writeQ = (prompt, html, target, sayTxt) => ({ prompt, html: html + `<input class="field slin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(tr("slTypePh"))}">${tildeBar}`,
-      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"); const r = cmp(inp.value, target, strict); return Object.assign(r, { sol: una(target), say: sayTxt || una(target) }); } });
+    /* ayuda al escribir: letras desordenadas · primera letra · nada */
+    const ayuda = (h, w) => { if (h === "first") return ` <span class="slhint">${esc(tr("slFirst", { c: w.trim()[0] || "" }))}</span>`; if (h !== "letters") return "";
+      const mez = p => { if (new Set(p).size < 2) return p; let x = p, k = 0; while (x === p && k++ < 20) x = shuf(p.split("")).join(""); return x; }; return `<div class="slletras" aria-label="${esc(tr("slLetras"))}">${w.trim().split(/\s+/).map(p => `<span>${mez(p.normalize("NFC")).split("").map(c => `<i>${esc(c)}</i>`).join("")}</span>`).join("")}</div>`; };
+    const writeQ = (prompt, html, target, sayTxt, alt, art) => ({ prompt, html: html + `<input class="field slin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(tr("slTypePh"))}">${tildeBar}`,
+      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"); const r = cmpAlt(inp.value, target, strict, typeof alt === "function" ? alt(inp.value) : alt, art); return Object.assign(r, { sol: una(target), say: sayTxt || una(target) }); } });
     const audioBtns = txt => `<div class="row c slaud"><button class="btn big" data-say>🔊</button><button class="btn" data-slow>🐢</button></div>`;
+    const conAudio = (w, txt) => { const f = w.wire; w.wire = (box, ready) => { f(box, ready); wireAudio(box, txt); }; return w; };
     const wireAudio = (box, txt) => { box.querySelector("[data-say]").onclick = () => say(txt, "es"); box.querySelector("[data-slow]").onclick = () => say(txt, "es", true); setTimeout(() => say(txt, "es"), 300); };
-    const tiles = (prompt, html, words, right, extra) => {
+    const tiles = (prompt, html, words, right, extra, alt, entera) => {      // entera = la frase con sus signos, para enseñarla
       const pool = words.map((w, i) => ({ w, i })), ans = [];
       return Object.assign({ prompt, html: html + `<div class="slans" data-ans></div><div class="sltiles" data-tiles></div>`,
         wire(box, ready) {
           const draw = () => {
-            box.querySelector("[data-ans]").innerHTML = ans.map((x, k) => `<button class="sltile in" data-a="${k}">${esc(x.w)}</button>`).join("") || `<span class="muted">${esc(tr("slTapTiles"))}</span>`;
+            box.querySelector("[data-ans]").innerHTML = ans.map((x, k) => `<button class="sltile in" data-a="${k}">${esc(x.w)}</button>`).join("") || `<span class="muted">${esc(tr("slTapTiles2"))}</span>`;
             box.querySelector("[data-tiles]").innerHTML = pool.map(x => `<button class="sltile${ans.includes(x) ? " used" : ""}" data-p="${x.i}" ${ans.includes(x) ? "disabled" : ""}>${esc(x.w)}</button>`).join("");
             box.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { ans.push(pool.find(x => x.i === +b.dataset.p)); draw(); });
             box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { ans.splice(+b.dataset.a, 1); draw(); });
             ready(ans.length > 0);
           };
           draw();
+          arrastra(box, "[data-p],[data-a]", "[data-ans],[data-tiles]", (f, s, x, y) => {
+            const de = f.dataset.a != null ? +f.dataset.a : -1, it = de >= 0 ? ans[de] : pool.find(z => z.i === +f.dataset.p); if (!it) return;
+            if (s.hasAttribute("data-tiles")) { if (de >= 0) { ans.splice(de, 1); draw(); } return; }
+            let k = [...s.querySelectorAll("[data-a]")].findIndex(b => { const r = b.getBoundingClientRect(); return y < r.top || (y <= r.bottom && x < r.left + r.width / 2); }); if (k < 0) k = ans.length;
+            if (de >= 0) { ans.splice(de, 1); if (k > de) k--; } else if (ans.includes(it)) return; ans.splice(k, 0, it); draw();
+          });
         },
-        check() { const s = ans.map(x => x.w).join(extra && extra.joiner != null ? extra.joiner : " "); const r = cmp(s, right, true); return { ok: r.ok, sol: right, say: right }; } }, extra || {});
+        check() { const s = ans.map(x => x.w).join(extra && extra.joiner != null ? extra.joiner : " "); const r = cmpAlt(s, right, "todo", alt); return { ok: r.ok, alt: r.alt, sol: r.alt && entera ? entera : right, say: right }; } }, extra || {});
     };
 
+    /* no = palabras que no pueden salir como opción porque también son verdad; las de alt, tampoco */
+    const veto = new Set([...vals(q.no), ...vals(q.alt)].flatMap(x => [clean(x), clean(String(x).replace(ART, ""))])), sirve = x => !veto.size || !(veto.has(clean(x)) || veto.has(clean(String(x).replace(ART, ""))));
     switch (q.t) {
       case "imgword": {
-        const opts = opts4(q.a, W.es);
+        const opts = opts4(q.a, W.es.filter(sirve));
         return choice(esc(tr("slP_imgword")), `<div class="slpic">${pic(q.img) || `<b class="slbigtxt">🖼</b>`}</div>`, opts, q.a, { });
       }
       case "trans": {
+        if (q.esc) return writeQ(esc(tr("slP_transW")), `<p class="slbigtxt">${esc(q.b)}</p>`, q.a, una(q.a), q.alt, String(una(q.a)).replace(ART, "").trim().includes(" ") ? "todo" : "falta");
         const ph = String(q.a).replace(ART, "").split(" ").length > 1;
         if (ph) { const ws = String(q.a).replace(/[¡!¿?.,]/g, "").split(/\s+/).filter(Boolean); const extra = shuf(W.ph.filter(x => !ws.map(clean).includes(clean(x)))).slice(0, 2);
-          return tiles(esc(tr("slP_transB")), `<p class="slbigtxt">${esc(q.b)}</p>`, shuf([...ws, ...extra]), String(q.a).replace(/[¡!¿?.,]/g, "")); }
-        return Math.random() < 0.5 ? choice(esc(tr("slP_transA", { l: (o.langB || "et").toUpperCase() })), `<p class="slbigtxt">${esc(q.a)}</p>`, opts4(q.b, W.b), q.b)
-          : choice(esc(tr("slP_transB")), `<p class="slbigtxt">${esc(q.b)}</p>`, opts4(q.a, W.es), q.a);
+          return tiles(esc(tr("slP_transB")), `<p class="slbigtxt">${esc(q.b)}</p>`, shuf([...ws, ...extra]), String(q.a).replace(/[¡!¿?.,]/g, ""), null, q.alt, String(q.a)); }
+        return Math.random() < 0.5 ? choice(esc(tr("slP_transA", { l: (o.langB || "et").toUpperCase() })), `<p class="slbigtxt">${esc(q.a)}</p>`, opts4(q.b, W.b.filter(sirve)), q.b)
+          : choice(esc(tr("slP_transB")), `<p class="slbigtxt">${esc(q.b)}</p>`, opts4(q.a, W.es.filter(sirve)), q.a);
       }
       case "pairs": {
         const P = vals(q.p).filter(p => p.l && p.r), L = shuf(P.map((p, i) => ({ t: p.l, i }))), Rr = shuf(P.map((p, i) => ({ t: p.r, i })));
@@ -297,12 +362,16 @@ window.VDLesson = (function () {
       }
       case "tf": return choice(esc(tr("slP_tf")), `<p class="slbigtxt">${esc(q.s)}</p>`, [tr("slTrue"), tr("slFalse")], q.a ? tr("slTrue") : tr("slFalse"), { html: `<p class="slbigtxt">${esc(q.s)}</p><div class="slopts two"><button class="slopt" data-o="0">✔ ${esc(tr("slTrue"))}</button><button class="slopt" data-o="1">✘ ${esc(tr("slFalse"))}</button></div>` });
       case "gap": case "pick": case "expr": {
+        if (q.t === "gap" && q.esc) { const w = C().gapsOf(q.s)[0] || "", una1 = una(w), S0 = String(q.s);
+          /* alt: la palabra del hueco o la frase entera */
+          const L = v => vals(q.alt).map(a => { const f = S0.replace(/\[[^\]]+\]/, () => v); return cmp(f, a, strict, "todo").ok ? v : a; });
+          return writeQ(esc(tr("slP_gapW")) + (q.help === "first" ? ayuda("first", una1) : ""), `<p class="slbigtxt">${esc(S0.replace(/\[[^\]]+\]/, "____"))}</p>` + (q.help === "letters" ? ayuda("letters", una1) : ""), w, fill(S0), L, "todo"); }
         const right = q.t === "gap" ? (C().gapsOf(q.s)[0] || "") : q.a, opts = shuf([right, ...vals(q.w)]);
         const head = q.t === "gap" ? `<p class="slbigtxt">${esc(String(q.s).replace(/\[[^\]]+\]/, "____"))}</p>` : `<p class="slbigtxt">${esc(q.t === "pick" ? q.q : q.s)}</p>`;
         return choice(esc(tr("slP_" + q.t)), head, opts, right);
       }
       case "tilde": {
-        if (q.write) return writeQ(esc(tr("slP_tildeW")), audioBtns(q.a), q.a, q.a);
+        if (q.write) return conAudio(writeQ(esc(tr("slP_tildeW")), audioBtns(q.a), q.a, q.a), una(q.a));
         const base = noAcc(q.a).split(""); let pick = -1;
         const isV = c => /[aeiouAEIOU]/.test(c), ACC = { a: "á", e: "é", i: "í", o: "ó", u: "ú", A: "Á", E: "É", I: "Í", O: "Ó", U: "Ú" };
         return { uno: true, prompt: esc(tr("slP_tilde")), html: `<div class="slword">${base.map((c, i) => isV(c) ? `<button class="slch" data-v="${i}">${esc(c)}</button>` : `<span class="slch">${esc(c)}</span>`).join("")}</div>`,
@@ -312,14 +381,14 @@ window.VDLesson = (function () {
       }
       case "writeimg": {
         const target = String(q.a).split("|")[0], head = `<div class="slpic">${pic(q.img) || `<b class="slbigtxt">🖼</b>`}</div>`;
-        if (q.help === "letters") { const ls = target.replace(/\s+/g, "").split(""); return tiles(esc(tr("slP_writeimg")), head, shuf(ls), target.replace(/\s+/g, ""), { joiner: "" }); }
-        const w = writeQ(esc(tr("slP_writeimg")) + (q.help === "first" ? ` <span class="slhint">${esc(tr("slFirst", { c: target[0] }))}</span>` : ""), head, q.a, target);
+        if (q.help === "letters") { const ls = target.replace(/\s+/g, "").split(""); return tiles(esc(tr("slP_writeimg")), head, shuf(ls), target.replace(/\s+/g, ""), { joiner: "" }, vals(q.alt).map(a => a.replace(/\s+/g, ""))); }
+        const w = writeQ(esc(tr("slP_writeimg")) + (q.help === "first" ? ` <span class="slhint">${esc(tr("slFirst", { c: target[0] }))}</span>` : ""), head, q.a, target, q.alt);
         return w;
       }
-      case "build": { const ws = String(q.a).replace(/[¡!¿?.,]/g, "").split(/\s+/).filter(Boolean), sobra = vals(q.extra).filter(x => clean(x) !== clean(q.a)); return tiles(esc(tr("slP_build")), "", shuf([...ws, ...sobra]), ws.join(" ")); }
+      case "build": { const ws = String(q.a).replace(/[¡!¿?.,]/g, "").split(/\s+/).filter(Boolean), sobra = vals(q.extra).filter(x => clean(x) !== clean(q.a)); return tiles(esc(tr("slP_build")), "", shuf([...ws, ...sobra]), ws.join(" "), null, q.alt, String(q.a)); }
       case "classify": {
         const G = vals(q.g), its = shuf(vals(q.it)); const asg = {};
-        return { prompt: esc(tr("slP_classify")), html: `<div class="slchips" data-free></div><div class="slgroups">${G.map((g, k) => `<div class="slgrp" data-g="${k}"><b>${esc(g)}</b><div data-in="${k}"></div></div>`).join("")}</div><p class="muted c">${esc(tr("slClassH"))}</p>`,
+        return { prompt: esc(tr("slP_classify")), html: `<div class="slchips" data-free></div><div class="slgroups">${G.map((g, k) => `<div class="slgrp" data-g="${k}"><b>${esc(g)}</b><div data-in="${k}"></div></div>`).join("")}</div><p class="muted c">${esc(tr("slClassH2"))}</p>`,
           wire(box, ready) { let sel = null;
             const draw = () => {
               box.querySelector("[data-free]").innerHTML = its.map((x, i) => asg[i] == null ? `<button class="sltile${sel === i ? " on" : ""}" data-i="${i}">${esc(x.t)}</button>` : "").join("");
@@ -328,7 +397,7 @@ window.VDLesson = (function () {
               ready(its.every((x, i) => asg[i] != null));
             };
             box.querySelectorAll("[data-g]").forEach(gb => gb.onclick = () => { if (sel == null) return; asg[sel] = +gb.dataset.g; sel = null; draw(); });
-            draw(); },
+            draw(); arrastra(box, "[data-i]", "[data-g],[data-free]", (f, s) => { const i = +f.dataset.i; if (s.dataset.g != null) asg[i] = +s.dataset.g; else delete asg[i]; sel = null; draw(); }); },
           check: () => { const ok = its.every((x, i) => asg[i] === (+x.g || 0)); return { ok, sol: G.map((g, k) => g + ": " + its.filter(x => (+x.g || 0) === k).map(x => x.t).join(", ")).join(" · ") }; } };
       }
       case "label": {
@@ -341,43 +410,45 @@ window.VDLesson = (function () {
               box.querySelectorAll("[data-lb]").forEach(b => b.onclick = () => { const k = +b.dataset.lb; Object.keys(asg).forEach(x => { if (asg[x] === k) delete asg[x]; }); asg[sel] = k; const nx = pins.findIndex((p, i) => asg[i] == null); if (nx >= 0) sel = nx; draw(); });
               ready(pins.every((p, i) => asg[i] != null));
             };
-            box.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => { sel = +b.dataset.pin; draw(); }); draw(); },
+            box.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => { sel = +b.dataset.pin; draw(); }); draw();
+            arrastra(box, "[data-lb]", "[data-pin]", (f, s) => { const k = +f.dataset.lb, p = +s.dataset.pin; Object.keys(asg).forEach(x => { if (asg[x] === k) delete asg[x]; }); asg[p] = k; const nx = pins.findIndex((z, i) => asg[i] == null); sel = nx >= 0 ? nx : p; draw(); }); },
           check: () => { const ok = pins.every((p, i) => labels[asg[i]] === p.t); return { ok, sol: pins.map((p, i) => (i + 1) + " " + p.t).join(" · ") }; } };
       }
       case "audiogap": {
         const word = C().gapsOf(q.s)[0] || "", full = fill(q.s);
         const w = writeQ(esc(tr("slP_audiogap")), audioBtns(full) + `<p class="slbigtxt">${esc(String(q.s).replace(/\[[^\]]+\]/, "____"))}</p>`, word, full);
-        const wire0 = w.wire; w.wire = (box, ready) => { wire0(box, ready); wireAudio(box, full); }; return w;
+        return conAudio(w, full);
       }
-      case "dictado": { const w = writeQ(esc(tr("slP_dictado")), audioBtns(q.a), q.a), wire0 = w.wire; w.wire = (box, ready) => { wire0(box, ready); wireAudio(box, una(q.a)); }; return w; }      // fallo 22: la voz lee solo la primera respuesta
+      case "dictado": return conAudio(writeQ(esc(tr("slP_dictado")), audioBtns(q.a), q.a, "", q.alt), una(q.a));      // fallo 22: la voz lee solo la primera respuesta
     }
     return { prompt: "?", html: "", wire() {}, check: () => ({ ok: true }) };
   }
 
   /* ======================= JEFE: TENIS O HUNDIR LA FLOTA (motores TN / FL) ======================= */
   function boss(o) {
-    o = Object.assign({ tildeFrom: 3, mode: "tenis", lvl: "med" }, o || {});
-    const lv = o.lvl === "mid" ? "med" : ["easy", "med", "hard"].includes(o.lvl) ? o.lvl : "med";
+    o = Object.assign({ tildeFrom: 3, mode: "tenis", lvl: "easy" }, o || {});
     const items = vals(o.items).filter(q => C().QT[q.t] && !C().need(q) && q.t !== "pairs");
     const W = wordsOf([...items, ...vals(o.pool)]), imgs = {};
     const ov = document.createElement("div"); ov.className = "slwrap"; document.body.append(ov); document.body.classList.add("slopen");
-    let alive = true, qi = 0, deck = shuf(items); const st = { ok: 0, bad: 0, t0: Date.now(), d: [] };
-    const close = () => { alive = false; try { speechSynthesis.cancel(); } catch (e) {} ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); };
-    const nextQ = () => { if (qi >= deck.length) { deck = shuf(items); qi = 0; } return deck[qi++]; };
+    let alive = true, qi = 0, sale = null; const deck = items.slice(), st = { ok: 0, bad: 0, t0: Date.now(), d: [] };
+    const close = () => { alive = false; if (sale) sale(null); try { speechSynthesis.cancel(); } catch (e) {} ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); };
+    const nextQ = () => { if (qi >= deck.length) deck.push(...shuf(items.slice(-Math.max(6, Math.ceil(items.length / 3))))); return deck[qi++]; };      // ya vienen de fácil a difícil (bossItems); si no llegan, otra vez las últimas
     const kit = () => (window.GM && GM.kit) || {};
+    const quien = esc(o.name || tr("stTrampas"));
     function shell(score, body, foot) {
       ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX">✕</button><div class="slscore">${score}</div>${botonTx(o)}</div><div class="slmain">${body}</div><div class="slfoot" id="slFoot">${foot || ""}</div></div>`;
       ov.querySelector("#slX").onclick = () => { if (confirm(tr("slQuitQ"))) end(false, true); }; ponCon(ov, o);
     }
     /* una pregunta dentro del partido → Promise<bool> */
-    function askOne(score) {
-      return new Promise(res => {
+    function askOne(score, k) {
+      return new Promise(res => { sale = res;
         const q = nextQ(), lvq = C().lvOf(q), R = render(q, lvq, o, W, imgs); api._last = { _S: { cur: { q, lv: lvq } }, boss: true };
-        shell(score, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `<span class="sllv">N${lvq}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto || R.uno ? "disabled style=\"display:none\"" : "disabled"}>${esc(tr("slCheck"))}</button>`);
-        const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo");
-        const fin = r => { go.disabled = true; if (r.ok) st.ok++; else st.bad++; st.d.push({ t: q.t, lv: lvq, ok: !!r.ok, a: r.sol || "", k: keyOf(q) });
+        shell(score, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `${tramoTx(k, C().JEFE.tr)}<span class="sllv">N${lvq}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto || R.uno ? "disabled style=\"display:none\"" : "disabled"}>${esc(tr("slCheck"))}</button>`);
+        const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo"), inp = box.querySelector("input"); if (inp && !("ontouchstart" in window)) setTimeout(() => inp.focus(), 50);
+        const fin = r => { go.disabled = true; if (r.ok) st.ok++; else st.bad++; st.d.push(dato(q, lvq, r)); const rg = reglaPara(o, q, r);
           const f = ov.querySelector("#slFoot"); f.className = "slfoot " + (r.ok ? "ok" : "bad");
-          f.innerHTML = `<div class="slverd"><b>${r.ok ? "✔ " + esc(tr("slOk1")) : "✘ " + esc(tr("slWrong"))}</b>${!r.ok && r.sol ? `<span>${esc(tr("slSol"))}: <b>${esc(r.sol)}</b></span>` : ""}</div><span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`;
+          f.innerHTML = `${pieRes(r, "slOk1", rg)}<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`;
+          if (rg) ov.querySelector("#slRegla").onclick = () => verRegla(ov, rg);
           ov.querySelector("#slNext").onclick = () => res(!!r.ok); ov.querySelector("#slNext").focus(); };
         R.wire(box, v => { go.disabled = !v; }, fin); go.onclick = () => { const r = R.check(); if (r) fin(r); };
       });
@@ -392,49 +463,26 @@ window.VDLesson = (function () {
       ov.querySelector("#slNext").onclick = () => { close(); o.onEnd && o.onEnd(res); };
     }
     async function tenis() {
-      const TN = window.TN, s = TN.init("g1", Math.random() < 0.5 ? 1 : 0), bot = TN.mkBot(lv); let i = 0;
-      const score = () => `🎾 ${esc(tr("slYou"))} <b>${TN.ptsStr(s, 0)}–${TN.ptsStr(s, 1)}</b> ${esc(o.name || tr("stBoss"))}`;
-      while (alive && s.win === null) {
-        const nx = TN.next(s); if (!nx) break;
-        if (nx.who === 1) { TN.apply(s, nx, TN.botOk(bot, i, nx.level), TN.botMs(bot, i)); i++; continue; }
-        const t0 = Date.now(), ok = await askOne(score() + `<span class="muted"> · ${esc(nx.j === 1 ? tr("slServe") : tr("slReturn"))}</span>`); if (!alive) return;
-        TN.apply(s, nx, ok, Date.now() - t0);
-      }
-      if (alive) { o.final = TN.finalStr(s); end(s.win === 0); }
+      const TN = window.TN, score = (s, nx) => `🎾 ${esc(tr("slYou"))} <b>${s.g[0]}–${s.g[1]}</b> <small>(${TN.ptsStr(s, 0)}–${TN.ptsStr(s, 1)})</small> ${quien}<span class="muted"> · ${esc(nx.j === 1 ? tr("slServe") : tr("slReturn"))}</span>`;
+      const r = await C().jefeTenis(TN, { lvl: o.lvl, pregunta: (s, nx, k) => askOne(score(s, nx), k) }); if (r && alive) { o.final = r.final; end(r.win); }
     }
     async function flota() {
-      const FL = window.FL, size = 6, m = { a: "me", b: "bot", at: 1, st: 1, fl: { size, rep: false, pw: false, nt: false, first: Math.random() < 0.5 ? 1 : 0, lv: FL.mkLevels(300), pool: {} }, bot: FL.mkBot(lv) };
-      const mine = FL.randomFleet(size, false), his = FL.randomFleet(size, false), fr = []; let notes = [];
-      const R = () => FL.replay(m, fr, Infinity), tot = FL.lensOf(size).length;
-      const boards = (r, aim) => { const K = kit(); if (!K.flGrid) return "";
-        return `<div class="flboards slfl"><div><h4>🎯 ${esc(o.name || tr("stBoss"))}</h4>${K.flGrid(size, K.flBoardCells(size, r.rec[1], r.sunk[1], null, c => (aim && !r.rec[1].has(c) ? { b: true } : {})), "big" + (aim ? " aim" : ""))}</div><div><h4>🛡 ${esc(tr("slMine"))}</h4>${K.flGrid(size, K.flBoardCells(size, r.rec[0], r.sunk[0], mine), "mine")}</div></div>`; };
-      const score = r => `🚢 ${esc(tr("slYou"))} <b>⚓ ${tot - r.sunk[0].length}</b> · <b>⚓ ${tot - r.sunk[1].length}</b> ${esc(o.name || tr("stBoss"))}`;
-      while (alive) {
-        let r = R(); if (r.win !== null) break;
-        const nx = r.nx; if (!nx) break;
-        if (nx.who === 1) {
-          if (!FL.botOk(m.bot, nx.k, nx.level)) { fr.push({ by: 1, k: nx.k, ok: 0, at: Date.now() }); notes = ["🤖 " + tr("slBotMiss")]; continue; }
-          const c = FL.botShot(size, lv, r.rec[0], r.sunk[0]), rs = FL.resolve(size, mine, r.rec[0], [c]); const e = { by: 1, k: nx.k, ok: 1, c: rs.c, r: rs.r, at: Date.now() }; if (rs.sk.length) e.sk = rs.sk; fr.push(e);
-          notes = ["🤖 " + tr(Math.max(0, ...rs.r) === 2 ? "slSunk" : Math.max(0, ...rs.r) ? "slHit" : "slWater")]; continue;
-        }
-        const ok = await askOne(score(r) + (notes.length ? ` <span class="muted">· ${esc(notes.join(" "))}</span>` : "")); if (!alive) return;
-        if (!ok) { fr.push({ by: 0, k: nx.k, ok: 0, at: Date.now() }); notes = []; continue; }
-        r = R();
-        const cell = await new Promise(res => {
-          shell(score(r), `<p class="c slprompt">🎯 ${esc(tr("slAim"))}</p>${boards(r, true)}`, "");
-          ov.querySelectorAll(".slfl [data-flc]").forEach(b => b.onclick = () => { const c = +b.dataset.flc; if (!r.rec[1].has(c)) res(c); });
-        }); if (!alive) return;
-        const rs = FL.resolve(size, his, r.rec[1], [cell]), e = { by: 0, k: nx.k, ok: 1, c: rs.c, r: rs.r, at: Date.now() }; if (rs.sk.length) e.sk = rs.sk; fr.push(e);
-        const best = Math.max(0, ...rs.r); notes = [tr(best === 2 ? "slSunk" : best ? "slHit" : "slWater")];
-        try { kit().sfx && kit().sfx(best ? "ok" : "tick"); } catch (er) {}
-        shell(score(R()), `<div class="verdict ${best ? "ok" : "wait"} c">${esc(notes[0])}</div>${boards(R(), false)}`, ""); await new Promise(z => setTimeout(z, 900));
-      }
-      if (alive) { const r = R(); o.final = `⚓ ${tot - r.sunk[0].length} – ${tot - r.sunk[1].length}`; end(r.win === 0); }
+      const FL = window.FL, size = 6, tot = FL.lensOf(size).length, espera = ms => new Promise(z => setTimeout(z, ms)), mejor = x => Math.max(0, ...vals(x.r)); let notes = [];
+      const boards = (r, mia, aim) => { const K = kit(); if (!K.flGrid) return "";
+        return `<div class="flboards slfl"><div><h4>🎯 ${quien}</h4>${K.flGrid(size, K.flBoardCells(size, r.rec[1], r.sunk[1], null, c => (aim && !r.rec[1].has(c) ? { b: true } : {})), "big" + (aim ? " aim" : ""))}</div><div><h4>🛡 ${esc(tr("slMine"))}</h4>${K.flGrid(size, K.flBoardCells(size, r.rec[0], r.sunk[0], mia), "mine")}</div></div>`; };
+      const score = r => `🚢 ${esc(tr("slYou"))} <b>⚓ ${tot - r.sunk[0].length}</b> · <b>⚓ ${tot - r.sunk[1].length}</b> ${quien}`, nota = x => tr(!x.ok ? "slBotMiss" : mejor(x) === 2 ? "slSunk" : mejor(x) ? "slHit" : "slWater");
+      const dispara = (r, mia, n) => new Promise(res => { sale = res; const sel = [];
+        shell(score(r), `<p class="c slprompt">🎯 ${esc(tr(n > 1 ? "slAim2" : "slAim"))}</p>${boards(r, mia, true)}`, "");
+        ov.querySelectorAll(".slfl [data-flc]").forEach(b => b.onclick = () => { const c = +b.dataset.flc; if (r.rec[1].has(c)) return; const i = sel.indexOf(c); if (i >= 0) sel.splice(i, 1); else sel.push(c); b.classList.toggle("sel", i < 0); if (sel.length >= n) res(sel); }); });
+      const r = await C().jefeFlota(FL, { lvl: o.lvl, dispara, pregunta: (r, mia, k) => { const x = notes.join(" "); return askOne(score(r) + (x ? ` <span class="muted">· ${esc(x)}</span>` : ""), k); },
+        async tras(x, r, mia) { if (!alive) return null; if (x.by === 1) { notes = ["🤖 " + nota(x)]; return; } notes = []; if (!x.ok) return;
+          try { kit().sfx && kit().sfx(mejor(x) ? "ok" : "tick"); } catch (er) {} shell(score(r), `<div class="verdict ${mejor(x) ? "ok" : "wait"} c">${esc(nota(x))}</div>${boards(r, mia, false)}`, ""); await espera(1100); if (!alive) return null; } });
+      if (r && alive) { o.final = r.final; end(r.win); }
     }
     (async () => {
       if (!items.length || !window.TN || !window.FL) { close(); o.onEnd && o.onEnd({ out: "empty", passed: false, stars: 0, pct: 0, ok: 0, bad: 0, tot: 0, d: [] }); return; }
       const ks = new Set(items.map(q => q.img).filter(Boolean)); if (o.getImg) await Promise.all([...ks].map(async k => { try { const s = await o.getImg(k); if (s) imgs[k] = s; } catch (e) {} }));
-      shell("", `<div class="slend"><div class="slbig">${o.mode === "flota" ? "🚢" : "🎾"}</div><h2>${esc(o.title || tr("stBoss"))}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH" : "slBossTnH"))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
+      shell("", `<div class="slend"><div class="slbig">${o.mode === "flota" ? "🚢" : "🎾"}</div><h2>${esc(o.title || quien)}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH2" : "slBossTnH2"))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
       ov.querySelector("#slNext").onclick = () => (o.mode === "flota" ? flota() : tenis());
     })();
     return { stop: close };
@@ -522,7 +570,7 @@ window.VDLesson = (function () {
     function pregunta() {
       const q = S.q[S.i], lv = C().lvOf(q); R = render(q, lv, o, W, imgs); let ya = false;
       marco(`<div class="slbar"><i style="width:${Math.round(100 * S.i / S.q.length)}%"></i></div><span>${S.i + 1}/${S.q.length}</span>${n.tq ? `<b class="teoq" id="teoQ"></b>` : ""}`, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `<span class="muted">${esc(tr("teoSinSol"))}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto || R.uno ? "disabled style=\"display:none\"" : "disabled"}>${esc(tr(S.i < S.q.length - 1 ? "teoSig" : "teoAcabar"))} ➜</button>`);
-      const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo"), sig = r => { if (ya || S.fase !== "quiz") return; ya = true; S.fin = 0; try { speechSynthesis.cancel(); } catch (e) {} S.d.push({ t: q.t, lv, ok: !!r.ok, a: r.sol || "", k: keyOf(q), q }); S.i++; if (S.i < S.q.length) pregunta(); else nota(); };
+      const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo"), sig = r => { if (ya || S.fase !== "quiz") return; ya = true; S.fin = 0; try { speechSynthesis.cancel(); } catch (e) {} S.d.push(Object.assign(dato(q, lv, r), { q })); S.i++; if (S.i < S.q.length) pregunta(); else nota(); };
       S.tarde = () => { let r = null; try { r = R.check(); } catch (e) {} sig({ ok: false, sol: r && r.sol || "" }); };                    // se acabó el tiempo: cuenta como fallo
       if (R.uno) box.dataset.desde = Date.now() + LISTA;                                                          // aquí se pasa solo a la siguiente: un doble toque no puede contestar dos preguntas
       R.wire(box, v => { go.disabled = !v; }, r => { if (!R.uno) return sig(r); if (ya) return; S.fin = 0; setTimeout(() => sig(r), PAUSA); }); go.onclick = () => { const r = R.check(); if (r) sig(r); }; S.fin = n.tq ? Date.now() + n.tq * 1000 : 0; relojQ();
@@ -532,12 +580,12 @@ window.VDLesson = (function () {
     function nota() {
       const ok = S.d.filter(x => x.ok).length, tot = S.d.length, pct = Math.round(100 * ok / tot); if (pct >= n.pass) return aprueba(S.d, pct);
       S.fase = "nota"; S.d.forEach(x => { if (!x.ok) memo.fallos[x.k] = { t: x.t, lv: x.lv, ok: false, k: x.k }; });
-      o.onTry && o.onTry(res({ out: "done", pct, ok, bad: tot - ok, tot, d: S.d.map(x => ({ t: x.t, lv: x.lv, ok: x.ok, k: x.k })) })); S.ms = S.lec = 0;
+      o.onTry && o.onTry(res({ out: "done", pct, ok, bad: tot - ok, tot, d: S.d.map(sinQ) })); S.ms = S.lec = 0;
       marco(`<b class="teotit">📜 ${esc(o.title || "")}</b>`, `<div class="slend bad"><div class="slbig">📖</div><h2>${esc(tr("teoSusp"))}</h2><p class="teonota"><b>${ok}/${tot}</b> · ${pct} %</p><p>${esc(tr("teoSuspH", { p: n.pass }))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("teoReleer"))}</button>`);
       ov.querySelector("#slNext").onclick = () => leer(true); ov.querySelector("#slNext").focus();
     }
     function aprueba(D, pct) {
-      S.fase = "fin"; const st = o.stars || [60, 80, 95], stars = Math.max(1, C().starsOf(pct, st)), ok = D.filter(x => x.ok).length, lim = x => ({ t: x.t, lv: x.lv, ok: !!x.ok, k: x.k }), hoy = new Set(D.map(x => x.k));
+      S.fase = "fin"; const st = o.stars || [60, 80, 95], stars = Math.max(1, C().starsOf(pct, st)), ok = D.filter(x => x.ok).length, lim = sinQ, hoy = new Set(D.map(x => x.k));
       S.aprob = res({ out: "done", pct, ok, bad: D.length - ok, tot: D.length, stars, passed: true, d: D.map(lim), rv: [...D.map(lim), ...Object.values(memo.fallos).filter(x => !hoy.has(x.k))] }); memo.fallos = {}; if (o.memo) o.memo.fallos = {};      // al aprobar, lo fallado entra en 🔁 Repasar
       const mal = D.filter(x => !x.ok && x.a);
       marco(`<b class="teotit">📜 ${esc(o.title || "")}</b>`, `<div class="slend ok"><div class="slstars">${[1, 2, 3].map(i => `<span class="${i <= stars ? "on" : ""}" style="animation-delay:${i * 0.25}s">★</span>`).join("")}</div><h2>${esc(tr("teoOk"))}</h2>${D.length ? `<p class="teonota"><b>${ok}/${D.length}</b> · ${pct} %</p>` : ""}
@@ -553,6 +601,6 @@ window.VDLesson = (function () {
   /* enunciado corto de una pregunta (para la lista de soluciones) */
   const enun = q => q.t === "gap" || q.t === "audiogap" ? String(q.s).replace(/\[[^\]]+\]/, "____") : q.t === "pick" ? q.q : q.t === "expr" || q.t === "tf" ? q.s : q.t === "trans" ? q.b : q.t === "classify" ? vals(q.g).join(" / ") : tr("syQ_" + q.t);
 
-  const api = { play, boss, cards, teo, consulta, botonTx, ponCon, botonSuelto, cmp, render, say, keyOf, DRAW, ytId, setT: (f, l) => { TT = f; if (l) LANG = l; }, _last: null };
+  const api = { play, boss, cards, teo, consulta, botonTx, ponCon, botonJuego, cmp, render, say, keyOf, cmpAlt, turnos, verRegla, DRAW, ytId, setT: (f, l) => { TT = f; if (l) LANG = l; }, _last: null };
   return api;
 })();

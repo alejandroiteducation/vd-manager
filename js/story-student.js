@@ -11,6 +11,7 @@
                                       en una 📜 teoría, además sal (salidas de la pantalla protegida) y lec (tiempo de lectura, ms)
      stp/{sid}/{t}_{stId}/et/{wId}_{etId}  fecha en que superó la etapa · et/{wId} = todo el mundo. Lo superado queda superado, aunque el profe añada pasos (18A)
      stp/{sid}/{t}_{stId}/ty/{tipo}   aciertos por tipo de pregunta {ok, n}
+     stp/{sid}/{t}_{stId}/q/{clave}   por pregunta, para las estadísticas (v0.43-b2): {t: tipo, lv: nivel, e: 1 escrita | 0 elegida, f: 1 si acertó la primera vez que la vio, n: veces, ok: aciertos, at, pt?: punto que practica}
      stp/{sid}/{t}_{stId}/me          {lives:{n, at}, ms, at}
    Reglas: database.rules.json (story, storyimg, storyl, stp). */
 window.VDStoryStudent = function (V) {
@@ -64,7 +65,7 @@ window.VDStoryStudent = function (V) {
     S.offs.push(B.on(base + "/m", v => { if (S.cur.m && v && S.cur.m.v !== v.v) S.wcache = {}; S.cur.m = v; draw(); }));      // vuelta a publicar: los mundos se leen otra vez
     S.offs.push(B.on(`${base}/open/${S.s.grp}`, v => { S.cur.open = v || {}; draw(); }));
     S.offs.push(B.on(`${base}/hw`, v => { S.cur.hw = v || {}; draw(); }));
-    S.offs.push(B.on(`stp/${S.sid}/${T()}_${stId}`, v => { v = v || {}; S.cur.prog = v.n || {}; S.cur.me = v.me || {}; S.cur.ty = v.ty || {}; S.cur.rv = v.rv || {}; if (!v.n) S.cur.sel = {}; S.cur.et = Object.assign({}, S.cur.sel, v.et); S.cur.listo = true; draw(); }));
+    S.offs.push(B.on(`stp/${S.sid}/${T()}_${stId}`, v => { v = v || {}; S.cur.prog = v.n || {}; S.cur.me = v.me || {}; S.cur.ty = v.ty || {}; S.cur.rv = v.rv || {}; S.cur.qd = v.q || {}; if (!v.n) S.cur.sel = {}; S.cur.et = Object.assign({}, S.cur.sel, v.et); S.cur.listo = true; draw(); }));
   }
   function closeStory() {
     S.offs.forEach(f => { try { f(); } catch (e) {} }); S.offs = [];
@@ -204,11 +205,13 @@ window.VDStoryStudent = function (V) {
       video: async (x, fin, base) => VI.verVideo(n, n.vid ? await B.get(`story/${T()}/${S.cur.id}/vid/${n.vid}`) : null, base, fin) });
   }
   const sumTy = (r, up) => { vals(r.d).forEach(x => { const o = up["ty/" + x.t] || Object.assign({ ok: 0, n: 0 }, S.cur.ty[x.t] || {}); o.n++; if (x.ok) o.ok++; up["ty/" + x.t] = o; }); return up; };
+  /* datos por pregunta (18B): cada intento suma; «a la primera» se decide una sola vez */
+  const datosQ = (L, up, now) => { const Q = S.cur.qd = S.cur.qd || {}; vals(L).forEach(x => { if (!x || !x.k) return; const p = Q[x.k] || {}, r = { t: x.t, lv: x.lv || 1, e: x.e ? 1 : 0, f: p.n ? p.f || 0 : x.ok ? 1 : 0, n: (p.n || 0) + 1, ok: (p.ok || 0) + (x.ok ? 1 : 0), at: now }; if (x.pt) r.pt = x.pt; up["q/" + x.k] = Q[x.k] = r; }); return up; };
   const teoCampos = (prev, r, sal0) => ({ lec: (prev.lec || 0) + Math.max(0, r.lec || 0), sal: Math.max(prev.sal || 0, (sal0 || 0) + (r.sal || 0)) });
   /* cuestionario de una teoría suspendido: cuenta el intento, sin XP y sin 🔁 repaso (enseñaría la solución) */
   async function intento(e, n, r, sal0) {
     const now = B.now(), prev = S.cur.prog[n.id] || {}, rec = Object.assign({}, prev, { s: prev.s || 0, best: Math.max(prev.best || 0, r.pct), last: r.pct, tries: (prev.tries || 0) + 1, err: (prev.err || 0) + r.bad, ms: (prev.ms || 0) + r.ms, at: now, w: S.wid, sub: e.id, k: n.k }, teoCampos(prev, r, sal0));
-    const up = sumTy(r, { ["n/" + n.id]: rec, "me/ms": ((S.cur.me || {}).ms || 0) + r.ms, "me/at": now }); S.cur.prog = Object.assign({}, S.cur.prog, { [n.id]: rec }); S.cur.me = Object.assign({}, S.cur.me, { ms: up["me/ms"] });
+    const up = datosQ(r.d, sumTy(r, { ["n/" + n.id]: rec, "me/ms": ((S.cur.me || {}).ms || 0) + r.ms, "me/at": now }), now); S.cur.prog = Object.assign({}, S.cur.prog, { [n.id]: rec }); S.cur.me = Object.assign({}, S.cur.me, { ms: up["me/ms"] });
     try { await B.update(`stp/${S.sid}/${KEY()}`, up); } catch (x) { console.error(x); toast(t("saveError"), true); }
   }
   async function chest(w, e, n, lv) {
@@ -244,7 +247,7 @@ window.VDStoryStudent = function (V) {
     if (r.out === "hearts") st = 0;
     const prev = S.cur.prog[id] || {};
     const rec = { s: Math.max(prev.s || 0, st), best: Math.max(prev.best || 0, r.pct || 0), last: r.pct || 0, tries: (prev.tries || 0) + 1, err: (prev.err || 0) + (r.bad || 0), ms: (prev.ms || 0) + Math.max(0, Math.round(r.ms || 0)), at: now, w: S.wid, sub: e.id, k: n.k }; if (n.k === "teo") Object.assign(rec, teoCampos(prev, { lec: r.lec }, sal0));
-    const up = {}; up["n/" + id] = rec; sumTy(r, up);
+    const up = {}; up["n/" + id] = rec; sumTy(r, up); datosQ(r.d, up, now);
     const se = faltan(Object.assign({}, S.cur.prog, { [id]: rec }), now); Object.keys(se).forEach(k => { up["et/" + k] = se[k]; }); S.cur.sel = Object.assign({}, S.cur.sel, se); S.cur.et = Object.assign({}, S.cur.et, se);      // etapa superada: queda superada
     up["me/ms"] = ((S.cur.me || {}).ms || 0) + Math.max(0, Math.round(r.ms || 0)); up["me/at"] = now;
     const stNew = R.streakUpd((S.cur.me || {}).streak, c.streak, now); up["me/streak"] = stNew;
@@ -291,10 +294,10 @@ window.VDStoryStudent = function (V) {
     const wanted = new Set(keys), found = [], meta = vals(S.cur.m.worlds).filter(w => S.cur.open[w.id]);
     for (const wm of meta) { const w = await world(wm.id); if (!w) continue; C.allItems(w).forEach(q => { const k = VDLesson.keyOf(q); if (wanted.has(k) && !found.some(f => f.k === k)) found.push({ k, q, w: wm.id }); }); }
     const pick = found.slice(0, 12); if (!pick.length) return toast(t("ssNoReview"));
-    const c = cfg(), w0 = await world(pick[0].w);
-    VDLesson.play({ title: "🔁 " + t("syRepasar"), items: pick.map(x => JSON.parse(JSON.stringify(x.q))), kind: "lesson", hearts: 0, tildeFrom: c.tildeFrom, langB: c.langB, pool: C.allItems(w0), getImg, stars: c.stars,
+    const c = cfg(), w0 = await world(pick[0].w), RG = {}; for (const f of pick) if (!RG[f.w]) RG[f.w] = C.reglaDeQ(await world(f.w), null);
+    VDLesson.play({ title: "🔁 " + t("syRepasar"), items: pick.map(x => JSON.parse(JSON.stringify(x.q))), kind: "lesson", hearts: 0, tildeFrom: c.tildeFrom, langB: c.langB, pool: C.allItems(w0), getImg, stars: c.stars, regla: q => { const f = pick.find(x => x.k === VDLesson.keyOf(q)); return f ? RG[f.w](q) : null; },
       onEnd: async r => { if (!r || r.out !== "done") return draw(); const now = B.now(), up = {};
-        vals(r.d).forEach(x => { const f = pick.find(p => p.k === x.k); const o = R.leitner(S.cur.rv, [x], f ? f.w : "", now); Object.assign(up, Object.fromEntries(Object.entries(o).map(([k, v]) => ["rv/" + k, v]))); Object.assign(S.cur.rv, o); });
+        vals(r.d).forEach(x => { const f = pick.find(p => p.k === x.k); const o = R.leitner(S.cur.rv, [x], f ? f.w : "", now); Object.assign(up, Object.fromEntries(Object.entries(o).map(([k, v]) => ["rv/" + k, v]))); Object.assign(S.cur.rv, o); }); datosQ(r.d, up, now);
         const g = { xp: 2 * (r.ok || 0), coins: 0 }, wk = R.weekKey(now), wx = (S.cur.me || {}).wx || {}; up["me/xp"] = ((S.cur.me || {}).xp || 0) + g.xp; up["me/wx"] = { wk, xp: (wx.wk === wk ? wx.xp || 0 : 0) + g.xp }; S.cur.me = Object.assign({}, S.cur.me, { xp: up["me/xp"], wx: up["me/wx"] });
         try { await B.update(`stp/${S.sid}/${KEY()}`, up); } catch (e) { console.error(e); } await profileGain(g, (S.cur.me || {}).streak); if (c.rank) rankWrite(); draw(); } });
   }
