@@ -98,7 +98,9 @@ window.VDClase = function (V) {
   async function goTab(push) { if (V.MAIN() !== "cl") await V.setMain("cl"); else render(); window.scrollTo(0, 0); if (push === false) V.navReplace(); else V.navPush(); }
   /* v0.42-b1.2: ‹ › entre las actividades de la carpeta, sean del tipo que sean. Primero se guarda; si no se puede, no se pasa */
   NAV.def("cl", { hay: id => isCl(SETS()[id]) && !(window.OFF && OFF.orig("sets", id)), nombre: id => titleOf(SETS()[id]), ids: id => { const f = (SETS()[id] || {}).carpeta || ""; return ordena(list().filter(h => (h.carpeta || "") === f)).map(h => h.id); },
-    abrir: async id => { if (window.NUEVO && !await NUEVO.salir()) return; if (ST.ed && ST.ed.dirty && !await save(true)) return toast("⚠ " + t("clNotSaved"), true); if (ST.ed) clearTimeout(ST.ed.tm); await edit(id, { push: false }); } });
+    abrir: async id => { if (window.NUEVO && !await NUEVO.salir()) return; if (ST.ed && ST.ed.dirty && !await save(true)) return toast("⚠ " + t("clNotSaved"), true); if (ST.ed) clearTimeout(ST.ed.tm); await edit(id, { push: false }); },
+    tit: "clNew", dup: async id => { if (ST.ed && ST.ed.dirty && !await save(true)) { toast("⚠ " + t("clNotSaved"), true); return null; } return V.copySet(id); },
+    nuevo: async id => { if (ST.ed && ST.ed.dirty && !await save(true)) return toast("⚠ " + t("clNotSaved"), true); const h = SETS()[id] || {}; return create(h.tipo, { carpeta: h.carpeta || "" }); } });
   async function leave() { if (ST.ed && ST.ed.dirty) await save(true); ST.ed = null; }
   /* v0.41-b2 · lo que necesita js/nuevo.js de una actividad recién creada */
   const idEd = E => E.id || E.nid;
@@ -185,7 +187,7 @@ window.VDClase = function (V) {
     if (tp === "ordena") { opts.push(sel("modo", x.modo, [["vertical", "clModeV"], ["horizontal", "clModeH"], ["libre", "clModeL"]])); opts.push(opt("numeros", x.numeros, "clNums")); }
     opts.push(opt("sonido", x.sonido, "clSound"));
     el.innerHTML = `<div class="cled">
-      <div class="row cledtop"><button class="btn small" id="clBack">← ${esc(t("nv_cl"))}</button>${E.id ? NAV.html("cl", E.id) : ""}<span class="cltp">${ico(tp)} ${esc(tName(tp))}</span>
+      <div class="row cledtop"><button class="btn small" id="clBack" title="${esc(t("nv_cl"))}">${esc(t("back"))}</button>${E.id ? NAV.html("cl", E.id) : ""}<span class="cltp">${ico(tp)} ${esc(tName(tp))}</span>
         ${two ? `<button class="btn small" id="clSwap" title="${esc(t("clSwapH"))}">⇄ ${esc(tName(tp === "relaciona" ? "memory" : "relaciona"))}</button>` : ""}
         <span class="sp"></span><span id="clEdSt" class="muted clst"></span>
         ${window.NUEVO && NUEVO.es("cl", E.id || E.nid) ? `<button class="btn small acc" id="clSave" title="${esc(t("nuTip"))}">💾 ${esc(t("save"))}</button>` : ""}

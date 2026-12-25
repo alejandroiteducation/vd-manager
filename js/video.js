@@ -252,8 +252,8 @@ window.VDVideo = function (V) {
     const v = await getVideo(id); if (!v) return; const nid = rid(), now = B.now();
     v.name = (v.name || "") + " (" + t("copyOf") + ")"; v.createdAt = v.updatedAt = now;
     if (v.src.type === "file") { const b = await V.IDB.get(fileKey(id)); if (b) await V.IDB.set(fileKey(nid), b); }
-    await B.set(P("videos/v/" + nid), dataOut(v)); if (Object.keys(v.imgs || {}).length) await B.set(P("videos/i/" + nid), v.imgs);
-    toast("⧉ " + v.name);
+    await B.set(P("videos/v/" + nid), dataOut(v)); D.v[nid] = dataOut(v); if (Object.keys(v.imgs || {}).length) await B.set(P("videos/i/" + nid), v.imgs);
+    toast("⧉ " + v.name); return nid;
   }
   async function delVideo(id) {
     if (!await confirmBox(t("vdDelQ", { name: D.v[id].name || "" }), t("delete"))) return;
@@ -312,7 +312,7 @@ window.VDVideo = function (V) {
 
   /* ======================= EDITOR ======================= */
   NAV.def("vid", { hay: id => !!D.v[id], nombre: id => (D.v[id] || {}).name || "", ids: id => { const f = v => D.f[v.folder] ? v.folder : ""; return vids().filter(v => f(v) === f(D.v[id] || {})).map(v => v.id); },
-    abrir: async id => { await openEd(id, { push: false }); window.scrollTo(0, 0); } });
+    abrir: async id => { await openEd(id, { push: false }); window.scrollTo(0, 0); }, tit: "vdNew", dup: async id => { if (D.ed && D.edId === id) await save(true); return duplicate(id); }, nuevo: () => newVideo() });
   async function openEd(id, o = {}) {
     const v = await getVideo(id); if (!v) return;
     await closeEd(true);

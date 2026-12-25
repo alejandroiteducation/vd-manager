@@ -25,7 +25,8 @@ window.VDVlib = function (V) {
   const byName = (a, b) => ORD.cmp(a.name || "", b.name || "");
   const fmtDate = ms => ms ? new Date(ms).toLocaleDateString(V.locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
   const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v && typeof v === "object" ? Object.values(v).filter(x => x != null) : [];
-  const VBU = window.VERBOS && VERBOS.ui ? VERBOS.ui(V) : null, esPro = c => !!c && c.art === "pro";      // v0.44-b3: verbos (js/verbos.js)
+  let VBU = null; const esPro = c => !!c && c.art === "pro";                                  // v0.44-b3: verbos (js/verbos.js); sus pantallas, aparte: se cargan la primera vez que hacen falta o, si no, un rato después de entrar
+  const vbu = async () => { if (!VBU) try { await V.carga("css/verbos-ui.css", "i18n/s44vb.js", "js/verbos-ui.js"); VBU = VBU || VERBOS.ui(V); } catch (e) { console.warn("verbos", e); } return VBU; };
   const partir = (c, v) => { if (!esPro(c)) return VI.partirArt(v); const x = VERBOS.parte(v); return x && x.k === "p" ? { art: x.a.toLowerCase(), w: x.r } : { art: "", w: v }; };
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -194,7 +195,7 @@ window.VDVlib = function (V) {
 
   /* ======================= ARRANQUE ======================= */
   function teacherOn() {
-    teacherOff();
+    teacherOff(); setTimeout(vbu, 4000);                                                      // en la copia sin conexión también tiene que estar
     offs.push(B.on(P("vlib/f"), v => { F = v || {}; ready.f = true; if (X.cur && !F[X.cur]) X.cur = ""; render(); }));
     offs.push(B.on(P("vlib/s"), v => {
       const sig = o => Object.entries(o).map(([k, s]) => k + JSON.stringify(s.cols || "")).sort().join(); if (sig(S) !== sig(v || {})) { BANK_INDEX.clear(); IMGW = null; }      // 15B: sets nuevos o columnas cambiadas
@@ -338,7 +339,7 @@ window.VDVlib = function (V) {
             if (!modalOpen()) break;
             const sourceText = ((row.a[src.id] ? row.a[src.id] + " " : "") + (row.v[src.id] || "")).trim();
             const sl = lgOf(row, src), dl = lgOf(row, dst); if (!sl || !dl || sl === dl) continue;
-            const loc = (await VDTr.options(row.v[src.id], sl, dl)).list;                    // 15B/15C: tus traducciones → diccionario → MyMemory
+            const loc = (await VDTr.options(row.v[src.id], sl, dl, row.a[src.id])).list;                    // 15B/15C: tus traducciones → diccionario → MyMemory
             if (loc.length) { results.push({ id: row.id, sourceText, text: DIC().limpio(loc[0].t, dl), provider: loc[0].own ? "own-bank" : "dict", origin: loc[0].own ? loc[0].set || t("vlTrOwnBank") : t("trDict"), choices: loc.slice(0, 8).map(x => ({ text: DIC().limpio(x.t, dl), quality: 0 })) }); continue; }
             if (hitLimit || net++ >= 25) { limited = true; continue; }
             activeController = new AbortController();
@@ -465,7 +466,7 @@ window.VDVlib = function (V) {
       if (one) items.push({ label: (one.k === "f" ? "📂 " : "✏ ") + t(one.k === "f" ? "vlOpen" : "vlEdit") + sc("Intro"), run: () => openItem(key(one)) });
       if (one && one.k === "s") {
         const s = S[one.id];
-        if (s.vb && VBU) items.push({ label: "🖥 " + t("vbClase"), run: () => vbClase(one.id) }, { label: "➕ " + t("vbSolas"), run: () => vbSet(one.id) });
+        if (s.vb) items.push({ label: "🖥 " + t("vbClase"), run: () => vbClase(one.id) }, { label: "➕ " + t("vbSolas"), run: () => vbSet(one.id) });
         items.push({ label: "🃏 " + t("vlFc"), run: () => openFc(one.id) }, { label: (s.pub ? "▦ " + t("libShowQR") : "🔗 " + t("vlPublish")), run: () => qrSet(one.id) });
         if (s.pub) items.push({ label: t("copyLink"), run: () => linkSet(one.id) }, { label: "↻ " + t("fcUpdate"), run: () => publish(one.id) }, { label: t("fcRevoke"), run: () => revoke(one.id) });
         items.push({ label: t("exportBtn"), run: () => exportModal([one.id]) });
@@ -786,11 +787,12 @@ window.VDVlib = function (V) {
   async function newSet(pid, tipo) {                                                    // tipo: "n" palabras (artículo) · "v" verbos (pronombre) · "o" frases y otras (nada)
     pid = pid && F[pid] ? pid : "";
     if (window.NUEVO && !await NUEVO.salir()) return; if (ED && await closeEd(true) === false) return;
-    if (!tipo) { tipo = window.VDM_LISTA || (VBU ? await VBU.elegir() : "n"); if (!tipo) return; }                    // VDM_LISTA: solo en las pruebas, como VDM_NUEVO (sin preguntar)
+    if (!tipo) { tipo = window.VDM_LISTA || (await vbu() ? await VBU.elegir() : "n"); if (!tipo) return; }                    // VDM_LISTA: solo en las pruebas, como VDM_NUEVO (sin preguntar)
+    if (tipo === "v" && !await vbu()) return toast(t("loadError"), true);
     const ll = LSget("vlLangs", ["es", "et"]), l1 = LANGS.includes(ll[0]) && ll[0] ? ll[0] : "es", l2 = LANGS.includes(ll[1]) && ll[1] && ll[1] !== l1 ? ll[1] : (l1 === "et" ? "es" : "et");
     const otro = l1 === "es" ? l2 : l1, cols = tipo === "v" ? [mkCol("es", { art: "pro", syl: false }), mkCol(otro)] : [imgColDef(), mkCol(l1), mkCol(l2)];
     if (tipo === "o") cols.forEach(c => { delete c.art; delete c.syl; }); if (tipo === "v") delete cols[0].syl;
-    ED = newED(rid(), { u0: X.undo.length, draft: { name: "", desc: "", vis: "", folder: pid, cols, fc: defFc(cols), ...(tipo === "v" ? { vb: { inf: "", tipo: "n", f: "2", reg: LSget("vdmVbReg", "es") === "am" ? "am" : "es", num: 1 } } : {}) } });
+    ED = newED(rid(), { u0: X.undo.length, draft: { name: "", desc: "", vis: "", folder: pid, cols, fc: defFc(cols), ...(tipo === "v" ? { vb: { inf: "", tipo: "n", f: "2", reg: LSget("vdmVbReg", "es") === "am" ? "am" : "es", num: 1, ...(LSget("vdmVbPer", "") ? { per: LSget("vdmVbPer", "") } : {}) } } : {}) } });
     X.cur = pid; X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(pid); ensureBlank(); if (window.NUEVO) NUEVO.nuevo("fc", ED.id); render(); buildEd(); V.navPush(); window.scrollTo(0, 0);
     setTimeout(() => { const ti = $("vbInf") || $("vlEdTitle"); if (ti) ti.focus(); }, 30);
   }
@@ -812,12 +814,13 @@ window.VDVlib = function (V) {
     ED = newED(id, { loading: true }); if (window.NUEVO) NUEVO.abre("fc", id);
     X.cur = sFol(s); X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(X.cur); render(); if (push) V.navPush();
     $("vlEd").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
-    const cards = await B.get(P("vlib/c/" + id)) || {};
+    const cards = await B.get(P("vlib/c/" + id)) || {}; if (s.vb) await vbu();
     if (!ED || ED.id !== id) return;
     ED.bib0 = JSON.parse(JSON.stringify(cards));
     ED.rows = Object.entries(cards).map(([cid, c]) => normRow({ ...c, id: cid })).sort((a, b) => (a.pos || 0) - (b.pos || 0));
     ED.loading = false; ensureBlank();
     let ch = false; ED.rows.forEach(r => { if (r.img && !V.hasImg(r.img)) { r.img = ""; r.imgM = false; ch = true; } if (autoImg(r)) ch = true; });
+    if (s.vb && VBU && !RO() && separaVb(s)) ch = true;                                          // v0.44-b6.1: «él/ella» → él y ella
     buildEd(); window.scrollTo(0, 0); if (ch) scheduleSave();
   }
   async function closeEd(silent) {
@@ -838,7 +841,7 @@ window.VDVlib = function (V) {
   function buildEd() {
     if (!ED) return; const s = curS(); if (!s) return;
     $("vlEd").innerHTML = `
-      <div class="edtop"><button class="btn small" id="vlEdBack">${esc(t("back"))}</button>${ED.draft || !window.NAV ? "" : NAV.html("fc", ED.id)}<span class="sp"></span><span id="vlSave" class="vlsave"></span><button class="btn small acc" id="vlEdSave">${esc(t("save"))}</button></div>
+      <div class="edtop"><button class="btn small" id="vlEdBack" aria-label="${esc(t("back").replace(/^\W+/u, ""))}">${esc(t("back")).replace(/^(\S+)\s+(.+)$/, "$1<span class=\"nvtx\"> $2</span>")}</button>${ED.draft || !window.NAV ? "" : NAV.html("fc", ED.id)}<span class="sp"></span><span id="vlSave" class="vlsave"></span><button class="btn small acc" id="vlEdSave">${esc(t("save"))}</button></div>
       <div class="vlhead">
         <input class="field vltitle" id="vlEdTitle" maxlength="80" autocomplete="off" placeholder="${esc(t("vlTitlePh"))}" aria-label="${esc(t("vlSetName"))}">
         <input class="field vldesc" id="vlEdDesc" maxlength="300" autocomplete="off" placeholder="${esc(t("vlDescPh"))}" aria-label="${esc(t("vlDesc"))}">
@@ -849,7 +852,7 @@ window.VDVlib = function (V) {
         </div>
         <div class="muted vlmeta" id="vlEdMeta"></div>
       </div>
-      ${s.vb && VBU ? `<div class="vbpan" id="vlVb"></div><div class="row vbacts"><button class="btn" id="vbClase">🖥 ${esc(t("vbClase"))}</button><button class="btn" id="vbSet">➕ ${esc(t("s14bCreate"))}</button><span class="sp"></span><button class="btn" id="vbLista"></button></div><div class="vbdos" id="vlVbT"></div>` : ""}
+      ${s.vb && VBU ? `<div class="vbpan" id="vlVb"></div><div class="row vbacts"><button class="btn" id="vbClase">🖥 ${esc(t("vbClase"))}</button><button class="btn" id="vbSet">➕ ${esc(t("s14bCreate"))}</button><button class="btn" id="vbTr">🌐 ${esc(t("vbTr"))}</button><span class="sp"></span><button class="btn" id="vbLista"></button></div><div class="vbdos" id="vlVbT"></div>` : ""}
       <div class="vlimp">
         <span class="muted vlimpl">${esc(t("vlImport"))}</span>
         <button class="btn small acc" id="vlEdPaste">📋 ${esc(t("vlPasteList"))}</button>
@@ -883,6 +886,7 @@ window.VDVlib = function (V) {
   }
   function renderEdHead() {
     if (!ED || !$("vlEdTitle")) return; const s = curS(); if (!s) return;
+    if (!ED.draft && S[ED.id] && window.NAV && !document.querySelector("#vlEd .edtop .nvnav")) $("vlEdBack").insertAdjacentHTML("afterend", NAV.html("fc", ED.id));      // recién creada: ‹ ›, Duplicar y Nuevo salen en cuanto se guarda
     const ti = $("vlEdTitle"), de = $("vlEdDesc"), ci = $("vlEdCovI");
     if (ci) { const c = s.cover && V.hasImg(s.cover) ? s.cover : ""; ci.innerHTML = c ? ` <img class="vlcovi" data-img="${esc(c)}" alt="">` : ""; if (c) V.hydrate(ci); }
     if (document.activeElement !== ti && !(ED.metaP && ED.metaP.name !== undefined)) ti.value = ED.draft ? ED.draft.name : (s.name || "");
@@ -953,37 +957,56 @@ window.VDVlib = function (V) {
   /* ---------- v0.44-b3 · verbos: panel (verbo, tiempo, formas) y tabla por personas ---------- */
   const vbCols = s => { const T = textCols(s), es = T.find(esPro) || T[0], ot = T.find(c => c !== es); return { es, ot }; };
   function pintaVb() {
-    const s = curS(); $("vlEd").classList.toggle("vb", !!(s && s.vb && !ED.vbLista)); if (!s || !s.vb || !$("vlVb")) return;
-    const foco = document.activeElement, id = foco && foco.dataset && foco.dataset.vb; if (!foco || foco.id !== "vbInf") { $("vlVb").innerHTML = VBU.panel(s.vb); if (id) { const b = $("vlVb").querySelector(`[data-vb="${id}"]`); if (b) b.focus(); } }
+    const s = curS(); $("vlEd").classList.toggle("vb", !!(s && s.vb && !ED.vbLista)); if (!s || !s.vb || !$("vlVb")) return; fijaVb(s);
+    const foco = document.activeElement, id = foco && foco.dataset && foco.dataset.vb; if (!foco || foco.id !== "vbInf") { $("vlVb").innerHTML = VBU.panel(Object.assign({}, s.vb, { per: perVb(s.vb) })); if (id) { const b = $("vlVb").querySelector(`[data-vb="${id}"]`); if (b) b.focus(); } }
     $("vbLista").textContent = ED.vbLista ? "▦ " + t("vbVerT") : "☰ " + t("vbVerL");
     const { es, ot } = vbCols(s), L = realRows(), hay = L.some(r => (r.ex || {}).p);
-    $("vbClase").disabled = $("vbSet").disabled = !hay;
+    $("vbClase").disabled = $("vbSet").disabled = $("vbTr").disabled = !hay; if (RO() || !ot || !ot.lang) $("vbTr").style.display = "none";
     if (foco && foco.dataset && foco.dataset.vbr) return;                               // se está escribiendo en la tabla
     $("vlVbT").innerHTML = ED.vbLista ? "" : hay ? `<div>${VBU.tabla(s.vb, L, es.id, ot && ot.id, ot ? ot.label : "", ot && ot.lang)}</div><aside>${VBU.lado(s.vb, L, es.id, ot && ot.id)}</aside>` : `<div class="empty">${esc(t("vbVacia"))}</div>`;
   }
+  /* personas que hay en la tabla: las elegidas menos las que se han borrado a mano; sin tabla, las elegidas */
+  const perVb = vb => { const hay = new Set(ED.rows.map(r => (r.ex || {}).p).filter(Boolean)), E = VERBOS.lista(vb.per), L = E.length ? E : VERBOS.TODAS, T = VERBOS.personas(vb.reg); return VERBOS.guardaPer(hay.size ? VERBOS.TODAS.filter(p => T.includes(p) ? hay.has(p) : L.includes(p)) : L); };
+  /* lista de la v0.44-b6: cada «él/ella» y «ellos/ellas» pasa a dos filas, con lo que tuviera escrito */
+  function separaVb(s) {
+    const { es } = vbCols(s), V8 = ED.rows.filter(r => (r.ex || {}).p); if (!V8.some(r => r.ex.p === 3 || r.ex.p === 7)) return false;
+    ED.rows = VERBOS.separa(V8, r => r.ex, (r, p, ini) => { const n = normRow({ ...JSON.parse(JSON.stringify(r)), id: ini ? r.id : rid() }); n.ex = { ...r.ex, p }; n.a[es.id] = VERBOS.pron(p, /^a /.test(r.a[es.id] || "")); return n; }).concat(ED.rows.filter(r => !(r.ex || {}).p)); ensureBlank(); return true;
+  }
+  /* la casilla de cada fila, según su pronombre: lo añadido, quitado o movido en «Ver como lista» sale igual en la tabla */
+  function fijaVb(s) { const { es } = vbCols(s); VERBOS.fija(ED.rows.map(r => ({ a: r.a[es.id], v: r.v[es.id], ex: r.ex })), s.vb).forEach((x, i) => { const r = ED.rows[i]; if (x) r.ex = x; else if ((r.ex || {}).p) { const { p, neg, num, ...e } = r.ex; r.ex = Object.keys(e).length ? e : null; } }); }
   async function cambiaVb(k, v) {
-    const s = curS(); if (!s || !s.vb || RO()) return; const vb = Object.assign({}, s.vb), antes = VERBOS.base(vb.inf), { es, ot } = vbCols(s);
-    if (k === "inf") { vb.inf = v; vb.tipo = VERBOS.tipoDe(v); } else vb[k] = k === "num" ? +v : v;
+    const s = curS(); if (!s || !s.vb || RO()) return; fijaVb(s); const vb = Object.assign({}, s.vb), antes = VERBOS.base(vb.inf), { es, ot } = vbCols(s);
+    vb.per = perVb(vb); if (k === "inf") { vb.inf = v; vb.tipo = VERBOS.tipoDe(v); } else if (k === "per") { const P = VERBOS.personas(vb.reg), L = VERBOS.lista(vb.per), E = L.length ? L : VERBOS.TODAS, N = E.includes(+v) ? E.filter(p => p !== +v) : [...E, +v]; if (!N.some(p => P.includes(p))) return; vb.per = VERBOS.guardaPer(N); LSset("vdmVbPer", vb.per); } else vb[k] = k === "num" ? +v : v; if (!vb.per) delete vb.per;
     if (k === "reg") LSset("vdmVbReg", vb.reg);
     if (vb.inf && !VERBOS.presente(vb.inf)) return toast(t("vbNoEs", { v: vb.inf }), true);
-    commitPending(); pushHist();
+    const yo = ED, tr = vb.inf && ot && ot.lang ? await VBU.traductor(vb, ot.lang) : null; if (ED !== yo) return;                  // la traducción que se sabe sin internet va con las filas nuevas
+    commitPending(); pushHist(); const veo = VERBOS.filasDe(ED.rows.map(r => r.ex || {})), cAntes = VERBOS.colsDe(ED.rows.map(r => r.ex || {})).map(c => c.neg + "|" + c.num);
     if (vb.inf) {
-      const otro = VERBOS.base(vb.inf) !== antes || k === "tipo", llave = r => { const x = r.ex || {}; return x.p + "|" + (x.neg ? 1 : 0) + "|" + (x.num || 1); }, VI2 = new Map(ED.rows.filter(r => (r.ex || {}).p).map(r => [llave(r), r]));
-      const fin = ED.rows.filter(r => !(r.ex || {}).p && !rowEmpty(r)), F = VERBOS.fichas(vb);                     // lo añadido a mano (usted, un ejemplo…) se queda
-      ED.rows = F.map(x => { const ex = { p: x.p }; if (x.neg) ex.neg = 1; if (x.num === 2) ex.num = 2; const y = VI2.get(x.p + "|" + (x.neg ? 1 : 0) + "|" + x.num); if (y && !otro) return y;
-        const r = normRow({ ex }); if (y) r.id = y.id; r.a[es.id] = x.a; r.v[es.id] = x.v; if (ot && ot.lang === "et" && x.et) r.v[ot.id] = x.et; return r; }).concat(fin);
+      const otro = VERBOS.base(vb.inf) !== antes || k === "tipo", llave = r => { const x = r.ex || {}; return x.p + "|" + (x.neg ? 1 : 0) + "|" + (x.num || 1); }, VI2 = new Map(ED.rows.filter(r => (r.ex || {}).p).map(r => [llave(r), r])), fuera = ED.vbFuera = otro || !ED.vbFuera ? new Map() : ED.vbFuera;      // fuera: filas quitadas; si vuelven, con lo que tenían escrito
+      const fin = ED.rows.filter(r => !(r.ex || {}).p && !rowEmpty(r)), C = VERBOS.columnas(vb), OR = VERBOS.conOrden(veo, VERBOS.personas(vb.reg, vb.per)), nc = x => C.findIndex(c => c.neg === x.neg && c.num === x.num), F = VERBOS.fichas(vb).filter(x => VI2.has(VERBOS.casilla(x)) || !veo.includes(x.p) || !cAntes.includes(x.neg + "|" + x.num)).sort((a, b) => nc(a) - nc(b) || OR.indexOf(a.p) - OR.indexOf(b.p));      // las formas de la lista (la casilla que él haya borrado no vuelve), en su orden; lo añadido a mano (un ejemplo…) se queda
+      ED.rows = F.map(x => { const ex = { p: x.p }; if (x.neg) ex.neg = 1; if (x.num === 2) ex.num = 2; const kx = x.p + "|" + (x.neg ? 1 : 0) + "|" + x.num, y = VI2.get(kx) || fuera.get(kx); if (y && !otro) return y;
+        const r = normRow({ ex }); if (y) r.id = y.id; r.a[es.id] = x.a; r.v[es.id] = x.v; if (tr) r.v[ot.id] = tr(x); else if (ot && ot.lang === "et" && x.et) r.v[ot.id] = x.et; return r; }).concat(fin); if (!otro) { const hay = new Set(ED.rows); VI2.forEach((y, kx) => { if (!hay.has(y)) fuera.set(kx, y); }); }
       if (k === "inf" && !VERBOS.presente(vb.inf).cierto) toast(t("vbRegla", { v: VERBOS.base(vb.inf) }));
     }
     const tit = vb.inf ? vb.inf + (vb.f === "2" ? " · no " + vb.inf : "") : "";
     if (ED.draft) { const n0 = String(ED.draft.name || "").trim(); ED.draft.vb = vb; if (tit && (!n0 || n0 === ED.vbTit)) { ED.draft.name = tit; ED.vbTit = tit; } } else { await write({ [`s/${ED.id}/vb`]: vb }); if (tit && (S[ED.id] || {}).name === ED.vbTit) { ED.metaP = Object.assign(ED.metaP || {}, { name: tit }); ED.vbTit = tit; $("vlEdTitle").value = tit; } }
-    if (document.activeElement && document.activeElement.id === "vbInf") document.activeElement.blur(); afterStructural();
+    if (document.activeElement && document.activeElement.id === "vbInf") document.activeElement.blur(); afterStructural(); if (!tr && vb.inf && k !== "reg") traduceVb(true);
   }
-  const fichasVb = L => { const s = curS(), { es } = vbCols(s); return L.filter(r => (r.ex || {}).p && String(r.v[es.id] || "").trim()).map(r => ({ p: r.ex.p, neg: r.ex.neg ? 1 : 0, num: r.ex.num || 1, a: r.a[es.id] || "", v: String(r.v[es.id]).trim() })); };
+  /* 🌐 las casillas de la traducción que estén vacías; lo que venga de un traductor queda marcado 🤖 hasta que él lo confirme */
+  async function traduceVb(solo) {
+    const s = curS(), yo = ED; if (!s || !s.vb || RO() || yo.vbTr) return; if (!solo) commitPending(); fijaVb(s); const { es, ot } = vbCols(s); if (!ot || !ot.lang) return;
+    const w = (r, c) => String(r.v[c.id] || "").trim(), H = realRows().filter(r => (r.ex || {}).p && w(r, es) && !w(r, ot)); if (!H.length) return solo ? undefined : toast(t("vbTrNo"));
+    const b = $("vbTr"); yo.vbTr = true; if (b) b.setAttribute("aria-busy", "true"); let R; try { R = await VBU.traduce(s.vb, H.map(r => ({ p: r.ex.p, neg: r.ex.neg ? 1 : 0, num: r.ex.num || 1, a: r.a[es.id] || "", v: w(r, es) })), ot.lang); } catch (e) { console.warn("vbTr", e); R = { L: [] }; } finally { yo.vbTr = false; if (b) b.removeAttribute("aria-busy"); }
+    if (ED !== yo) return; const P = H.map((r, i) => [ED.rows.find(x => x.id === r.id), R.L[i]]).filter(([r, x]) => r && x && !w(r, ot)); if (!P.length) return toast(t("vbTrMal"), true);
+    commitPending(); pushHist(); P.forEach(([r, x]) => { r.v[ot.id] = x; if (R.red) r.tr[ot.id] = { provider: "tartunlp", at: Date.now() }; }); afterStructural(); toast(t(R.red ? "vbTrMira" : "vbTrOk", { n: P.length }));
+  }
+  const fichasVb = L => { const s = curS(), { es, ot } = vbCols(s); fijaVb(s); return L.filter(r => (r.ex || {}).p && String(r.v[es.id] || "").trim()).map(r => ({ p: r.ex.p, neg: r.ex.neg ? 1 : 0, num: r.ex.num || 1, a: r.a[es.id] || "", v: String(r.v[es.id]).trim(), tr: ot ? String(r.v[ot.id] || "").trim() : "" })); };
   /* la misma tabla y el mismo set desde la lista, sin abrir el editor */
-  async function vbDe(id) { const s = S[id]; if (ED && ED.id === id) await flush(); const { es } = vbCols(s), C = V.cardList(await B.get(P("vlib/c/" + id))); return C.filter(c => (c.ex || {}).p && (c.v || {})[es.id]).map(c => ({ p: c.ex.p, neg: c.ex.neg ? 1 : 0, num: c.ex.num || 1, a: (c.a || {})[es.id] || "", v: c.v[es.id] })); }
+  async function vbDe(id) { const s = S[id]; if (ED && ED.id === id) await flush(); const { es, ot } = vbCols(s), C = V.cardList(await B.get(P("vlib/c/" + id))); const X = VERBOS.fija(C.map(c => ({ a: (c.a || {})[es.id], v: (c.v || {})[es.id], ex: c.ex })), s.vb);
+    return VERBOS.separa(C.map((c, i) => X[i] && (c.v || {})[es.id] ? { p: X[i].p, neg: X[i].neg ? 1 : 0, num: X[i].num || 1, a: (c.a || {})[es.id] || "", v: c.v[es.id], tr: ot ? String(c.v[ot.id] || "").trim() : "" } : null).filter(Boolean), x => x, (x, p) => ({ ...x, p, a: VERBOS.pron(p, /^a /.test(x.a)) })); }
   const vbSub = s => { const v = VERBOS.base(s.vb.inf); return v === "ser" || v === "estar" ? "olema" : ""; };
-  async function vbClase(id) { const s = S[id], F = await vbDe(id); if (F.length) VBU.clase(s.vb.inf, vbSub(s), s.vb, F); }
-  async function vbSet(id) { const s = S[id], F = await vbDe(id); if (F.length) { const n = await VBU.crearSet(s.name, s.vb.inf, F); if (n) V.setEdit(n); } }
+  async function vbClase(id) { const s = S[id], F = await vbu() ? await vbDe(id) : []; if (F.length) VBU.clase(s.vb.inf, vbSub(s), s.vb, F, (vbCols(s).ot || {}).lang); }
+  async function vbSet(id) { const s = S[id], F = await vbu() ? await vbDe(id) : []; if (F.length) { const n = await VBU.crearSet(s.name, s.vb.inf, F); if (n) V.setEdit(n); } }
   function refreshTrConfirmAll() {
     if (!ED) return;
     const marked = ED.rows.some(r => Object.keys(r.tr || {}).some(k => String(r.v[k] || "").trim()));
@@ -1300,14 +1323,15 @@ window.VDVlib = function (V) {
   if (window.VDTr) VDTr.add("#vlTab input[data-v]", inp => {
     const s = curS(), r = ED && !ED.loading ? rowOf(inp) : null; if (!s || !r) return null; const C = textCols(s), c = C.find(x => x.id === inp.dataset.v); if (!c) return null;
     const lang = lgOf(r, c), m = mainCol(s), has = x => x && x !== c && String(r.v[x.id] || "").trim() && lgOf(r, x) && lgOf(r, x) !== lang, o = has(m) ? m : C.find(has);
-    return { lang, word: o ? r.v[o.id] : "", src: o ? lgOf(r, o) : "", auto: !!(o && r.tr && r.tr[o.id]), srcEl: o ? tb().querySelector(`tr[data-id="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"], tr[data-det="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"]`) : null, box: inp.closest(".vlcell") };
+    return { lang, word: o ? r.v[o.id] : "", pre: o ? r.a[o.id] || "" : "", src: o ? lgOf(r, o) : "", auto: !!(o && r.tr && r.tr[o.id]), srcEl: o ? tb().querySelector(`tr[data-id="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"], tr[data-det="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"]`) : null, box: inp.closest(".vlcell") };
   });
 
   function wireVb() {
     const E = $("vlEd");
     E.addEventListener("click", e => { if (!ED || !curS() || !curS().vb) return; const b = e.target.closest("[data-vb]"); if (b) { const [k, v] = b.dataset.vb.split(":"); return void cambiaVb(k, v); }
       if (e.target.closest("#vbOk")) return void cambiaVb("inf", $("vbInf").value.trim().toLowerCase()); if (e.target.closest("#vbLista")) { commitPending(); ED.vbLista = !ED.vbLista; return renderRows(); }
-      if (e.target.closest("#vbClase")) { commitPending(); return VBU.clase(curS().vb.inf, vbSub(curS()), curS().vb, fichasVb(realRows())); }
+      if (e.target.closest("#vbTr")) return void traduceVb();
+      if (e.target.closest("#vbClase")) { commitPending(); return VBU.clase(curS().vb.inf, vbSub(curS()), curS().vb, fichasVb(realRows()), (vbCols(curS()).ot || {}).lang); }
       if (e.target.closest("#vbSet")) { commitPending(); return void (async () => { await saveNow(); if (!ED) return; const s = curS(), n = await VBU.crearSet(s.name, s.vb.inf, fichasVb(realRows())); if (n) V.setEdit(n); })(); } });
     E.addEventListener("keydown", e => { if (e.target.id === "vbInf" && e.key === "Enter") { e.preventDefault(); cambiaVb("inf", e.target.value.trim().toLowerCase()); }
       if (e.target.dataset && e.target.dataset.vbr && (e.key === "Enter" || e.key === "ArrowDown" || e.key === "ArrowUp") && !e.altKey) { const td = e.target.closest("td"), tr = td.parentNode, n = e.key === "ArrowUp" ? tr.previousElementSibling : tr.nextElementSibling, i = n && n.children[td.cellIndex].querySelector("input"); if (i) { e.preventDefault(); i.focus(); i.select(); } } });
@@ -2025,7 +2049,9 @@ window.VDVlib = function (V) {
   function imgsGone(ids) { if (ED) { let ch = false; ED.rows.forEach(r => { if (ids.includes(r.img)) { r.img = ""; r.imgM = false; autoImg(r); ch = true; } }); if (ch) { renderRows(); scheduleSave(); } } }
 
   NAV.def("fc", { hay: id => !!S[id], nombre: id => (S[id] || {}).name || "", ids: id => sortItems(kidsS(sFol(S[id] || {}))).map(x => x.id),                              // v0.42-b1.2: ‹ ›
-    abrir: async id => { await openEd(id, { push: false }); if (ED && ED.id === id) { V.navReplace(); window.scrollTo(0, 0); } } });
+    abrir: async id => { await openEd(id, { push: false }); if (ED && ED.id === id) { V.navReplace(); window.scrollTo(0, 0); } },
+    tit: "vlNewSet", dup: async id => { if (ED && ED.id === id) commitPending(); const c = await copyItems([{ k: "s", id }], sFol(S[id]), { label: t("duplicate") }), n = c && c[0] ? c[0].id : null; for (let i = 0; n && !S[n] && i < 60; i++) await new Promise(r => setTimeout(r, 50)); return n; },      // hasta que llega a la lista
+    nuevo: id => { const s = S[id] || {}, c = mainCol(s) || {}; return newSet(sFol(s), s.vb || esPro(c) ? "v" : c.art ? "n" : "o"); } });                  // otra lista igual: palabras, verbos o frases
   return { nuevoEd, has: id => !!S[id], teacherOn, teacherOff, render, relang, navState, applyNav, leave: () => flush(), flush, restore, migrate, fullBackup, openPublicData, usage, imgsGone, imgWords, bibCard, bibAll, bibEditing, fichas, corrigeFicha, setRows, wordCards, pendingFc,
     abrir: id => openEd(id), newSet: pid => newSet(pid === undefined ? X.cur : pid), newFolder: pid => newFolder(pid === undefined ? X.cur : pid), openFc, publish,
     _state: () => ({ F, S, X, ED }) };

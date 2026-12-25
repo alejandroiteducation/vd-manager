@@ -31,7 +31,7 @@ shutil.copytree(os.path.join(ci, "vdmanager"), os.path.join(ci, "site"))
 p = os.path.join(ci, "site", "index.html"); s = open(p, encoding="utf-8").read()
 s2 = re.sub(r"const FIREBASE_CONFIG = \{.*?\n\};", "const FIREBASE_CONFIG = null;", s, count=1, flags=re.S)
 if s2 == s: sys.exit("No encuentro FIREBASE_CONFIG en index.html")
-s2 = s2.replace("<head>", "<head><script>window.VDM_NUEVO = \"g\"; window.VDM_LISTA = \"n\"</script>", 1)      # v0.41-b2: al salir de algo recién creado, «Guardar» sin preguntar (js/nuevo.js)
+s2 = s2.replace("<head>", "<head><script>window.VDM_NUEVO = \"g\"; window.VDM_LISTA = \"n\"; window.VDM_ESC = \"no\"</script>", 1)      # v0.41-b2: al salir de algo recién creado, «Guardar» sin preguntar (js/nuevo.js)
 open(p, "w", encoding="utf-8").write(s2)
 PYEOF
 [ $? -eq 0 ] || exit 1
@@ -97,7 +97,7 @@ run "Fase 15 · proveedor MyMemory, caché y clave local" node test-traduccion.j
 run "v0.40-b5 · diccionario es·en·et·ru: dos sentidos, tildes, ¿Querías decir…?, filtro" node test-diccionario.js "$APP"
 run "v0.40-b6 · frases: TartuNLP y MyMemory con respaldo, qué se traduce, chivatos, et/en/ru en la pregunta y el importador" node test-frases.js "$APP"
 run "v0.43-b1 · 18A Historia, núcleo: conversión comparada con el código de la v0.42, claves del repaso, qué se abre, sellos, deberes, banco «hasta aquí», duplicados, JSON y teoría" node test-18a-core.js
-run "v0.44 · núcleo: verbos (8 personas, regulares conocidos, pronombre omitible, con se, como gustar), escenarios, objetos por nombre, JSON con esc/obj/frases, textos en los cuatro idiomas y contraste de los ocho temas" node test-44-core.js "$APP"
+run "v0.44 · núcleo: verbos (12 pronombres, traducir números y formas, regulares conocidos, pronombre omitible, con se, como gustar), escenarios, objetos por nombre, JSON con esc/obj/frases, textos en los cuatro idiomas y contraste de los ocho temas" node test-44-core.js "$APP"
 run "v0.43-b2 · Historia, núcleo: campos nuevos (esc, help, alt, no, pt), clave del repaso, tildes, jefes por tramos (2000 partidas simuladas por modo y acierto), recuadros, 📖 Ver la regla y 🔁 Actualizar desde un JSON" node test-43b2-core.js
 runb "v0.44 · interfaz: medidas de cada pantalla (360 a 1920 px), temas y animaciones, verbos, finales y escenarios (escritorio + móvil)" "$PY" test-44-demo.py todo
 runb "v0.43-b2 · Historia: motor con las etapas de verdad, escribir, «También se dice», arrastrar, dos voces, sonido, globos, jefes jugados, datos por pregunta y 🔁 Actualizar con un alumno a medias; lo grabado, con las reglas de verdad (1366×768, 390×844 y 360×640)" "$PY" test-43b2-demo.py

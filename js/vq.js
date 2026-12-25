@@ -83,10 +83,11 @@
   const ESCRIBE = I => ["anagrama", "traduce", "dictado", "escribe"].includes(I.tipo) || (I.tipo === "hueco" && I.modo !== "elegir");
   const ORAL = I => I.tipo === "voz";
   const huecosDe = s => QM ? QM.huecos(s) : [];
+  const VB = () => root.VERBOS;
   /* incorrectas automáticas: del pool del set, sin repetir ninguna válida ni entre sí */
   function autoInc(validas, n, ctx, R, extra, conImg) {          // b6 (F0): conImg(v) → solo las que tienen imagen
     const no = new Set([...(validas || []), ...(extra || [])].map(sinArt));
-    return shuffle(uniq((ctx.pool || []).filter(v => v && !no.has(sinArt(v)) && (!conImg || conImg(v)))), R).slice(0, Math.max(0, n));
+    return shuffle(uniq((ctx.pool || []).filter(v => v && !no.has(sinArt(v)) && (!conImg || conImg(v)) && !(VB() && (validas || []).some(x => VB().confunde(x, v))))), R).slice(0, Math.max(0, n));      // v0.44-b6.1: «ella es» no es falsa de «él es»
   }
 
   /* 🎲 automático: la ficha de palabra se convierte en una pregunta concreta (como hacen los juegos con QG) */
@@ -115,7 +116,7 @@
     let o;
     if (k === "elegir") o = { tipo: "elegir", texto: "", correcta: [es], auto_incorrectas: true, media };
     else if (k === "elegir_et") o = { tipo: "elegir", texto: w.et, correcta: [es], auto_incorrectas: true, media: {} };
-    else if (k === "traduce") o = { tipo: "traduce", texto: w.et || w.en, idioma_o: w.et ? "et" : "en", idioma: "es", correcta: valid, media: {} };
+    else if (k === "traduce") o = { tipo: "traduce", texto: w.et || w.en, idioma_o: w.et ? "et" : "en", idioma: "es", correcta: w.et && VB() ? uniq([...valid, ...VB().mismas(es)]) : valid, media: {} };
     else if (k === "letras") o = { tipo: "letras", texto: w.es, media };
     else if (k === "anagrama") o = { tipo: "anagrama", texto: w.es, pista: w.et || w.hint || "", media };
     else if (k === "escribe_img") o = { tipo: "escribe", texto: "", correcta: valid, media };

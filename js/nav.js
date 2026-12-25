@@ -4,6 +4,8 @@
    - Cada pantalla se apunta una vez: NAV.def(clase, {ids(id) → vecinos si no se viene de la lista, hay(id), nombre(id), abrir(id) → guarda lo que haya y abre}).
    - ORDEN: el de la lista de la que se viene (misma carpeta, orden y búsqueda). La lista lo da al pintarse, NAV.orden(clase, ids), y se queda quieto mientras se edita:
      si está por fecha, guardar un set no lo cambia de sitio a mitad de camino.
+   - v0.44-b6.1 · «Duplicar» y «Nuevo» junto a las flechas (Flashcards, Sets, Actividades y Vídeos): def también admite dup(id) → id de la copia (guarda antes lo que haya)
+     y nuevo(id) → empieza otro del mismo tipo y en la misma carpeta; tit = clave del nombre entero («Nuevas flashcards»…). La copia se abre y queda detrás del original.
    - También: el efecto al mover una ficha (NAV.arrastra) y el destello de lo que acaba de cambiar de sitio (NAV.brilla). */
 window.VDNav = V => {
   const { t, esc } = V, K = {}, O = {}; let yendo = false;
@@ -17,14 +19,20 @@ window.VDNav = V => {
   const lado = (k, id, d) => { const L = lista(k, id), i = L.indexOf(id); return i < 0 ? null : L[i + d] || null; };
   /* propio: la ventana guarda ella y luego llama a NAV.salta (plantillas); si no, el clic lo lleva este archivo */
   function html(k, id, { propio = false } = {}) {
-    if (id == null || !K[k]) return ""; const L = lista(k, id), i = L.indexOf(id); if (i < 0 || L.length < 2) return "";
+    if (id == null || !K[k]) return ""; const L = lista(k, id), i = L.indexOf(id), o = K[k]; if (i < 0) return "";
+    const ac = propio || !o.dup ? "" : `<span class="nvacc">${[["dup", "⧉", t("duplicate"), t("duplicate")], ["nuevo", "＋", t("nvNuevo"), t(o.tit)]].map(([a, ic, tx, n]) => `<button type="button" class="btn small" data-nva="${a}" data-nvk="${esc(k)}" data-nvi="${esc(id)}" title="${esc(n)}" aria-label="${esc(n)}"><span aria-hidden="true">${ic}</span><span class="nvtx">${esc(tx)}</span></button>`).join("")}</span>`; if (L.length < 2) return ac;
     const b = (d, ch, key) => { const to = L[i + d], n = to ? t(d < 0 ? "nvPrevN" : "nvNextN", { n: K[k].nombre(to) || "—" }) : t(d < 0 ? "nvPrev" : "nvNext");
       return `<button type="button" class="btn small" data-nvd="${d}"${propio ? "" : ` data-nvk="${esc(k)}" data-nvi="${esc(id)}"`} ${to ? "" : "disabled"} title="${esc(n)} (Alt+${key})" aria-label="${esc(n)}">${ch}</button>`; };
-    return `<span class="sewnav nvnav">${b(-1, "‹", "←")}<span class="muted sewnavn">${i + 1} / ${L.length}</span>${b(1, "›", "→")}</span>`;
+    return `<span class="sewnav nvnav">${b(-1, "‹", "←")}<span class="muted sewnavn">${i + 1} / ${L.length}</span>${b(1, "›", "→")}</span>${ac}`;
   }
   async function salta(k, to, L) { if (yendo || !to || !K[k]) return; yendo = true; if (L) O[k] = L.slice(); try { await K[k].abrir(to); } catch (e) { console.error(e); V.toast(t("loadError"), true); } finally { yendo = false; } }
   const ir = (k, id, d) => salta(k, lado(k, id, d), lista(k, id));
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-nvk]"); if (b && !b.disabled) { e.preventDefault(); ir(b.dataset.nvk, b.dataset.nvi, +b.dataset.nvd); } });
+  async function copia(k, id) {
+    if (yendo) return; yendo = true; let n = null; const L = lista(k, id).slice(); try { n = await K[k].dup(id); for (let i = 0; n && i < 60 && !K[k].hay(n); i++) await new Promise(r => setTimeout(r, 50)); } catch (e) { console.error(e); V.toast(t("saveError"), true); } finally { yendo = false; }
+    if (n) { L.splice(L.indexOf(id) + 1, 0, n); await salta(k, n, L); }
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-nvk]"); if (b && b.dataset.nva) { e.preventDefault(); const { nvk: k, nvi: id } = b.dataset; return void (b.dataset.nva === "dup" ? copia(k, id) : yendo || K[k].nuevo(id)); }
+    if (b && !b.disabled) { e.preventDefault(); ir(b.dataset.nvk, b.dataset.nvi, +b.dataset.nvd); } });
   document.addEventListener("keydown", e => {
     if (e.defaultPrevented || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     const d = e.key === "ArrowLeft" ? -1 : 1; if ($("menu") && $("menu").classList.contains("on") || document.querySelector(".ovl")) return;

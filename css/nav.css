@@ -2,6 +2,8 @@
 .nvrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nvnav{margin-right:0}
 .nvnav .btn[disabled]{opacity:.35}
+.nvacc{display:inline-flex;gap:6px}.nvacc .btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+@media (max-width:899px){.nvacc .btn{min-width:44px;justify-content:center;padding:0 8px}.nvacc .nvtx{display:none}.nvacc .btn>span:first-child{font-size:var(--t18);line-height:1}}
 #mbox>.nvnav,.exsheetbox>.nvnav{display:flex;width:max-content;margin-bottom:10px}
 @media(max-width:640px){.infhead .inftt{order:9;flex-basis:100%}}
 /* confirmar: la tecla de cada botón (S / N) y el botón elegido, a la vista */
@@ -23,7 +25,11 @@ tr.vlr.nvmov td{background:transparent}
 .sewbar .sewb2{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media(max-width:640px){.sewbar .sewacts{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}}
 .sewacts{display:inline-flex;flex-wrap:wrap;gap:8px}
-@media(max-width:640px){#vlEd .edtop #vlSave{order:9;flex-basis:100%;text-align:right}}
+/* v0.44-b6.1 · en el móvil caben en una línea: volver, ‹ › (hasta 430 px, sin el «3 / 12»), Duplicar, Nuevo y Guardar. «Guardado» no se escribe (solo si falla) */
+@media(max-width:640px){#vlEd .edtop{gap:4px}#vlEdBack{min-width:44px;padding:0 6px;justify-content:center}#vlEdBack .nvtx{display:none}#vlEd .edtop .nvnav,#vlEd .edtop .nvacc{gap:4px}#vlEdSave{padding:0 10px}
+  #vlEd .edtop #vlSave:not(.bad){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#vlEd .edtop #vlSave.bad{order:9!important;flex-basis:100%!important;text-align:right}}
+@media(max-width:430px){#vlEd .edtop .sewnavn{display:none}}
+@media(max-width:379px){:is(.nvrow,.cledtop,.vdtop) .sewnavn{display:none}}
 /* ⧉ de la ficha, a la vista */
 table.vltab th.c-acts{width:150px}
 @media(max-width:640px){

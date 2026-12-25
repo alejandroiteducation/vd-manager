@@ -3385,7 +3385,7 @@ window.VDGame = function (V) {
   return {
     quickPlay,
     openSetup: (p, c, a, o) => { H.mode = "setup"; return openSetup(p, c, a, o); }, setupPop, openBoard, showHost: () => { H.mode = "game"; showHost(); },
-    statCell, statKey, statsFromHw, realDiff, mode: () => H.mode, dropCards: id => { delete CARDS[id]; delete SETQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar
+    statCell, statKey, statsFromHw, realDiff, mode: () => H.mode, relang: () => { if (H.mode === "setup" && SU) { readSetupInputs(); renderSetup(); } }, dropCards: id => { delete CARDS[id]; delete SETQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar
     plays: name => Object.values(HIST || {}).filter(g => (g.banks || []).includes(name)).length,
     onRoom, studentGame, stopAll, lobbyExtra, bindLobby, renderLeagues, renderHistory, teacherOn, teacherOff,
     ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS, _ms: () => MS, _chest: () => CHEST.map(x => x.slice()), _bd: () => BD, EN: g => EN(g || G()),

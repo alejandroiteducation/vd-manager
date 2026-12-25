@@ -74,7 +74,7 @@ window.VDStoryStudent = function (V) {
     S.cur = null;
   }
   /* 18C · escenario publicado y sitio de cada mundo (los mismos aunque solo haya uno abierto) */
-  const escK = () => { const k = (S.cur && S.cur.m || {}).esc; return VI.enE(k) ? k : ""; }, sitDe = wid => { const k = escK(); return k ? ESC.asigna(k, vals(S.cur.m.worlds))[wid] : null; };
+  const escK = () => { const m = S.cur && S.cur.m; return m && window.ESC ? ESC.de(m, vals(m.worlds)) : ""; }, sitDe = wid => { const k = escK(); return k ? ESC.asigna(k, vals(S.cur.m.worlds))[wid] : null; };
   const vista = (w, i) => { const k = escK(); if (!k) return {}; const L = i == null ? w.et.flatMap(e => e.nodes) : w.et[i].nodes, u = L.map(n => S.cur.prog[n.id]).filter(x => x && x.at).sort((a, b) => b.at - a.at)[0]; return { esc: k, sit: sitDe(w.id), pose: u && !(u.s >= 1) ? "anima" : "neutra" }; };
   const marcaFr = (wid, n) => { if (((S.cur.fr || {})[wid] || 0) >= n) return; S.cur.fr = Object.assign({}, S.cur.fr, { [wid]: n }); B.update(PP("fr"), { [wid]: n }).catch(e => console.error(e)); };
   /* 💬 al llegar: una vez y solo en los mundos que aún no ha empezado · tocando a la guía, otra vez */
@@ -364,5 +364,5 @@ window.VDStoryStudent = function (V) {
       };
       drawShop(); } });
   }
-  return { meRender, meList, stuOff, openStory, closeStory, _S: S };
+  return { meRender, meList, stuOff, openStory, closeStory, relang: () => { if (S.ov && S.cur) draw(); }, _S: S };
 };

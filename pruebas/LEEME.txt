@@ -421,3 +421,9 @@ Adaptadas, y por qué:
   menú del móvil (Material y Más): 8a, 11b, 11c, 11d, 11e, 12a, 13-0-demo, 13-0-frame, 14-0, 14a · Salir está en Más: 16a · borrar un set por ⋯: 17 · verde nuevo de la casilla elegida: 7a ·
   tras quedarse sin vidas sale la cuenta atrás en vez de «Repetir», y el final se anima: 18a, 12b · salir del editor antes de cambiar de sección: 15b · ci.sh abre las listas en tabla o tarjetas como antes (VDM_LISTA) ·
   11e G3 pedía las pestañas de submundos, que no existen desde la 18A: fallaba también con la v0.43-b2.1.
+
+v0.44-b6.1 (correcciones de la interfaz nueva):
+test-44-core.js · además: 12 pronombres y su orden, listas de la b6, números es ↔ et · en · ru (ida y vuelta), formas verbales y su estonio (js/trformas.js), escenario automático (ESC.de).
+test-44-demo.py · c 14–35: elegir pronombres, traducción en clase, la tabla como la lista, «tema on», traducir números y formas con y sin traductor, Duplicar y Nuevo, idioma sin recargar · e 23–28: escenario automático (alumno, vista previa y Ajustes).
+VDM_ESC = "no" en la página (la ponen ci.sh y quien prepare la copia de demo): las pruebas de antes miran la Historia sin dibujo. Las del escenario automático la anulan.
+Adaptadas: comprobar.py T2 lee también i18n/s44vb.js (se carga a demanda) · 13-0-offline F0: fuera de SHELL van también js/trformas.js, js/verbos-ui.js, css/verbos-ui.css e i18n/s44vb.js (solo el profesor).

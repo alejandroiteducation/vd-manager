@@ -114,7 +114,7 @@ window.VDStoryCore = (function () {
   const TRAD = ["et", "en", "ru"], SAL = ["aviso", "vida", "leer"];
   /* tiempo de lectura propuesto: unas 100 palabras por minuto (A1), de 10 s a 10 min */
   const leeMin = txt => { const n = words(String(txt || "").replace(/[|*#-]+/g, " ")); return n ? Math.max(10, Math.min(600, Math.round(n * 0.6 / 5) * 5)) : 0; };
-  const OBJS = ["base", "teoria", "cartas", "lectura", "escucha", "video", "juego", "cofre", "repaso", "especial", "final"], ESCS = ["espana", "mexico", "colombia", "argentina", "guinea", "piratas"], escOk = k => ESCS.includes(k) ? k : "";
+  const OBJS = ["base", "teoria", "cartas", "lectura", "escucha", "video", "juego", "cofre", "repaso", "especial", "final"], ESCS = ["espana", "mexico", "colombia", "argentina", "guinea", "piratas"], escOk = k => ESCS.includes(k) || k === "no" ? k : "";
   function normNode(n) {
     if (!n || !KINDS[n.k]) return null;
     const o = { id: str(n.id) || rid(), k: n.k, name: str(n.name).slice(0, 80) };

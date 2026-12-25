@@ -25,7 +25,7 @@ def files():
     shell = json.loads("[" + re.search(r"const SHELL = \[(.*?)\];", sw, re.S).group(1).strip().rstrip(",") + "]")
     have = {s[2:] for s in shell if s != "./"}; need = set(app_files())
     lazy = {s[2:] for s in json.loads("[" + re.search(r"const A_DEMANDA = \[(.*?)\];", sw, re.S).group(1) + "]")}; need -= lazy
-    ok("F0 el diccionario existe y no está en SHELL (los alumnos no lo descargan); fuera de SHELL solo van, además, escenarios y letras (v0.44)", "data/diccionario.json.gz" in lazy and all(x.startswith(("esc/", "fonts/")) for x in lazy - {"data/diccionario.json.gz"}) and not (lazy & have) and all(os.path.isfile(os.path.join(APP, x)) for x in lazy), lazy)
+    ok("F0 el diccionario existe y no está en SHELL (los alumnos no lo descargan); fuera de SHELL solo van, además, escenarios y letras (v0.44)", "data/diccionario.json.gz" in lazy and all(x.startswith(("esc/", "fonts/")) or x in ("js/trformas.js", "js/verbos-ui.js", "css/verbos-ui.css", "i18n/s44vb.js") for x in lazy - {"data/diccionario.json.gz"}) and not (lazy & have) and all(os.path.isfile(os.path.join(APP, x)) for x in lazy), lazy)
     ok("F1 SHELL tiene todos los archivos de la app", need <= have, sorted(need - have)[:10])
     ok("F2 SHELL no tiene archivos que no existen", have <= need, sorted(have - need)[:10])
     ok("F3 versión del SW = APP_VERSION", re.search(r'VERSION = "([^"]+)"', sw).group(1) == re.search(r'APP_VERSION = "([^"]+)"', ix).group(1))

@@ -87,10 +87,12 @@
   const isQ = c => c && c.type === "q" && String(c.q || "").trim() && String(c.a || "").trim();
   const wrongs = c => [c.w1, c.w2, c.w3].map(x => String(x || "").trim()).filter(Boolean);
   const alts = c => String(c.alt || "").split("|").map(x => x.trim()).filter(Boolean);
+  /* v0.44-b6.1 · verbos: dos formas con el mismo estonio («él es» y «ella es» = tema on; «usted es» y «vosotros sois» = teie olete) valen las dos: ninguna puede salir como falsa de la otra */
+  const gemela = (c, d) => { const V = root.VERBOS; return !!(V && c !== d && c.et && d.et && c.art && d.art && keyOf(c.et) === keyOf(d.et) && V.esPron(c.art) && V.esPron(d.art)); };
   /* distractores: otras fichas del mismo banco primero; si no llegan, de los demás bancos elegidos */
   function distract(pool, c, field, n, fmt) {
     const own = keyOf(fmt ? fmt(c) : c[field]), seen = new Set([own]), out = [];
-    const take = arr => { for (const d of shuffle(arr)) { if (out.length >= n) return; const v = fmt ? fmt(d) : String(d[field] || "").trim(), k = keyOf(v); if (!v || seen.has(k)) continue; seen.add(k); out.push(v); } };
+    const take = arr => { for (const d of shuffle(arr)) { if (out.length >= n) return; const v = fmt ? fmt(d) : String(d[field] || "").trim(), k = keyOf(v); if (!v || seen.has(k) || gemela(c, d)) continue; seen.add(k); out.push(v); } };
     take(pool.filter(d => d !== c && d._b === c._b)); take(pool.filter(d => d !== c && d._b !== c._b));
     return out;
   }
@@ -144,7 +146,7 @@
       case "ipick": { const ch = choice(withArt(c), distract(W.filter(d => d.img), c, null, 3, withArt)); return { t, im: img, ...ch, lbl: "🖼 " + withArt(c), x: c.hint || "" }; }
       case "iwrite": return { t, im: img, a: c._es || c.es, al: c.art ? [c.art + " " + (c._es || c.es)] : [], lbl: "🖼✍ " + c.es, sp: "" };
       case "match": {
-        const useImg = !!c.img, mates = shuffle(W.filter(d => d !== c && (useImg ? d.img : d.et))).filter((d, i, arr) => arr.findIndex(x => keyOf(x.es) === keyOf(d.es)) === i && keyOf(d.es) !== keyOf(c.es)).slice(0, 3);
+        const useImg = !!c.img, mates = shuffle(W.filter(d => d !== c && (useImg ? d.img : d.et))).filter((d, i, arr) => arr.findIndex(x => keyOf(x.es) === keyOf(d.es)) === i && keyOf(d.es) !== keyOf(c.es) && !gemela(c, d)).filter((d, i, arr) => !arr.slice(0, i).some(x => gemela(x, d))).slice(0, 3);
         const pr = [c, ...mates].map(d => ({ l: useImg ? { im: d.img } : { tx: d.et }, r: withArt(d) }));
         return { t, pr, ro: shuffle(pr.map((p, i) => i)), lbl: "🔗 " + pr.map(p => p.r).join(" · ") };
       }
@@ -158,7 +160,7 @@
       }
       case "mean": { const ch = choice(c.et, distract(W.filter(d => d.et), c, "et", 3)); return { t, w: withArt(c), im: img, ...ch, sp: withArt(c), lbl: "❓ " + withArt(c) + " → " + c.et }; }
       case "pick": { const ch = choice(withArt(c), distract(W, c, null, 3, withArt)); return { t, w: c.et, ...ch, lbl: "🔘 " + c.et + " → " + withArt(c) }; }
-      case "etes": return { t, w: c.et, a: c._es || c.es, al: c.art ? [c.art + " " + (c._es || c.es)] : [], im: "", lbl: "🇪🇪→🇪🇸 " + c.et + " → " + c.es };
+      case "etes": return { t, w: c.et, a: c._es || c.es, al: (c.art ? [c.art + " " + (c._es || c.es)] : []).concat(...W.filter(d => gemela(c, d)).map(d => [withArt(d), d.es])), im: "", lbl: "🇪🇪→🇪🇸 " + c.et + " → " + c.es };
       case "art": { const o = c.art === "el" || c.art === "la" ? ["el", "la"] : ["los", "las"]; return { t, w: c.es, im: img, o, a: o.indexOf(c.art), lbl: "el/la " + withArt(c) }; }
       case "gap": { const s = String(c.gap).replace(/_{2,}/, "___"); return { t, w: s, a: c.es, al: [], h: c.et || "", im: img, lbl: "🧩 " + s.replace("___", "[" + c.es + "]") }; }
       case "dict": { const it = c._it; return { t, a: c.es, al: [], sp: c.es, it: it && it.kind === "word" ? it : null, lbl: "✍️ " + c.es }; }

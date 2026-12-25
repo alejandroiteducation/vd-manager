@@ -1044,5 +1044,5 @@ window.VDSetEd = function (V) {
   }
   wire();
   const draftAud = id => id === "__new" && W && W.aud ? W.aud.data : W && W.baud && W.baud[id] ? W.baud[id].data : null;
-  return { nuevoEd, open, close, leave, cur, onHead, openWin, closeWin: () => closeWin(), renderList, draftAud, _print: (qs, g) => V.printCards(qs, g), isOpen: () => !!S, win: () => !!W, navWin, _st: () => ({ S, W }) };
+  return { nuevoEd, open, close, leave, cur, onHead, openWin, closeWin: () => closeWin(), renderList, draftAud, _print: (qs, g) => V.printCards(qs, g), isOpen: () => !!S, win: () => !!W, navWin, relang: () => { if (!S) return; if (W) try { W.q = readForm(); } catch (e) {} render(); if (W) renderWin(); }, _st: () => ({ S, W }) };
 };

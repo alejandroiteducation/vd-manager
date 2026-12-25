@@ -54,7 +54,7 @@ r = subprocess.run(["node", "-e", js, APP], capture_output=True, text=True)
 try: o = json.loads(r.stdout.strip().splitlines()[-1]); ok(f"T1 textos: las {o['n']} claves en español también en estonio", not o["miss"] and o["n"] > 1000, o["miss"][:10])
 except Exception as e: ok("T1 textos ES/ET", False, (e, r.stderr[:300]))
 js2 = r"""global.window=global; const fs=require('fs'), p=require('path'), d=process.argv[1], h=fs.readFileSync(p.join(d,'index.html'),'utf8');
-for (const m of h.matchAll(/<script src="(i18n\/[^"]+)"/g)) eval(fs.readFileSync(p.join(d,m[1]),'utf8'));
+for (const m of [...h.matchAll(/<script src="(i18n\/[^"]+)"/g), ...fs.readFileSync(p.join(d,'sw.js'),'utf8').matchAll(/"\.\/(i18n\/[^"]+)"(?=[^\]]*esc\/)/g)]) eval(fs.readFileSync(p.join(d,m[1]),'utf8'));
 const V=s=>(String(s).match(/\{\w+\}/g)||[]).filter(x=>!/^\{[ab]\}$/.test(x)).sort().join(), es=I18N.es, en=I18N.en;
 console.log(JSON.stringify({n:Object.keys(es).length, miss:Object.keys(es).filter(k=>en[k]==null), vars:Object.keys(es).filter(k=>en[k]!=null&&V(es[k])!==V(en[k])), ready:!!en._ready}));"""
 r = subprocess.run(["node", "-e", js2, APP], capture_output=True, text=True)

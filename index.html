@@ -741,8 +741,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.44-b6";
-const APP_BUILD = "42ca090";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.44-b6.1";
+const APP_BUILD = "d2d48dd";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -787,7 +787,15 @@ function applyLang() {
 const lastMsg = {};
 function setMsg(id, k, cls) { const e = $(id); e.className = "msg " + (cls || ""); e.textContent = t(k);
   if (id === "dbMsg") lastMsg.db = { k, cls }; if (id === "jMsg") lastMsg.j = { k, cls }; }
-$("lang").onchange = e => { LANG = e.target.value; LSset("vdmLang", LANG); applyLang(); };
+/* v0.44-b6.1: las pantallas que applyLang no repinta (antes había que recargar): 🧲 y su editor, el editor de un set, Crear set, la preparación de una partida, las pestañas de Vídeos y la Historia del alumno */
+function repintaIdioma() {
+  const pon = f => { try { f(); } catch (e) { console.error(e); } };
+  if (window.GM && GM.relang) pon(GM.relang); if (window.SSTORY && SSTORY.relang) pon(SSTORY.relang);
+  if (!user || user.anon) return;                                                       // también con la partida delante: al volver, el panel ya está en el otro idioma
+  if (MAIN === "vid") pon(renderVidTabs); if (window.SE && SE.cur()) return pon(SE.relang);
+  if (MAIN === "cl" || (MAIN === "banks" && NS.open)) pon(renderCurrent);
+}
+$("lang").onchange = e => { LANG = e.target.value; LSset("vdmLang", LANG); applyLang(); repintaIdioma(); };
 $("hdrTm").onclick = () => openModal(`<div id="tmBox"></div><div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`, { onOpen: m => TEMA.panel(m.querySelector("#tmBox"), k => esc(t(k))) });      // v0.44-b1: colores, también para los alumnos
 function toast(msg, bad) { const d = document.createElement("div"); d.className = "toast" + (bad ? " bad" : ""); d.textContent = msg; $("toasts").append(d); setTimeout(() => d.remove(), 3200); }
 
@@ -1376,7 +1384,7 @@ function setCardHTML(h, fav, mode) {                                            
 const navOrden = arr => { if (!window.NAV) return; NAV.orden("set", arr.filter(h => h.motor === "q").map(h => h.id)); NAV.orden("tpl", arr.filter(h => ["ex", "pz"].includes(h.motor)).map(h => h.id)); };
 function navSets() {
   const vec = tpl => id => sortSets(setsList().filter(h => (h.motor !== "q") === tpl && setFolder(h) === setFolder(SETS[id] || {}))).map(h => h.id), nombre = id => setTitle(SETS[id] || {}), fija = id => !!(window.OFF && OFF.orig("sets", id));      // sin conexión, lo que venía en la copia no se edita
-  NAV.def("set", { ids: vec(false), nombre, hay: id => !!(SETS || {})[id] && !fija(id), abrir: async id => { await SE.open(id, { push: false }); if (SE.cur() === id) navReplace(); } });
+  NAV.def("set", { ids: vec(false), nombre, hay: id => !!(SETS || {})[id] && !fija(id), abrir: async id => { await SE.open(id, { push: false }); if (SE.cur() === id) navReplace(); }, tit: "s14bCreate", dup: id => copySet14(id), nuevo: id => openNewSet({ folder: setFolder(SETS[id] || {}) }) });
   NAV.def("tpl", { ids: vec(true), nombre, hay: id => !!(SETS || {})[id] && !fija(id), abrir: id => { setEdit(id); } });
 }
 function renderSets14() {
@@ -1590,7 +1598,7 @@ function renderFav14() {
 const TIEMPOS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 function openNewSet(pre) {
   pre = pre || {};
-  Object.assign(NS, { open: true, forma: pre.forma || "manual", title: "", desc: "", folder: BF.cur || "", portada: "", vis: "", tipo: pre.forma === "paste" ? "" : pre.forma === "flash" ? "auto" : "elegir", tiempo: 20,
+  Object.assign(NS, { open: true, forma: pre.forma || "manual", title: "", desc: "", folder: pre.folder != null ? pre.folder : BF.cur || "", portada: "", vis: "", tipo: pre.forma === "paste" ? "" : pre.forma === "flash" ? "auto" : "elegir", tiempo: 20,
     text: "", file: null, flash: new Set(pre.flash || []), pick: pre.pick || null, fcc: null, tpl: "", words: "", tplImgs: null, tplLang: "", res: null, err: "", idioma: "" });
   const go = async () => { if (!await salir()) { NS.open = false; return; } if (window.VL && NS.flash.size && ![...NS.flash].every(id => VL.has(id))) { NS.open = false; return; }      // el set de origen se ha descartado
     if (ED || (window.SE && SE.cur())) await leaveEditor(); if (MAIN !== "banks") { MAIN = "banks"; LSset("vdmMain", MAIN); } AS.sub = "sets"; applyMain(); renderNewSet(); navPush(); window.scrollTo(0, 0); setTimeout(() => { const i = $("nsTitle"); if (i) i.focus(); }, 30); };
@@ -3384,6 +3392,8 @@ const LIBS = {
   vimeo: "https://player.vimeo.com/api/player.js"
 };
 const libWait = {};
+/* archivos de la app que no hacen falta al abrirla (A_DEMANDA en sw.js): se piden una vez; si falla, se puede volver a intentar */
+const jsWait = {}, cargaJs = (...L) => Promise.all(L.map(u => jsWait[u] || (jsWait[u] = new Promise((res, rej) => { const c = /css$/.test(u), s = document.createElement(c ? "link" : "script"); if (c) { s.rel = "stylesheet"; s.href = u; } else s.src = u; s.onload = res; s.onerror = () => { delete jsWait[u]; s.remove(); rej(new Error("js " + u)); }; document.head.append(s); }))));
 const loadScript = k => libWait[k] || (libWait[k] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = LIBS[k]; s.onload = res; s.onerror = () => { delete libWait[k]; rej(new Error("lib " + k)); }; document.head.append(s); }));
 const slug = s => (String(s || "set").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "set").slice(0, 60);
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
@@ -5069,7 +5079,7 @@ const VDM = {
   navPush: x => navPush(x), navReplace: () => navReplace(), bankPath: b => { const p = bfPath(bankFolder(b)).map(x => x.name).join(" › "); return p || catName(b.cat); },
   getImg, conCabecera, hasImg: id => !!(imgs && imgs[id]), imgsReady: () => IMGS_OK, autoImg: es => imgsAuto(es)[0] || "",
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
-  lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
+  carga: cargaJs, lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */
   AVS, avLabel, letters, banList, qrSvg, loadScript, roomLobby, lobbyOrder, lobbyNew, qrIsBig, ariaTgl, MAIN: () => MAIN, inStu: () => MAIN === "class" && LV.sub === "stu", cardList, speak, nextOrder, pathText, duplicateLib, moveLibModal, deleteLib,
   homeOrMe: () => user && !user.anon ? openDash() : user && user.cand && window.CU ? CU.retry() : window.STUD ? STUD.homeOrMe() : show("sHome"),
@@ -5079,7 +5089,7 @@ const VDM = {
   starBtn: (k, id, on) => starBtn(k, id, on),                                                    // 14.0: ☆ Favoritos
   deleteImgs: ids => deleteImgs(ids),                                                             // 14.0: 🗑 Borrar imagen desde la ficha
   /* 14C · editor del set (js/seteditor.js) */
-  sets: () => SETS || {}, fcCardsBox, newSetFrom: (ids, pick) => openNewSet({ forma: "flash", flash: ids, pick }), qName, tipoOpts, formasPickerHTML, wireFormas, aplicarFormas, fmDefault, tiempoOpts, tiempoInput, leerTiempo, fcLang: () => FCL, wireFcLang, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
+  sets: () => SETS || {}, copySet: id => copySet14(id), fcCardsBox, newSetFrom: (ids, pick) => openNewSet({ forma: "flash", flash: ids, pick }), qName, tipoOpts, formasPickerHTML, wireFormas, aplicarFormas, fmDefault, tiempoOpts, tiempoInput, leerTiempo, fcLang: () => FCL, wireFcLang, bfOptions, vlPicker, wirePicker, showFormats, impErrLines: r => nsErrLines(r), imgByName, lang: () => LANG,
   pickImg: o => imgPickModal(o), uploadFondo, imgMeta: id => (imgs || {})[id] || null, pickCover: (cur, name) => coverModal(cur, name), saveAud, audUp, audKeep: (id, d) => audMem.set(id, d), getAud,
   setPlay: id => setPlay(id), setAssign: id => setAssign(id), setMenu: (a, id) => setMenu(a, id),
   /* 14D · jugar: formato de los datos, ⋯ de cada alumno (sala de espera y partida) */

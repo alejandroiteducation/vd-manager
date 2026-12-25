@@ -160,9 +160,18 @@
     const usa = [];
     (words || []).forEach(w => { const A = txt(w, pal), Bi = par === "img" ? str(w.img) : "", Bt = par && par !== "img" ? txt(w, par) : "";
       if (!A || (par === "img" && !Bi) || (par && par !== "img" && !Bt)) { salta.push(A || w.es || ""); return; } usa.push({ w, A, Bi, Bt }); });
+    /* v0.44-b6.1 · verbos: formas con la misma pareja («él es» y «ella es» = tema on). Al escribir valen todas; en Relaciona no van juntas */
+    const VB = root.VERBOS, dos = (x, y) => !!(VB && x !== y && x.Bt && nrm(x.Bt) === nrm(y.Bt) && VB.esPron(x.w.art) && VB.esPron(y.w.art)), iguales = x => pal === "es" ? usa.filter(y => dos(x, y)).map(y => y.A) : [];
     const med = x => x.Bi ? { img: x.Bi, imgM: true } : undefined;
     if (t === "relaciona") {
-      const n = usa.length, k = Math.ceil(n / 6); if (n < 3) { usa.forEach(x => salta.push(x.A)); return { qs: [], salta, cambio, aResp }; }
+      const n = usa.length, k = Math.ceil(n / 6);
+      if (n >= 3 && usa.some(x => usa.some(y => dos(x, y)))) {
+        const G = []; usa.forEach(x => { const g = G.find(g => g.length < 6 && !g.some(y => dos(x, y))); g ? g.push(x) : G.push([x]); });
+        G.forEach(g => { for (const y of usa) if (g.length < 3 && !g.includes(y) && !g.some(z => dos(y, z))) g.push(y);
+          if (g.length < 3) g.forEach(x => salta.push(x.A)); else out.push(idi(QM.normalizar({ tipo: t, pares: g.map(x => ({ a: x.Bt || (x.Bi ? str(x.w.es) : ""), ia: x.Bi || undefined, b: x.A })) }))); });
+        return { qs: out, salta, cambio, aResp };
+      }
+      if (n < 3) { usa.forEach(x => salta.push(x.A)); return { qs: [], salta, cambio, aResp }; }
       for (let i = 0, from = 0; i < k; i++) { const sz = Math.floor(n / k) + (i < n % k ? 1 : 0), ch = usa.slice(from, from + sz); from += sz;
         out.push(idi(QM.normalizar({ tipo: t, pares: ch.map(x => ({ a: x.Bt || (x.Bi ? str(x.w.es) : ""), ia: x.Bi || undefined, b: x.A })) }))); }
       return { qs: out, salta, cambio, aResp };
@@ -170,7 +179,7 @@
     usa.forEach(x => { let q;
       switch (t) {
         case "auto": { q = QM.deLegacy(SIN_EXTRA(x.w)); break; }
-        case "escribe": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A] }; break;
+        case "escribe": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A, ...iguales(x)] }; break;
         case "elegir": q = { tipo: t, texto: x.Bt, media: med(x), correcta: [x.A], auto_incorrectas: true }; break;
         case "elegir_audio": q = { tipo: t, texto: "", correcta: [x.A], auto_incorrectas: true, media: Object.assign({ aud: "tts" }, med(x) || {}) }; break;
         case "traduce": q = x.Bt ? { tipo: t, texto: x.A, idioma_o: pal, idioma: par, correcta: [x.Bt] } : { tipo: "escribe", media: med(x), correcta: [x.A] }; break;      // la palabra se ve y se escribe su pareja (como siempre: perro → koer)

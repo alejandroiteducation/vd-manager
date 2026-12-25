@@ -16,13 +16,16 @@ window.VDTr = (() => {
   const translatable = c => c && c.src && c.src !== c.lang && String(c.word || "").trim();
   async function dic() { const d = D(); if (!d) return false; if (d.listo()) return true; try { await d.cargar(); return true; } catch (e) { console.warn("diccionario", e); return false; } }
 
+  /* v0.44-b6.1 · números y formas verbales (js/trformas.js): el diccionario solo trae los números sueltos y el infinitivo */
+  const formas = async () => { if (!window.TRF) try { await V.carga("js/trformas.js"); } catch (e) { console.warn("trformas", e); } return window.TRF; };
   /* opciones de una palabra: [{t, own, set}] ya sin las que el profesor no quiere (esas, en .no) */
-  async function options(word, src, dst) {
-    const [mine, com, ok] = await Promise.all([own ? own.options(word, src, dst) : { yes: [], no: [] }, window.BIB ? BIB.trad(word, src, dst) : [], D() && D().usa(src) && D().usa(dst) ? dic() : false]);
+  async function options(word, src, dst, pre) {                                             // pre: el artículo o el pronombre de su casilla («yo», «la»)
+    const [mine, com, ok] = await Promise.all([own ? own.options(word, src, dst) : { yes: [], no: [] }, window.BIB ? BIB.trad(word, src, dst) : [], D() && D().usa(src) && D().usa(dst) ? dic() : false, formas()]);
     const out = [], seen = new Set(), no = new Set(mine.no.map(x => D().clave(x, dst)));
     const put = (x, o) => { const k = D().clave(x, dst); if (!k || seen.has(k) || no.has(k)) return; seen.add(k); out.push({ t: x, ...o }); };
     mine.yes.forEach(x => put(x.t, { own: true, set: x.set || "" })); com.forEach(x => put(x.t, { com: x.n, col: x.st === "col", nue: x.st === "new" }));      // 16B: tuyas → biblioteca común (por número de profesores) → diccionario
-    if (ok) D().buscar(word, src, dst).forEach(x => put(x, {}));
+    const T = window.TRF, L = ok ? D().buscar(word, src, dst) : [], n = T && T.num(word, src, dst), vb = T && !n ? T.verbo(word, pre, src, dst, inf => D().buscar(inf, "es", dst, true)) : [], pro = vb.length && src === "es" && window.VERBOS && (VERBOS.esPron(pre) || (VERBOS.parte(word) || {}).k === "p");
+    if (n) put(n, {}); const antes = pro || !L.length || !ok || !D().buscar(word, src, dst, true).length; if (antes) vb.forEach(x => put(x, {})); L.forEach(x => put(x, {})); if (!antes) vb.forEach(x => put(x, {}));      // «trabajo» es antes un nombre; «yo trabajo», no
     return { list: out, no: mine.no, dic: ok };
   }
 
@@ -64,8 +67,8 @@ window.VDTr = (() => {
   async function open(inp) {
     const x = ctxOf(inp); if (!translatable(x)) return close();
     if (cur && cur.inp === inp && cur.word === x.word && cur.src === x.src && cur.lang === x.lang) return draw();
-    close(); const me = ++seq; cur = { inp, word: String(x.word).trim(), src: x.src, lang: x.lang, auto: x.auto, srcEl: x.srcEl, o: null, all: false, items: [], i: -1 }; draw();
-    const o = await options(cur.word, cur.src, cur.lang); if (me !== seq || !cur || !inp.isConnected) { if (me === seq) close(); return; }
+    close(); const me = ++seq; cur = { inp, word: String(x.word).trim(), src: x.src, lang: x.lang, auto: x.auto, srcEl: x.srcEl, pre: x.pre || "", o: null, all: false, items: [], i: -1 }; draw();
+    const o = await options(cur.word, cur.src, cur.lang, cur.pre); if (me !== seq || !cur || !inp.isConnected) { if (me === seq) close(); return; }
     cur.o = o; draw(); if (x.srcEl) spell(x.srcEl);                                          // el diccionario acaba de cargarse: también mira la palabra de origen
   }
   function write(inp, v) { busy = true; try { inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); } finally { busy = false; } }
@@ -74,7 +77,7 @@ window.VDTr = (() => {
     write(inp, val); if (own && !auto) own.yes(word, src, val, lang, prev === val ? "" : prev); inp._tr0 = val; notice(inp, "");
     if (inp.isConnected) { inp.focus({ preventScroll: true }); try { inp.setSelectionRange(val.length, val.length); } catch (e) {} close(); }
   }
-  async function refresh() { const c = cur; if (!c) return; const all = c.all, mt = (c.o.list || []).filter(x => x.mt), o = await options(c.word, c.src, c.lang); if (cur !== c) return; mt.forEach(x => { if (!o.list.some(y => y.t === x.t) && !o.no.includes(x.t)) o.list.push(x); }); o.mt = c.o.mt; c.o = o; c.all = all; c.i = -1; draw(); }
+  async function refresh() { const c = cur; if (!c) return; const all = c.all, mt = (c.o.list || []).filter(x => x.mt), o = await options(c.word, c.src, c.lang, c.pre); if (cur !== c) return; mt.forEach(x => { if (!o.list.some(y => y.t === x.t) && !o.no.includes(x.t)) o.list.push(x); }); o.mt = c.o.mt; c.o = o; c.all = all; c.i = -1; draw(); }
   async function onClick(e) {
     const b = e.target.closest("[data-trno],[data-trall],[data-trmt],[data-tryes],[data-tri]"); if (!b || !cur) return; e.stopPropagation(); const d = b.dataset, c = cur;
     if (d.trno !== undefined) { const x = c.items[+d.trno]; await own.no(c.word, c.src, x, c.lang); V.toast(t("trNoOk", { t: x })); return refresh(); }
@@ -135,5 +138,5 @@ window.VDTr = (() => {
     l.onclick = e => { const o = e.target.closest("[data-l]"); if (o) { e.stopPropagation(); fin(o.dataset.l); } };
     box.classList.add("on"); pinta(); place(anchor); q.focus(); setTimeout(() => document.addEventListener("pointerdown", out, true), 0);
   }
-  return { init, add, options, close, langPick, dic, isOpen: () => !!cur && !!box && box.classList.contains("on") };
+  return { init, add, options, close, langPick, dic, formas, isOpen: () => !!cur && !!box && box.classList.contains("on") };
 })();
