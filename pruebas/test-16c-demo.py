@@ -4,6 +4,7 @@
 import os, sys, json, time, subprocess, tempfile, re
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 HERE = os.path.dirname(os.path.abspath(__file__)); URL = os.environ.get("VDM_URL", "http://127.0.0.1:8765/index.html"); RULES = os.environ.get("VDM_RULES", os.path.join(HERE, "..", "vdmanager", "database.rules.json"))
 REC = re.search(r'REC = """(.*?)"""', open(os.path.join(HERE, "test-16a-demo.py"), encoding="utf-8").read(), re.S).group(1).replace("\\\\", "\\").replace("copia|cfg", "copia|bib|hwsug|rooms\\/\\d+\\/sug|cfg").replace("return u && u.cand ? u : null", "return u")
 CAP = os.environ.get("CAPTURAS"); res, errs, ops = [], [], []

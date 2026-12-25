@@ -1,0 +1,44 @@
+/* VD Manager · v0.44-b3 · Verbos: pastilla delante de la palabra, panel, tabla y «Ver en clase» */
+.pre{display:inline-flex;align-items:center;gap:.3em;border-radius:.5em;padding:.05em .45em;font-weight:600;white-space:nowrap;vertical-align:baseline}
+.pre.pa{background:var(--p3);color:var(--p3t)}.pre.pp{background:var(--p4);color:var(--pp)}
+.pre svg{width:.95em;height:.95em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+table.vltab select.vlart{border-radius:10px;background:var(--p3)!important;color:var(--p3t)!important;font-weight:600}
+table.vltab select.vlart.pro{background:var(--p4)!important;color:var(--pp)!important;width:112px!important}
+table.vltab select.vlart:has(option[value=""]:checked){background:transparent!important;color:var(--i3)!important}
+table.vltab select.vlart option{background:var(--sf);color:var(--ink)}
+.vbtipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.vbtipo{padding:0;border:2px solid var(--ln);border-radius:16px;background:var(--sf);color:var(--ink);overflow:hidden;cursor:pointer;font-family:var(--letra);text-align:left}
+.vbtipo:hover,.vbtipo:focus-visible{border-color:var(--sI);outline:0}
+.vbej{height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--hu);font-size:var(--t18)}.vbej b{font-weight:600}.vbej small,.vbn small{font-size:var(--t14);color:var(--i2)}
+.vbn{display:flex;flex-direction:column;gap:2px;padding:12px;font-size:var(--tx)}
+.vbpan{display:flex;flex-wrap:wrap;gap:12px 20px;margin:8px 0 14px}
+.vbc{display:flex;flex-direction:column;gap:5px}.vbc>span:first-child,.vbc>label{font-size:var(--t13);font-weight:600;color:var(--i2)}
+.vbinf>span{display:flex!important;gap:6px}.vbinf .field{width:150px}
+.vbpres{display:flex;align-items:center;min-height:var(--alto);font-weight:600;font-size:var(--t14)}
+#vlEd.vb .twrap:not(#vlVbT *),#vlEd.vb .vladd,#vlEd.vb .vlimp,#vlEd.vb .selbar,#vlEd.vb>p.muted{display:none}
+.vbacts{margin:0 0 12px}
+.vbdos{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}.vbdos>.empty{grid-column:1/-1}
+.vbdos .twrap{border:1px solid var(--ln);border-radius:16px;background:var(--sf)}
+table.vbtab{border-collapse:separate;border-spacing:0;width:100%;min-width:620px}
+.vbtab th,.vbtab td{padding:0 10px;height:46px;border-bottom:1px solid var(--ln);text-align:left;font-size:var(--t14)}
+.vbtab thead th{height:36px;font-size:var(--t12);font-weight:600;color:var(--i3);background:var(--bg)}.vbtab tbody tr:last-child>*{border-bottom:0}
+.vbtab input{width:100%;min-width:90px;min-height:36px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);font:500 var(--tx)/1.2 var(--letra);padding:4px 8px}
+.vbtab td:nth-child(odd) input{color:var(--i2);font-weight:400}.vbtab input:hover{border-color:var(--lf)}.vbtab input:focus{border-color:var(--sI);outline:1px solid var(--sI);background:var(--sf)}
+.vbdos aside{display:flex;flex-direction:column;gap:16px}.vbdos aside h3{margin:0 0 8px}
+.vbtarj>div{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:26px 12px;text-align:center;font-size:var(--t24);font-weight:600}.vbtarj p{margin:0 0 6px}.vbtarj small{font-size:var(--tx);color:var(--i2);font-weight:400}
+.vbsol{list-style:none;margin:0;padding:0;background:var(--sf);border:1px solid var(--ln);border-radius:16px}.vbsol li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-bottom:1px solid var(--ln)}.vbsol li:last-child{border:0}.vbsol b{font-weight:600;font-size:var(--t14)}.vbsol span{font-size:var(--t13);color:var(--i2)}
+/* en clase, para la pizarra */
+.vbclase{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:16px 24px 20px;gap:14px;overflow:auto;font-family:var(--letra)}
+.vbclase header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.vbclase h1{margin:0;flex:1;font-size:clamp(28px,4vw,48px)}.vbclase h1 small{font-size:.55em;font-weight:400;color:var(--i2)}
+.vbclase .vista button{min-height:44px;font-size:16px;padding:0 16px}.vbclase .vista button span{display:inline!important}.vbclase .xbtn{position:static;width:48px;height:48px}
+.vbgrid{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) repeat(var(--c),minmax(0,1fr));gap:8px}
+.vbh{font-size:clamp(16px,1.8vw,24px);font-weight:600;color:var(--i2);padding:0 12px;align-self:end}
+.vbgrid button{min-height:44px;border:2px solid transparent;border-radius:14px;background:var(--sf);color:var(--ink);font:600 clamp(18px,2.7vw,40px)/1.15 var(--letra);text-align:left;padding:4px 16px;cursor:pointer;overflow-wrap:anywhere}
+.vbgrid button.tapa{background:var(--hu);border:2px dashed var(--i3);color:var(--i3);text-align:center}
+@media (max-width:899px){
+  .vbtipos{grid-template-columns:1fr}.vbtipo{display:grid;grid-template-columns:1.1fr 1fr;align-items:center}.vbej{height:84px;font-size:16px}
+  .vbdos{grid-template-columns:minmax(0,1fr)}.vbinf{flex-basis:100%}.vbinf .field{flex:1}.vbseg button span,.vbseg button{display:inline-flex!important;padding:0 12px!important;font-size:14px!important}
+  .vbc{max-width:100%}.vbseg{overflow-x:auto;max-width:100%}
+  .vbclase{padding:10px 12px}.vbclase header{gap:8px}.vbclase .vista{order:3;width:100%}.vbclase .vista button{flex:1;padding:0 6px;font-size:14px}.vbgrid{gap:6px;flex:none}.vbgrid button{padding:4px 6px;font-size:16px;min-width:0}.vbgrid .pre{font-size:14px;padding:.05em .3em}.vbgrid .pre svg{display:none}
+}
+@media (pointer:coarse){.vbtab input{min-height:44px}}

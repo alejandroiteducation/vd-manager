@@ -76,7 +76,7 @@ window.VDVideo = function (V) {
     return null;
   }
   const fileKey = id => `vid/${V.user.uid}/${id}`;
-  const thumb = v => v.src && v.src.type === "yt" ? `<img src="https://img.youtube.com/vi/${esc(v.src.id)}/mqdefault.jpg" alt="" loading="lazy">` : `<span>${v.src && v.src.type === "vimeo" ? "🎞" : "🎬"}</span>`;
+  const thumb = v => v.src && v.src.type === "yt" ? `<img src="https://img.youtube.com/vi/${esc(v.src.id)}/mqdefault.jpg" alt="" loading="lazy">` : window.PORTADA ? PORTADA.html(v.name, v.id, "🎬") : `<span>${v.src && v.src.type === "vimeo" ? "🎞" : "🎬"}</span>`;
   const waitFor = (f, ms = 15000) => new Promise((res, rej) => { const t0 = Date.now(); (function k() { if (f()) return res(); if (Date.now() - t0 > ms) return rej(new Error("timeout")); setTimeout(k, 100); })(); });
   /* makePlayer(box, vid, {id, controls}) → {play, pause, seek, time, dur, rate, paused, destroy} · null si falta el archivo local */
   async function makePlayer(box, vid, o = {}) {
@@ -112,7 +112,7 @@ window.VDVideo = function (V) {
     /* archivo local: se guarda en este navegador */
     const blob = o.blob || (o.id ? await V.IDB.get(fileKey(o.id)) : null);
     if (!blob) {
-      box.innerHTML = `<div class="vdnofile"><p>🎬 ${esc(t("vdNoFile", { name: (s.file && s.file.name) || "?" }))}</p><label class="btn acc">📁 ${esc(t("vdPickFile"))}<input type="file" accept="video/*" hidden></label><p class="muted" style="font-size:13px">${esc(t("vdFileHelp"))}</p></div>`;
+      box.innerHTML = `<div class="vdnofile"><p>🎬 ${esc(t("vdNoFile", { name: (s.file && s.file.name) || "?" }))}</p><label class="btn acc">📁 ${esc(t("vdPickFile"))}<input type="file" accept="video/*" hidden></label><p class="muted" style="font-size:var(--t13)">${esc(t("vdFileHelp"))}</p></div>`;
       return new Promise(res => { box.querySelector("input").onchange = async e => { const f = e.target.files[0]; if (!f) return; if (o.id) await V.IDB.set(fileKey(o.id), f); if (o.onFile) o.onFile(f); res(await makePlayer(box, vid, Object.assign({}, o, { blob: f }))); }; });
     }
     const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; v.controls = !!o.controls; v.src = URL.createObjectURL(blob); box.append(v);
@@ -160,7 +160,7 @@ window.VDVideo = function (V) {
   const vids = () => ORD.sort("vid", Object.entries(D.v).map(([id, v]) => ({ id, ...v })), v => ({ n: v.name, c: nQs(v), cr: ORD.nace(v.id, v), up: v.updatedAt }));      // «Ordenar por» (js/orden.js)
   const folders = lista => { const L = Object.entries(D.f).map(([id, f]) => ({ id, ...f })); if (!lista) return L.sort((a, b) => ORD.cmp(a.name, b.name));
     return ORD.sort("vid", L, f => { const I = Object.values(D.v).filter(v => v && v.folder === f.id); return { n: f.name, c: I.length, cr: ORD.nace(f.id, f), up: Math.max(0, ...I.map(v => v.updatedAt || 0)) }; }); };
-  ORD.def("vid", () => { if (!D.ed) render(); });
+  ORD.def("vid", () => { if (!D.ed) render(); }); if (window.VISTA) VISTA.def("vid", () => { if (!D.ed) render(); });
   function render() {
     const el = $("pVid"); if (!el) return;
     if (D.ed) return renderEd();
@@ -169,18 +169,18 @@ window.VDVideo = function (V) {
     const L = vids().filter(v => (D.folder === "all" || (D.folder === "none" ? !D.f[v.folder] : v.folder === D.folder)) && (!q || norm(v.name || "").includes(q)));
     const cnt = id => vids().filter(v => id === "none" ? !D.f[v.folder] : v.folder === id).length;
     NAV.orden("vid", L.map(v => v.id));                                             // v0.42-b1.2: ‹ ›
-    el.innerHTML = `<div class="row"><h2 style="margin:0">🎬 ${esc(t("vdTitle"))}</h2><span class="sp"></span>
+    el.innerHTML = `<div class="row"><h2 class="tsec" style="margin:0">🎬 ${esc(t("vdTitle"))}</h2><span class="sp"></span>
         <button class="btn small" id="vdImp">⬆ ${esc(t("vdImport"))} ▾</button><button class="btn small" id="vdNewF">📁 ${esc(t("vdNewFolder"))}</button><button class="btn acc" id="vdNew">+ ${esc(t("vdNew"))}</button></div>
-      <p class="muted" style="font-size:14px;margin:4px 0 8px">${esc(t("vdHelp"))}</p>
-      <div class="row"><input class="field" id="vdQ" type="search" autocomplete="off" placeholder="${esc(t("searchPh"))}" value="${esc(D.q)}" style="flex:1;max-width:360px">${ORD.html("vid")}</div>
+      <p class="muted" style="font-size:var(--t14);margin:4px 0 8px">${esc(t("vdHelp"))}</p>
+      <div class="row"><input class="field" id="vdQ" type="search" autocomplete="off" placeholder="${esc(t("searchPh"))}" value="${esc(D.q)}" style="flex:1;max-width:360px">${ORD.html("vid")}${VISTA.html("vid")}</div>
       <div class="chips vdfol"><button class="chip${D.folder === "all" ? " on" : ""}" data-vf="all">${esc(t("vdAll"))} <small>${vids().length}</small></button>
         ${folders(true).map(f => `<button class="chip${D.folder === f.id ? " on" : ""}" data-vf="${f.id}">📁 ${esc(f.name)} <small>${cnt(f.id)}</small></button>`).join("")}
         ${cnt("none") && folders().length ? `<button class="chip${D.folder === "none" ? " on" : ""}" data-vf="none">${esc(t("vdNoFolder"))} <small>${cnt("none")}</small></button>` : ""}
         ${D.f[D.folder] ? `<button class="btn small" id="vdFMenu">⋯</button>` : ""}</div>
-      <div class="vdgrid">${L.map(v => `<div class="vdcard" data-v="${v.id}"><div class="vdth" data-vedit="${v.id}">${thumb(v)}</div>
+      <div class="vdgrid${VISTA.cls("vid")}">${L.map(v => `<div class="vdcard" data-v="${v.id}"><div class="vdth" data-vedit="${v.id}">${thumb(v)}</div>
         <div class="vdcb"><div class="vdname" data-vedit="${v.id}">${esc(v.name || "—")}</div>
         <div class="muted vdmeta">${esc(t("vdMeta", { s: arr(v.stops).length, q: nQs(v) }))}${v.dur ? " · " + fmt(v.dur) : ""}${D.f[v.folder] && D.folder === "all" ? ` · 📁 ${esc(D.f[v.folder].name)}` : ""}</div>
-        <div class="row vdbtns"><button class="btn small" data-vedit="${v.id}">✏ ${esc(t("edit"))}</button><button class="btn small acc" data-vplay="${v.id}" title="${esc(t("pfPlayNowH"))}">▶ ${esc(t("pfPlayNow"))}</button><button class="btn small" data-vlive="${v.id}">📡</button><button class="btn small" data-vmenu="${v.id}">⋯</button></div></div></div>`).join("")
+        <div class="row vdbtns"><button class="btn small" data-vedit="${v.id}">✏ ${esc(t("edit"))}</button><button class="btn small acc" data-vplay="${v.id}" title="${esc(t("pfPlayNowH"))}">▶ ${esc(t("pfPlayNow"))}</button><button class="btn small" data-vlive="${v.id}">📡</button><button class="btn small" data-vmenu="${v.id}" aria-label="${esc(t("actions"))}">⋯</button></div><div class="lcol">${v.updatedAt ? new Date(v.updatedAt).toLocaleDateString(V.locale(), { day: "numeric", month: "short", year: "numeric" }) : ""}</div></div></div>`).join("")
         || `<div class="vdempty"><p>${esc(t(vids().length ? "vdNoMatch" : "vdEmpty"))}</p>${vids().length ? "" : `<button class="btn" id="vdBurro">🫏 ${esc(t("vdBurro"))}</button>`}</div>`}</div>`;
     el.querySelectorAll("[data-vf]").forEach(b => b.onclick = () => { D.folder = b.dataset.vf; render(); });
     el.querySelectorAll("[data-vedit]").forEach(b => b.onclick = () => openEd(b.dataset.vedit));
@@ -283,8 +283,8 @@ window.VDVideo = function (V) {
     i.click();
   }
   async function importPaste(intoEd) {
-    const txt = await openModal(`<h2>📋 ${esc(t(intoEd ? "vdImpQs" : "vdImpPaste"))}</h2><p class="muted" style="font-size:14px">${esc(t("vdImpPasteH"))}</p>
-      <textarea class="field w" id="vpT" rows="10" style="font-family:monospace;font-size:13px"></textarea><p class="msg bad" id="vpE"></p>
+    const txt = await openModal(`<h2>📋 ${esc(t(intoEd ? "vdImpQs" : "vdImpPaste"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("vdImpPasteH"))}</p>
+      <textarea class="field w" id="vpT" rows="10" style="font-family:monospace;font-size:var(--t13)"></textarea><p class="msg bad" id="vpE"></p>
       <div class="mbtns"><button class="btn small" id="vpG">🤖 ${esc(t("vdGptBtn"))}</button><span class="sp"></span><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vpOk">${esc(t("import"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { m.querySelector("#vpG").onclick = () => gptHelp(); m.querySelector("#vpOk").onclick = () => { const s = m.querySelector("#vpT").value.trim().replace(/^```(?:json)?|```$/g, ""); try { done(JSON.parse(s)); } catch (e) { m.querySelector("#vpE").textContent = t("vdBadJson"); } }; } });
     if (!txt) return;
@@ -304,8 +304,8 @@ window.VDVideo = function (V) {
   }
   function gptHelp() {
     const txt = t("vdGptPrompt");
-    openModal(`<h2>🤖 ${esc(t("vdGptT"))}</h2><p class="muted" style="font-size:14px">${esc(t("vdGptH"))}</p>
-      <textarea class="field w" rows="14" readonly style="font-family:monospace;font-size:12.5px">${esc(txt)}</textarea>
+    openModal(`<h2>🤖 ${esc(t("vdGptT"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("vdGptH"))}</p>
+      <textarea class="field w" rows="14" readonly style="font-family:monospace;font-size:var(--t13)">${esc(txt)}</textarea>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button><button class="btn small acc" id="gpC">📋 ${esc(t("copy"))}</button></div>`,
       { wide: true, onOpen: m => { m.querySelector("#gpC").onclick = () => copyText(txt); } });
   }
@@ -397,7 +397,7 @@ window.VDVideo = function (V) {
     bar.innerHTML = F.length ? F.map((f, i) => { const st = v.stops.find(s => Math.abs(s.t - f[1]) < 0.15), n = st ? st.qs.length : 0;
       return `<div class="vdfr${st ? " q" : ""}" data-fr="${i}"><button class="vdfrb" data-frgo="${i}"><b>${i + 1}</b><small>${fmt(f[0])}–${fmt(f[1])}</small>${st ? `<span>📍${n ? " " + n + "❓" : ""}</span>` : ""}</button>
         <button class="vdrep" data-frrep="${i}" title="${esc(t("vdRepeat"))}">🔁</button><button class="vdrep" data-frslow="${i}" title="${esc(t("vdRepSlow"))}">🐢</button></div>`; }).join("")
-      : `<p class="muted" style="font-size:14px">${esc(t("vdBarHelp"))}</p>`;
+      : `<p class="muted" style="font-size:var(--t14)">${esc(t("vdBarHelp"))}</p>`;
     const chip = (ico, txt, key, extra = "") => `<span class="vdmc${extra}">${ico} ${esc(txt)} <button data-mdel="${key}" title="${esc(t("delete"))}">✕</button></span>`;
     mk.innerHTML = [
       v.trim.a ? chip("⇤", fmt(v.trim.a, 1), "a") : "", v.trim.b ? chip("⇥", fmt(v.trim.b, 1), "b") : "",
@@ -439,14 +439,14 @@ window.VDVideo = function (V) {
   function cfgHTML(c, p) {
     const tg = (k, on) => `<button class="tgl${on ? " on" : ""}" data-c${p}="${k}">`;
     return `<div class="vdcfg">
-      <div class="row">⚡ ${esc(t("vdSpeed"))}: <input class="field num" type="number" data-cn${p}="speed" min="25" max="200" step="1" value="${c.speed}">% <span class="muted" style="font-size:13px">${esc(t("vdSpeedH"))}</span></div>
+      <div class="row">⚡ ${esc(t("vdSpeed"))}: <input class="field num" type="number" data-cn${p}="speed" min="25" max="200" step="1" value="${c.speed}">% <span class="muted" style="font-size:var(--t13)">${esc(t("vdSpeedH"))}</span></div>
       <div class="row">🐢 ${esc(t("vdSlow"))}: <input class="field num" type="number" data-cn${p}="slow" min="25" max="100" step="1" value="${c.slow}">%</div>
-      <div class="row">⏱ ${esc(t("vdQtime"))}: <input class="field num" type="number" data-cn${p}="qtime" min="0" max="600" value="${c.qtime}"> s <span class="muted" style="font-size:13px">${esc(t("vdQtimeH"))}</span></div>
+      <div class="row">⏱ ${esc(t("vdQtime"))}: <input class="field num" type="number" data-cn${p}="qtime" min="0" max="600" value="${c.qtime}"> s <span class="muted" style="font-size:var(--t13)">${esc(t("vdQtimeH"))}</span></div>
       <div class="row">${tg("speedBonus", c.speedBonus)}⚡ ${esc(t("vdSpeedBonus"))}</button>${tg("troll", c.troll)}😈 ${esc(t("vdTroll"))}</button></div>
-      <div class="row">🚶 ${esc(t("vdPace"))}: ${["profe", "libre"].map(x => `<button class="tgl${c.pace === x ? " on" : ""}" data-cp${p}="${x}">${esc(t("vdPace_" + x))}</button>`).join("")} <span class="muted" style="font-size:13px">${esc(t("vdPaceH"))}</span></div>
+      <div class="row">🚶 ${esc(t("vdPace"))}: ${["profe", "libre"].map(x => `<button class="tgl${c.pace === x ? " on" : ""}" data-cp${p}="${x}">${esc(t("vdPace_" + x))}</button>`).join("")} <span class="muted" style="font-size:var(--t13)">${esc(t("vdPaceH"))}</span></div>
       <h4>🔁 ${esc(t("vdRepT"))}</h4>
-      <div class="row">${esc(t("vdReps"))}: <input class="field num" type="number" data-cn${p}="reps" min="0" max="20" value="${c.reps}"> <span class="muted" style="font-size:13px">${esc(t("vdRepsH"))}</span></div>
-      <div class="row">${esc(t("vdRepPen"))}: <input class="field num" type="number" data-cn${p}="repPen" min="0" max="100" value="${c.repPen}">% <span class="muted" style="font-size:13px">${esc(t("vdRepPenH"))}</span></div>
+      <div class="row">${esc(t("vdReps"))}: <input class="field num" type="number" data-cn${p}="reps" min="0" max="20" value="${c.reps}"> <span class="muted" style="font-size:var(--t13)">${esc(t("vdRepsH"))}</span></div>
+      <div class="row">${esc(t("vdRepPen"))}: <input class="field num" type="number" data-cn${p}="repPen" min="0" max="100" value="${c.repPen}">% <span class="muted" style="font-size:var(--t13)">${esc(t("vdRepPenH"))}</span></div>
       <div class="row">${tg("repFreeze", c.repFreeze)}🧊 ${esc(t("vdRepFreeze"))}</button></div></div>`;
   }
   function wireCfg(box, c, onChange, rerender) {
@@ -464,12 +464,12 @@ window.VDVideo = function (V) {
     let body = "";
     if (k === "pick") body = q.o.map((o, j) => `<div class="vdorow"><input type="radio" name="${nm}" data-a="${j}" ${q.a === j ? "checked" : ""} title="${esc(t("vdCorrect"))}"><input class="field" data-o="${j}" value="${esc(o)}" placeholder="${esc(t("vdOpt"))} ${j + 1}">${imgBtn(q.oimg[j], `data-oimg="${j}"`)}<button class="btn icon small" data-odel="${j}">✕</button></div>`).join("")
       + `<button class="btn small" data-oadd>+ ${esc(t("vdAddOpt"))}</button>`;
-    else if (k === "write") body = `<input class="field w" data-f="a" value="${esc(q.a)}" placeholder="${esc(t("vdWriteAPh"))}"><label class="muted" style="font-size:14px"><input type="checkbox" data-fb="tm2" ${q.tm2 ? "checked" : ""}> ${esc(t("vdStrictTilde"))}</label>`;
+    else if (k === "write") body = `<input class="field w" data-f="a" value="${esc(q.a)}" placeholder="${esc(t("vdWriteAPh"))}"><label class="muted" style="font-size:var(--t14)"><input type="checkbox" data-fb="tm2" ${q.tm2 ? "checked" : ""}> ${esc(t("vdStrictTilde"))}</label>`;
     else if (k === "tf") body = `<div class="row"><button class="tgl${q.a ? " on" : ""}" data-tf="1">✔ ${esc(t("true"))}</button><button class="tgl${!q.a ? " on" : ""}" data-tf="0">✘ ${esc(t("false"))}</button></div>`;
     else if (k === "match") body = q.pairs.map((p, j) => `<div class="vdorow"><input class="field" data-pl="${j}" value="${esc(p.l)}"><span>↔</span><input class="field" data-pr="${j}" value="${esc(p.r)}">${imgBtn(p.ri, `data-pimg="${j}"`)}<button class="btn icon small" data-pdel="${j}">✕</button></div>`).join("") + `<button class="btn small" data-padd>+ ${esc(t("vdAddPair"))}</button>`;
     else if (k === "memory") body = q.items.map((x, j) => `<div class="vdorow"><input class="field" data-mt="${j}" value="${esc(x.t)}" placeholder="${esc(t("vdMemPh"))}">${imgBtn(x.img, `data-mimg="${j}"`)}<button class="btn icon small" data-mdl="${j}">✕</button></div>`).join("") + `<button class="btn small" data-madd>+ ${esc(t("vdAddCard"))}</button>`;
-    else if (k === "order") body = `<input class="field w" data-f="a" value="${esc(q.a)}" placeholder="${esc(t("vdOrderPh"))}"><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("vdOrderH"))}</p>`;
-    else if (k === "free") body = `<textarea class="field w" data-f="tpl" rows="2" placeholder="${esc(t("vdTplPh"))}">${esc(q.tpl || "")}</textarea><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("vdTplH"))}</p><label class="muted" style="font-size:14px"><input type="checkbox" data-fb="wall" ${q.wall ? "checked" : ""}> 🧱 ${esc(t("vdWall"))}</label>`;
+    else if (k === "order") body = `<input class="field w" data-f="a" value="${esc(q.a)}" placeholder="${esc(t("vdOrderPh"))}"><p class="muted" style="font-size:var(--t13);margin:2px 0">${esc(t("vdOrderH"))}</p>`;
+    else if (k === "free") body = `<textarea class="field w" data-f="tpl" rows="2" placeholder="${esc(t("vdTplPh"))}">${esc(q.tpl || "")}</textarea><p class="muted" style="font-size:var(--t13);margin:2px 0">${esc(t("vdTplH"))}</p><label class="muted" style="font-size:var(--t14)"><input type="checkbox" data-fb="wall" ${q.wall ? "checked" : ""}> 🧱 ${esc(t("vdWall"))}</label>`;
     return `<div class="vditem" data-i="${i}"><div class="row vdih"><b>${i + 1}. ${KICO[k]} ${esc(t("vdK_" + k))}</b><span class="sp"></span>
         <label class="muted vdtm" title="${esc(t("vdOwnTimeH"))}">⏱<input class="field num" type="number" data-f="tm" min="0" max="600" value="${q.tm || ""}" placeholder="${QUICK.includes(k) ? esc(t("vdDef")) : "∞"}"></label>
         <button class="btn icon small" data-mv="-1" ${i ? "" : "disabled"}>↑</button><button class="btn icon small" data-mv="1" ${i < n - 1 ? "" : "disabled"}>↓</button><button class="btn icon small" data-dup>⧉</button><button class="btn icon small" data-del>🗑</button></div>
@@ -536,7 +536,7 @@ window.VDVideo = function (V) {
   }
   async function changeSrc() {
     const r = await openModal(`<h2>🔗 ${esc(t("vdChangeSrc"))}</h2><input class="field w" id="csU" value="${esc(D.ed.src.url || "")}" placeholder="https://…"><div class="row" style="margin:6px 0"><span class="muted">${esc(t("or"))}</span><label class="btn small">📁 ${esc(t("vdPickFile"))}<input type="file" id="csF" accept="video/*" hidden></label></div>
-      <p class="muted" style="font-size:13px">${esc(t("vdChangeSrcH"))}</p><p class="msg bad" id="csE"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="csOk">${esc(t("save"))}</button></div>`,
+      <p class="muted" style="font-size:var(--t13)">${esc(t("vdChangeSrcH"))}</p><p class="msg bad" id="csE"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="csOk">${esc(t("save"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#csF").onchange = e => { const f = e.target.files[0]; if (f) done({ file: f }); };
         m.querySelector("#csOk").onclick = () => { const s = parseSrc(m.querySelector("#csU").value); if (!s) { m.querySelector("#csE").textContent = t("vdBadUrl"); return; } done({ src: s }); }; } });
     if (!r) return;

@@ -257,7 +257,7 @@ window.VDSetEd = function (V) {
         <label>🗣 ${esc(t("seIdiomaSet"))}<select class="field" id="siIdi">${LANGS.map(l => `<option value="${l}"${(h.idioma || "es") === l ? " selected" : ""}>${esc(langName(l))}</option>`).join("")}</select></label></div>
       <label>🗂 ${esc(t("seGroups"))} <small class="muted">${esc(t("seGroupsH"))}</small></label><input class="field w" id="siG" value="${esc((h.grupos || []).join(", "))}">
       <input type="checkbox" id="siV" hidden ${h.vis === "pub" ? "checked" : ""}>${/* 🌐 Público: escondido hasta que publique algo (Fase 17); se conserva lo marcado */ ""}
-      ${ai ? `<p class="muted" id="siAud" style="font-size:14px;margin:8px 0 0">🎙 ${esc(ai)}</p>` : ""}
+      ${ai ? `<p class="muted" id="siAud" style="font-size:var(--t14);margin:8px 0 0">🎙 ${esc(ai)}</p>` : ""}
       <p class="msg bad" id="siE"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="siOk">${esc(t("save"))}</button></div>`,
       { wide: true, sticky: true, onOpen: (m, done) => { V.hydrate(m); const i = m.querySelector("#siT"); i.focus();
         m.querySelector("#siCov").onclick = async () => { const val = { t: i.value, d: m.querySelector("#siD").value, f: m.querySelector("#siF").value, ty: m.querySelector("#siTipo").value, tm: V.leerTiempo(m.querySelector("#siTm").value, 20), idi: m.querySelector("#siIdi").value, g: m.querySelector("#siG").value, v: m.querySelector("#siV").checked };
@@ -306,7 +306,7 @@ window.VDSetEd = function (V) {
   async function impFlash() {
     const rows = window.VL ? VL.setRows() : [], sel = new Set();
     if (!rows.length) return toast(t("seNoFlash"), true);
-    const r = await openModal(`<h2>🃏 ${esc(t("seImpFcT"))}</h2><p class="muted" style="font-size:14px">${esc(t("seImpFcH"))}</p>${V.vlPicker(rows, sel)}
+    const r = await openModal(`<h2>🃏 ${esc(t("seImpFcT"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("seImpFcH"))}</p>${V.vlPicker(rows, sel)}
       <div id="ifCards" class="fcpkbox"></div><div id="ifLang"></div><label>${esc(t("s14bTipo"))}</label><select class="field w" id="ifT">${V.tipoOpts(head().tipo === "elegir" ? "auto" : head().tipo || "auto")}</select><div id="ifFm"></div>
       <p class="msg" id="ifS"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ifOk" disabled>${esc(t("add"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { const upd = () => { m.querySelector("#ifOk").disabled = !sel.size; const n = rows.filter(x => sel.has(x.id)).reduce((s, x) => s + (x.n || 0), 0); m.querySelector("#ifS").textContent = sel.size ? t("seImpFcN", { n }) : ""; };
@@ -330,7 +330,7 @@ window.VDSetEd = function (V) {
     const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && id !== S.id).map(([id, h]) => ({ id, h })).sort((a, b) => ORD.cmp(a.h.titulo || "", b.h.titulo || ""));
     if (!L.length) return toast(t("seNoSets"), true);
     const pick = await openModal(`<h2>🎮 ${esc(t("seImpSetT"))}</h2><input class="field w" id="isQ" type="search" placeholder="${esc(t("searchPh"))}" style="margin-bottom:6px">
-      <select class="field w" id="isS" size="8" style="font-size:16px">${L.map(x => `<option value="${esc(x.id)}">${esc(x.h.titulo || "—")} · ${esc(t("s14NQ", { n: (x.h.n || 0) + (x.h.nx || 0) }))}</option>`).join("")}</select>
+      <select class="field w" id="isS" size="8" style="font-size:var(--tx)">${L.map(x => `<option value="${esc(x.id)}">${esc(x.h.titulo || "—")} · ${esc(t("s14NQ", { n: (x.h.n || 0) + (x.h.nx || 0) }))}</option>`).join("")}</select>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="isOk">${esc(t("seNext"))} →</button></div>`,
       { onOpen: (m, done) => { const s = m.querySelector("#isS"); s.selectedIndex = 0; m.querySelector("#isQ").oninput = e => { const v = norm(e.target.value); [...s.options].forEach(o => o.hidden = !!v && !norm(o.textContent).includes(v)); };
         m.querySelector("#isOk").onclick = () => s.value && done(s.value); s.ondblclick = () => s.value && done(s.value); } });
@@ -452,7 +452,7 @@ window.VDSetEd = function (V) {
   async function copyTo(ids) {
     const L = Object.entries(V.sets()).filter(([id, h]) => h && h.motor === "q" && id !== S.id).sort((a, b) => ORD.cmp(a[1].titulo || "", b[1].titulo || ""));
     if (!L.length) return toast(t("seNoSets"), true);
-    const r = await openModal(`<h2>⧉ ${esc(t("seCopyTo"))}</h2><p class="muted">${esc(t("nSelected", { n: ids.length }))}</p><select class="field w" id="ctS" size="8" style="font-size:16px">${L.map(([id, h]) => `<option value="${esc(id)}">${esc(h.titulo || "—")}</option>`).join("")}</select>
+    const r = await openModal(`<h2>⧉ ${esc(t("seCopyTo"))}</h2><p class="muted">${esc(t("nSelected", { n: ids.length }))}</p><select class="field w" id="ctS" size="8" style="font-size:var(--tx)">${L.map(([id, h]) => `<option value="${esc(id)}">${esc(h.titulo || "—")}</option>`).join("")}</select>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ctOk">${esc(t("seCopy"))}</button></div>`,
       { onOpen: (m, done) => { const s = m.querySelector("#ctS"); s.selectedIndex = 0; m.querySelector("#ctOk").onclick = () => s.value && done(s.value); s.ondblclick = () => s.value && done(s.value); } });
     if (!r || !S) return;
@@ -565,7 +565,7 @@ window.VDSetEd = function (V) {
         <div class="sewmedia">${mediaHTML(q)}</div>
         <div class="sewform" data-tipo="${q.tipo}">${formHTML(q, h)}${["hueco", "escribe", "traduce"].includes(q.tipo) ? `<label class="swnlet" title="${esc(t("b5NLetH"))}"><input type="checkbox" id="swNlet" ${(q.nletras != null ? q.nletras : q.tipo === "hueco") ? "checked" : ""}> ＿ ＿ ＿ ${esc(t("b5NLetOpt"))}</label>` : ""}</div>
         <div class="msg bad" id="swErr" aria-live="polite"></div>
-        <div class="row sewfoot"><span class="muted" style="font-size:13px">${esc(t("seWinHelp"))}</span></div>
+        <div class="row sewfoot"><span class="muted" style="font-size:var(--t13)">${esc(t("seWinHelp"))}</span></div>
       </div>${W.prev ? `<div class="sewprev"><div class="row"><b>👁 ${esc(t("sePrevT"))}</b><span class="sp"></span><button class="btn small" data-w="again">🔄 ${esc(t(q.tipo === "auto" ? "sePrevOther" : "sePrevAgain"))}</button></div><div id="swPrev"></div></div>` : ""}</div></div>`;
     V.hydrate(el); if (W.prev) renderPrev();
   }
@@ -650,7 +650,7 @@ window.VDSetEd = function (V) {
     let x = "";
     if (tp === "auto") {
       const w = q.palabra || {};
-      return `<div class="swauto"><p class="muted">${esc(t("seAutoH"))}</p><div class="row"><label class="swl">${esc(t("colArt"))}<select class="field" id="swArt">${ARTS.map(a => `<option value="${a}"${a === (w.art || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select></label>
+      return `<div class="swauto"><p class="muted">${esc(t("seAutoH"))}</p><div class="row"><label class="swl">${esc(t("colArt"))}<select class="field" id="swArt">${[...new Set([...ARTS, w.art || ""])].map(a => `<option value="${a}"${a === (w.art || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select></label>
         <label class="swl grow">${esc(t("colEs"))} *${inp("swEs", w.es, "perro", " data-first='1'")}</label></div>
         <div class="row"><label class="swl grow">${esc(t("colSyl"))}${inp("swSyl", w.sylM ? w.syl : "", (w.es && window.Silabeo ? Silabeo.split(w.es).syl : "") || "pe-rro")}</label></div>
         <div class="row"><label class="swl grow">🇪🇪 ${esc(t("colEt"))}${inp("swEt", w.et, "koer")}</label><label class="swl grow">🇬🇧 ${esc(t("colEn"))}${inp("swEn", w.en)}</label><label class="swl grow">🇷🇺 ${esc(t("colRu"))}${inp("swRu", w.ru)}</label></div>
@@ -662,7 +662,7 @@ window.VDSetEd = function (V) {
     if (tp === "elegir" || tp === "elegir_audio") {
       const pg = tp === "elegir_audio" ? "audio" : q.preg || "texto";               // b5 (H8): una sola Elección múltiple: pregunta texto · imagen · audio
       x = `<div class="seg swpreg" role="group" aria-label="${esc(t("b5Preg"))}"><span class="muted">${esc(t("b5Preg"))}</span>${[["texto", "Aa"], ["imagen", "🖼"], ["audio", "🔊"]].map(([v, ic]) => `<button type="button" class="btn small${pg === v ? " on" : ""}" data-w="preg" data-v="${v}" aria-pressed="${pg === v}">${ic} ${esc(t("b5Preg_" + v))}</button>`).join("")}</div>` + x
-        + (pg === "imagen" ? `<p class="muted" style="font-size:13px">${esc(t("b5PregImgH"))}</p>` : pg === "audio" ? `<p class="muted" style="font-size:13px">${esc(t("b5PregAudH"))}</p>` : "");
+        + (pg === "imagen" ? `<p class="muted" style="font-size:var(--t13)">${esc(t("b5PregImgH"))}</p>` : pg === "audio" ? `<p class="muted" style="font-size:var(--t13)">${esc(t("b5PregAudH"))}</p>` : "");
       const ok = q.correcta || [], wr = q.incorrectas || [], blocks = [...ok.map((v, i) => ({ v, ok: true, img: (q.imgc || [])[i] || "", aud: (q.auds_c || [])[i] || "" })), ...wr.map((v, i) => ({ v, ok: false, img: (q.imgi || [])[i] || "", aud: (q.auds_i || [])[i] || "" }))];
       while (blocks.length < W.nb) blocks.push({ v: "", ok: false, img: "", aud: "" });
       if (!blocks.some(b => b.ok)) blocks[0].ok = true;
@@ -671,7 +671,7 @@ window.VDSetEd = function (V) {
     } else if (tp === "vf") {
       const md = q.vf_modo === "palabra" ? "palabra" : "frase";                    // b5 (H1): Palabra (V o F al azar) · Frase (a mano)
       const segM = `<div class="seg swvfm" role="group" aria-label="${esc(t("b5VfModo"))}"><span class="muted">${esc(t("b5VfModo"))}</span>${["palabra", "frase"].map(v => `<button type="button" class="btn small${md === v ? " on" : ""}" data-w="vfmodo" data-v="${v}" aria-pressed="${md === v}">${esc(t("b5Vf_" + v))}</button>`).join("")}</div>`;
-      if (md === "palabra") return segM + lbl("b5VfPal") + inp("swVfW", (q.correcta || [])[0], t("b5VfPalPh"), " data-first='1'") + `<p class="muted" style="font-size:13px">${esc(t("b5VfPalH"))}</p>` + falsasSel(q);
+      if (md === "palabra") return segM + lbl("b5VfPal") + inp("swVfW", (q.correcta || [])[0], t("b5VfPalPh"), " data-first='1'") + `<p class="muted" style="font-size:var(--t13)">${esc(t("b5VfPalH"))}</p>` + falsasSel(q);
       x = segM + x;
       x += lbl("seVfIs") + `<div class="seg swvf">${[true, false].map(v => `<button type="button" class="btn${(q.vf !== false) === v ? (v ? " ok" : " bad") : ""}" data-w="vf" data-v="${v}">${v ? "✔ " + esc(t("vqTrue")) : "✘ " + esc(t("vqFalse"))}</button>`).join("")}</div>`;
     } else if (tp === "intrusa") {
@@ -681,7 +681,7 @@ window.VDSetEd = function (V) {
         <div class="row">${W.no < 5 ? `<button type="button" class="btn small" data-w="addoth">＋</button>` : ""}<label class="sewchk"><input type="checkbox" id="swAuto" ${q.auto_incorrectas ? "checked" : ""}> 🎲 ${esc(t("seAutoOdd"))}</label></div>` + opcSeg;
     } else if (tp === "hueco") {
       const gaps = QM.huecos(q.texto);
-      x += `<div class="row"><button type="button" class="btn small" data-w="mark">[ ] ${esc(t("seMarkGap"))}</button><span class="muted" style="font-size:13px">${esc(t("seGapH"))}</span></div>
+      x += `<div class="row"><button type="button" class="btn small" data-w="mark">[ ] ${esc(t("seMarkGap"))}</button><span class="muted" style="font-size:var(--t13)">${esc(t("seGapH"))}</span></div>
         <div class="swgaps">${gaps.length ? gaps.map((g, i) => `<span class="chip on">${i + 1}: ${esc(g.join(" / "))}</span>`).join("") : `<span class="muted">${esc(t("seNoGap"))}</span>`}</div>
         <div class="seg"><span class="muted">${esc(t("seGapMode"))}</span><button type="button" class="btn small${q.modo !== "elegir" ? " on" : ""}" data-w="modo" data-v="">✍ ${esc(t("seGapWrite"))}</button><button type="button" class="btn small${q.modo === "elegir" ? " on" : ""}" data-w="modo" data-v="elegir">🔘 ${esc(t("seGapPick"))}</button></div>`;
       if (q.modo === "elegir") { const inc = q.incorrectas || [], L = []; for (let i = 0; i < W.ni; i++) L.push(inc[i] || "");
@@ -689,9 +689,9 @@ window.VDSetEd = function (V) {
       x += lbl("seHint") + inp("swPista", q.pista, t("seHintPh"));
     } else if (tp === "ordena" || tp === "letras") {
       const tk = tp === "ordena" ? String(q.texto || "").trim().split(/\s+/).filter(Boolean).map(s => s.replace(/_/g, " ")) : QM.letrasDe(q.texto);
-      x += `<p class="muted" style="font-size:13px">${esc(t(tp === "ordena" ? "seOrdH" : "seLetH"))}</p><div class="swtiles">${tk.map(s => `<span class="vqtile">${esc(s)}</span>`).join("")}</div>`;
+      x += `<p class="muted" style="font-size:var(--t13)">${esc(t(tp === "ordena" ? "seOrdH" : "seLetH"))}</p><div class="swtiles">${tk.map(s => `<span class="vqtile">${esc(s)}</span>`).join("")}</div>`;
     } else if (tp === "anagrama" || tp === "ahorcado") {
-      x += lbl("seHint") + inp("swPista", q.pista, t("seHintPh")) + (tp === "ahorcado" ? `<p class="muted" style="font-size:13px">${esc(t("seHangH"))}</p>` : "");
+      x += lbl("seHint") + inp("swPista", q.pista, t("seHintPh")) + (tp === "ahorcado" ? `<p class="muted" style="font-size:var(--t13)">${esc(t("seHangH"))}</p>` : "");
     } else if (tp === "traduce") {
       const lo = q.idioma_o || ((q.idioma || "et") === "es" ? "et" : "es"), ld = q.idioma || "et", tr = q.correcta || [], L = []; for (let i = 0; i < W.nt; i++) L.push(tr[i] || "");
       x = `<div class="row swlangs"><label class="swl">${esc(t("seLangFrom"))}<select class="field" id="swLo">${LANGS.map(l => `<option value="${l}"${l === lo ? " selected" : ""}>${esc(langName(l))}</option>`).join("")}</select></label><button type="button" class="btn icon" data-w="swaplang" title="⇄">⇄</button>
@@ -700,7 +700,7 @@ window.VDSetEd = function (V) {
     } else if (tp === "clasifica" && (q.grupos_q || W.cTab)) {                         // b5 (H6): grupos con sus elementos (texto o imagen) → tablero
       const G = (q.grupos_q || []).map(g => ({ g: g.g || "", img: g.img || "", items: (g.items || []).slice() })); while (G.length < 2) G.push({ g: "", img: "", items: [] });
       G.forEach(g => { if (!g.items.length || g.items[g.items.length - 1].t || g.items[g.items.length - 1].img) g.items.push({ t: "", img: "" }); });
-      x = clasModo(true) + lbl("seTx_item") + inp("swTexto", q.texto, t("b5ClasDef"), " data-first='1'") + lbl("b5ClasGs") + `<p class="muted" style="font-size:13px;margin:0 0 4px">${esc(t("b5ClasGsH"))}</p>
+      x = clasModo(true) + lbl("seTx_item") + inp("swTexto", q.texto, t("b5ClasDef"), " data-first='1'") + lbl("b5ClasGs") + `<p class="muted" style="font-size:var(--t13);margin:0 0 4px">${esc(t("b5ClasGsH"))}</p>
         <div class="swcgs">${G.map((g, gi) => `<div class="swcg c${gi % 4}" data-cg="${gi}"><div class="swblk swcgh" data-img="${esc(g.img)}">🗂 ${oimg(g.img)}<input class="field" data-cgn="${gi}" value="${esc(g.g)}" placeholder="${esc(t("b5ClasGPh", { n: gi + 1 }))}" autocomplete="off">${G.length > 2 ? `<button type="button" class="btn icon" data-w="rmcg" data-i="${gi}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>
           ${g.items.map((it, ii) => `<div class="swblk swci" data-img="${esc(it.img)}">${oimg(it.img)}<input class="field" data-cit="${gi}" value="${esc(it.t)}" placeholder="${esc(t("b5ClasIPh"))}" autocomplete="off">${it.t || it.img ? `<button type="button" class="btn icon" data-w="rmci" data-i="${gi}:${ii}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>`).join("")}<button type="button" class="btn small" data-w="addci" data-i="${gi}">＋ ${esc(t("b5ClasAddI"))}</button></div>`).join("")}</div>
         ${G.length < 4 ? `<button type="button" class="btn small" data-w="addcg">＋ ${esc(t("b5ClasAddG"))}</button>` : ""}`;
@@ -711,13 +711,13 @@ window.VDSetEd = function (V) {
         <div class="row"><input class="field" id="swNewG" placeholder="${esc(t("seNewGroupPh"))}" autocomplete="off"><button type="button" class="btn small" data-w="addgrp">＋ ${esc(t("seNewGroup"))}</button></div>`;
     } else if (tp === "relaciona") {
       const pr = q.pares || [], L = []; for (let i = 0; i < W.np; i++) L.push(pr[i] || { a: "", b: "" });
-      x += lbl("sePairs") + `<p class="muted" style="font-size:13px;margin:0 0 4px">${esc(t("sePairImgH"))}</p><div class="swpairs">${L.map((p, i) => `<div class="row swpair" data-ia="${esc(p.ia || "")}" data-ib="${esc(p.ib || "")}"><span class="senum">${i + 1}</span>${oimg(p.ia, ' data-side="a"')}<input class="field" data-pa="${i}" value="${esc(p.a)}" placeholder="${esc(p.ia ? t("seImgName") : t("sePairA"))}" autocomplete="off"${i === 0 ? " data-first='1'" : ""}><span>=</span>${oimg(p.ib, ' data-side="b"')}<input class="field" data-pb="${i}" value="${esc(p.b)}" placeholder="${esc(p.ib ? t("seImgName") : t("sePairB"))}" autocomplete="off">${W.np > 3 ? `<button type="button" class="btn icon" data-w="rmpair" data-i="${i}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>`).join("")}</div>${W.np < 6 ? `<button type="button" class="btn small" data-w="addpair">＋ ${esc(t("seAddPair"))}</button>` : ""}` + opcSeg;
+      x += lbl("sePairs") + `<p class="muted" style="font-size:var(--t13);margin:0 0 4px">${esc(t("sePairImgH"))}</p><div class="swpairs">${L.map((p, i) => `<div class="row swpair" data-ia="${esc(p.ia || "")}" data-ib="${esc(p.ib || "")}"><span class="senum">${i + 1}</span>${oimg(p.ia, ' data-side="a"')}<input class="field" data-pa="${i}" value="${esc(p.a)}" placeholder="${esc(p.ia ? t("seImgName") : t("sePairA"))}" autocomplete="off"${i === 0 ? " data-first='1'" : ""}><span>=</span>${oimg(p.ib, ' data-side="b"')}<input class="field" data-pb="${i}" value="${esc(p.b)}" placeholder="${esc(p.ib ? t("seImgName") : t("sePairB"))}" autocomplete="off">${W.np > 3 ? `<button type="button" class="btn icon" data-w="rmpair" data-i="${i}" aria-label="${esc(t("deleteRow"))}">−</button>` : ""}</div>`).join("")}</div>${W.np < 6 ? `<button type="button" class="btn small" data-w="addpair">＋ ${esc(t("seAddPair"))}</button>` : ""}` + opcSeg;
     } else if (tp === "escribe") {                                            // 3A-0: «Typing Answer» de Blooket: cada respuesta válida con su modo
       const R = [...(q.correcta || []).map(v => ({ v, c: false })), ...(q.contiene || []).map(v => ({ v, c: true }))]; while (R.length < W.ne) R.push({ v: "", c: false });
       x += lbl("seValidAns") + `<div class="swesc">${R.map((r, i) => `<div class="row swescr" data-escr="${i}"><button type="button" class="btn small swcmp${r.c ? " on" : ""}" data-w="ecmp" data-c="${r.c ? 1 : 0}" aria-pressed="${r.c}" title="${esc(t("seCmpH"))}">${r.c ? "↔ " + esc(t("seCmp_contiene")) : "= " + esc(t("seCmp_exacta"))}</button><input class="field grow" data-esc="${i}" value="${esc(r.v)}" placeholder="${esc(t("seValidAnsPh"))}" autocomplete="off" spellcheck="false">${R.length > 1 ? `<button type="button" class="btn icon" data-w="rmesc" data-i="${i}" aria-label="${esc(t("deleteRow"))}">🗑</button>` : ""}</div>`).join("")}</div>
-        ${W.ne < 10 ? `<button type="button" class="btn small" data-w="addesc">＋ ${esc(t("seAddValidAns"))}</button>` : ""}<p class="muted" style="font-size:13px">${esc(t("seEscH"))}</p>`;
+        ${W.ne < 10 ? `<button type="button" class="btn small" data-w="addesc">＋ ${esc(t("seAddValidAns"))}</button>` : ""}<p class="muted" style="font-size:var(--t13)">${esc(t("seEscH"))}</p>`;
     } else if (tp === "dictado" || tp === "voz") {
-      x += `<p class="muted" style="font-size:13px">${esc(t(tp === "dictado" ? "seDictH" : q.modo === "repite" ? "b5RepH" : "seVozH"))}</p>`;
+      x += `<p class="muted" style="font-size:var(--t13)">${esc(t(tp === "dictado" ? "seDictH" : q.modo === "repite" ? "b5RepH" : "seVozH"))}</p>`;
       if (tp === "voz" && q.modo === "repite") x += `<label class="swnlet"><input type="checkbox" id="swPistaL" ${q.pista_letras !== false ? "checked" : ""}> p _ _ _ o ${esc(t("b5Pista"))}</label>`;      // b5 (H9)
     }
     return x;
@@ -942,7 +942,7 @@ window.VDSetEd = function (V) {
     const words = async id => (await VL.wordCards([id])) || [];
     let W0 = await words(setId);
     const list = (L, q2) => L.filter(w => !q2 || norm((w.art || "") + " " + w.es + " " + (w.et || "")).includes(q2)).slice(0, 200).map((w, i) => `<button class="fcpick" data-fw="${i}">${w.img ? `<img data-img="${esc(w.img)}" alt="">` : "<span>🃏</span>"}<b>${esc((w.art ? w.art + " " : "") + w.es)}</b><small>${esc(w.et || w.en || "")}</small></button>`).join("") || `<p class="muted">${esc(t("noMatches"))}</p>`;
-    const r = await openModal(`<h2>🃏 ${esc(t("seFromFc"))}</h2><p class="muted" style="font-size:14px">${esc(t("seFcH"))}</p>
+    const r = await openModal(`<h2>🃏 ${esc(t("seFromFc"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("seFcH"))}</p>
       <select class="field w" id="fpS">${rows.map(x => `<option value="${esc(x.id)}"${x.id === setId ? " selected" : ""}>${esc(x.name)}${x.path ? " · " + esc(x.path) : ""}</option>`).join("")}</select>
       <input class="field w" id="fpQ" type="search" placeholder="${esc(t("vlSearchPh"))}" style="margin-top:6px"><div class="fcpicks" id="fpL">${list(W0, "")}</div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,

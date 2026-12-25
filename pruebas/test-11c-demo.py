@@ -4,6 +4,7 @@
 import sys, json, os, time
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 URL = "http://localhost:8765/index.html"
 res = []; errs = []
 def ok(name, cond, extra=""):
@@ -51,6 +52,7 @@ def vis(page, sel):
     try: return page.locator(sel).first.is_visible()
     except Exception: return False
 def nav(page, k):
+    if k in ("vlib", "cl", "banks", "vid") and not page.locator(f"[data-nav={k}]:visible").count() and page.locator("[data-nav=mat]:visible").count(): page.locator("[data-nav=mat]:visible").first.click(); page.wait_for_timeout(300)      # v0.44-b1 (R4): en el móvil están dentro de «Material»
     if page.locator(f"[data-nav={k}]:visible").count(): page.locator(f"[data-nav={k}]:visible").first.click()
     else:
         page.locator("[data-nav=more]:visible").first.click(); page.wait_for_timeout(250)
@@ -79,7 +81,7 @@ def run(mobile):
         page.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
         login(page)
         # ---------- A. menú (14.0: Flashcards · Sets · Favoritos) ----------
-        nav_txt = page.inner_text("#side") if not mobile else page.inner_text("#bnav")
+        nav_txt = page.inner_text("#side") if not mobile else page.inner_text("#bnav") + "\n" + page.inner_text("#mtabs")
         ok(tag + " A1 menú: Flashcards y Sets (sin «Mis juegos» ni «Sets (antiguo)»)", "Flashcards" in nav_txt and "Sets" in nav_txt and "Mis juegos" not in nav_txt and "antiguo" not in nav_txt, nav_txt)
         if not mobile: ok(tag + " A2 Favoritos en el menú lateral (Ejercicios ya no: sus plantillas están en Sets)", page.locator("#side [data-nav=fav]").count() == 1 and page.locator("#side [data-nav=pz]:visible").count() == 0)
         else:
@@ -156,7 +158,7 @@ def run(mobile):
         nav(page, "banks"); page.wait_for_timeout(300)
         if page.locator("[data-bcrumb='']").count() and vis(page, "[data-bcrumb='']"): page.locator("[data-bcrumb='']").first.click(); page.wait_for_timeout(300)
         page.locator("#bKind [data-skind=tpl]").click(); page.wait_for_timeout(300)
-        ok(tag + " E1 Sets › Plantillas: la sopa de letras, y ➕ Crear set ofrece 🧩 Plantilla", "Sopa de colores" in page.inner_text("#bList") and vis(page, "#bNew"), page.inner_text("#bList")[:200])
+        ok(tag + " E1 Sets › Plantillas: la sopa de letras, y ➕ Crear set ofrece 🧩 Plantilla", "Sopa de colores" in page.inner_text("#bList") and (vis(page, "#bNew") or vis(page, "[data-nav=create]:visible")), page.inner_text("#bList")[:200])
         page.locator("#bKind [data-skind=all]").click(); page.wait_for_timeout(200)
         # ---------- F. flashcards «solo audio» ----------
         nav(page, "vlib"); page.locator("#vlPath [data-go='']").click(); page.wait_for_timeout(300)

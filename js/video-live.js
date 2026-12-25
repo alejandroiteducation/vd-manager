@@ -37,7 +37,7 @@ window.VDVideoLive = function (V, VID) {
       <div id="vhCfg">${X.cfgHTML(H.cfg, "l")}</div>
       ${rp ? `<p class="msg ok">📡 ${esc(t("vdRoomOpen", { pin: V.fmtPin(rp) }))}</p>` : gs.length ? `<label class="lbl">${esc(t("vdGroup"))}</label><select class="field" id="vhGroup"><option value="">—</option>${gs.map(g => `<option value="${g.id}"${g.id === lastG ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>` : ""}
       <p class="msg bad" id="vhErr"></p>
-      <div class="row"><button class="btn" id="vhTest">👁 ${esc(t("vdTest"))}</button><span class="sp"></span><button class="btn acc" id="vhGo" style="font-size:20px">📡 ${esc(t("vdOpenRoom"))}</button></div></div>`;
+      <div class="row"><button class="btn" id="vhTest">👁 ${esc(t("vdTest"))}</button><span class="sp"></span><button class="btn acc" id="vhGo" style="font-size:var(--t18)">📡 ${esc(t("vdOpenRoom"))}</button></div></div>`;
     X.wireCfg($("vhCfg"), H.cfg, () => {});
     if (window.PREFS) PREFS.wireBar(el, "video", () => clone(H.cfg), c => { Object.assign(H.cfg, c); $("vhCfg").innerHTML = X.cfgHTML(H.cfg, "l"); X.wireCfg($("vhCfg"), H.cfg, () => {}); });
     $("vhTest").onclick = () => test(H.id, H.cfg);
@@ -193,7 +193,7 @@ window.VDVideoLive = function (V, VID) {
     if (ph.p === "wait") {
       /* 14D·b2: QR integrado (pequeño junto al PIN; ⤢ la columna ocupa todo el ancho mientras se espera, con la lista y ▶ Empezar) */
       const list = `<div class="row"><b>${esc(t("roomCount", { n: pl.length }))}</b></div><div class="vhpls">${V.lobbyOrder(pl).map(p => `<span class="vhp${V.lobbyNew(p)}">${V.avImg(p.av)} ${esc(p.name)}</span>`).join("") || `<span class="muted">${esc(t("vdNoPlayers"))}</span>`}</div>
-        <p class="muted" style="font-size:13px">🔁 ${esc(t("vlLoopH"))}</p><div class="rstart">${btn("vhStart", "▶ " + esc(t("vdStart")), true)}</div>`;
+        <p class="muted" style="font-size:var(--t13)">🔁 ${esc(t("vlLoopH"))}</p><div class="rstart">${btn("vhStart", "▶ " + esc(t("vdStart")), true)}</div>`;
       el.innerHTML = H.solo ? `<p>${esc(t("vdTestH"))}</p>${btn("vhStart", "▶ " + esc(t("vdStart")), true)}` : V.roomLobby(H.pin, list);
       qrWide();
       $("vhStart").onclick = start;
@@ -437,10 +437,10 @@ window.VDVideoLive = function (V, VID) {
   }
   async function openTask(d, code) {
     const box = $("fcBox"); show("sFc");
-    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:20px">⏰ ${esc(t("exClosed"))}</p></div>`; return; }
+    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:var(--t18)">⏰ ${esc(t("exClosed"))}</p></div>`; return; }
     const go = name => runTask(box, d, { onEnd: async r => { if (!d.named) return; try { await B.set(`pub/res/${code}/${V.user.uid}`, Object.assign({ n: name, at: B.now() }, r)); toast("✔ " + t("exSent")); } catch (e) { console.error(e); toast(t("saveError"), true); } } });
     if (!d.named) return go("");
-    box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><h2>🎬 ${esc(d.name)}</h2><p>${esc(t("exYourName"))}</p><input class="field w" id="tkN" maxlength="40" value="${esc((V.user && V.user.name) || "")}" placeholder="${esc(t("exNamePh2"))}" style="font-size:20px;text-align:center"><p class="msg bad" id="tkE"></p><button class="btn acc big" id="tkGo">▶ ${esc(t("exStart"))}</button></div>`;
+    box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><h2>🎬 ${esc(d.name)}</h2><p>${esc(t("exYourName"))}</p><input class="field w" id="tkN" maxlength="40" value="${esc((V.user && V.user.name) || "")}" placeholder="${esc(t("exNamePh2"))}" style="font-size:var(--t18);text-align:center"><p class="msg bad" id="tkE"></p><button class="btn acc big" id="tkGo">▶ ${esc(t("exStart"))}</button></div>`;
     const ok = () => { const n = $("tkN").value.trim(); if (n.length < 2) { $("tkE").textContent = t("exNameErr"); return; } go(n); };
     $("tkGo").onclick = ok; $("tkN").onkeydown = e => e.key === "Enter" && ok();
   }
@@ -504,14 +504,14 @@ window.VDVideoLive = function (V, VID) {
     if (!["yt", "vimeo"].includes(v.src.type)) return toast(t("vdTaskNoFile"), true);
     const vd = clone(v); delete vd.imgs; const lang = (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0];
     const dict = {}; Object.entries(I18N[lang] || I18N.es).forEach(([k, x]) => { if (/^(vd|ex)/.test(k) || ["true", "false", "send", "loading"].includes(k)) dict[k] = x; });
-    const [a, b, css] = await Promise.all(["js/video.js", "js/video-live.js", "css/video.css"].map(f => fetch(f).then(r => r.text())));
+    const [a, b, tem, css] = await Promise.all(["js/video.js", "js/video-live.js", "css/tema.css", "css/video.css"].map(f => fetch(f).then(r => r.text())));
     const stub = `const D=${JSON.stringify(dict).replace(/</g, "\\u003c")};const $=id=>document.getElementById(id);const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const t=(k,p)=>{let s=D[k]||k;if(p)for(const x in p)s=s.replace("{"+x+"}",p[x]);return s};const LIB={yt:"https://www.youtube.com/iframe_api",vimeo:"https://player.vimeo.com/api/player.js"};
 const V={B:{now:()=>Date.now()},$,esc,t,toast:(m)=>{const d=document.createElement("div");d.className="tst";d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2500)},openModal:()=>Promise.resolve(null),confirmBox:()=>Promise.resolve(false),openMenu:()=>{},show:()=>{},rid:()=>Math.random().toString(36).slice(2),norm:s=>String(s||"").toLowerCase(),LSget:(k,d)=>d,LSset:()=>{},copyText:()=>{},
 loadScript:k=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=LIB[k];s.onload=res;s.onerror=rej;document.head.append(s)}),IDB:{get:async()=>null},MAIN:()=>"",locale:()=>"${lang}",user:{uid:"x"}};`;
     const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(v.name)}</title>
-<style>body{margin:0;background:#14213d;color:#f5f5f5;font-family:"Segoe UI",Roboto,Arial,sans-serif;--bg:#14213d;--panel:#1d2d50;--panel2:#24365f;--ink:#f5f5f5;--muted:#a8b3cf;--accent:#fca311;--ok:#2ec4b6;--bad:#e63946;--warn:#ffd166;--line:#2f4170;--dark:#14213d}
-.btn{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:16px}.btn.acc{background:var(--accent);color:var(--dark);border-color:var(--accent)}.btn.big{font-size:20px}.field{background:#0f1a33;color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}.muted{color:var(--muted)}.acck{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:8px 0}.btn.small{font-size:14px;padding:5px 10px}.tst{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px}#box{max-width:900px;margin:0 auto;padding:10px}
+<style>${tem}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--letra)}.btn{background:var(--sf);color:var(--ink);border:1px solid var(--lf);border-radius:10px;padding:9px 14px;min-height:44px;font:600 16px var(--letra);cursor:pointer}.btn.acc{background:var(--ac);color:var(--aT);border-color:var(--ac)}.btn.big{font-size:20px}.field{background:var(--sf);color:var(--ink);border:1px solid var(--lf);border-radius:10px;padding:8px 10px;font-size:16px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}.muted{color:var(--i2)}.acck{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:8px 0}.btn.small{font-size:14px;padding:5px 10px}.tst{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--sf);padding:10px 16px;border-radius:10px}#box{max-width:900px;margin:0 auto;padding:10px}
 ${css}</style></head><body><div id="box"></div><script>window.I18N={};<\/script><script>${a.replace(/<\/script/gi, "<\\/script")}<\/script><script>${b.replace(/<\/script/gi, "<\\/script")}<\/script>
 <script>${stub}const VID=VDVideo(V);VDVideoLive(V,VID);VID.runTask($("box"),${JSON.stringify({ name: v.name, vid: vd, imgs: v.imgs || {} }).replace(/</g, "\\u003c")},{});<\/script></body></html>`;
     V.download(new Blob([html], { type: "text/html" }), (v.name || "video").replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]+/g, "").trim() + ".html");

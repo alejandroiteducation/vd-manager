@@ -65,14 +65,14 @@ window.VDRevisa = function (V, X) {
   /* ventana «📍 ¿Dónde está?» → abre el sitio elegido. o = {titulo, busca, quien (texto ya escapado), ajena (de otro profesor), desde: {par | img | sug}} */
   async function lugares(o) {
     let L; const tm = setTimeout(() => toast("⏳ " + t("rvBusca")), 700); try { await window.VDTr.dic(); L = await donde(o.busca); } catch (e) { console.error(e); return toast(t("loadError"), true); } finally { clearTimeout(tm); }
-    const r = await openModal(`<h2>📍 ${esc(t("rvDonde"))}</h2><p class="rvtit">${o.titulo}</p>${o.quien ? `<p class="muted" style="font-size:14px">👤 ${o.quien}</p>` : ""}${L.map((x, i) => sitioHTML(x, i, true)).join("") || `<p>${esc(t(o.ajena ? "rvAjena" : "rvNada"))}</p>`}${L.length && o.ajena ? `<p class="muted" style="font-size:14px">${esc(t("rvAjena2"))}</p>` : ""}<div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`,
+    const r = await openModal(`<h2>📍 ${esc(t("rvDonde"))}</h2><p class="rvtit">${o.titulo}</p>${o.quien ? `<p class="muted" style="font-size:var(--t14)">👤 ${o.quien}</p>` : ""}${L.map((x, i) => sitioHTML(x, i, true)).join("") || `<p>${esc(t(o.ajena ? "rvAjena" : "rvNada"))}</p>`}${L.length && o.ajena ? `<p class="muted" style="font-size:var(--t14)">${esc(t("rvAjena2"))}</p>` : ""}<div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`,
       { wide: true, onOpen: (m, done) => { V.hydrate(m); m.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => done({ i: +b.dataset.ir })); } });
     if (r) await ir(L[r.i], o);
   }
 
   /* ======================= IR Y VOLVER ======================= */
   const espera = async (sel, n = 60) => { for (; n; n--) { const e = document.querySelector(sel); if (e && e.offsetParent !== null) return e; await new Promise(r => setTimeout(r, 100)); } return null; };
-  function marca(sel) { let s = $("rvSt"); if (!sel) { if (s) s.remove(); return; } if (!s) { s = document.createElement("style"); s.id = "rvSt"; document.head.appendChild(s); } s.textContent = `${sel}{outline:3px solid var(--warn)!important;outline-offset:-2px;border-radius:10px}`; }      // con una regla y no con una clase: la lista se repinta sola al guardar
+  function marca(sel) { let s = $("rvSt"); if (!sel) { if (s) s.remove(); return; } if (!s) { s = document.createElement("style"); s.id = "rvSt"; document.head.appendChild(s); } s.textContent = `${sel}{outline:3px solid var(--sI)!important;outline-offset:-2px;border-radius:10px}`; }      // con una regla y no con una clase: la lista se repinta sola al guardar
   async function ir(x, o) {
     if (x.k === "img") return X.imgWordsModal(x.id);
     const id = CSS.escape(x.id), sel = x.k === "fc" ? `#vlTab tr[data-id="${id}"]` : x.k === "q" ? `#seList [data-qid="${id}"]` : `#clRows [data-row="${id}"]`;

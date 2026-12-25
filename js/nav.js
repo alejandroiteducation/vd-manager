@@ -37,7 +37,7 @@ window.VDNav = V => {
   });
 
   /* ---------- mover una ficha: se levanta, las demás se apartan con un gesto corto y al soltarla brilla ---------- */
-  const quieto = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const quieto = () => TEMA.quieto();
   const coge = el => { el.classList.add("nvmov"); document.body.classList.add("nvagarra"); };
   /* la fila va detrás del dedo o del ratón: se mira el sitio de cada fila en la página (offsetTop), no el que se ve mientras se desliza. sel = filas entre las que se puede poner */
   function mueve(caja, fila, y, sel) {

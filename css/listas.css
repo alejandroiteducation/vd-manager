@@ -1,0 +1,208 @@
+/* VD Manager · v0.44-b2 · Mi material: Flashcards, Actividades, Sets, Vídeos y Favoritos, en tabla o en tarjetas; editores con «Guardar» siempre a la vista. */
+/* ---------- portada dibujada (js/portadas.js) ---------- */
+.prt{display:grid;place-items:center;width:100%;height:100%;overflow:hidden}
+.prt svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.prt b{font-size:40px;font-weight:700;line-height:1}
+.prt .s14ico{font-size:44px;line-height:1;font-family:var(--ui)}
+.vlic .prt{width:32px;height:32px;border-radius:10px}.vlic .prt svg{width:19px;height:19px;stroke-width:1.8}.vlic .prt b{font-size:var(--t14)}
+.vlbig .prt{border-radius:16px 16px 0 0}
+/* ---------- botón Tabla · Tarjetas ---------- */
+.vista{display:inline-flex;padding:3px;gap:2px;border-radius:10px;background:var(--hu);flex:none}
+.vista button{display:inline-flex;align-items:center;gap:4px;min-height:calc(var(--alto) - 4px);padding:0 11px;border:0;border-radius:8px;background:transparent;color:var(--i2);font:600 var(--t13)/1 var(--ui);cursor:pointer;white-space:pre}
+.vista button[aria-pressed=true]{background:var(--sf);color:var(--ink)}
+@media (max-width:899px){.vista button{min-width:44px;min-height:44px;padding:0;justify-content:center;font-size:18px}.vista button span{display:none}}
+/* ---------- tarjetas ---------- */
+.blist.grid,.vdgrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.bcard,.vdcard{border:1px solid var(--ln);border-radius:16px;background:var(--sf);transition:border-color var(--mov)}
+@media (hover:hover){.bcard:hover,.vdcard:hover{border-color:var(--i3)}}
+.bcard.sel{border-color:var(--sI);background:var(--sel)}
+.bcard .bcov,.vdth{aspect-ratio:auto;height:112px;background:var(--hu)}
+.vdth .prt{background:var(--p3)}
+.bname,.vdname{font-size:var(--tx);font-weight:600}
+.bmeta,.vdmeta{font-size:var(--t13);color:var(--i2)}
+.s14card .bcov .s14lab{font-size:var(--t12);font-weight:600;left:8px;bottom:8px;background:var(--sf);color:var(--ink);border-radius:8px;padding:2px 8px}
+.blist.fol{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.bfold{flex-direction:row;align-items:center;border-radius:10px}
+.bfold .bcov{width:44px;height:auto;min-height:52px;background:none;font-size:20px;color:var(--sI);flex:none;position:static}
+.bfold .bcov img{width:32px;height:32px}
+.bfold .bcov .btn.icon{position:absolute;top:50%;right:6px;transform:translateY(-50%);border-color:transparent;background:none;color:var(--i3)}
+.bfold{position:relative}.bfold .bbody{padding:6px 50px 6px 0;gap:0}
+.lcol{display:none}
+/* ---------- tabla: la misma tarjeta, en una fila ---------- */
+.blist.tabla,.vdgrid.tabla{display:block;background:var(--sf);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+.blist.tabla:empty{display:none}
+.tabla>.bcard,.tabla>.vdcard{display:grid;grid-template-columns:34px 32px minmax(0,1fr) 170px 120px 40px 124px;align-items:center;gap:0 12px;min-height:48px;padding:0 10px;border:0;border-bottom:1px solid var(--ln);border-radius:0;position:relative}
+.tabla>.bcard:last-child,.tabla>.vdcard:last-child{border-bottom:0}
+.tabla>.bcard .bcov,.tabla>.bcard .bbody,.tabla>.vdcard .vdcb{display:contents}
+.tabla .bcov input[type=checkbox]{position:static;grid-column:1;grid-row:1;justify-self:center;width:18px;height:18px}
+.tabla .bcov>.prt,.tabla .bcov>img,.tabla .vdth{grid-column:2;grid-row:1;width:32px;height:32px;border-radius:10px;object-fit:contain;cursor:pointer}
+.tabla .prt svg{width:19px;height:19px;stroke-width:1.8}.tabla .prt b{font-size:var(--t14)}.tabla .prt .s14ico{font-size:18px!important}
+.tabla .bname,.tabla .vdname{grid-column:3;grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tabla .bmeta{grid-column:3;grid-row:2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t12);margin:-8px 0 7px}
+.tabla .bcov .s14lab,.tabla .vdmeta{position:static!important;grid-column:4;grid-row:1;background:none!important;color:var(--i2)!important;font-size:var(--t13);font-weight:400;padding:0;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabla .lcol{display:block;grid-column:5;grid-row:1;font-size:var(--t13);color:var(--i2);white-space:nowrap}
+.tabla .bcov .btn.s14star{position:static;grid-column:6;grid-row:1;border-color:transparent;background:none}
+.tabla .s14tools,.tabla .vdbtns{grid-column:7;grid-row:1;gap:2px;margin:0;flex-wrap:nowrap;justify-content:flex-end}
+.tabla .vdbtns .btn{white-space:nowrap;padding:5px 8px}
+.tabla .s14tools .btn,.tabla .vdbtns .btn{border-color:transparent;background:none;color:var(--i2)}
+.tabla .bacts{position:absolute;right:140px;top:0;bottom:0;display:flex;align-items:center;gap:6px;margin:0;padding-left:24px;background:var(--hu);opacity:0;transition:opacity var(--mov)}
+.tabla .bacts .btn{flex:none}
+.tabla>.vdcard{grid-template-columns:32px minmax(0,1fr) 220px 110px 250px}
+.tabla>.vdcard .vdth{grid-column:1}.tabla>.vdcard .vdname{grid-column:2}.tabla>.vdcard .vdmeta{grid-column:3}.tabla>.vdcard .lcol{grid-column:4}.tabla>.vdcard .vdbtns{grid-column:5}
+.blist.fol.tabla{margin-bottom:0;border-radius:16px 16px 0 0;border-bottom-width:0}
+.fol.tabla:not(:empty)+.blist.tabla{border-radius:0 0 16px 16px}
+.fol.tabla>.bfold{grid-template-columns:34px 32px minmax(0,1fr) 170px 40px}
+.fol.tabla>.bfold .bcov{display:grid;place-items:center;grid-column:2;width:32px;min-height:0;font-size:20px}
+.fol.tabla>.bfold .bname{grid-column:3}.fol.tabla>.bfold .bmeta{display:block;grid-column:4;grid-row:1}
+@media (hover:hover){.tabla>.bcard:hover,.tabla>.bcard:focus-within,.tabla>.vdcard:hover{background:var(--hu)}.tabla>.bcard:hover .bacts,.tabla>.bcard:focus-within .bacts{opacity:1}}
+@media (hover:none) and (min-width:900px){.tabla .bacts{position:static;opacity:1;grid-column:4;grid-row:1;background:none;padding:0}.tabla .bcov .s14lab{display:none}}
+@media (max-width:899px){
+  .blist.tabla,.vdgrid.tabla{border-radius:16px}
+  .tabla>.bcard,.tabla>.vdcard{grid-template-columns:48px minmax(0,1fr) 44px 44px;grid-template-rows:auto auto;gap:0 12px;min-height:70px;padding:8px 6px 8px 12px}
+  .tabla .bcov input[type=checkbox]{grid-column:1;grid-row:1/3;z-index:2;align-self:start;justify-self:start;opacity:0;pointer-events:none}
+  #pList:has(.bulk.on) .tabla .bcov input[type=checkbox],#pList:has(#bAll:checked) .tabla .bcov input[type=checkbox]{opacity:1;pointer-events:auto}
+  .tabla .bcov>.prt,.tabla .bcov>img,.tabla .vdth{grid-column:1;grid-row:1/3;width:48px;height:48px;border-radius:14px}
+  .tabla .prt svg{width:27px;height:27px;stroke-width:1.7}.tabla .prt b{font-size:20px}.tabla .prt .s14ico{font-size:26px!important}
+  .tabla .bname,.tabla .vdname{grid-column:2;grid-row:1;align-self:end;font-size:16px}
+  .tabla .bcov .s14lab,.tabla .vdmeta{grid-column:2;grid-row:2;align-self:start;margin-top:2px}
+  .tabla>.bcard .bmeta{grid-column:2/5;grid-row:3;margin:2px 0 0}
+  .tabla .lcol,.tabla .bacts,.tabla .s14tools .btn:not([data-smore]),.tabla .vdbtns .btn:not([data-vmenu]):not([data-vplay]){display:none}
+  .tabla .bcov .btn.s14star{grid-column:3;grid-row:1/3}
+  .tabla .s14tools,.tabla .vdbtns{grid-column:4;grid-row:1/3}
+  .tabla>.vdcard{grid-template-columns:48px minmax(0,1fr) 96px}.tabla>.vdcard .vdbtns{grid-column:3}.tabla>.vdcard .vdname{grid-column:2}.tabla>.vdcard .vdmeta{grid-column:2}
+  .tabla .vdbtns .btn[data-vplay]{font-size:0;width:44px;padding:0}.tabla .vdbtns .btn[data-vplay]::before{content:"▶";font-size:18px}
+  .blist.fol,.blist.fol.tabla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border:0;margin-bottom:12px}
+  .fol.tabla:not(:empty)+.blist.tabla{border-radius:16px}
+  .blist.fol:empty{display:none}
+  .fol.tabla>.bfold,.fol>.bfold{display:flex;grid-template-columns:none;min-height:56px;padding:0;border:1px solid var(--ln);border-radius:14px}
+  .fol.tabla>.bfold .bbody{display:flex;gap:0}
+  .fol.tabla>.bfold .bcov{width:42px}
+  .bfold .bname{font-size:14px;white-space:normal;line-height:1.25}
+  /* la cabecera ocupa menos: lo que no se usa a diario va en ⋯ y en ➕ */
+  #bNewF,#bImport,#vlNewF,#vlImp,#bNew,#clNew,#vlNewS,#vdNew{display:none!important}
+  #pList>.row:first-of-type{justify-content:flex-end;margin:0}
+  .clhead,.vlcab{margin:0}
+  #pCl>p.muted,#pVid>p.muted{display:none}
+}
+/* ---------- Flashcards ---------- */
+#pVlib{max-width:1500px}
+.vlcab{margin:0 0 12px}
+.solom{display:none;font-style:normal}
+.vlbar.raiz{display:none}
+.vlpath{border:0;background:none;padding:0}
+.vltools{margin:0 0 12px;gap:8px}
+.vlq{flex:1 1 220px;max-width:none}
+.vlmain{grid-template-columns:200px minmax(0,1fr);gap:20px;min-height:0}
+.vltree{background:none;border:0;padding:0;max-height:none}
+.vltn{min-height:36px;padding:0 8px;font-size:var(--t14);font-weight:500;border:0}
+.vltn.on{background:var(--sel);color:var(--ink);font-weight:700}
+.vlfold,.vlfold::before{box-shadow:none}
+.vlpane{border-radius:16px;padding:0;min-height:120px;max-height:none;overflow:hidden}
+.vlrow{grid-template-columns:32px minmax(0,1fr) 90px 150px 118px 32px;gap:0 12px;min-height:48px;padding:0 10px;border:0;border-bottom:1px solid var(--ln);border-radius:0;font-size:var(--t14);position:relative}
+.vlrow:last-child{border-bottom:0}
+.vlrow.vlhd{min-height:36px;background:var(--bg);font-size:var(--t12);font-weight:600}
+.vlnm{font-weight:600}
+.vlnum,.vlhm{font-size:var(--t14)}
+.vlit.sel{background:var(--sel)}
+.vlrow.foc{box-shadow:inset 2px 0 0 var(--sI)}
+.vlmas{width:32px;height:32px;border:0;border-radius:10px;background:none;color:var(--i3);font:var(--t18)/1 var(--ui);cursor:pointer}
+.vlmas:hover{background:var(--hu);color:var(--ink)}
+.vlact{position:absolute;right:52px;top:0;bottom:0;display:flex;align-items:center;gap:6px;padding-left:20px;background:var(--hu);opacity:0;pointer-events:none;transition:opacity var(--mov)}
+.vlit.sel .vlact{background:var(--sel)}
+@media (hover:hover){.vlrow:hover .vlact:not(:empty),.vlrow.foc .vlact:not(:empty){opacity:1;pointer-events:auto}}
+.vlact:empty{display:none}
+.vlgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;padding:0}
+.vlpane:has(.vlgrid){background:none;border:0;border-radius:0;overflow:visible}
+.vltile{align-items:stretch;text-align:left;padding:0 0 10px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;position:relative}
+.vltile .vlbig{height:104px;border-radius:15px 15px 0 0;overflow:hidden;background:var(--hu)}
+.vltile .vlbig img{width:100%;height:100%;border-radius:0}
+.vltile .vlnm{margin:10px 12px 0;font-size:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vltile .vlsub{margin:3px 40px 0 12px;font-size:var(--t13)}
+.vltile .vlmas{position:absolute;right:6px;bottom:6px}
+@media (min-width:900px){
+  /* El hueco de debajo de la tabla sigue siendo de la carpeta: ahí se suelta, se deselecciona y se abre el menú con el botón derecho */
+  .vlpane{border:0;border-radius:0;background:none;padding:0;min-height:52vh;max-height:none;overflow:visible}
+  .vlpane:focus-visible{outline:2px solid var(--sI);outline-offset:4px;border-radius:16px}
+  .vlpane>.vlrow{background:var(--sf);border:1px solid var(--ln);border-top:0}
+  .vlpane>.vlrow:first-child{border-top:1px solid var(--ln);border-radius:16px 16px 0 0}
+  .vlpane>.vlrow:last-child{border-radius:0 0 16px 16px}
+  .vlpane>.vlrow:only-child{border-radius:16px}
+  .vlpane>.empty{background:var(--sf);border:1px solid var(--ln);border-radius:16px}
+  .vlpane>.vlrow.vlhd{background:var(--bg)}
+  .vlpane>.vlit.sel{background:var(--sel)}
+}
+@media (max-width:899px){
+  .vlmain{display:block}
+  .vltree{background:var(--sf);border-right:1px solid var(--ln);padding:12px 10px}.vltn{min-height:44px;font-size:16px}
+  .vlpane{overflow:visible;background:none;border:0}
+  .vlpane:not(:has(.vlgrid)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+  .vlpane>.empty{grid-column:1/-1}
+  .vlrow.vlhd{display:none}
+  .vlrow{grid-column:1/-1;grid-template-columns:48px minmax(0,1fr) 44px;grid-template-rows:auto auto;min-height:70px;padding:8px 6px 8px 12px;background:var(--sf);border:1px solid var(--ln);border-top:0}
+  .vlrow:last-child{border-bottom:1px solid var(--ln);border-radius:0 0 16px 16px}
+  .vlrow.esf+.vlrow:not(.esf),.vlhd+.vlrow:not(.esf){border-top:1px solid var(--ln);border-radius:16px 16px 0 0;margin-top:4px}
+  .vlhd+.vlrow:not(.esf):last-child,.vlrow.esf+.vlrow:not(.esf):last-child{border-radius:16px}
+  .vlrow .vlic{grid-row:1/3}.vlic .prt,.vlic .vlsic{width:48px;height:48px;border-radius:14px}.vlic .prt svg{width:27px;height:27px;stroke-width:1.7}.vlic .prt b{font-size:20px}
+  .vlrow .vlnm{align-self:end;font-size:16px}
+  .vlrow .vlnum{grid-column:2;grid-row:2;align-self:start;font-size:13px}
+  .vlrow .vlhm,.vlrow .vlact{display:none!important}
+  .vlrow .vlmas{grid-column:3;grid-row:1/3}
+  .vlmas{width:44px;height:44px}
+  .vlrow.esf{grid-column:auto;grid-template-columns:28px minmax(0,1fr) 40px;min-height:56px;padding:4px 0 4px 12px;border:1px solid var(--ln);border-radius:14px;margin-bottom:8px;gap:0 10px}
+  .vlrow.esf .vlnm{font-size:14px;white-space:normal;line-height:1.25}
+  .vltools{flex-wrap:wrap}.vlq{flex:1 1 100%}
+  .vlgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #vlUndo:disabled{display:none}
+}
+/* ---------- buscar y ordenar, en una línea ---------- */
+@media (max-width:899px){
+  .solom{display:inline}
+  .ordw{flex:1 1 128px!important;min-width:128px}.ordw .ordk{flex:1 1 60px;min-width:0;max-width:none}
+  .ordw .ordd{flex:none;width:44px;overflow:hidden;white-space:nowrap;padding:0;text-align:left;text-indent:13px}.ordw .ordd small{display:none}
+  /* Sets: «⋯» va al lado de buscar, no en una línea para él solo */
+  #pList:has(#bCrumbs>.crumb:only-child)>.row:has(>#bMore){height:0;margin:0;padding:0;position:relative;z-index:1}
+  #pList:has(#bCrumbs>.crumb:only-child)>.row>#bMore{position:absolute;right:0;top:8px}
+  #pList:has(#bCrumbs>.crumb:only-child)>.row>#bSearch{flex:1 1 calc(100% - 52px)!important;margin-right:52px}
+  #sDash .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-16px;margin-right:-16px;padding:0 16px}
+  #sDash .chips .chip{flex:none}
+  #sDash .subtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-16px;margin-right:-16px;padding:0 16px}
+  #sDash .subtabs .tab{flex:none}
+}
+/* ---------- editores: arriba, siempre a la vista, Volver · ‹ › · Guardar ---------- */
+#vlEd .edtop,.cledtop,#pVid .vdtop{position:sticky;top:0;z-index:12;background:var(--bg);padding:8px 0;margin:0 0 8px}
+#vlEdTitle,.cled .cltitle{font-size:var(--t24);font-weight:700;letter-spacing:-.02em}
+.seside{border:1px solid var(--ln);border-radius:16px;background:var(--sf)}
+.serow{border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+.serow:hover{border-color:var(--i3)}
+@media (max-width:899px){
+  #vlEd .edtop{margin:0 -16px 8px;padding:8px 16px;border-bottom:1px solid var(--ln)}
+  #vlEd .edtop #vlSave{flex-basis:auto!important;order:0!important}
+  #sDash:has(.card:not([style*="none"]) #vlEd:not([style*="none"]) .edtop) #mtabs,#sDash:has(.card:not([style*="none"]) .segrid) #mtabs,#sDash:has(.card:not([style*="none"]) .cledtop) #mtabs{display:none!important}
+  #sDash:has(#vlEd:not([style*="none"]) .edtop) .vlbar{display:none}
+}
+@media (pointer:coarse){
+  table.vltab td input[data-v],table.vltab select{min-height:44px}
+  table.vltab .vlsay,table.vltab td.act button,table.vltab td.c-acts button,table.vltab .c-dup button,table.vltab .c-del button,table.vltab .c-more button{min-width:44px;min-height:44px}
+  .serow .btn.icon{min-width:44px}
+  .imgbtn{min-width:48px}
+}
+.crumbs:not(.vlpath):has(>.crumb:only-child){display:none}
+@media (max-width:899px){
+  /* editor de un set: arriba lo justo; Info, tiempo, traducir e importar, en una fila que se desliza */
+  .seside{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;border:0;background:none;padding:0}
+  .seside>.nvrow{grid-column:1/-1;position:sticky;top:0;z-index:12;background:var(--bg);padding:8px 0;margin:0}
+  .secover{width:56px;max-width:56px;aspect-ratio:1;border-radius:14px;font-size:24px;grid-row:2/4;align-self:start}
+  .setitle{margin:0;font-size:var(--t24);align-self:end}.seside .sedesc{grid-column:1/-1;margin:0}
+  .sebtns,.seimpb,.seplay{grid-column:1/-1}
+  .sebtns,.seimpb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px;border:0}
+  .sebtns .btn,.seimpb .btn{flex:none}.sebtns .seadd{order:-1;flex-basis:auto!important;font-size:16px}.seimpb b{flex:none;align-self:center;font-weight:500}
+  .vlimp{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:8px 16px!important;border:0!important;background:none!important}.vlimp .btn,.vlimpl{flex:none}.vlimp .sp{display:none}
+}
+/* v0.44-b6 · medidas: 44 px con el dedo, 12 px de letra, contraste */
+.imgbtn{color:var(--i3)}.vlhd .muted,table.vltab th small,.vldl small{font-size:var(--t12)!important}
+@media (pointer:coarse){
+  .sewnav .btn{min-width:44px}.vbtab input{min-height:44px}.vllg{min-width:44px;min-height:44px}
+  .icard input[type=checkbox]{appearance:none;-webkit-appearance:none;width:44px;height:44px;margin:0;top:0;left:0;background:none;border:0;display:grid;place-items:center}
+  .icard input[type=checkbox]::before{content:"";width:22px;height:22px;box-sizing:border-box;border-radius:6px;border:2px solid var(--i3);background:var(--sf);display:grid;place-items:center}
+  .icard input[type=checkbox]:checked::before{content:"✓";background:var(--sI);border-color:var(--sI);color:var(--sf);font:800 14px/1 var(--letra)}
+}

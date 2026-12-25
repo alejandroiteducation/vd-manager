@@ -53,7 +53,7 @@ window.VDFrame = function (V) {
       const ov = document.createElement("div"); ov.className = "frov";
       const seg = (k, vals) => `<div class="frseg" data-k="${k}">${vals.map(v => `<button type="button" data-v="${v}">${esc(t(lbl[v]))}</button>`).join("")}</div>`;
       ov.innerHTML = `<div class="frbox" role="dialog" aria-modal="true"><button class="xbtn" data-fx="cancel" aria-label="${esc(t("close"))}">✕</button>
-        <h2>✂ ${esc(t("frTitle"))}</h2><p class="muted" style="margin:0 0 8px;font-size:14px">${esc(opts.name || "")} · ${src.width}×${src.height}</p>
+        <h2>✂ ${esc(t("frTitle"))}</h2><p class="muted" style="margin:0 0 8px;font-size:var(--t14)">${esc(opts.name || "")} · ${src.width}×${src.height}</p>
         <div class="frstage${av || opts.circle ? " circ" : ""}"><span class="frwrap"><canvas id="frCv"></canvas><i class="frmask"></i></span></div>
         <p class="muted frhelp">${esc(t("frHelp"))}</p>
         ${av ? "" : `<div class="frrow"><b>${esc(t("frFrame"))}</b>${seg("ar", ["orig", "sq", "r43", "r169"])}</div>`}

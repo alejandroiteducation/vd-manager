@@ -1,5 +1,6 @@
 import sys, json, time, os, subprocess
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH","/opt/pw-browsers")
 URL="http://localhost:8765/index.html"
 res=[]; errs=[]

@@ -87,13 +87,13 @@ window.VDPrefs = function (V) {
   const summary = (scope, cfg) => Object.entries(cfg || {}).filter(([k]) => LBL[scope][k]).map(([k, v]) => `<span class="pfk">${esc(t(LBL[scope][k]))}: <b>${esc(valTxt(v))}</b></span>`).join(" ") || `<span class="muted">${esc(t("pfNone"))}</span>`;
   function renderPanel(el) {
     PR.panel = el;
-    el.innerHTML = `<h2>⭐ ${esc(t("pfTitle"))}</h2><p class="muted" style="font-size:14px;margin-top:0">${esc(t("pfHelp"))}</p>
+    el.innerHTML = `<h2>⭐ ${esc(t("pfTitle"))}</h2><p class="muted" style="font-size:var(--t14);margin-top:0">${esc(t("pfHelp"))}</p>
       ${SCOPES.map(s => `<div class="pfsec"><h3>${esc(t("pfS_" + s))}</h3>
         ${s === "game" ? `<div class="pfrow"><span class="muted">🔁 ${esc(t("pfGameLast"))}</span></div>`          /* 14D: las partidas recuerdan los últimos ajustes de cada juego */
           : `<div class="pfrow"><b>⭐ ${esc(t("pfMine"))}</b> ${PR.def[s] ? summary(s, PR.def[s]) + ` <button class="btn small" data-pfclr="${s}">↺ ${esc(t("pfReset"))}</button>` : `<span class="muted">${esc(t("pfAppDef"))}</span>`}</div>`}
         ${recipes(s).map(r => `<div class="pfrow"><b>${esc(r.name)}</b> ${summary(s, r.cfg)}
           ${s === "game" ? "" : `<button class="btn small" data-pfuse="${esc(s + "|" + r.id)}">⭐ ${esc(t("pfMakeDef"))}</button>`}${r.built ? "" : ` <button class="btn small" data-pfdel="${esc(r.id)}">🗑</button>`}</div>`).join("")}</div>`).join("")}
-      <p class="muted" style="font-size:13px">${esc(t("pfHow"))}</p>`;
+      <p class="muted" style="font-size:var(--t13)">${esc(t("pfHow"))}</p>`;
     el.querySelectorAll("[data-pfclr]").forEach(b => b.onclick = async () => { if (await confirmBox(t("pfResetQ"), t("pfReset"))) await clearDef(b.dataset.pfclr); });
     el.querySelectorAll("[data-pfuse]").forEach(b => b.onclick = () => { const [s, id] = b.dataset.pfuse.split("|"); const r = recipe(s, id); if (r) setDef(s, Object.assign(def(s) || {}, r.cfg)); });
     el.querySelectorAll("[data-pfdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("pfDelQ"), t("delete"))) await delRecipe(b.dataset.pfdel); });

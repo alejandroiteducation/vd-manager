@@ -405,3 +405,19 @@ Adaptadas: test-vq.js (B11, H6: todas o ninguna) · test-bolsa.js (A2, B1, B4: d
 
 v0.39-b7 (🎁 Pick a Box y arreglos, cierre de la Fase 14):
 test-14f-b7-demo.py · ACEPTACIÓN (33): A Pick a Box (ficha, cajas F3, robo a quien elige el alumno, −5 % al fallar, sin fichas ⚡) · B Classic con 🌀 Interferencias (sin cajas, con barra de energía) · C R1/R2 relacionar (pareja nº 0, empezar por la derecha, deseleccionar; 🎲 y pieza común) · D imágenes con artículo · E Flashcards: pegar hacia abajo y «Completar las que ya hay» · F ‹ › en la ventana de pregunta · G elegir tarjetas de Flashcards (rango) y «Crear set con estas». Adaptada: test-14f-b41-demo.py F3 (las cajas son ahora las de Pick a Box).
+
+v0.44-b6 (Fase 18R · interfaz nueva, verbos y escenarios; fase18r-interfaz.md y fase18c.md):
+test-44-core.js · node, sin navegador: verbos (js/verbos.js), escenarios (js/escenas.js, js/story-core.js), JSON con «esc», «obj» y «frases», textos en ES/ET/EN/RU,
+  colores solo en css/tema.css y contraste de los ocho temas (cuatro en claro y cuatro en oscuro).
+test-44-demo.py [a|b|c|d|e|todo] · a medidas de cada pantalla (medidas-44.js: 360 × 640 a 1920 × 1080; nada por debajo de 12 px, 44 px con el dedo, contraste, un naranja, nada se sale) ·
+  b temas y animaciones · c verbos · d finales de lección · e escenarios (mapa, camino con 1, 8, 13 y 25 bases, sitio repetido, frases una vez, cambiar de escenario sin perder nada).
+movil44.py · lo importan todas las test-*-demo.py. En el móvil, algunos botones han pasado a ➕ o a ⋯ (cambio aprobado): si el botón no está a la vista, se pulsa por su sitio nuevo. Si está, no hace nada.
+  Lista: Nuevas flashcards, Nueva actividad, Crear set, Nuevo vídeo → ➕ · Nueva carpeta, Importar, 🗂 Carpetas → ⋯ de la sección · Jugar, Asignar, Editar, Borrar y Seleccionar de un set → ⋯ de su fila ·
+  Editar y 📡 En directo de un vídeo → ⋯ · Editar y Vista previa de una historia → ⋯ · ↑ ↓ de una etapa → ⋯.
+Adaptadas, y por qué:
+  9 (Flota en deberes): contesta también los tipos de escribir; antes esperaba a que se acabara su tiempo y fallaba según el sorteo ·
+  13-0-offline F0: fuera de SHELL van también los escenarios y dos letras (se bajan al verlos) ·
+  botones que en el móvil están en ➕ o ⋯ y no a la vista: 11b M1 y O3, 11c E1 · jefe perdido, «Meta: 70 %» y «Con N aciertos más» en vez de «Necesitas un 70 %»: 12b F3 ·
+  menú del móvil (Material y Más): 8a, 11b, 11c, 11d, 11e, 12a, 13-0-demo, 13-0-frame, 14-0, 14a · Salir está en Más: 16a · borrar un set por ⋯: 17 · verde nuevo de la casilla elegida: 7a ·
+  tras quedarse sin vidas sale la cuenta atrás en vez de «Repetir», y el final se anima: 18a, 12b · salir del editor antes de cambiar de sección: 15b · ci.sh abre las listas en tabla o tarjetas como antes (VDM_LISTA) ·
+  11e G3 pedía las pestañas de submundos, que no existen desde la 18A: fallaba también con la v0.43-b2.1.

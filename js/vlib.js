@@ -25,6 +25,8 @@ window.VDVlib = function (V) {
   const byName = (a, b) => ORD.cmp(a.name || "", b.name || "");
   const fmtDate = ms => ms ? new Date(ms).toLocaleDateString(V.locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
   const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v && typeof v === "object" ? Object.values(v).filter(x => x != null) : [];
+  const VBU = window.VERBOS && VERBOS.ui ? VERBOS.ui(V) : null, esPro = c => !!c && c.art === "pro";      // v0.44-b3: verbos (js/verbos.js)
+  const partir = (c, v) => { if (!esPro(c)) return VI.partirArt(v); const x = VERBOS.parte(v); return x && x.k === "p" ? { art: x.a.toLowerCase(), w: x.r } : { art: "", w: v }; };
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   /* ======================= ESTADO ======================= */
@@ -149,7 +151,7 @@ window.VDVlib = function (V) {
     const box = (side, on, filt) => cols.filter(filt || (() => true)).map(c => `<label class="fcopt"><input type="checkbox" data-side="${side}" value="${esc(c.id)}" ${on.includes(c.id) ? "checked" : ""}> ${c.type === "img" ? "🖼 " : ""}${esc(c.label)}</label>`).join("");
     const au = box("a", f.audio || [], c => c.type !== "img" && c.lang);
     return `<div class="fcsides vl3"><div><label>${esc(t("vlFcFront"))}</label>${box("f", f.front)}</div><div><label>${esc(t("vlFcBack"))}</label>${box("b", f.back)}</div>
-      <div><label>🔊 ${esc(t("vlFcAudio"))}</label>${au || `<p class="muted" style="font-size:13px">${esc(t("vlFcAudioNone"))}</p>`}</div></div><p class="muted" style="font-size:13px;margin:4px 0">${esc(t("vlFcAudioHelp"))}</p>`;
+      <div><label>🔊 ${esc(t("vlFcAudio"))}</label>${au || `<p class="muted" style="font-size:var(--t13)">${esc(t("vlFcAudioNone"))}</p>`}</div></div><p class="muted" style="font-size:var(--t13);margin:4px 0">${esc(t("vlFcAudioHelp"))}</p>`;
   }
   const sidesWire = m => m.addEventListener("change", e => { const d = e.target.dataset; if (d.side && e.target.checked) ["f", "b", "a"].filter(x => x !== d.side).forEach(x => { const o = m.querySelector(`[data-side="${x}"][value="${CSS.escape(e.target.value)}"]`); if (o) o.checked = false; }); });
   const sidesRead = m => { const g = sd => [...m.querySelectorAll(`[data-side="${sd}"]:checked`)].map(i => i.value); return { front: g("f"), back: g("b"), audio: g("a") }; };
@@ -212,19 +214,19 @@ window.VDVlib = function (V) {
   function buildShell() {
     shell = true;
     $("pVlib").innerHTML = `
-      <div class="vlbar">
+      <div class="row vlcab" id="vlHead"><h2 class="tsec" style="margin:0">${esc(t("vlTitle"))}</h2><span class="sp"></span>
+        <button class="btn" id="vlImp">${esc(t("importBtn"))}</button><input type="file" id="vlFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" multiple hidden>
+        <button class="btn" id="vlNewF">📁 ${esc(t("vlNewFolder"))}</button>
+        <button class="btn acc" id="vlNewS">＋ ${esc(t("vlNewSet"))}</button></div>
+      <div class="vlbar" id="vlBar">
         <button class="btn icon" id="vlBack">←</button><button class="btn icon" id="vlFwd">→</button><button class="btn icon" id="vlUp" title="${esc(t("vlUpT"))}">↑</button>
         <button class="btn icon vlmob" id="vlTreeBtn" title="${esc(t("vlTree"))}">🗂</button>
         <div class="crumbs vlpath" id="vlPath"></div>
-        <input class="field vlq" id="vlQ" type="search" autocomplete="off" placeholder="${esc(t("vlSearchPh"))}">
       </div>
       <div class="vltools" id="vlTools">
-        <button class="btn small" id="vlNewF">📁 ${esc(t("vlNewFolder"))}</button>
-        <button class="btn small acc" id="vlNewS">＋ ${esc(t("vlNewSet"))}</button>
-        <button class="btn small" id="vlImp">${esc(t("importBtn"))}</button><input type="file" id="vlFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" multiple hidden>
-        <span class="sp"></span>
+        <input class="field vlq" id="vlQ" type="search" autocomplete="off" placeholder="${esc(t("vlSearchPh"))}">
         ${ORD.html("fc")}
-        <button class="btn icon" id="vlView" title="${esc(t("vlViewT"))}"></button>
+        <span class="vista" id="vlView" role="group" title="${esc(t("vlViewT"))}"></span>
         <button class="btn icon" id="vlUndo" title="${esc(t("vlUndoT"))}">↶</button>
         <button class="btn icon" id="vlMore" title="${esc(t("actions"))}">⋯</button>
       </div>
@@ -240,12 +242,12 @@ window.VDVlib = function (V) {
     if (!shell) buildShell();
     if (!visibleNow()) return;
     if (ED) $("vlBulk").classList.remove("on");
-    $("vlMain").style.display = ED ? "none" : ""; $("vlEd").style.display = ED ? "" : "none"; $("vlTools").style.display = ED ? "none" : "";
+    $("vlMain").style.display = ED ? "none" : ""; $("vlEd").style.display = ED ? "" : "none"; $("vlTools").style.display = $("vlHead").style.display = ED ? "none" : ""; $("vlBar").classList.toggle("raiz", !ED && !X.cur && !X.q.trim());
     $("vlMain").classList.toggle("drawer", X.drawer);
     $("vlQ").style.display = ED ? "none" : "";
     renderPath();
     if (ED) { $("vlBanner").innerHTML = ""; $("vlStatus").textContent = ""; return; }
-    $("vlView").textContent = X.view === "icons" ? "☰" : "▦";
+    $("vlView").innerHTML = [["list", "▤", "vsTabla"], ["icons", "▦", "vsTarj"]].map(([k, i, l]) => `<button type="button" aria-pressed="${(X.view === "icons") === (k === "icons")}" aria-label="${esc(t(l))}" title="${esc(t(l))}">${i}<span> ${esc(t(l))}</span></button>`).join("");
     renderTree(); renderPane(); renderStatus(); renderBanner(); if (window.NAV) NAV.orden("fc", listItems().filter(x => x.k === "s").map(x => x.id));
   }
   function relang() { if (!shell) return; shell = false; const keepEd = ED; buildShell(); if (keepEd && !keepEd.loading) buildEd(); render(); }
@@ -295,7 +297,7 @@ window.VDVlib = function (V) {
     const r = await openModal(`<h2>🌐 ${esc(t("vlTrTitle"))}</h2><p class="muted">${esc(t("vlTrNote"))}</p>
       <div class="row" style="gap:10px;flex-wrap:wrap"><label>${esc(t("vlTrSource"))}<select class="field" id="vltSource">${opts(null, first.id)}</select></label>
       <label>${esc(t("vlTrTarget"))}<select class="field" id="vltTarget">${opts(first.id, second.id)}</select></label></div>
-      <p class="muted" id="vltProviderNote" style="font-size:13px">${esc(t("vlTrMyMemoryInfo"))}</p>
+      <p class="muted" id="vltProviderNote" style="font-size:var(--t13)">${esc(t("vlTrMyMemoryInfo"))}</p>
       <div class="row"><button class="btn small acc" id="vltRun">${esc(t("vlTrRun"))}</button><span class="muted" id="vltStatus"></span></div>
       <div id="vltResults" style="max-height:48vh;overflow:auto;margin-top:8px"></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vltApply" disabled>${esc(t("vlTrApply"))}</button></div>`,
@@ -307,7 +309,7 @@ window.VDVlib = function (V) {
         const target = () => cols.find(c => c.id === m.querySelector("#vltTarget").value);
         const paint = () => {
           const box = m.querySelector("#vltResults");
-          box.innerHTML = results.map((x, i) => `<div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:8px;margin:6px 0">
+          box.innerHTML = results.map((x, i) => `<div style="border:1px solid var(--ln);border-radius:10px;padding:8px;margin:6px 0">
             <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-vlt-use="${i}" ${x.text ? "checked" : "disabled"}>
             <span style="flex:1;min-width:0"><small class="muted">${esc(x.sourceText)}${x.origin ? ` · ${esc(x.origin)}` : ""}</small>${x.text ? `${x.choices && x.choices.length > 1 ? `<select class="field w" data-vlt-alt="${i}" aria-label="${esc(t("vlTrAlternatives"))}">${x.choices.map((a, j) => `<option value="${j}"${j === 0 ? " selected" : ""}>${esc(a.text)}${a.quality ? ` · ${a.quality}%` : ""}</option>`).join("")}</select>` : ""}<input class="field w" data-vlt-text="${i}" value="${esc(x.text)}" aria-label="${esc(t("vlTrSuggestion"))}">` : `<span class="msg bad">${esc(x.error || t("vlTrFail", { n: 1 }))}</span>`}</span></label></div>`).join("");
           const n = results.filter(x => x.text).length;
@@ -361,7 +363,7 @@ window.VDVlib = function (V) {
           if (!changes.length) { m.querySelector("#vltStatus").textContent = t("vlTrNoApply"); return; }
           pushHist(); changes.forEach(x => { const row = ED.rows.find(y => y.id === x.id); if (!row || String(row.v[dst.id] || "").trim()) return;
             let value = x.value;
-            if (dst.art && dst.lang === "es" && window.VI && VI.partirArt) { const p = VI.partirArt(value); if (p.art) { row.a[dst.id] = p.art; value = p.w; } }
+            if (dst.art && dst.lang === "es" && window.VI && VI.partirArt) { const p = partir(dst, value); if (p.art) { row.a[dst.id] = p.art; value = p.w; } }
             row.v[dst.id] = value; row.tr[dst.id] = { provider: x.provider || provider, at: Date.now() };
           });
           const n = changes.length; afterStructural(); done(n);
@@ -371,11 +373,11 @@ window.VDVlib = function (V) {
   }
   function smallIcon(x) {
     if (x.k === "f") return folderIc(x);
-    const c = coverOf(x); return c ? `<img class="vlsic" data-img="${c}" alt="">` : `<span class="vlset">${esc((x.name || "?").trim().charAt(0).toUpperCase())}</span>`;
+    const c = coverOf(x); return c ? `<img class="vlsic" data-img="${c}" alt="">` : PORTADA.html(x.name, x.id);
   }
   function bigIcon(x) {
     if (x.k === "f") return `<div class="vlbig">${folderIc(x, "b")}</div>`;
-    const c = coverOf(x); return `<div class="vlbig">${c ? `<img data-img="${c}" alt="">` : `<span class="vlset b">${esc((x.name || "?").trim().charAt(0).toUpperCase())}</span>`}</div>`;
+    const c = coverOf(x); return `<div class="vlbig">${c ? `<img data-img="${c}" alt="">` : PORTADA.html(x.name, x.id)}</div>`;
   }
   function itemCls(k) { return `vlit${X.sel.has(k) ? " sel" : ""}${X.focus === k ? " foc" : ""}${X.clip && X.clip.mode === "cut" && X.clip.keys.includes(k) ? " cut" : ""}`; }
   function renderPane() {
@@ -384,15 +386,15 @@ window.VDVlib = function (V) {
     if (!ready.f || !ready.s) { $("vlPane").innerHTML = `<div class="empty muted">${esc(t("loading"))}</div>`; return; }
     if (!list.length) { $("vlPane").innerHTML = `<div class="empty muted vlempty">${esc(t(q ? "vlNoResults" : X.cur ? "vlEmptyFolder" : "vlEmptyRoot"))}</div>`; return; }
     if (X.view === "icons") $("vlPane").innerHTML = `<div class="vlgrid">${list.map(x => { const k = key(x);
-      return `<div class="${itemCls(k)} vltile" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""} title="${esc(x.name)}">${bigIcon(x)}<div class="vlnm">${esc(x.name)}${x.pub ? " 🔗" : ""}${x.comu && window.COM ? " " + esc(COM.marca(x).split(" ")[0]) : ""}</div><div class="vlsub">${esc(q ? pathText(x) : subOf(x))}</div></div>`; }).join("")}</div>`;
+      return `<div class="${itemCls(k)} vltile" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""} title="${esc(x.name)}">${bigIcon(x)}<div class="vlnm">${esc(x.name)}${x.pub ? " 🔗" : ""}${x.comu && window.COM ? " " + esc(COM.marca(x).split(" ")[0]) : ""}</div><div class="vlsub">${esc(q ? pathText(x) : subOf(x))}</div><button type="button" class="vlmas" data-ra="more" tabindex="-1" aria-label="${esc(t("actions"))}: ${esc(x.name)}">⋯</button></div>`; }).join("")}</div>`;
     else $("vlPane").innerHTML = `<div class="vlrow vlhd"><span></span><span>${esc(t("vlColName"))}</span><span>${esc(t("vlColCards"))}</span><span class="vlhm">${esc(t(q ? "vlColWhere" : "vlColLangs"))}</span><span class="vlhm">${esc(t("vlColMod"))}</span></div>` +
       list.map(x => { const k = key(x);
-        return `<div class="${itemCls(k)} vlrow" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""}><span class="vlic">${smallIcon(x)}</span><span class="vlnm">${esc(x.name)}${x.pub ? ` <span title="${esc(t("vlPublished"))}">🔗</span>` : ""}${x.comu && window.COM ? ` <span title="${esc(COM.marca(x))}">${esc(COM.marca(x).split(" ")[0])}</span>` : ""}</span>
-          <span class="vlnum">${x.k === "s" ? (x.n || 0) : esc(t("vlNItems", { n: kidsF(x.id).length + kidsS(x.id).length }))}</span><span class="vlhm">${esc(q ? pathText(x) : x.k === "s" ? langsOf(x) : "")}</span><span class="vlhm">${esc(fmtDate(x.updatedAt))}</span></div>`; }).join("");
+        return `<div class="${itemCls(k)} vlrow${x.k === "f" ? " esf" : ""}" data-k="${k}"${dr}${x.k === "f" ? ` data-drop="${x.id}"` : ""}><span class="vlic">${smallIcon(x)}</span><span class="vlnm">${esc(x.name)}${x.pub ? ` <span title="${esc(t("vlPublished"))}">🔗</span>` : ""}${x.comu && window.COM ? ` <span title="${esc(COM.marca(x))}">${esc(COM.marca(x).split(" ")[0])}</span>` : ""}</span>
+          <span class="vlnum">${x.k === "s" ? (x.n || 0) + `<i class="solom"> ${esc(t("vlNCards", { n: "" }).trim())} · ${esc(langsOf(x))}</i>` : esc(t("vlNItems", { n: kidsF(x.id).length + kidsS(x.id).length }))}</span><span class="vlhm">${esc(q ? pathText(x) : x.k === "s" ? langsOf(x) : "")}</span><span class="vlhm">${esc(fmtDate(x.updatedAt))}</span><span class="vlact">${x.k === "s" ? `<button type="button" class="btn small" data-ra="ver" tabindex="-1">👁 ${esc(t("vlVer"))}</button><button type="button" class="btn small" data-ra="set" tabindex="-1">➕ ${esc(t("s14bCreate"))}</button>` : ""}</span><button type="button" class="vlmas" data-ra="more" tabindex="-1" aria-label="${esc(t("actions"))}: ${esc(x.name)}">⋯</button></div>`; }).join("");
     V.hydrate($("vlPane"), true);
   }
   function refreshSel() {
-    $("vlPane").querySelectorAll("[data-k]").forEach(el => el.className = itemCls(el.dataset.k) + (el.classList.contains("vltile") ? " vltile" : " vlrow"));
+    $("vlPane").querySelectorAll("[data-k]").forEach(el => el.className = itemCls(el.dataset.k) + (el.classList.contains("vltile") ? " vltile" : " vlrow") + (el.classList.contains("esf") ? " esf" : ""));
     renderStatus();
   }
   function renderStatus() {
@@ -463,6 +465,7 @@ window.VDVlib = function (V) {
       if (one) items.push({ label: (one.k === "f" ? "📂 " : "✏ ") + t(one.k === "f" ? "vlOpen" : "vlEdit") + sc("Intro"), run: () => openItem(key(one)) });
       if (one && one.k === "s") {
         const s = S[one.id];
+        if (s.vb && VBU) items.push({ label: "🖥 " + t("vbClase"), run: () => vbClase(one.id) }, { label: "➕ " + t("vbSolas"), run: () => vbSet(one.id) });
         items.push({ label: "🃏 " + t("vlFc"), run: () => openFc(one.id) }, { label: (s.pub ? "▦ " + t("libShowQR") : "🔗 " + t("vlPublish")), run: () => qrSet(one.id) });
         if (s.pub) items.push({ label: t("copyLink"), run: () => linkSet(one.id) }, { label: "↻ " + t("fcUpdate"), run: () => publish(one.id) }, { label: t("fcRevoke"), run: () => revoke(one.id) });
         items.push({ label: t("exportBtn"), run: () => exportModal([one.id]) });
@@ -489,6 +492,8 @@ window.VDVlib = function (V) {
   }
   function moreMenu(anchor) {
     openMenu(anchor, [
+      ...(innerWidth < 900 && !X.cur ? [{ label: "🗂 " + t("vlTree"), run: () => { X.drawer = true; $("vlMain").classList.add("drawer"); } }] : []),      // en la carpeta de arriba no hay barra de ruta: el árbol, aquí
+      ...(innerWidth < 900 ? [{ label: "📁 " + t("vlNewFolder"), run: () => newFolder(X.cur) }, { label: t("importBtn"), run: () => $("vlFile").click() }] : []),      // v0.44-b2: en el móvil, dentro de ⋯
       ...(window.OFF && OFF.on() ? [] : [{ label: "🔄 " + t("vlMigBtn"), run: migrate }, { label: "💾 " + t("vlBackupFull"), run: fullBackup }]),
       { label: "⬇ " + t("vlExportAll"), run: () => exportModal(Object.keys(S)) },
       { label: "🗑 " + t("vlTrash"), run: () => V.goTrash() }
@@ -638,7 +643,7 @@ window.VDVlib = function (V) {
   async function moveModal(items, mode = "move") {
     items = items.filter(it => getNode(it.k, it.id)); if (!items.length) return;
     const excl = new Set(); items.filter(x => x.k === "f").forEach(x => fDesc(x.id).forEach(d => excl.add(d)));
-    const r = await openModal(`<h2>${esc(t("moveTo"))} (${items.length})</h2><select class="field w" id="vlMv" size="10" style="font-size:16px">${folderSelect(X.cur, excl)}</select>
+    const r = await openModal(`<h2>${esc(t("moveTo"))} (${items.length})</h2><select class="field w" id="vlMv" size="10" style="font-size:var(--tx)">${folderSelect(X.cur, excl)}</select>
       <label style="font-weight:600"><input type="checkbox" id="vlMvCp" ${mode === "copy" ? "checked" : ""}> ${esc(t("vlMoveCopy"))}</label>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlMvOk">${esc(t("ok"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#vlMvOk").onclick = () => done({ dest: m.querySelector("#vlMv").value, copy: m.querySelector("#vlMvCp").checked }); m.querySelector("#vlMv").ondblclick = () => m.querySelector("#vlMvOk").click(); } });
@@ -665,6 +670,8 @@ window.VDVlib = function (V) {
       const tg = e.target.closest("[data-tog]"); if (tg) { e.stopPropagation(); const id = tg.dataset.tog; X.open.has(id) ? X.open.delete(id) : X.open.add(id); LSset("vlOpen", [...X.open]); return renderTree(); }
       const g = e.target.closest("[data-go]"); if (g && (e.target.closest("#vlTree") || e.target.closest("#vlPath"))) return go(g.dataset.go);
       if (ED) return;
+      const ra = e.target.closest("[data-ra]");                                            // v0.44-b2: Ver · Crear set · ⋯ de cada fila
+      if (ra) { e.stopPropagation(); lp.touch = false; const kk = ra.closest("[data-k]").dataset.k, id = parseKey(kk).id; if (ra.dataset.ra === "ver") return openFc(id); if (ra.dataset.ra === "set") return S[id] && S[id].vb && VBU ? vbSet(id) : V.newActivity([id]); return ctxMenu(ra, kk); }
       const it = e.target.closest("#vlPane [data-k]");
       if (it) { if (lp.fired) { lp.fired = false; return; } if (lp.touch && !X.selMode) { lp.touch = false; return openItem(it.dataset.k); } lp.touch = false; return clickItem(e, it.dataset.k); }
       if (e.target.closest("#vlPane") && !e.shiftKey && !e.ctrlKey && !e.metaKey) { X.sel.clear(); X.focus = null; refreshSel(); }
@@ -776,14 +783,16 @@ window.VDVlib = function (V) {
     const v = c.includes(r.img) ? r.img : (c[0] || ""); if (v !== (r.img || "")) { r.img = v; return true; } return false;
   }
   const newED = (id, extra) => Object.assign({ id, draft: null, rows: [], hist: [], fut: [], pre: null, timer: null, sel: new Set(), last: null, loading: false, open: new Set(), selMode: false, metaP: null, panel: false }, extra || {});
-  async function newSet(pid) {
+  async function newSet(pid, tipo) {                                                    // tipo: "n" palabras (artículo) · "v" verbos (pronombre) · "o" frases y otras (nada)
     pid = pid && F[pid] ? pid : "";
     if (window.NUEVO && !await NUEVO.salir()) return; if (ED && await closeEd(true) === false) return;
+    if (!tipo) { tipo = window.VDM_LISTA || (VBU ? await VBU.elegir() : "n"); if (!tipo) return; }                    // VDM_LISTA: solo en las pruebas, como VDM_NUEVO (sin preguntar)
     const ll = LSget("vlLangs", ["es", "et"]), l1 = LANGS.includes(ll[0]) && ll[0] ? ll[0] : "es", l2 = LANGS.includes(ll[1]) && ll[1] && ll[1] !== l1 ? ll[1] : (l1 === "et" ? "es" : "et");
-    const cols = [imgColDef(), mkCol(l1), mkCol(l2)];
-    ED = newED(rid(), { u0: X.undo.length, draft: { name: "", desc: "", vis: "", folder: pid, cols, fc: defFc(cols) } });
+    const otro = l1 === "es" ? l2 : l1, cols = tipo === "v" ? [mkCol("es", { art: "pro", syl: false }), mkCol(otro)] : [imgColDef(), mkCol(l1), mkCol(l2)];
+    if (tipo === "o") cols.forEach(c => { delete c.art; delete c.syl; }); if (tipo === "v") delete cols[0].syl;
+    ED = newED(rid(), { u0: X.undo.length, draft: { name: "", desc: "", vis: "", folder: pid, cols, fc: defFc(cols), ...(tipo === "v" ? { vb: { inf: "", tipo: "n", f: "2", reg: LSget("vdmVbReg", "es") === "am" ? "am" : "es", num: 1 } } : {}) } });
     X.cur = pid; X.sel.clear(); X.q = ""; if ($("vlQ")) $("vlQ").value = ""; expandTo(pid); ensureBlank(); if (window.NUEVO) NUEVO.nuevo("fc", ED.id); render(); buildEd(); V.navPush(); window.scrollTo(0, 0);
-    setTimeout(() => { const ti = $("vlEdTitle"); if (ti) ti.focus(); }, 30);
+    setTimeout(() => { const ti = $("vbInf") || $("vlEdTitle"); if (ti) ti.focus(); }, 30);
   }
   /* el borrador pasa a ser un set de verdad (al escribir el título o la primera palabra) */
   async function materialize() {
@@ -791,7 +800,7 @@ window.VDVlib = function (V) {
     const d = ED.draft; if (!String(d.name || "").trim() && !realRows().length) return false;
     const now = B.now(), pid = d.folder && F[d.folder] ? d.folder : "", id = ED.id;
     const meta = { name: uniqueName(pid, String(d.name || "").trim() || t("vlUntitled"), "s"), folder: pid, cols: d.cols, fc: d.fc || defFc(d.cols), n: 0, order: nextOrd(pid), createdAt: now, updatedAt: now };
-    if (d.desc && d.desc.trim()) meta.desc = d.desc.trim(); if (d.vis === "pub") meta.vis = "pub";
+    if (d.desc && d.desc.trim()) meta.desc = d.desc.trim(); if (d.vis === "pub") meta.vis = "pub"; if (d.vb) meta.vb = d.vb;
     const pr = write({ ["s/" + id]: meta });                       // write() pone el set en S al momento: otro guardado a la vez ya no crea otro
     ED.draft = null; pushUndo(t("vlNewSet"), () => hardDelete([{ k: "s", id }]));
     try { await pr; } catch (e) { if (ED && ED.id === id && !S[id]) ED.draft = d; throw e; }
@@ -840,6 +849,7 @@ window.VDVlib = function (V) {
         </div>
         <div class="muted vlmeta" id="vlEdMeta"></div>
       </div>
+      ${s.vb && VBU ? `<div class="vbpan" id="vlVb"></div><div class="row vbacts"><button class="btn" id="vbClase">🖥 ${esc(t("vbClase"))}</button><button class="btn" id="vbSet">➕ ${esc(t("s14bCreate"))}</button><span class="sp"></span><button class="btn" id="vbLista"></button></div><div class="vbdos" id="vlVbT"></div>` : ""}
       <div class="vlimp">
         <span class="muted vlimpl">${esc(t("vlImport"))}</span>
         <button class="btn small acc" id="vlEdPaste">📋 ${esc(t("vlPasteList"))}</button>
@@ -859,7 +869,7 @@ window.VDVlib = function (V) {
       <div class="selbar" id="vlEdSel"><b id="vlEdSelN"></b><span class="sp"></span><button class="btn small acc" id="vlEdSelSet" title="${esc(t("b7SelSetH"))}">🎮 ${esc(t("b7SelSet"))}</button><button class="btn small" id="vlEdSelCp">⧉ ${esc(t("vlCardsCopy"))}</button><button class="btn small" id="vlEdSelMv">➜ ${esc(t("vlCardsMove"))}</button><button class="btn small bad" id="vlEdSelDel">🗑 ${esc(t("delete"))}</button><button class="btn small" id="vlEdSelX">✕</button></div>
       <div class="twrap"><table class="ed vltab" id="vlTab"><thead></thead><tbody></tbody></table></div>
       <div class="row vladd"><button class="btn" id="vlEdAdd">＋ ${esc(t("vlAddCard"))}</button><span class="muted vlkbd">Ctrl+Enter</span><span class="sp"></span><span class="muted" id="vlEdCount"></span></div>
-      <p class="muted" style="font-size:13px">${esc(t("vlEdHelp14"))}</p>`;
+      <p class="muted" style="font-size:var(--t13)">${esc(t("vlEdHelp14"))}</p>`;
     renderEdHead(); renderRows();
     if (ED.panel) openPaste(true); soloVer();
   }
@@ -907,7 +917,7 @@ window.VDVlib = function (V) {
   }
   function cellHTML(c, r) {
     const cl = lgOf(r, c), own = cl !== (c.lang || "");
-    const art = !c.art || own ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart" tabindex="-1" aria-label="${esc(t("vlColArt"))}">${ES_ARTS.map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
+    const art = !c.art || own ? "" : c.lang === "es" ? `<select data-a="${esc(c.id)}" class="vlart${esPro(c) ? " pro" : ""}" tabindex="-1" aria-label="${esc(t(esPro(c) ? "vbPron" : "vlColArt"))}">${(esPro(c) ? [...new Set(["", ...((curS().vb || {}).tipo === "g" ? VERBOS.TON : VERBOS.PRO), r.a[c.id] || ""])] : ES_ARTS).map(a => `<option value="${a}"${a === (r.a[c.id] || "") ? " selected" : ""}>${a || "—"}</option>`).join("")}</select>`
       : `<input data-a="${esc(c.id)}" class="vlart" tabindex="-1" value="${esc(r.a[c.id] || "")}" placeholder="${esc(t("vlArtPh"))}" autocomplete="off" spellcheck="false">`;
     const marked = r.tr && r.tr[c.id] ? `<button type="button" class="btn small" data-tr-confirm="${esc(c.id)}" title="${esc(t("vlTrConfirm"))}" aria-label="${esc(t("vlTrConfirm"))}" style="padding:0 4px;line-height:1">🤖</button>` : "";
     return `<div class="vlcell">${art}<input data-v="${esc(c.id)}" value="${esc(r.v[c.id] || "")}" placeholder="${esc(own ? langName(cl) : c.label)}" autocomplete="off" spellcheck="false"${cl ? ` lang="${esc(cl)}"` : ""}>${marked}${cl ? `<button type="button" class="vlsay" data-say="${esc(c.id)}" tabindex="-1" title="${esc(t("vzSay", { l: langName(cl) }))}" aria-label="${esc(t("vzSay", { l: langName(cl) }))}">🔊</button>` : ""}<button type="button" class="vllg${own ? " on" : ""}" data-lg="${esc(c.id)}" tabindex="-1" title="${esc(t("trCellLang", { l: langName(cl) }))}" aria-label="${esc(t("trCellLang", { l: langName(cl) }))}">${esc((cl || "·").toUpperCase())}</button></div>`;
@@ -936,10 +946,44 @@ window.VDVlib = function (V) {
     T.classList.toggle("selmode", ED.selMode || ED.sel.size > 0);
     T.querySelector("thead").innerHTML = headHTML();
     let i = 0; tb().innerHTML = ED.rows.map(r => rowHTML(r, rowEmpty(r) ? i : i++)).join("");
-    V.hydrate(T); refreshEdSel(); refreshUndoBtns();
+    V.hydrate(T); refreshEdSel(); refreshUndoBtns(); pintaVb();
     refreshTrConfirmAll();
     if ($("vlEdCount")) $("vlEdCount").textContent = t("vlNCards", { n: realRows().length });
   }
+  /* ---------- v0.44-b3 · verbos: panel (verbo, tiempo, formas) y tabla por personas ---------- */
+  const vbCols = s => { const T = textCols(s), es = T.find(esPro) || T[0], ot = T.find(c => c !== es); return { es, ot }; };
+  function pintaVb() {
+    const s = curS(); $("vlEd").classList.toggle("vb", !!(s && s.vb && !ED.vbLista)); if (!s || !s.vb || !$("vlVb")) return;
+    const foco = document.activeElement, id = foco && foco.dataset && foco.dataset.vb; if (!foco || foco.id !== "vbInf") { $("vlVb").innerHTML = VBU.panel(s.vb); if (id) { const b = $("vlVb").querySelector(`[data-vb="${id}"]`); if (b) b.focus(); } }
+    $("vbLista").textContent = ED.vbLista ? "▦ " + t("vbVerT") : "☰ " + t("vbVerL");
+    const { es, ot } = vbCols(s), L = realRows(), hay = L.some(r => (r.ex || {}).p);
+    $("vbClase").disabled = $("vbSet").disabled = !hay;
+    if (foco && foco.dataset && foco.dataset.vbr) return;                               // se está escribiendo en la tabla
+    $("vlVbT").innerHTML = ED.vbLista ? "" : hay ? `<div>${VBU.tabla(s.vb, L, es.id, ot && ot.id, ot ? ot.label : "", ot && ot.lang)}</div><aside>${VBU.lado(s.vb, L, es.id, ot && ot.id)}</aside>` : `<div class="empty">${esc(t("vbVacia"))}</div>`;
+  }
+  async function cambiaVb(k, v) {
+    const s = curS(); if (!s || !s.vb || RO()) return; const vb = Object.assign({}, s.vb), antes = VERBOS.base(vb.inf), { es, ot } = vbCols(s);
+    if (k === "inf") { vb.inf = v; vb.tipo = VERBOS.tipoDe(v); } else vb[k] = k === "num" ? +v : v;
+    if (k === "reg") LSset("vdmVbReg", vb.reg);
+    if (vb.inf && !VERBOS.presente(vb.inf)) return toast(t("vbNoEs", { v: vb.inf }), true);
+    commitPending(); pushHist();
+    if (vb.inf) {
+      const otro = VERBOS.base(vb.inf) !== antes || k === "tipo", llave = r => { const x = r.ex || {}; return x.p + "|" + (x.neg ? 1 : 0) + "|" + (x.num || 1); }, VI2 = new Map(ED.rows.filter(r => (r.ex || {}).p).map(r => [llave(r), r]));
+      const fin = ED.rows.filter(r => !(r.ex || {}).p && !rowEmpty(r)), F = VERBOS.fichas(vb);                     // lo añadido a mano (usted, un ejemplo…) se queda
+      ED.rows = F.map(x => { const ex = { p: x.p }; if (x.neg) ex.neg = 1; if (x.num === 2) ex.num = 2; const y = VI2.get(x.p + "|" + (x.neg ? 1 : 0) + "|" + x.num); if (y && !otro) return y;
+        const r = normRow({ ex }); if (y) r.id = y.id; r.a[es.id] = x.a; r.v[es.id] = x.v; if (ot && ot.lang === "et" && x.et) r.v[ot.id] = x.et; return r; }).concat(fin);
+      if (k === "inf" && !VERBOS.presente(vb.inf).cierto) toast(t("vbRegla", { v: VERBOS.base(vb.inf) }));
+    }
+    const tit = vb.inf ? vb.inf + (vb.f === "2" ? " · no " + vb.inf : "") : "";
+    if (ED.draft) { const n0 = String(ED.draft.name || "").trim(); ED.draft.vb = vb; if (tit && (!n0 || n0 === ED.vbTit)) { ED.draft.name = tit; ED.vbTit = tit; } } else { await write({ [`s/${ED.id}/vb`]: vb }); if (tit && (S[ED.id] || {}).name === ED.vbTit) { ED.metaP = Object.assign(ED.metaP || {}, { name: tit }); ED.vbTit = tit; $("vlEdTitle").value = tit; } }
+    if (document.activeElement && document.activeElement.id === "vbInf") document.activeElement.blur(); afterStructural();
+  }
+  const fichasVb = L => { const s = curS(), { es } = vbCols(s); return L.filter(r => (r.ex || {}).p && String(r.v[es.id] || "").trim()).map(r => ({ p: r.ex.p, neg: r.ex.neg ? 1 : 0, num: r.ex.num || 1, a: r.a[es.id] || "", v: String(r.v[es.id]).trim() })); };
+  /* la misma tabla y el mismo set desde la lista, sin abrir el editor */
+  async function vbDe(id) { const s = S[id]; if (ED && ED.id === id) await flush(); const { es } = vbCols(s), C = V.cardList(await B.get(P("vlib/c/" + id))); return C.filter(c => (c.ex || {}).p && (c.v || {})[es.id]).map(c => ({ p: c.ex.p, neg: c.ex.neg ? 1 : 0, num: c.ex.num || 1, a: (c.a || {})[es.id] || "", v: c.v[es.id] })); }
+  const vbSub = s => { const v = VERBOS.base(s.vb.inf); return v === "ser" || v === "estar" ? "olema" : ""; };
+  async function vbClase(id) { const s = S[id], F = await vbDe(id); if (F.length) VBU.clase(s.vb.inf, vbSub(s), s.vb, F); }
+  async function vbSet(id) { const s = S[id], F = await vbDe(id); if (F.length) { const n = await VBU.crearSet(s.name, s.vb.inf, F); if (n) V.setEdit(n); } }
   function refreshTrConfirmAll() {
     if (!ED) return;
     const marked = ED.rows.some(r => Object.keys(r.tr || {}).some(k => String(r.v[k] || "").trim()));
@@ -999,7 +1043,7 @@ window.VDVlib = function (V) {
   }
   /* fallo 23 · palabras que la ficha tenía y ya no tiene, con la misma imagen: hay que quitárselas a la imagen (js/bib.js, palVieja) */
   function viejas(id, cid, s, o, c) { const K = x => { const p = BIB._.palabra(x.l, x.w); return p ? p.l + ":" + p.k : ""; }, hay = new Set(rowWords(s, c).map(K)); return [...new Set(rowWords(s, o).map(K))].filter(k => k && !hay.has(k)).map(k => `pal|${c.img}|${id}|${cid}|${k}`); }
-  async function bibCard(sid, cid) { const s = S[sid], c = s && ((await rawOf(sid)) || {})[cid]; return c ? { words: rowWords(s, c), img: c.img && c.img !== "" ? c.img : "" } : null; }
+  async function bibCard(sid, cid) { const s = S[sid], c = s && !s.vb && ((await rawOf(sid)) || {})[cid]; return c ? { words: rowWords(s, c), img: c.img && c.img !== "" ? c.img : "" } : null; }
   async function bibAll() { const out = []; for (const [id, s] of Object.entries(S)) if (!(window.NUEVO && NUEVO.es("fc", id))) for (const c of Object.values(await rawOf(id))) if (c) { const w = rowWords(s, c); if (w.length > 1) out.push(w); } return out; }
   /* v0.43-b1.1 · «📍 Ir a la palabra» (js/revisa.js): fichas que cumplen test(palabras, ficha), con su número en la lista y la tarjeta entera */
   async function fichas(test) {
@@ -1108,7 +1152,7 @@ window.VDVlib = function (V) {
   function linesToRows(lines, startCol, sep) {
     const tc = textCols(curS()), si = Math.max(0, startCol ? tc.findIndex(c => c.id === startCol) : 0);
     return lines.map(l => { const cells = VI.celdas(l, sep || "auto"), r = blankRow();
-      cells.forEach((v, k) => { const c = tc[si + k]; if (!c || !v) return; if (c.art && c.lang === "es") { const p = VI.partirArt(v); if (p.art) { r.a[c.id] = p.art; v = p.w; } } r.v[c.id] = v; });
+      cells.forEach((v, k) => { const c = tc[si + k]; if (!c || !v) return; if (c.art && c.lang === "es") { const p = partir(c, v); if (p.art) { r.a[c.id] = p.art; v = p.w; } } r.v[c.id] = v; });
       return r; }).filter(r => !rowEmpty(r));
   }
   function insertRows(rows, after) {
@@ -1144,13 +1188,13 @@ window.VDVlib = function (V) {
     if (!force && el.style.display !== "none") { ED.panel = false; el.style.display = "none"; el.innerHTML = ""; return; }
     ED.panel = true; const tc = textCols(curS());
     el.innerHTML = `<div class="row" style="margin:0 0 6px"><b>📋 ${esc(t("vlPasteList"))}</b><span class="sp"></span>
-        <label class="muted" style="font-size:14px">${esc(t("vlSep"))} <select class="field" id="vlPPsep" style="padding:4px 6px;font-size:14px"><option value="auto">${esc(t("vlSepAuto"))}</option><option value="tab">Tab</option><option value=";">;</option><option value=",">,</option><option value="=">=</option><option value="-">-</option></select></label>
+        <label class="muted" style="font-size:var(--t14)">${esc(t("vlSep"))} <select class="field" id="vlPPsep" style="padding:4px 6px;font-size:var(--t14)"><option value="auto">${esc(t("vlSepAuto"))}</option><option value="tab">Tab</option><option value=";">;</option><option value=",">,</option><option value="=">=</option><option value="-">-</option></select></label>
         <button class="btn icon" id="vlPPx" title="${esc(t("close"))}">✕</button></div>
-      <p class="muted" style="font-size:13px;margin:0 0 6px">${esc(t("vlPasteHelp14", { cols: tc.map(c => c.label).join(" ; ") }))}</p>
+      <p class="muted" style="font-size:var(--t13);margin:0 0 6px">${esc(t("vlPasteHelp14", { cols: tc.map(c => c.label).join(" ; ") }))}</p>
       <textarea class="field" id="vlPPt" spellcheck="false" placeholder="perro ; koer&#10;el gato ; kass&#10;la vaca ; lehm"></textarea>
-      ${realRows().length ? `<div class="row" style="margin:4px 0;gap:10px;flex-wrap:wrap;font-size:14px"><label style="font-weight:600">${esc(t("b7PPmode"))} <select class="field" id="vlPPmode" style="padding:4px 6px;font-size:14px"><option value="add">➕ ${esc(t("b7PPadd"))}</option><option value="fill">🔗 ${esc(t("b7PPfill"))}</option></select></label>
+      ${realRows().length ? `<div class="row" style="margin:4px 0;gap:10px;flex-wrap:wrap;font-size:var(--t14)"><label style="font-weight:600">${esc(t("b7PPmode"))} <select class="field" id="vlPPmode" style="padding:4px 6px;font-size:var(--t14)"><option value="add">➕ ${esc(t("b7PPadd"))}</option><option value="fill">🔗 ${esc(t("b7PPfill"))}</option></select></label>
         <label id="vlPPrepL" style="display:none"><input type="checkbox" id="vlPPrep"> ${esc(t("b7PPrep"))}</label></div>` : ""}
-      <label style="font-weight:600;font-size:14px" id="vlPPskipL"><input type="checkbox" id="vlPPskip" checked> ${esc(t("pasteSkipDup"))}</label>
+      <label style="font-weight:600;font-size:var(--t14)" id="vlPPskipL"><input type="checkbox" id="vlPPskip" checked> ${esc(t("pasteSkipDup"))}</label>
       <div class="msg" id="vlPPsum"></div><div class="prev" id="vlPPprev"></div>
       <div class="row"><button class="btn small acc" id="vlPPok" disabled></button></div>`;
     el.style.display = ""; const ta = $("vlPPt"); ta.focus(); ppUpdate();
@@ -1259,7 +1303,20 @@ window.VDVlib = function (V) {
     return { lang, word: o ? r.v[o.id] : "", src: o ? lgOf(r, o) : "", auto: !!(o && r.tr && r.tr[o.id]), srcEl: o ? tb().querySelector(`tr[data-id="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"], tr[data-det="${CSS.escape(r.id)}"] [data-v="${CSS.escape(o.id)}"]`) : null, box: inp.closest(".vlcell") };
   });
 
+  function wireVb() {
+    const E = $("vlEd");
+    E.addEventListener("click", e => { if (!ED || !curS() || !curS().vb) return; const b = e.target.closest("[data-vb]"); if (b) { const [k, v] = b.dataset.vb.split(":"); return void cambiaVb(k, v); }
+      if (e.target.closest("#vbOk")) return void cambiaVb("inf", $("vbInf").value.trim().toLowerCase()); if (e.target.closest("#vbLista")) { commitPending(); ED.vbLista = !ED.vbLista; return renderRows(); }
+      if (e.target.closest("#vbClase")) { commitPending(); return VBU.clase(curS().vb.inf, vbSub(curS()), curS().vb, fichasVb(realRows())); }
+      if (e.target.closest("#vbSet")) { commitPending(); return void (async () => { await saveNow(); if (!ED) return; const s = curS(), n = await VBU.crearSet(s.name, s.vb.inf, fichasVb(realRows())); if (n) V.setEdit(n); })(); } });
+    E.addEventListener("keydown", e => { if (e.target.id === "vbInf" && e.key === "Enter") { e.preventDefault(); cambiaVb("inf", e.target.value.trim().toLowerCase()); }
+      if (e.target.dataset && e.target.dataset.vbr && (e.key === "Enter" || e.key === "ArrowDown" || e.key === "ArrowUp") && !e.altKey) { const td = e.target.closest("td"), tr = td.parentNode, n = e.key === "ArrowUp" ? tr.previousElementSibling : tr.nextElementSibling, i = n && n.children[td.cellIndex].querySelector("input"); if (i) { e.preventDefault(); i.focus(); i.select(); } } });
+    E.addEventListener("focusin", e => { if (ED && e.target.dataset && e.target.dataset.vbr && ED.pre == null) ED.pre = snap(); });
+    E.addEventListener("input", e => { const d = e.target.dataset; if (!ED || !d || !d.vbr) return; const r = ED.rows.find(x => x.id === d.vbr); if (!r) return; r.v[d.vbc] = e.target.value; if (r.tr) delete r.tr[d.vbc]; scheduleSave(); });
+    E.addEventListener("focusout", e => { if (ED && e.target.dataset && e.target.dataset.vbr) commitPending(); });
+  }
   function wireEd() {
+    wireVb();
     const ed = $("vlEd");
     /* 15D: el idioma de cada columna, con la lista que se filtra escribiendo (con ratón; con el dedo, la del móvil) */
     ed.addEventListener("mousedown", e => { const sel = e.target.closest && e.target.closest("#vlEdL1, #vlEdL2, select[data-xl]"); if (!sel || !fine() || e.button || !window.VDTr) return; e.preventDefault();
@@ -1330,7 +1387,7 @@ window.VDVlib = function (V) {
       if (d.a !== undefined) { const r = rowOf(tg); if (r) { r.a[d.a] = tg.value; scheduleSave(); } }
       if (d.v !== undefined) {                                                      // «el perro» escrito de corrido → artículo + palabra
         const r = rowOf(tg), c = textCols(curS()).find(x => x.id === d.v);
-        if (r && c && c.art && lgOf(r, c) === "es" && c.lang === "es" && !r.a[c.id]) { const p = VI.partirArt(tg.value); if (p.art) { r.a[c.id] = p.art; r.v[c.id] = p.w; tg.value = p.w; const sel = tg.parentNode.querySelector("select[data-a]"); if (sel) sel.value = p.art; if (autoImg(r)) { const tr = trOf(r), td = tr && tr.querySelector("td.c-img"); if (td) { td.innerHTML = imgCell(r); V.hydrate(td); } } scheduleSave(); } }
+        if (r && c && c.art && lgOf(r, c) === "es" && c.lang === "es" && !r.a[c.id]) { const p = partir(c, tg.value); if (p.art) { r.a[c.id] = p.art; r.v[c.id] = p.w; tg.value = p.w; const sel = tg.parentNode.querySelector("select[data-a]"); if (sel) sel.value = p.art; if (autoImg(r)) { const tr = trOf(r), td = tr && tr.querySelector("td.c-img"); if (td) { td.innerHTML = imgCell(r); V.hydrate(td); } } scheduleSave(); } }
       }
       commitPending(); refreshUndoBtns();
     });
@@ -1445,8 +1502,8 @@ window.VDVlib = function (V) {
     commitPending(); await saveNow(); if (!ED || ED.draft) return;
     const others = Object.entries(S).filter(([id]) => id !== ED.id).map(([id, s]) => ({ id, ...s })).sort(byName);
     if (!others.length) return toast(t("vlNoOtherSet"), true);
-    const r = await openModal(`<h2>${esc(t(move ? "vlCardsMove" : "vlCardsCopy"))} (${ids.length})</h2><select class="field w" id="vlTo" size="10" style="font-size:16px">${others.map(s => `<option value="${s.id}">${esc(pathText({ k: "s", id: s.id, ...s }))} › ${esc(s.name)}</option>`).join("")}</select>
-      <p class="muted" style="font-size:13px">${esc(t("vlCardsMapHelp"))}</p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlToOk">${esc(t("ok"))}</button></div>`,
+    const r = await openModal(`<h2>${esc(t(move ? "vlCardsMove" : "vlCardsCopy"))} (${ids.length})</h2><select class="field w" id="vlTo" size="10" style="font-size:var(--tx)">${others.map(s => `<option value="${s.id}">${esc(pathText({ k: "s", id: s.id, ...s }))} › ${esc(s.name)}</option>`).join("")}</select>
+      <p class="muted" style="font-size:var(--t13)">${esc(t("vlCardsMapHelp"))}</p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlToOk">${esc(t("ok"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#vlTo").selectedIndex = 0; m.querySelector("#vlToOk").onclick = () => done(m.querySelector("#vlTo").value); } });
     if (!r || !ED) return;
     const src = S[ED.id], dst = S[r]; if (!dst) return;
@@ -1481,13 +1538,13 @@ window.VDVlib = function (V) {
         <button class="btn icon" data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class="btn icon" data-dn="${i}" ${i < W.length - 1 ? "" : "disabled"}>▼</button>
         ${c.type === "img" ? `<span class="vlcimg">🖼 ${esc(t("vlColImg"))}</span>` : `<input class="field" data-lb="${i}" value="${esc(c.label || "")}" maxlength="30" placeholder="${esc(t("vlColLabel"))}">
         <select class="field" data-lg="${i}">${langOpts(c.lang)}</select>
-        <label><input type="checkbox" data-art="${i}" ${c.art ? "checked" : ""}> ${esc(t("vlColArt"))}</label>
+        <label>${c.lang === "es" ? `${esc(t("vbDelante"))} <select class="field" data-art="${i}">${[["1", "vlColArt"], ["pro", "vbPron"], ["", "vbNada"]].map(([k, l]) => `<option value="${k}"${(c.art === "pro" ? "pro" : c.art ? "1" : "") === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select>` : `<input type="checkbox" data-art="${i}" ${c.art ? "checked" : ""}> ${esc(t("vlColArt"))}`}</label>
         ${c.lang === "es" ? `<label><input type="checkbox" data-sy="${i}" ${c.syl ? "checked" : ""}> ${esc(t("vlSyl"))}</label>` : ""}`}
         <span class="sp"></span><button class="btn icon" data-rm="${i}" title="${esc(t("delete"))}">✕</button></div>`).join("");
       m.querySelector("#vlCAdd").disabled = W.length >= MAXC; m.querySelector("#vlCAddI").disabled = W.length >= MAXC || W.some(c => c.type === "img");
       m.querySelector("#vlCN").textContent = t("vlColsN", { n: W.length, max: MAXC });
     };
-    const r = await openModal(`<h2>▥ ${esc(t("vlCols"))}: ${esc(s.name)}</h2><p class="muted" style="font-size:14px">${esc(t("vlColsHelp"))}</p>
+    const r = await openModal(`<h2>▥ ${esc(t("vlCols"))}: ${esc(s.name)}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("vlColsHelp"))}</p>
       <div id="vlCL"></div><div class="row"><button class="btn small" id="vlCAdd">＋ ${esc(t("vlColAdd"))}</button><button class="btn small" id="vlCAddI">＋ 🖼 ${esc(t("vlColImg"))}</button><span class="sp"></span><span class="muted" id="vlCN"></span></div>
       <p class="msg bad" id="vlCErr"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlCOk">${esc(t("save"))}</button></div>`,
       { wide: true, sticky: true, onOpen: (m, done) => {
@@ -1495,7 +1552,7 @@ window.VDVlib = function (V) {
         m.addEventListener("input", e => { const i = e.target.dataset.lb; if (i != null) W[i].label = e.target.value; });
         m.addEventListener("change", e => { const d = e.target.dataset;
           if (d.lg != null) { const c = W[d.lg], old = c.lang; c.lang = e.target.value; if (!c.label || c.label === (old ? t("vlLang_" + old) : t("vlColText"))) c.label = c.lang ? t("vlLang_" + c.lang) : t("vlColText"); if (c.lang !== "es") c.syl = false; draw(m); }
-          if (d.art != null) W[d.art].art = e.target.checked; if (d.sy != null) W[d.sy].syl = e.target.checked; });
+          if (d.art != null) W[d.art].art = e.target.type === "checkbox" ? e.target.checked : e.target.value === "pro" ? "pro" : !!e.target.value; if (d.sy != null) W[d.sy].syl = e.target.checked; });
         m.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
           if (d.up != null) { const i = +d.up; [W[i - 1], W[i]] = [W[i], W[i - 1]]; draw(m); }
           if (d.dn != null) { const i = +d.dn; [W[i + 1], W[i]] = [W[i], W[i + 1]]; draw(m); }
@@ -1506,7 +1563,7 @@ window.VDVlib = function (V) {
             const err = m.querySelector("#vlCErr");
             if (!W.some(c => c.type !== "img")) return err.textContent = t("vlNeedText");
             if (W.some(c => c.type !== "img" && !String(c.label || "").trim())) return err.textContent = t("vlColNeedLabel");
-            done(W.map(c => { const o = { id: c.id, type: c.type || "text", label: String(c.label || "").trim() || t("vlColImg") }; if (c.type !== "img") { o.lang = c.lang || ""; if (c.art) o.art = true; if (c.syl && c.lang === "es") o.syl = true; } return o; }));
+            done(W.map(c => { const o = { id: c.id, type: c.type || "text", label: String(c.label || "").trim() || t("vlColImg") }; if (c.type !== "img") { o.lang = c.lang || ""; if (c.art) o.art = c.art === "pro" && c.lang === "es" ? "pro" : true; if (c.syl && c.lang === "es") o.syl = true; } return o; }));
           } });
       } });
     if (!r) return;
@@ -1522,7 +1579,7 @@ window.VDVlib = function (V) {
   }
   async function fcCfgModal(id) {
     const s = S[id]; if (!s) return; const f = fcOf(s), cols = colsOf(s);
-    const r = await openModal(`<h2>⚙ ${esc(t("vlFcCfg"))}: ${esc(s.name)}</h2><p class="muted" style="font-size:14px">${esc(t("vlFcCfgHelp"))}</p>
+    const r = await openModal(`<h2>⚙ ${esc(t("vlFcCfg"))}: ${esc(s.name)}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("vlFcCfgHelp"))}</p>
       ${sidesHTML(cols, f)}
       <label>${esc(t("fcOrder"))}</label><label class="fcopt"><input type="radio" name="vlOrd" value="0" ${f.shuf ? "" : "checked"}> ${esc(t("vlFcOrderSet"))}</label><label class="fcopt"><input type="radio" name="vlOrd" value="1" ${f.shuf ? "checked" : ""}> ${esc(t("fcOrderShuf"))}</label>
       <p class="msg bad" id="vlFErr"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlFOk">${esc(t("save"))}</button></div>`,
@@ -1584,7 +1641,7 @@ window.VDVlib = function (V) {
   const vCol = id => VF.cols.find(c => c.id === id), vLang = (c, col) => (c.lg && c.lg[col.id]) || col.lang;      // 15D: idioma propio de la casilla
   function vLines(list, c, big) {
     return list.map(vCol).filter(col => col && col.type !== "img" && c.t[col.id]).map((col, i) =>
-      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${vLang(c, col) ? ` lang="${esc(vLang(c, col))}"` : ""}>${esc(String(c.t[col.id]).replace(/[\[\]]/g, ""))}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(vLang(c, col) !== col.lang ? langName(vLang(c, col)) : col.label)}</small></div>`).join("");
+      `<div class="vfl${big && i === 0 ? " big" : ""}"><span class="vflt"${vLang(c, col) ? ` lang="${esc(vLang(c, col))}"` : ""}>${vLang(c, col) === "es" && window.VERBOS ? VERBOS.html(String(c.t[col.id]).replace(/[\[\]]/g, "")) : esc(String(c.t[col.id]).replace(/[\[\]]/g, ""))}</span>${col.lang ? `<button class="vfsay" data-vsay="${esc(col.id)}" aria-label="🔊">🔊</button>` : ""}<small class="vfll">${esc(vLang(c, col) !== col.lang ? langName(vLang(c, col)) : col.label)}</small></div>`).join("");
   }
   function renderViewer() {
     const box = $("vfcBox"); if (!box) return;
@@ -1604,9 +1661,9 @@ window.VDVlib = function (V) {
           ${mk ? `<span class="fcmk m${mk}">${mk === 1 ? "✔" : "↻"}</span>` : ""}</div>
         <div class="vfnav"><button class="btn" id="vfPrev" ${VF.i > 0 ? "" : "disabled"} aria-label="◀">◀</button>${hasBack ? `<button class="btn" id="vfRev">${esc(t(rev ? "vlFcHide" : "vlFcShow"))}</button>` : ""}<button class="btn" id="vfNext" ${VF.i < n - 1 ? "" : "disabled"} aria-label="▶">▶</button></div>
         <div class="vfnav"><button class="btn fcknow${mk === 1 ? " on" : ""}" id="vfKnow">✔ ${esc(t("fcKnow"))}</button><button class="btn fcrev${mk === 2 ? " on" : ""}" id="vfRevw">↻ ${esc(t("fcReview"))}</button></div>`
-        : `<div class="card" style="max-width:480px;text-align:center"><p style="font-size:18px">${esc(t("fcNoReview"))}</p></div>`}
+        : `<div class="card" style="max-width:480px;text-align:center"><p style="font-size:var(--t18)">${esc(t("fcNoReview"))}</p></div>`}
       <div class="vfnav vftools"><label class="fcopt"><input type="checkbox" id="vfOnly" ${VF.only ? "checked" : ""}> ${esc(t("fcOnlyRev", { n: nRev }))}</label>${nKnow || nRev ? `<button class="btn small" id="vfReset">${esc(t("fcResetMarks"))}</button>` : ""}
-        <span class="muted" style="font-size:13px">${esc(t("fcStats", { k: nKnow, r: nRev, n: VF.cards.length }))}</span></div>`;
+        <span class="muted" style="font-size:var(--t13)">${esc(t("fcStats", { k: nKnow, r: nRev, n: VF.cards.length }))}</span></div>`;
     box.querySelectorAll("img[data-vimg]").forEach(async el => { const id = el.dataset.vimg; let d = VF.mem.get(id); if (!d) { d = await VF.img(id); if (d) VF.mem.set(id, d); } if (d && el.dataset.vimg === id) el.src = d; });
     if (au.length && VF.spoken !== c.k) { VF.spoken = c.k; speakLang(c.t[au[0].id], vLang(c, au[0])); }       // «solo audio»: suena al llegar a la ficha
     const nx = vis[VF.i + 1]; if (nx != null && VF.cards[nx].img && !VF.mem.has(VF.cards[nx].img)) Promise.resolve(VF.img(VF.cards[nx].img)).then(d => d && VF.mem.set(VF.cards[nx].img, d));
@@ -1621,7 +1678,7 @@ window.VDVlib = function (V) {
   }
   async function vColsModal() {
     const r = await openModal(`<h2>⚙ ${esc(t("vlFcView"))}</h2>${sidesHTML(VF.cols, { front: VF.front, back: VF.back, audio: VF.audio })}
-      <p class="muted" style="font-size:13px">${esc(t("vlFcViewNote"))}</p><div class="mbtns"><button class="btn small" id="vfDef">${esc(t("vlFcViewDef"))}</button><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vfOk">${esc(t("ok"))}</button></div>`,
+      <p class="muted" style="font-size:var(--t13)">${esc(t("vlFcViewNote"))}</p><div class="mbtns"><button class="btn small" id="vfDef">${esc(t("vlFcViewDef"))}</button><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vfOk">${esc(t("ok"))}</button></div>`,
       { wide: true, onOpen: (m, done) => {
         sidesWire(m);
         m.querySelector("#vfDef").onclick = () => done({ def: true });
@@ -1633,7 +1690,7 @@ window.VDVlib = function (V) {
   }
   const sinVoz = new Set();
   function speakLang(text, lang) {
-    text = String(text || "").replace(/[\[\]]/g, "").trim();                   // b5: sin los corchetes
+    text = String(text || "").replace(/[\[\]]/g, "").replace(/él\/ella/g, "él, ella").replace(/ellos\/ellas/g, "ellos, ellas").trim();                   // b5: sin los corchetes
     if (!text) return; if (!("speechSynthesis" in window)) return toast(t("noVoice"), true);
     const code = VOICE[lang] || lang || "es-ES", vs = speechSynthesis.getVoices(), pre = (lang || "es").toLowerCase();
     const v = vs.find(x => x.lang.replace("_", "-").toLowerCase() === code.toLowerCase()) || vs.find(x => x.lang.toLowerCase().startsWith(pre));
@@ -1779,8 +1836,8 @@ window.VDVlib = function (V) {
     if (!all.length) return toast(t("vlImpNone") + (rep.fail.length ? " (" + rep.fail.join(", ") + ")" : ""), true);
     const ok = await openModal(`<h2>⬆ ${esc(t("vlImpT"))}</h2><p>${esc(t("vlImpWhere", { where: folderLabel(pid) }))}</p>
       <div class="prev"><table><tr><th>${esc(t("vlColName"))}</th><th>${esc(t("vlCols"))}</th><th>${esc(t("vlColCards"))}</th></tr>${all.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.cols.map(c => c.type === "img" ? "🖼" : c.label).join(" · "))}</td><td>${Object.keys(s.cards).length}</td></tr>`).join("")}</table></div>
-      ${rep.cut ? `<p class="lbbad" style="font-size:14px">${esc(t("vlImpCut", { max: MAXC }))}</p>` : ""}${rep.noImg ? `<p class="muted" style="font-size:14px">${esc(t("vlImpNoImg", { n: rep.noImg }))}</p>` : ""}${rep.fail.length ? `<p class="lbbad" style="font-size:14px">${esc(t("vlImpFail", { f: rep.fail.join(", ") }))}</p>` : ""}
-      ${rep.errs.length ? `<p class="lbbad" style="font-size:14px">${rep.errs.slice(0, 8).map(esc).join("<br>")}</p>` : ""}
+      ${rep.cut ? `<p class="lbbad" style="font-size:var(--t14)">${esc(t("vlImpCut", { max: MAXC }))}</p>` : ""}${rep.noImg ? `<p class="muted" style="font-size:var(--t14)">${esc(t("vlImpNoImg", { n: rep.noImg }))}</p>` : ""}${rep.fail.length ? `<p class="lbbad" style="font-size:var(--t14)">${esc(t("vlImpFail", { f: rep.fail.join(", ") }))}</p>` : ""}
+      ${rep.errs.length ? `<p class="lbbad" style="font-size:var(--t14)">${rep.errs.slice(0, 8).map(esc).join("<br>")}</p>` : ""}
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="vlIOk">${esc(t("vlImpGo", { n: all.length }))}</button></div>`,
       { wide: true, onOpen: (m, done) => { m.querySelector("#vlIOk").onclick = () => done(true); } });
     if (!ok) return;
@@ -1823,7 +1880,7 @@ window.VDVlib = function (V) {
     const one = ids.length === 1;
     const fmt = await openModal(`<h2>${esc(t("exportBtn"))}: ${esc(one ? S[ids[0]].name : t("vlNSets", { n: ids.length }))}</h2>
       <div class="vlchk vlfmt">${one ? `<button class="btn" data-f="xlsx">📊 Excel (.xlsx)</button><button class="btn" data-f="csv">📄 CSV</button>` : ""}<button class="btn" data-f="json">🧾 JSON${one ? "" : " (" + esc(t("vlNSets", { n: ids.length })) + ")"}</button></div>
-      <p class="muted" style="font-size:13px">${esc(t("vlExpHelp"))}</p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
+      <p class="muted" style="font-size:var(--t13)">${esc(t("vlExpHelp"))}</p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button></div>`,
       { onOpen: (m, done) => m.addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) done(b.dataset.f); }) });
     if (!fmt) return;
     const slug = n => (String(n || "set").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "set").slice(0, 60);
@@ -1868,14 +1925,14 @@ window.VDVlib = function (V) {
     const m = mainCol(s); if (!m) return null; const es = String((c.v || {})[m.id] || "").trim(); if (!es) return null;
     const by = l => { const L = textCols(s).filter(x => x.id !== m.id && lgOf(c, x) === l), col = L.find(x => String((c.v || {})[x.id] || "").trim()) || L[0]; return col ? String((c.v || {})[col.id] || "").trim() : ""; };
     const w = { type: "word", es }, art = String((c.a || {})[m.id] || "").toLowerCase();
-    if (ES_ARTS.includes(art) && art) w.art = art;
+    if (art && (ES_ARTS.includes(art) || (esPro(m) && VERBOS.esPron(art)))) w.art = art;                 // v0.44-b3: el pronombre va en el sitio del artículo
     const sy = String((c.sy || {})[m.id] || "").trim(); if (sy) { w.syl = sy; w.sylM = true; }
     ["et", "en", "ru"].forEach(l => { const v = by(l); if (v) w[l] = v; });
     if (c.img && V.hasImg(c.img)) { w.img = c.img; if (c.imgM) w.imgM = true; } else if (c.imgM && !c.img) w.imgM = true;      // 14.0: «sin imagen» pasa al set
     const ex = c.ex || {}; ["gap", "hint", "tm"].forEach(k => { if (ex[k] !== undefined && ex[k] !== "") w[k] = ex[k]; });
     /* 3A-0: la palabra en cada idioma de las columnas (para elegir «Palabra en / Pareja en» al importar); en español, con su artículo */
     const L = {}; textCols(s).forEach(col => { const l = lgOf(c, col); if (!l || L[l]) return; const v = String((c.v || {})[col.id] || "").trim(); if (!v) return;
-      const a = l === "es" ? String((c.a || {})[col.id] || "").toLowerCase() : ""; L[l] = (ES_ARTS.includes(a) && a ? a + " " : "") + v; });
+      const a = l === "es" ? String((c.a || {})[col.id] || "").toLowerCase() : ""; L[l] = (a && (ES_ARTS.includes(a) || (esPro(col) && VERBOS.esPron(a))) ? a + " " : "") + v; });
     if (Object.keys(L).length) w.L = L; w.main = lgOf(c, m) || "es"; w.setName = s.name || "";
     return w;
   }
@@ -1955,7 +2012,7 @@ window.VDVlib = function (V) {
       ${rep.fcNew.length ? `<p><b>${esc(t("vlMigFcNew"))}</b></p>${li(rep.fcNew)}` : ""}
       ${rep.fcSkip.length ? `<p><b>${esc(t("vlMigFcSkip"))}</b></p>${li(rep.fcSkip)}` : ""}
       ${rep.empty.length ? `<p><b>${esc(t("vlMigEmpty"))}</b></p>${li(rep.empty)}` : ""}
-      <p class="muted" style="font-size:14px">${esc(t("vlMigOld"))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`, { wide: true });
+      <p class="muted" style="font-size:var(--t14)">${esc(t("vlMigOld"))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`, { wide: true });
   }
   const pendingFc = () => Object.values(V.lib() || {}).filter(n => n && n.type === "fc" && !n.vlSkip && !(n.vl && S[n.vl])).length;
 

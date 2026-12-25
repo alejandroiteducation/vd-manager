@@ -198,7 +198,7 @@
         <h3>✔ ${esc(t("infCorrectas"))} (${q.c})</h3><p>${q.ok.map(esc).join(", ") || "—"}</p>
         <h3>✘ ${esc(t("infIncorrectas"))} (${q.w})</h3>${q.malL.length ? `<table class="rtab"><tr><th>${esc(t("infRespuesta"))}</th><th>#</th><th>${esc(t("whoFailed"))}</th></tr>${q.malL.map(x => `<tr><td><b>${esc(x.g)}</b></td><td>${x.who.length}</td><td>${x.who.map(esc).join(", ")}</td></tr>`).join("")}</table>` : "<p>—</p>"}
         ${q.nr.length ? `<h3>— ${esc(t("infSinResp"))} (${q.nr.length})</h3><p>${q.nr.map(esc).join(", ")}</p>` : ""}
-        ${M.rit && M.rit !== "dir" ? `<p class="muted" style="font-size:13px">${esc(t("infPrimerIntento"))}</p>` : ""}
+        ${M.rit && M.rit !== "dir" ? `<p class="muted" style="font-size:var(--t13)">${esc(t("infPrimerIntento"))}</p>` : ""}
         <div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`, { wide: true });
     }
     async function excel() {

@@ -160,7 +160,7 @@ window.VDLesson = (function () {
     const items = vals(o.items).filter(q => C().QT[q.t] && !C().need(q));
     const W = wordsOf([...items, ...vals(o.pool)]);
     const ov = document.createElement("div"); ov.className = "slwrap"; document.body.append(ov); document.body.classList.add("slopen");
-    const S = { q: o.kind === "test" || o.kind === "boss" ? items.slice() : orderByLevel(items), i: 0, first: {}, ok: 0, bad: 0, hearts: o.hearts || 0, t0: Date.now(), d: [], again: [], done: false, cur: null, act: 0, last: Date.now() };
+    const S = { q: o.kind === "test" || o.kind === "boss" ? items.slice() : orderByLevel(items), i: 0, first: {}, ok: 0, bad: 0, hearts: o.hearts || 0, t0: Date.now(), d: [], again: [], mal: [], done: false, cur: null, act: 0, last: Date.now() };
     const tick = () => { const n = Date.now(); if (document.visibilityState !== "hidden") S.act += Math.min(n - S.last, 120000); S.last = n; };      // tiempo activo
     const vis = () => { if (document.visibilityState === "hidden") tick(); else S.last = Date.now(); };
     ov.addEventListener("pointerdown", tick, true); ov.addEventListener("keydown", tick, true); document.addEventListener("visibilitychange", vis);
@@ -190,6 +190,10 @@ window.VDLesson = (function () {
     }
     /* intro de lectura/escucha */
     function intro() {
+      if (o.kind === "boss" && o.fin && o.fin.esc && window.FINAL) {                                               // 18C: el jefe reta antes de empezar
+        frame(`<div class="slend">${FINAL.figura(o.fin.esc.jefe("reta"), "")}<h2>${esc(o.jefe || o.fin.esc.quien)}</h2><p>${esc(tr("escReta", { n: total(), p: o.pass || o.stars[0] }))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
+        ov.querySelector("#slNext").onclick = () => next(); return;
+      }
       if (o.kind === "read" && o.text) {
         frame(`<h2 class="slh">📖 ${esc(o.title || "")}</h2><div class="slread big">${esc(o.text)}</div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
         ov.querySelector("#slNext").onclick = () => next(); return;
@@ -225,7 +229,7 @@ window.VDLesson = (function () {
     }
     function answered(q, r) {
       const k = S.cur.idx, firstTry = !(q.__seen);
-      if (firstTry) { q.__seen = 1; if (r.ok) S.ok++; else S.bad++; S.d.push(dato(q, S.cur.lv, r)); }
+      if (firstTry) { q.__seen = 1; if (r.ok) S.ok++; else S.bad++; S.d.push(dato(q, S.cur.lv, r)); if (!r.ok) S.mal.push({ q, sol: r.sol || "" }); const cq = ov.querySelector(".slq"); if (cq) cq.classList.add("fia", r.ok ? "bien" : "mal"); }
       if (!r.ok) { if (o.requeue && o.kind !== "test" && o.kind !== "boss" && firstTry) S.again.push(q); if (o.hearts) S.hearts--; }
       const foot = ov.querySelector("#slFoot");
       foot.className = "slfoot " + (r.ok ? "ok" : "bad");
@@ -247,16 +251,31 @@ window.VDLesson = (function () {
       const st0 = out === "done" ? (pct >= o.stars[2] ? 3 : pct >= o.stars[1] ? 2 : pct >= o.stars[0] ? 1 : 0) : 0, stars = o.kind === "boss" ? (passed ? Math.max(1, st0) : 0) : st0;      // fallo 18 (v0.43-b1.1): contra un jefe manda «Para vencerlo» (ganar = al menos 1 ⭐; perder = 0), como en Tenis y Flota
       tick(); const res = { pct, ok: S.ok, bad: S.bad, tot, stars, passed, ms: S.act, wall: Date.now() - S.t0, hearts: S.hearts, out, d: S.d };
       if (out === "quit") { close(); o.onQuit && o.onQuit(res); o.onEnd && o.onEnd(res); return; }
-      const big = out === "hearts" ? `<div class="slend bad"><div class="slbig">💔</div><h2>${esc(tr("slNoHearts"))}</h2><p>${esc(tr("slNoHeartsH"))}</p></div>`
+      const fx = o.fin || {}, F = window.FINAL, rec = out === "hearts" && fx.recarga ? fx.recarga() : 0, rep = rec && fx.repasar ? fx.repasar : null, bien = out !== "hearts" && passed, tit = o.title || "";
+      if (F) F.setT(tr);
+      if (out === "done" && passed && (o.kind === "boss" || o.kind === "test") && fx.superaCiudad && fx.superaCiudad(stars)) { close(); o.onEnd && o.onEnd(res); return; }      // 18C: el final de la ciudad sustituye al del jefe
+      if (F && fx.esc && o.kind === "boss" && out === "done" && !passed) {                                       // 18C: ciudad no superada
+        ov.innerHTML = F.ciudadNo({ k: fx.esc.k, fondo: ESC.fondo(fx.esc.k), nom: fx.esc.w.name, ico: fx.esc.w.ico, mon: fx.esc.mon, quien: o.jefe || fx.esc.quien, roba: fx.esc.jefe("roba"), anima: fx.guia("anima"), pct, meta: pass, ok: S.ok, tot }); ov.classList.add("esfin"); F.monta(ov);
+        const sal = () => { close(); return o.onEnd && o.onEnd(res); }; ov.querySelector("#slNext").onclick = sal; ov.querySelector("#slRe").onclick = () => { const p = sal(); if (o.onRetry) return o.onRetry(p); vals(o.items).forEach(q => delete q.__seen); play(o); };
+        const rp = ov.querySelector("#slRep"); if (fx.repaso) rp.onclick = async () => { try { await sal(); } catch (e) { console.error(e); } fx.repaso(); }; else rp.remove(); ov.querySelector("#slRe").focus({ preventScroll: true }); return;
+      }
+      const big = F ? (out === "hearts" ? F.sinVidas({ n: o.hearts, recarga: rec, ok: S.ok, tot, titulo: tit, g: fx.guia, reloj: fx.reloj ? fx.reloj() : "" })
+        : passed ? F.leccion({ stars, pct, ok: S.ok, tot, ms: fmtT(res.ms), titulo: tit, jefe: o.kind === "boss", vencido: o.kind === "boss" && fx.esc ? fx.esc.jefe("vencido") : "", gana: fx.gana ? fx.gana(stars) : null, racha: fx.racha ? fx.racha() : null, g: fx.guia })
+          : F.noSuperada({ pct, meta: pass, ok: S.ok, tot, titulo: tit, falladas: S.mal.map(x => falladaDe(x, W, [...items, ...vals(o.pool)])), g: fx.guia, jefe: o.kind === "boss" }))
+        : out === "hearts" ? `<div class="slend bad"><div class="slbig">💔</div><h2>${esc(tr("slNoHearts"))}</h2><p>${esc(tr("slNoHeartsH"))}</p></div>`
         : `<div class="slend ${passed ? "ok" : "bad"}"><div class="slstars">${[1, 2, 3].map(i => `<span class="${i <= stars ? "on" : ""}" style="animation-delay:${i * 0.25}s">★</span>`).join("")}</div>
             <h2>${esc(passed ? (o.kind === "boss" ? tr("slBossWin") : tr("slDone")) : (o.kind === "boss" ? tr("slBossLose") : tr("slFail")))}</h2>
             <div class="slstats"><div><b>${pct} %</b><small>${esc(tr("slAcc"))}</small></div><div><b>${S.ok}/${tot}</b><small>${esc(tr("slRight"))}</small></div><div><b>${fmtT(res.ms)}</b><small>${esc(tr("slTime"))}</small></div></div>
             ${!passed && pass ? `<p class="muted">${esc(tr("slNeed", { n: pass }))}</p>` : ""}</div>`;
-      frame(big, `<button class="btn" id="slRe">↻ ${esc(tr("slRetry"))}</button><span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`);
+      /* bien: Repetir · Continuar — mal: Salir · Repetir — sin vidas con recarga: Volver · Repasar */
+      frame(big, bien ? `<button class="btn big" id="slRe">↻ ${esc(tr("slRetry"))}</button><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`
+        : `<button class="btn big" id="slNext">${esc(tr(rec ? "slBack" : "finSalir"))}</button>${rec ? (rep ? `<button class="btn acc big" id="slRep">🔁 ${esc(tr("syRepasar"))}</button>` : "") : `<button class="btn acc big" id="slRe">↻ ${esc(tr("slRetry"))}</button>`}`);
+      ov.querySelector("#slFoot").classList.add("dos"); if (F) F.monta(ov);
       ov.querySelector(".slbar i").style.width = "100%";
-      try { if (passed && window.GM && GM.kit) { GM.kit.confetti && GM.kit.confetti(); GM.kit.sfx && GM.kit.sfx("win"); } } catch (e) {}
+      try { if (passed && window.GM && GM.kit) { !F && GM.kit.confetti && GM.kit.confetti(); GM.kit.sfx && GM.kit.sfx("win"); } } catch (e) {}
       ov.querySelector("#slNext").onclick = () => { close(); o.onEnd && o.onEnd(res); };
-      ov.querySelector("#slRe").onclick = () => { close(); const p = o.onEnd && o.onEnd(res); if (o.onRetry) return o.onRetry(p); vals(o.items).forEach(q => delete q.__seen); play(o); };
+      if (rep && ov.querySelector("#slRep")) ov.querySelector("#slRep").onclick = async () => { close(); try { await (o.onEnd && o.onEnd(res)); } catch (e) { console.error(e); } rep(); };
+      if (ov.querySelector("#slRe")) ov.querySelector("#slRe").onclick = () => { close(); const p = o.onEnd && o.onEnd(res); if (o.onRetry) return o.onRetry(p); vals(o.items).forEach(q => delete q.__seen); play(o); };
     }
     const fmtT = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
     (async () => {
@@ -267,6 +286,13 @@ window.VDLesson = (function () {
       if (alive) intro();
     })();
     const ctrl = { stop: close, _S: S }; api._last = ctrl; return ctrl;
+  }
+  /* una fallada, para «Mira estas antes de repetir»: la forma buena y su traducción (la de la pregunta o, si no, la de la misma palabra en otra pregunta) */
+  function falladaDe(x, W, L) {
+    const q = x.q, sol = una(x.sol) || una(q.a) || "", k = s => clean(sinA(una(s))), otra = s => { const a = k(s); if (!a) return ""; for (const y of L) { if (y.t === "trans" && y.b && k(y.a) === a) return y.b; if (y.t === "pairs") { const p = vals(y.p).find(z => k(z.l) === a); if (p) return p.r; } } return ""; };
+    if (q.t === "trans") return { es: una(q.a), tr: q.b }; if (q.t === "gap" || q.t === "audiogap") return { es: fill(q.s), tr: otra(q.s) }; if (q.t === "tf") return { es: q.s, tr: q.a ? "✔" : "✘" }; if (q.t === "pick" || q.t === "expr") return { es: sol, tr: otra(sol) || q.q || q.s || "" };
+    if (["pairs", "classify", "label"].includes(q.t)) return { es: sol || (q.t === "pairs" ? vals(q.p).map(p => p.l).join(" · ") : q.t === "classify" ? vals(q.it).map(p => p.t).join(" · ") : vals(q.pins).map(p => p.t).join(" · ")), tr: "" };
+    return { es: sol, tr: otra(sol) };
   }
   function ytId(u) { const m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : /^[\w-]{11}$/.test(u) ? u : ""; }
 
@@ -457,8 +483,8 @@ window.VDLesson = (function () {
     }
     function end(won, quit) {
       const tot = st.ok + st.bad, pct = tot ? Math.round(100 * st.ok / tot) : 0, res = { pct, ok: st.ok, bad: st.bad, tot, stars: won ? (pct >= 90 ? 3 : pct >= 70 ? 2 : 1) : 0, passed: !!won, ms: Date.now() - st.t0, out: quit ? "quit" : "done", d: st.d, mode: o.mode };
-      if (quit) { close(); o.onEnd && o.onEnd(res); return; }
-      shell("", `<div class="slend ${won ? "ok" : "bad"}"><div class="slbig">${won ? "🏆" : "😵"}</div><h2>${esc(tr(won ? "slBossWin" : "slBossLose"))}</h2><p><b>${esc(o.final || "")}</b></p>
+      if (quit) { close(); o.onEnd && o.onEnd(res); return; } const fx = o.fin || {}; if (won && fx.superaCiudad && fx.superaCiudad(res.stars)) { close(); o.onEnd && o.onEnd(res); return; }
+      shell("", `<div class="slend ${won ? "ok" : "bad"}">${window.FINAL && fx.guia ? FINAL.figura(won ? fx.esc.jefe("vencido") : fx.guia("anima"), "") : won ? `<div class="slbig">🏆</div>` : ""}<h2>${esc(tr(won ? "slBossWin" : "slBossLose"))}</h2><p><b>${esc(o.final || "")}</b></p>
         <div class="slstats"><div><b>${pct} %</b><small>${esc(tr("slAcc"))}</small></div><div><b>${st.ok}/${tot}</b><small>${esc(tr("slRight"))}</small></div></div></div>`,
         `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`);
       try { if (won) { kit().confetti && kit().confetti(); kit().sfx && kit().sfx("win"); } } catch (e) {}
@@ -484,7 +510,7 @@ window.VDLesson = (function () {
     (async () => {
       if (!items.length || !window.TN || !window.FL) { close(); o.onEnd && o.onEnd({ out: "empty", passed: false, stars: 0, pct: 0, ok: 0, bad: 0, tot: 0, d: [] }); return; }
       const ks = new Set(items.map(q => q.img).filter(Boolean)); if (o.getImg) await Promise.all([...ks].map(async k => { try { const s = await o.getImg(k); if (s) imgs[k] = s; } catch (e) {} }));
-      shell("", `<div class="slend"><div class="slbig">${o.mode === "flota" ? "🚢" : "🎾"}</div><h2>${esc(o.title || quien)}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH2" : "slBossTnH2"))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
+      shell("", `<div class="slend">${o.fin && o.fin.esc && window.FINAL ? FINAL.figura(o.fin.esc.jefe("reta"), "") : `<div class="slbig">${o.mode === "flota" ? "🚢" : "🎾"}</div>`}<h2>${esc(o.title || quien)}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH2" : "slBossTnH2"))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
       ov.querySelector("#slNext").onclick = () => (o.mode === "flota" ? flota() : tenis());
     })();
     return { stop: close };

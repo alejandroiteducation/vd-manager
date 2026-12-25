@@ -1,0 +1,47 @@
+/* VD Manager · v0.44-b1 · Colores: el único sitio donde se escriben. En todo lo demás se usan estos nombres (fase18r-interfaz.md §2).
+   Cuatro temas, en claro y oscuro. html[data-tema] y html[data-modo] los pone js/tema.js antes de pintar. Sin ellos: Mediodía claro.
+   bg fondo · sf superficie · hu hundido · ln línea · lf línea fuerte · ink tinta · i2 tinta 2 · i3 tinta 3 · sel elegido · sI icono o borde de lo elegido
+   ac acento (UN botón por pantalla) · aT letra del acento */
+:root,[data-tema="mediodia"][data-modo="c"]{--bg:#F1F5FE;--sf:#FFFFFF;--hu:#E4ECFC;--ln:#DCE4F3;--lf:#C2CEE6;--ink:#14213D;--i2:#45537A;--i3:#5B6993;--sel:#DCE7FF;--sI:#1D4ED8;--ac:#FCA311;--aT:#14213D}
+[data-tema="mediodia"][data-modo="o"]{--bg:#0F172B;--sf:#18223B;--hu:#22304F;--ln:#2A3856;--lf:#3C4C70;--ink:#F1F5FE;--i2:#B7C3E0;--i3:#93A2C6;--sel:#23386E;--sI:#9DB8FF;--ac:#FCA311;--aT:#14213D}
+[data-tema="pulida"][data-modo="c"]{--bg:#F5F6F9;--sf:#FFFFFF;--hu:#ECEFF4;--ln:#E1E5EC;--lf:#C9D0DC;--ink:#14213D;--i2:#465270;--i3:#5F6B87;--sel:#FFF1D6;--sI:#8A5200;--ac:#FCA311;--aT:#14213D}
+[data-tema="pulida"][data-modo="o"]{--bg:#111829;--sf:#1A2338;--hu:#242F48;--ln:#2C3852;--lf:#3D4A68;--ink:#F2F4F8;--i2:#AEB8CE;--i3:#949FB9;--sel:#40341C;--sI:#FFC45C;--ac:#FCA311;--aT:#14213D}
+[data-tema="azulejo"][data-modo="c"]{--bg:#EFF4FB;--sf:#FFFFFF;--hu:#DFE9F7;--ln:#D5E1F1;--lf:#B7C9E3;--ink:#0E2148;--i2:#3B4F7D;--i3:#536690;--sel:#FFEFB8;--sI:#7A5200;--ac:#0B49B5;--aT:#FFFFFF}
+[data-tema="azulejo"][data-modo="o"]{--bg:#0B1530;--sf:#132044;--hu:#1D2E5C;--ln:#253768;--lf:#385089;--ink:#F0F5FF;--i2:#B4C4EA;--i3:#93A7D5;--sel:#40381D;--sI:#FFD75E;--ac:#7FAAFF;--aT:#0B1530}
+[data-tema="bosque"][data-modo="c"]{--bg:#F1F6F1;--sf:#FFFFFF;--hu:#E1ECE2;--ln:#D6E3D7;--lf:#B8CDBB;--ink:#15291E;--i2:#40584A;--i3:#556D5F;--sel:#D5EBD9;--sI:#1B6B3A;--ac:#1F7A45;--aT:#FFFFFF}
+[data-tema="bosque"][data-modo="o"]{--bg:#0E1A14;--sf:#16261D;--hu:#20362A;--ln:#284233;--lf:#3B5B49;--ink:#EEF6F0;--i2:#B3CABB;--i3:#8FAB9B;--sel:#1F4030;--sI:#7FDBA0;--ac:#5CCB86;--aT:#0E1A14}
+/* Significado: siempre con icono o texto. ok, bad, av, az = letra y borde · …S = fondo suave · …F = fondo fuerte con letra «on» */
+:root{color-scheme:light;--ok:#0B7355;--okS:#DDF3EA;--bad:#B4232F;--badS:#FCE7E8;--av:#855000;--avS:#FFF0CC;--az:#1D4ED8;--sc:rgba(20,33,61,.16);--niebla:rgba(200,210,225,.96)}
+:root[data-modo="o"]{color-scheme:dark;--ok:#5CC9A7;--okS:#173A31;--bad:#FA9CA3;--badS:#48232B;--av:#FFC45C;--avS:#40341C;--az:#9DB8FF;--sc:rgba(0,0,0,.5);--niebla:rgba(60,72,98,.96)}
+/* Fijos: iguales en todos los temas */
+:root{--on:#FFFFFF;--okF:#0B7355;--badF:#B4232F;--avF:#8A5200;--azF:#1D4ED8;--oro:#FCA311;
+--pap:#FFFFFF;--papT:#14213D;--velo:rgba(10,18,36,.55);--noche:rgba(10,18,36,.94);--neg:#0A1020;
+/* las cuatro respuestas y su letra */
+--r1:#4895EF;--r2:#9B5DE5;--r3:#F4A261;--r4:#2EC4B6;--rT:#0A1020;
+/* portadas: fondo y dibujo */
+--p1:#FFE3AE;--p1t:#8F5000;--p2:#FFD5D1;--p2t:#B4302A;--p3:#CFDFFF;--p3t:#1D4ED8;--p4:#E3DAFF;--p4t:#6440CF;--pp:#4F2CA8;--p5:#C8F0E6;--p5t:#0B7360;--p6:#FFDDBF;--p6t:#A8480A;
+/* grupos (Clasifica): borde y fondo suave */
+--g0:#E76F51;--g1:#2A9D8F;--g2:#E9C46A;--g3:#8AB4F8;--g4:#C77DFF;--g5:#90BE6D;--g6:#F28482;--g7:#4CC9F0;
+--g0s:rgba(231,111,81,.2);--g1s:rgba(42,157,143,.2);--g2s:rgba(233,196,106,.26);--g3s:rgba(138,180,248,.24);--g4s:rgba(199,125,255,.2);--g5s:rgba(144,190,109,.24);--g6s:rgba(242,132,130,.2);--g7s:rgba(76,201,240,.2);
+/* marcas y equipos, con letra «on» */
+--m0:#1D62C4;--m1:#B8400E;--m2:#15803D;--m3:#7E3FB5;--m4:#A34E07;--m5:#0F766E;--m0s:rgba(29,98,196,.2);
+/* nivel de dificultad 1–4 */
+--n1:#9BE7D8;--n2:#A9C8FF;--n3:#FFD78A;--n4:#FF9F9F;
+/* dibujos de los juegos: flota, podio, topos, mapa */
+--mar:#DBEAFE;--marT:#1E3A8A;--agua:#EFF6FF;--casco:#566378;--tocado:#C2500A;--hundido:#991B1B;--zona:#EDE9FE;--zona2:#C4B5FD;
+--plata:#CED4DA;--plata2:#8D99AE;--bronce:#E6A06B;--bronce2:#B5651D;--tierra:#5C3D1E;--tierra2:#8D6E63;--mapa1:#1F6F8B;--mapa2:#0B3C5D}
+/* Medidas: siete letras, espacios, esquinas, alturas y movimiento */
+:root{--letra:"Onest",system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--ui:"VD Iconos","Onest",system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--t12:12px;--t13:13px;--t14:14px;--tx:16px;--t18:18px;--t24:24px;--t28:28px;--alto:44px;--mov:.16s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:900px){body[data-pant="sDash"]{--tx:14px}}
+@media (min-width:900px) and (pointer:fine){:root{--alto:36px}}
+/* Escenarios de Historia: encima de un dibujo, siempre los colores claros (.claro) y el suelo de cada uno (h = ordenador, v = móvil) */
+.claro{color-scheme:light;--bg:#F1F5FE;--sf:#FFFFFF;--hu:#E4ECFC;--ln:#DCE4F3;--lf:#C2CEE6;--ink:#14213D;--i2:#45537A;--i3:#5B6993;--sel:#DCE7FF;--sI:#1D4ED8;--ac:#FCA311;--aT:#14213D;--ok:#0B7355;--okS:#DDF3EA;--bad:#B4232F;--badS:#FCE7E8;--av:#855000;--avS:#FFF0CC;--az:#1D4ED8;--sc:rgba(20,33,61,.16);--niebla:rgba(200,210,225,.96)}
+:root{--e-espana:#FDCD5D;--e-espanah:#FDC658;--e-mexico:#FD9E63;--e-mexicoh:#FC9A60;--e-colombia:#FEDACB;--e-colombiah:#FED4C2;--e-argentina:#ECE7DE;--e-argentinah:#E9E2D9;--e-guinea:#FDBBA1;--e-guineah:#FCB599;--e-piratas:#FDBF3C;--e-piratash:#FDBD46;--e-mar:#0B79B8;--e-raya:rgba(255,255,255,.88);--e-gris:#DADADA;--e-lin:#8B97B5}
+/* Ejercicios con estilo propio (los elige el profesor en cada plantilla) */
+.explayer{--exbg:var(--bg);--exfg:var(--ink);--exc:var(--sf);--exl:var(--lf)}
+.explayer.exs-aula{--exbg:#FDF6E3;--exfg:#2B2B2B;--exc:#FFFFFF;--exl:#D9C9A3}
+.explayer.exs-anil{--exbg:#3A0CA3;--exfg:#FFFFFF;--exc:#4361EE;--exl:#7209B7}
+.explayer.exs-noche{--exbg:#0B0F1A;--exfg:#E6E6E6;--exc:#1A2233;--exl:#333344}
+/* Animaciones: No (o el equipo pide menos movimiento) → se ve directamente el final */
+html[data-anim="n"] *,html[data-anim="n"] *::before,html[data-anim="n"] *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}

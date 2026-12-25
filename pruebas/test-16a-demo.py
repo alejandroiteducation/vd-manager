@@ -4,6 +4,7 @@
 import os, sys, json, time, subprocess, tempfile, re
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 HERE = os.path.dirname(os.path.abspath(__file__))
 URL = os.environ.get("VDM_URL", "http://127.0.0.1:8765/index.html"); RULES = os.environ.get("VDM_RULES", os.path.join(HERE, "..", "vdmanager", "database.rules.json"))
 CAP = os.environ.get("CAPTURAS"); res, errs, ops = [], [], []
@@ -83,7 +84,7 @@ def run(mobile):
         ad.wait_for_function("[...document.querySelectorAll('.navb .cubadge')].some(x => x.textContent === '1')"); ok(tag, "B1 aviso con 1 pendiente en el menú", True)
         admin(ad); cap(ad, "admin"); txt = ad.inner_text("#pAdm")
         ok(tag, "B2 ve la solicitud (texto escapado) y a sí mismo sin «Retirar»", "Nuria N." in txt and "<b>jefe</b>" in txt and not ad.locator('[data-id="AD"] [data-a]').count(), txt)
-        ad.click('[data-id="NU"] [data-a="ok"]'); nogate(nu); ok(tag, "B3 al aceptar, la pantalla de espera se abre sola", nu.inner_text("#tName") == "Nuria Nueva" and db(nu, "profreq/NU") is None and db(nu, "profs/NU")["by"] == "AD", db(nu, "profs/NU"))
+        ad.click('[data-id="NU"] [data-a="ok"]'); nogate(nu); ok(tag, "B3 al aceptar, la pantalla de espera se abre sola", nu.evaluate("document.getElementById('tName').textContent") == "Nuria Nueva" and db(nu, "profreq/NU") is None and db(nu, "profs/NU")["by"] == "AD", db(nu, "profs/NU"))
         ok(tag, "B4 el profesor aceptado no tiene 🛡", not nu.locator('[data-nav="admin"]').count() and nu.evaluate("!CU.isAdmin()"))
         ad.wait_for_selector('[data-id="NU"] [data-a="off"]'); ad.click('[data-id="NU"] [data-a="off"]'); yes(ad); gate(nu, "Sin acceso"); cap(nu, "sin-acceso")
         ok(tag, "B5 al retirar se cierra la app al momento y no se borra nada", nu.evaluate("VDM.user.anon === true") and db(nu, "teachers/NU/profile") is not None)
@@ -120,8 +121,8 @@ def run(mobile):
         q.click("#cuMailOk"); q.wait_for_timeout(200); ok(tag, "E4 sin confirmar no pasa", "Todavía no" in q.inner_text("#cuMsg"))
         q.evaluate("() => { const A = JSON.parse(localStorage.vdmDemoAuth); A['pepa@correo.ee'].ok = true; localStorage.vdmDemoAuth = JSON.stringify(A); }"); q.click("#cuMailOk"); gate(q, "Pedir acceso"); q.fill("#cuName", "Pepa"); q.click("#cuAsk"); gate(q, "En espera"); ok(tag, "E5 confirmado: pide acceso", True)
         ad.wait_for_selector(".curow [data-a='ok']"); ad.locator(".curow", has_text="Pepa").locator("[data-a='ok']").click(); nogate(q); ok(tag, "E6 aceptada, entra (nombre de su ficha)", True)
-        q.click("#logout"); q.wait_for_selector("#sHome.on"); q.click("#goTeacherPw"); q.fill("#pfMail", "pepa@correo.ee"); q.fill("#pfPw", "otracontraseña"); q.click("#pfGo"); q.wait_for_timeout(200); mal = q.inner_text("#pfMsg"); q.click("#pfForgot"); q.wait_for_timeout(200)
-        ok(tag, "E7 contraseña mala: aviso; «la he olvidado»: correo", "no son correctos" in mal and q.evaluate("JSON.parse(localStorage.getItem('vdmDemoMail')).k") == "reset"); q.fill("#pfPw", "contraseñalarga"); q.click("#pfGo"); nogate(q); ok(tag, "E8 vuelve a entrar con su contraseña; el nombre sale de la ficha", q.inner_text("#tName") == "Pepa", q.inner_text("#tName"))
+        (q.click('#bnav [data-nav="more"]'), q.locator("#menu button", has_text="Salir").click()) if mobile else q.click("#logout"); q.wait_for_selector("#sHome.on"); q.click("#goTeacherPw"); q.fill("#pfMail", "pepa@correo.ee"); q.fill("#pfPw", "otracontraseña"); q.click("#pfGo"); q.wait_for_timeout(200); mal = q.inner_text("#pfMsg"); q.click("#pfForgot"); q.wait_for_timeout(200)
+        ok(tag, "E7 contraseña mala: aviso; «la he olvidado»: correo", "no son correctos" in mal and q.evaluate("JSON.parse(localStorage.getItem('vdmDemoMail')).k") == "reset"); q.fill("#pfPw", "contraseñalarga"); q.click("#pfGo"); nogate(q); ok(tag, "E8 vuelve a entrar con su contraseña; el nombre sale de la ficha", q.evaluate("document.getElementById('tName').textContent") == "Pepa", q.evaluate("document.getElementById('tName').textContent"))
         nu.wait_for_selector("#ahAdd"); nu.click("#ahAdd"); nu.fill("#apPw", "corta"); nu.click("#apGo"); m = nu.inner_text("#apMsg"); nu.fill("#apPw", "unalargaymia"); nu.click("#apGo"); nu.wait_for_selector("#apPw", state="detached"); nu.wait_for_timeout(200)
         A = nu.evaluate("JSON.parse(localStorage.vdmDemoAuth)"); ok(tag, "E9 «Añadir contraseña» a la cuenta de Google: la misma cuenta (uid)", "10 caracteres" in m and A["nuria@gmail.com"]["uid"] == "NU"); nu.reload(); nogate(nu); ok(tag, "E10 el recordatorio no vuelve a salir", not nu.locator("#ahAdd").count())
         k = page(); k.evaluate("() => { const A = JSON.parse(localStorage.vdmDemoAuth); A['ad@gmail.com'] = { pw: 'clavedeladmin', uid: 'AD', ok: true, gl: true }; localStorage.vdmDemoAuth = JSON.stringify(A); }"); k.click("#goTeacherPw"); k.fill("#pfMail", "ad@gmail.com"); k.fill("#pfPw", "clavedeladmin"); k.click("#pfGo"); nogate(k); k.wait_for_timeout(300)

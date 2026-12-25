@@ -4,6 +4,7 @@ Necesita test-6b-demo.py en la misma carpeta y una copia de vdmanager con FIREBA
 import sys, os, json, time
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 import importlib.util
 spec = importlib.util.spec_from_file_location("t", os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-6b-demo.py")); T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
 URL = T.URL; res = []; errs = []
@@ -348,7 +349,7 @@ def scen_hw(mobile):
                 try: page.click("#hwFlFire", timeout=1500); shot += 1
                 except Exception: pass
                 page.wait_for_timeout(300)
-            elif page.locator("#hwBox .opt:not([disabled]), #hwBox #gIn").count():
+            elif page.evaluate("(() => { const h = HW._test.play(); return !!(h && h.q && !h.busy); })()"):      # v0.44: también los tipos de escribir (anagrama…); antes esperaba a que se acabara su tiempo y, según el sorteo, no llegaba al final en 200 s
                 if "⏱" in page.inner_text("#hwTn"): saw_clock = True
                 hw_answer(page, not first_wrong); first_wrong = False
             page.wait_for_timeout(250)

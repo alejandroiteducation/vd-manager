@@ -1,0 +1,52 @@
+/* VD Manager · v0.44-b4 · Alumnos y gestión: Historia (editor), Partidas, Deberes, Clase, Comunidad, Ajustes y panel 🛡 */
+/* ---------- Historia: cada historia, una tarjeta con su portada ---------- */
+#pStory{max-width:1500px}
+.sylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.sylist>.syempty{grid-column:1/-1}
+.sycard{position:relative;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;transition:border-color var(--mov)}
+@media (hover:hover){.sycard:hover{border-color:var(--i3)}}
+.sycard .syico{width:100%;height:210px;font-size:inherit;position:relative;overflow:hidden}
+.sycard .syico .prt svg{width:64px;height:64px}
+.sycard .syico>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.sycard .syico>img.symon{inset:auto auto 14px 50%;width:auto;height:112px;max-width:80%;object-fit:contain;transform:translateX(-50%)}
+.sycard .syinfo{padding:12px 14px 4px}.sycard .syinfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.sycard .syacts{padding:6px 10px 10px;gap:4px;justify-content:flex-start;flex-wrap:nowrap}
+.sycard .syacts .btn{border-color:transparent;background:none;color:var(--i2)}.sycard .syacts .btn:hover{background:var(--hu);color:var(--ink)}
+.sycard .syacts [data-smenu]{margin-left:auto}
+/* etapas y bases: el color, en una ficha detrás del icono, no en una barra al lado */
+.sywrow{border-left:1px solid var(--ln);padding:8px 12px;border-radius:0;margin:0}
+.sywlist{gap:0;background:var(--sf);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+.sywlist .sywrow{border:0;border-bottom:1px solid var(--ln);background:none}.sywlist .sywrow:last-child{border-bottom:0}
+.sywlist .syempty{border:0}
+@media (hover:hover){.sywlist .sywrow:hover{background:var(--hu)}}
+.sywico{width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--c) 28%,var(--sf));display:grid;place-items:center;font-size:24px}
+.sywico img{width:40px;height:40px;object-fit:contain}
+.swhead{border:1px solid var(--ln);padding:12px;gap:12px}
+.swico{background:color-mix(in srgb,var(--c) 28%,var(--sf));border-color:transparent;border-radius:14px}
+.syet{overflow:clip}.syet.on{border-color:var(--ln)}.syet.on>.syeth{background:var(--hu)}
+.syetb .synrow{border-radius:10px;padding:6px 10px}
+.sysubs .tab small{font-size:var(--t12)}
+.sychips .chip{border-radius:10px;padding:5px 10px}
+.syfuera{border-radius:10px}
+/* ---------- listas de gestión: una superficie con líneas finas ---------- */
+.hwrow,.sturow{border-radius:14px}
+.sstcards>div,.ssthw,.sstrep{border:1px solid var(--ln);border-radius:14px}
+.sstrep{border-left-width:1px}.sstrep.new{border-color:var(--av)}
+.syactb.mano{border-left:0;padding:10px 12px;background:var(--avS);border-radius:10px}
+.sstt th{font-size:var(--t12);font-weight:600;color:var(--i3);opacity:1}.sstt th.on{color:var(--sI)}
+/* ---------- barras que guardan, siempre a la vista ---------- */
+.hwfin{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:5;border-top:1px solid var(--ln)}
+@media (max-width:899px){
+  .sylist{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .sycard .syico{height:150px}.sycard .syico>img.symon{height:80px}
+  .sycard .syinfo{padding:10px 48px 12px 12px}.sycard .syacts{position:absolute;right:2px;bottom:4px;padding:0;width:auto}.sycard .syacts .btn:not([data-smenu]){display:none}
+  .sywlist .sywrow{flex-wrap:nowrap;gap:8px;padding:8px}.sywlist .sywrow .syacts{width:auto;flex-wrap:nowrap}
+  .sywlist .sywrow .syacts .btn:not([data-wmenu]),.sywlist .sywrow .sedrag,.sywlist .sywrow .sywn{display:none}
+  .sywlist .sywrow .sycnt{gap:6px}
+  /* Deberes: los filtros se deslizan y el orden va en su línea */
+  #sDash .chips:has(.ordw){flex-wrap:wrap;overflow:visible;margin:8px 0 12px!important;padding:0}
+  #sDash .chips:has(.ordw)>.sp{display:none}#sDash .chips:has(.ordw)>.chip{flex:1 1 auto;padding:0 8px;justify-content:center}#sDash .chips:has(.ordw)>.ordw{flex:1 1 100%!important}
+  .cmf{gap:8px}.cmf>.field,.cmf>.ordw{flex:1 1 calc(50% - 8px)!important;min-width:0}.cmf>label{flex:1 1 calc(50% - 8px);min-height:44px;display:flex;align-items:center;gap:6px}
+}
+/* un solo botón naranja por pantalla */
+#pStory:has(#syPub.acc) #syWNew.acc,#pStory:has(.syet.on) #swEtAdd.acc{background:var(--sf);border-color:var(--lf);color:var(--ink);font-weight:600}

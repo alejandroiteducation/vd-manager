@@ -1,0 +1,43 @@
+"""v0.44 · En el móvil, algunos botones de las listas se han movido por los cambios aprobados (R4 y §3 de fase18r-interfaz.md: lo que deja de estar a la vista va en ➕ o en ⋯).
+   Las pruebas de antes los siguen pidiendo por su nombre: si el botón no se ve, aquí se llega a él por su sitio nuevo, con los mismos toques que daría una persona. Si se ve, no cambia nada. Basta con «import movil44»."""
+from playwright.sync_api import Page, Locator
+P0, L0, C0, U0 = Page.click, Locator.click, Locator.check, Locator.uncheck
+CREAR = {"#bNew": "Crear set", "#vlNewS": "flashcards", "#clNew": "actividad", "#vdNew": "vídeo"}; MAS = {"#bNewF": ("#bMore", "📁"), "#bImport": ("#bMore", "Importar"), "#vlNewF": ("#vlMore", "📁"), "#vlImp": ("#vlMore", "Importar"), "#vlTreeBtn": ("#vlMore", "🗂")}
+FICHA = {"data-sedit": "✏", "data-sdel": "🗑", "data-splay": "▶", "data-shw": "📝"}
+def menu(p, txt):
+    p.wait_for_selector("#menu.on button"); B = p.locator("#menu.on button"); n = next((i for i in range(B.count()) if txt.lower() in B.nth(i).inner_text().lower() or txt in (B.nth(i).text_content() or "")), None)
+    if n is None: raise AssertionError(f"«{txt}» no está en el menú: {B.all_inner_texts()}")
+    L0(B.nth(n))
+def movido(p, loc):
+    """True si el botón estaba escondido y se ha pulsado por su sitio nuevo"""
+    if p.viewport_size and p.viewport_size["width"] >= 900 and "bcrumb" not in str(loc): return False
+    try:
+        if loc.count() < 1 or loc.first.is_visible(): return False
+    except Exception: return False
+    h = loc.first.evaluate("e => ({ id: '#' + e.id, at: [...e.attributes].map(a => a.name), solo: e.matches('.crumbs > .crumb:only-child') })")
+    if h["solo"]: return True                                                          # ya se está en la carpeta de arriba del todo: no hay adónde subir
+    if any(a in h["at"] for a in ("data-wup", "data-wdn")):                                # ordenar etapas: en el móvil, ⋯ › ↑ Subir / ↓ Bajar
+        L0(p.locator(f"#pStory [data-wrow]:has([{'data-wup' if 'data-wup' in h['at'] else 'data-wdn'}='{loc.first.evaluate('e => e.dataset.wup ?? e.dataset.wdn')}']) [data-wmenu]").first); menu(p, "↑" if "data-wup" in h["at"] else "↓"); return True
+    for a, ico in (("data-pv", "▶"), ("data-open", "✏")):                                      # historias: en el móvil, dentro de ⋯
+        if a in h["at"]: L0(p.locator(f"[data-smenu='{loc.first.get_attribute(a)}']").first); menu(p, ico); return True
+    for a, ico in (("data-vlive", "📡"), ("data-vedit", "✏")):                                # vídeos: en el móvil, dentro de ⋯
+        if a in h["at"]: L0(p.locator(f"[data-vmenu='{loc.first.get_attribute(a)}']")); menu(p, ico); return True
+    if h["id"] in CREAR: L0(p.locator("[data-nav=create]:visible").first); menu(p, CREAR[h["id"]]); return True
+    if h["id"] in MAS: L0(p.locator(MAS[h["id"]][0])); menu(p, MAS[h["id"]][1]); return True
+    for a, ico in FICHA.items():
+        if a in h["at"]:
+            loc.first.evaluate("e => e.closest('[data-sid]').querySelector('[data-smore]').scrollIntoView({ block: 'center' })"); m = loc.first.evaluate_handle("e => e.closest('[data-sid]').querySelector('[data-smore]')"); m.as_element().click(); menu(p, ico); return True
+    return False
+def pclick(self, selector, **k): return None if movido(self, self.locator(selector)) else P0(self, selector, **k)
+def lclick(self, **k): return None if movido(self.page, self) else L0(self, **k)
+def marca(self, si, f, k):
+    p = self.page
+    try: h = self.first.evaluate("e => e.hasAttribute('data-ssel') && getComputedStyle(e).pointerEvents === 'none' ? e.checked : null") if self.count() else None
+    except Exception: h = None
+    if h is None: return f(self, **k)
+    if h != si: self.first.evaluate_handle("e => e.closest('[data-sid]').querySelector('[data-smore]')").as_element().click(); menu(p, "Seleccionar")
+W0 = Page.wait_for_selector
+def espera(self, sel, **k):
+    """«está en pantalla» para un botón que ahora está en ➕: basta con que la sección esté pintada"""
+    return W0(self, sel, **dict(k, state="attached")) if sel in CREAR and "state" not in k and self.viewport_size["width"] < 900 else W0(self, sel, **k)
+Page.wait_for_selector = espera; Page.click, Locator.click = pclick, lclick; Locator.check = lambda self, **k: marca(self, True, C0, k); Locator.uncheck = lambda self, **k: marca(self, False, U0, k)

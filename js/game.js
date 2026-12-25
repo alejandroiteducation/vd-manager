@@ -164,13 +164,13 @@ window.VDGame = function (V) {
       if (I) {
         if (st.pow === "hint") h += `<div class="qHint powhint">💡 ${esc(t("powFirst", { c: Array.from(String(q.a || ""))[0] || "" }))}</div>`;
         h += `<input class="typein" id="gIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(t("typeHere"))}" value="${esc(st.ans || "")}">${accKeys()}`;
-        if (q.t === "dict" && !o.noHint) { const mx = Math.min(4, Array.from(q.a).length); h += `<div><button class="btn small" id="gHint" ${(st.hint || 0) >= mx ? "disabled" : ""}>💡 ${esc(t("hintBtn", { n: mx - (st.hint || 0) }))}</button> <span class="muted2" style="font-size:13px">${esc(t("hintCost"))}</span></div>`; }
+        if (q.t === "dict" && !o.noHint) { const mx = Math.min(4, Array.from(q.a).length); h += `<div><button class="btn small" id="gHint" ${(st.hint || 0) >= mx ? "disabled" : ""}>💡 ${esc(t("hintBtn", { n: mx - (st.hint || 0) }))}</button> <span class="muted2" style="font-size:var(--t13)">${esc(t("hintCost"))}</span></div>`; }
       }
     } else if (k === "mt") {
       st.done = st.done || {};
       h += `<div class="mt"><div class="mtc">${q.pr.map((p, i) => `<button class="mtl${st.done[i] != null ? " ok" : ""}${st.sel === i ? " sel" : ""}" data-l="${i}" aria-pressed="${st.sel === i}" ${I && st.done[i] == null ? "" : "disabled"}>${p.l.im ? imgTag(p.l.im, "small") : esc(p.l.tx)}</button>`).join("")}</div>
         <div class="mtc">${q.ro.map(i => `<button class="mtr${vals(st.done).includes(i) || R ? " ok" : ""}${st.selR === i ? " sel" : ""}" data-r="${i}" aria-pressed="${st.selR === i}" ${I && !vals(st.done).includes(i) ? "" : "disabled"}>${esc(q.pr[i].r)}</button>`).join("")}</div></div>
-        ${I ? `<div class="muted2" style="font-size:14px;margin-top:6px">${esc(t("matchHelp"))}${st.miss ? " · ✘ " + st.miss : ""}</div>` : ""}`;
+        ${I ? `<div class="muted2" style="font-size:var(--t14);margin-top:6px">${esc(t("matchHelp"))}${st.miss ? " · ✘ " + st.miss : ""}</div>` : ""}`;
     } else if (k === "tl") {
       const it = q.it;
       if (it.kind === "word") {
@@ -193,7 +193,7 @@ window.VDGame = function (V) {
       h += q.t === "leer" || R || o.board ? `<div class="qWord">${esc(w)}</div>` : `<div class="qWord" style="font-size:70px">🎧</div>`;
       if (I) {
         h += SRC ? `<button class="btn acc mic" id="gMic">🎤 ${esc(t("micGo"))}</button><div id="gMicMsg" class="muted2" style="min-height:24px;margin-top:6px">${esc(st.msg || t("micTries"))}</div>`
-                 : `<div class="verdict wait" style="font-size:18px">${esc(t("micNo"))}</div>`;
+                 : `<div class="verdict wait" style="font-size:var(--t18)">${esc(t("micNo"))}</div>`;
         h += `<div style="margin-top:8px"><button class="btn small" id="gMicSkip">🙈 ${esc(t("micSkip"))}</button></div>`;
       }
     }
@@ -472,7 +472,7 @@ window.VDGame = function (V) {
   function stepHead(titleKey) {
     const bk = $("hBack"); if (bk) bk.textContent = "← " + t(stepIdx() > 0 ? "backStep" : "backPanel");
     const n = SU._steps.length, i = stepIdx();
-    return `<div class="wzhead"><div class="wzdots">${SU._steps.map((s, k) => `<span class="${k === i ? "on" : k < i ? "done" : ""}"></span>`).join("")}</div><h2 style="margin:0">${esc(t(titleKey))}</h2>${n > 1 ? `<span class="muted" style="font-size:14px">${i + 1}/${n}</span>` : ""}</div>`;
+    return `<div class="wzhead"><div class="wzdots">${SU._steps.map((s, k) => `<span class="${k === i ? "on" : k < i ? "done" : ""}"></span>`).join("")}</div><h2 style="margin:0">${esc(t(titleKey))}</h2>${n > 1 ? `<span class="muted" style="font-size:var(--t14)">${i + 1}/${n}</span>` : ""}</div>`;
   }
   /* ---- tipo de respuesta: atajo sobre las formas del 🎲 ---- */
   const kindOfT = ty => (QG.TYPES[ty] || {}).k;
@@ -525,7 +525,7 @@ window.VDGame = function (V) {
       <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
       ${bankPicker(bq)}
       <p class="msg bad" id="suErr"></p>
-      <div class="row"><span class="muted">${esc(t("wzBanksSel", { n }))}</span><span class="sp"></span><button class="btn acc" id="wzNext" style="font-size:20px" ${n ? "" : "disabled"}>${esc(t("wzNext"))} →</button></div></div>`;
+      <div class="row"><span class="muted">${esc(t("wzBanksSel", { n }))}</span><span class="sp"></span><button class="btn acc" id="wzNext" style="font-size:var(--t18)" ${n ? "" : "disabled"}>${esc(t("wzNext"))} →</button></div></div>`;
     bindBankPick(renderStepBanks);
     $("wzNext").onclick = () => { if (!selBanks().length) { $("suErr").textContent = t("errNoBank"); return; } suGo(next); };
   }
@@ -546,9 +546,9 @@ window.VDGame = function (V) {
   function repAviso() {
     if (!window.MOTOR || !MOTOR.items || ["duel", "ko"].includes(SU.mod)) return "";
     let S = 0; try { S = MOTOR.items(setsFor(selBanks()), SU.game); } catch (e) { return ""; } if (!S) return "";
-    if (SU.rit === "time") return `<p class="muted" id="suRep" style="font-size:13px;margin:2px 0">🔁 ${esc(t("b6Rep1", { s: S }))}</p>`;
+    if (SU.rit === "time") return `<p class="muted" id="suRep" style="font-size:var(--t13);margin:2px 0">🔁 ${esc(t("b6Rep1", { s: S }))}</p>`;
     const n = SU.nAll ? 0 : SU.n; if (!n || n <= S) return "";
-    return `<p class="muted" id="suRep" style="font-size:13px;margin:2px 0">🔁 ${esc(t("b6Rep", { s: S, n, r: Math.round(n / S * 10) / 10 }))}</p>`;
+    return `<p class="muted" id="suRep" style="font-size:var(--t13);margin:2px 0">🔁 ${esc(t("b6Rep", { s: S, n, r: Math.round(n / S * 10) / 10 }))}</p>`;
   }
   function tiposLine(k) {
     const qs = selBanks().flatMap(id => SETQ[id] || []); if (!qs.length || !window.MOTOR) return "";
@@ -592,7 +592,7 @@ window.VDGame = function (V) {
   }
   /* 14D · pie de Ajustes: ↺ Volver a los predeterminados · 🍳 recetas de serie y propias (sustituye a ⭐ «Mis predeterminados» en las partidas) */
   const footBar = () => `<div class="pfbar jgfoot"><button type="button" class="btn small" id="suReset">↺ ${esc(t("jgReset"))}</button>${window.PREFS ? `<label>🍳 <select class="field" id="suRec"><option value="">${esc(t("pfRecPick"))}</option>${PREFS.recipes("game").map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select></label>` : ""}
-    <span class="muted" style="font-size:13px">${esc(t(LAST[SU.game] ? "jgLastOn" : "jgLastOff"))}</span></div>`;
+    <span class="muted" style="font-size:var(--t13)">${esc(t(LAST[SU.game] ? "jgLastOn" : "jgLastOff"))}</span></div>`;
   /* Paso 3 · Ajustes (14D): modalidad · cómo termina · orden · tiempo · opciones · 🎲 automáticas (si el set las tiene). Classic y Ruleta. */
   function renderStepSet() {
     if (!window.MOTOR || !MOTOR.usaMotor(SU.game)) return renderStepSetOld();
@@ -609,7 +609,7 @@ window.VDGame = function (V) {
     const shows = wheel || mg ? ["all", "ok"] : ["all", "ok", "none"]; if (!shows.includes(SU.show)) SU.show = "all";
     const rsm = MOTOR.resumen(qs, SU.game), sk = ents(rsm.salta);
     $("hBody").innerHTML = `<div class="card">${stepHead(SUact ? "setupEditAct" : "wzSetTitle")}
-      <div class="row" style="margin:4px 0"><span class="gtag">${esc(gameName(SU.game))}</span>${chips}<span class="muted" style="font-size:14px">${esc(t("jgNQs", { n: qs.length }))}</span></div>
+      <div class="row" style="margin:4px 0"><span class="gtag">${esc(gameName(SU.game))}</span>${chips}<span class="muted" style="font-size:var(--t14)">${esc(t("jgNQs", { n: qs.length }))}</span></div>
       <h3>${esc(t("setupMod"))}</h3>
       <div class="seg2">${G.mods.map(m => `<button class="tgl big${SU.mod === m ? " on" : ""}" data-mod="${m}">${esc(modName(m))}<small>${esc(t("modh_" + m))}</small></button>`).join("")}</div>
       ${modOptions()}
@@ -622,17 +622,17 @@ window.VDGame = function (V) {
       ${extraToggles()}
       <div class="row">👁 ${esc(t("jgShow"))}: ${shows.map(x => `<button class="tgl${SU.show === x ? " on" : ""}" data-show="${x}" title="${esc(t("jgShowH_" + x))}">${esc(t("jgShow_" + x))}</button>`).join("")}</div>
       <div class="row">${mg ? "" : `<label><input type="checkbox" id="suLate" ${SU.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label>`}<label><input type="checkbox" id="suPistas" ${SU.pistas !== false ? "checked" : ""}> 💡 ${esc(t("jgPistas"))}</label><label title="${esc(t("b5TcH"))}"><input type="checkbox" id="suTc" ${SU.tc === true ? "checked" : ""}> á ${esc(t("b5Tc"))}</label></div>
-      ${wheel ? `<p class="muted" style="font-size:14px">🎡 ${esc(t("jgWheelH"))}</p>` : ""}
-      ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3><p class="muted" style="font-size:14px;margin:2px 0">${esc(t("jgAutoH"))}</p>
+      ${wheel ? `<p class="muted" style="font-size:var(--t14)">🎡 ${esc(t("jgWheelH"))}</p>` : ""}
+      ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3><p class="muted" style="font-size:var(--t14);margin:2px 0">${esc(t("jgAutoH"))}</p>
       ${ansButtons(AS)}` : ""}
-      ${sk.length ? `<p class="msg bad" style="font-size:14px">⚠ ${esc(skipText(rsm.salta, rsm.por))}</p>` : ""}
+      ${sk.length ? `<p class="msg bad" style="font-size:var(--t14)">⚠ ${esc(skipText(rsm.salta, rsm.por))}</p>` : ""}
       ${room ? `<p class="muted">📡 ${esc(t("setupRoom", { pin: fmtPin(V.roomPin()) }))}${room.group && room.group.name ? " · " + esc(room.group.name) : ""}</p>`
         : `<div class="row"><span>📡 ${esc(t("setupOpenRoom"))}</span><select class="field" id="suGroup" aria-label="${esc(t("setupOpenRoom"))}"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${g.id === LSget("vdmGroup", "") ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>`}
       <button class="advbtn" id="suAdv">${SU._adv ? "▾" : "▸"} ⚙ ${esc(t("advBtn"))}</button>
       ${SU._adv ? `<div class="advbox">
         <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" aria-label="${esc(t("setupNamePh"))}" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
         ${commonToggles()}
-        ${nAuto ? `<h3>🎲 ${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:14px">${esc(t("setupTypesHelp"))}</span></h3>
+        ${nAuto ? `<h3>🎲 ${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:var(--t14)">${esc(t("setupTypesHelp"))}</span></h3>
         ${formChipsHTML(typeChip, f => QG.TYPES[f].g !== "q")}
         ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}` : ""}
         <h3>${esc(t("setupBanks"))}</h3>
@@ -642,7 +642,7 @@ window.VDGame = function (V) {
         <div class="row"><button class="btn" id="suSave">💾 ${esc(t(SUact ? "setupSaveAct" : "setupSaveNew"))}</button></div></div>` : ""}
       ${footBar()}
       <p class="msg bad" id="suErr"></p>
-      <div class="row"><span class="sp"></span><button class="btn acc" id="suGo" style="font-size:20px">▶ ${esc(t("setupCreate"))}</button></div>
+      <div class="row"><span class="sp"></span><button class="btn acc" id="suGo" style="font-size:var(--t18)">▶ ${esc(t("setupCreate"))}</button></div>
     </div>`;
     bindSetup();
   }
@@ -668,7 +668,7 @@ window.VDGame = function (V) {
       ${extraToggles()}
       <h3>${esc(t("wzHowMany"))}</h3>
       ${mainRules()}
-      ${showRit ? `<p class="muted" style="font-size:13px;margin:4px 0">${esc(t("rhythmNow", { r: ritName(SU.rit) }))}</p>` : ""}
+      ${showRit ? `<p class="muted" style="font-size:var(--t13);margin:4px 0">${esc(t("rhythmNow", { r: ritName(SU.rit) }))}</p>` : ""}
       ${room ? `<p class="muted">📡 ${esc(t("setupRoom", { pin: fmtPin(V.roomPin()) }))}${room.group && room.group.name ? " · " + esc(room.group.name) : ""}</p>`
         : `<div class="row"><span>📡 ${esc(t("setupOpenRoom"))}</span><select class="field" id="suGroup" aria-label="${esc(t("setupOpenRoom"))}"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${g.id === LSget("vdmGroup", "") ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></div>`}
       <button class="advbtn" id="suAdv">${SU._adv ? "▾" : "▸"} ⚙ ${esc(t("advBtn"))}</button>
@@ -676,10 +676,10 @@ window.VDGame = function (V) {
         <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" aria-label="${esc(t("setupNamePh"))}" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
         ${showRit ? `<h3>${esc(t("setupRules"))}</h3><div class="seg2">${rits.map(r => `<button class="tgl big${SU.rit === r ? " on" : ""}" data-rit="${r}">${esc(ritName(r))}<small>${esc(t("rith_" + r))}</small></button>`).join("")}</div>` : ""}
         ${commonToggles()}
-        <h3>${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:14px">${esc(t("setupTypesHelp"))}</span></h3>
+        <h3>${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:var(--t14)">${esc(t("setupTypesHelp"))}</span></h3>
         ${formChipsHTML(typeChip)}
         ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}
-        <p class="muted" style="font-size:13px">${esc(t("setupTypesNote"))}</p>
+        <p class="muted" style="font-size:var(--t13)">${esc(t("setupTypesNote"))}</p>
         <h3>${esc(t("setupBanks"))}</h3>
         <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
         ${bankPicker(bq)}
@@ -687,7 +687,7 @@ window.VDGame = function (V) {
         <div class="row"><button class="btn" id="suSave">💾 ${esc(t(SUact ? "setupSaveAct" : "setupSaveNew"))}</button></div></div>` : ""}
       ${footBar()}
       <p class="msg bad" id="suErr"></p>
-      <div class="row"><span class="sp"></span><button class="btn acc" id="suGo" style="font-size:20px">▶ ${esc(t("setupCreate"))}</button></div>
+      <div class="row"><span class="sp"></span><button class="btn acc" id="suGo" style="font-size:var(--t18)">▶ ${esc(t("setupCreate"))}</button></div>
     </div>`;
     bindSetup();
   }
@@ -698,8 +698,8 @@ window.VDGame = function (V) {
     return `<div class="row">${esc(t("tnFmt"))}: ${TN.FMT_ORDER.map(x => `<button class="tgl big${T.f === x ? " on" : ""}" data-tnf="${x}">${esc(t("tnf_" + x))}<small>${esc(t("tnfh_" + x))}</small></button>`).join("")}</div>
       ${m === "duel" ? `<div class="row">${esc(t("tnOpp"))}: ${["pairs", "bot"].map(x => `<button class="tgl big${T.mode === x ? " on" : ""}" data-tnm="${x}">${esc(t("tnm_" + x))}<small>${esc(t("tnmh_" + x))}</small></button>`).join("")}</div>
       <div class="row">🤖 ${esc(t("tnBot"))}: ${["easy", "med", "hard"].map(x => `<button class="tgl${T.bot === x ? " on" : ""}" data-tnb="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>` : ""}
-      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suTl" min="2" max="10" value="${T.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:14px">${esc(t("tnLimHelp"))}</span></div>` : ""}
-      ${lv.length < 3 ? `<p class="msg bad" style="font-size:14px">${esc(t("tnLevels", { l: lv.map(x => "D" + x).join(", ") || "—" }))}</p>` : ""}`;
+      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suTl" min="2" max="10" value="${T.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:var(--t14)">${esc(t("tnLimHelp"))}</span></div>` : ""}
+      ${lv.length < 3 ? `<p class="msg bad" style="font-size:var(--t14)">${esc(t("tnLevels", { l: lv.map(x => "D" + x).join(", ") || "—" }))}</p>` : ""}`;
   }
   /* ---------- Flota (Fase 9): opciones ---------- */
   function flOptions() {
@@ -709,26 +709,26 @@ window.VDGame = function (V) {
       <div class="row">🤖 ${esc(t("tnBot"))}: ${["easy", "med", "hard"].map(x => `<button class="tgl${F.bot === x ? " on" : ""}" data-flb="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>` : ""}
       <div class="row"><label><input type="checkbox" id="suFlRep" ${F.rep ? "checked" : ""}> 🔁 ${esc(t("flRep"))}</label><label><input type="checkbox" id="suFlPw" ${F.pw ? "checked" : ""}> ⚡ ${esc(t("flPwOpt"))}</label></div>
       <div class="row"><label><input type="checkbox" id="suFlAuto" ${F.auto ? "checked" : ""}> 🎲 ${esc(t("flAutoOpt"))}</label><label><input type="checkbox" id="suFlNt" ${F.nt ? "checked" : ""}> ↔ ${esc(t("flNtOpt"))}</label></div>
-      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suFlTl" min="2" max="10" value="${F.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:14px">${esc(t("flLimHelp"))}</span></div>` : ""}
-      ${m === "duel" ? `<div class="row">⏳ ${esc(t("flLimD"))}: <input class="field num" type="number" id="suFlTd" min="0" max="10" value="${F.limD || 0}" aria-label="${esc(t("flLimD"))}"> min <span class="muted" style="font-size:14px">${esc(t("flLimDHelp"))}</span></div>` : ""}`;
+      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suFlTl" min="2" max="10" value="${F.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:var(--t14)">${esc(t("flLimHelp"))}</span></div>` : ""}
+      ${m === "duel" ? `<div class="row">⏳ ${esc(t("flLimD"))}: <input class="field num" type="number" id="suFlTd" min="0" max="10" value="${F.limD || 0}" aria-label="${esc(t("flLimD"))}"> min <span class="muted" style="font-size:var(--t14)">${esc(t("flLimDHelp"))}</span></div>` : ""}`;
   }
   /* sets para los golpes largos (7 en adelante): automático = los de Países y Capitales de Europa si existen */
   function xbAuto() { return Object.entries(V.banks()).filter(([id, b]) => { const n = norm(b.name); return n.includes("europa") && (n.includes("capital") || n.includes("pais")); }).map(([id]) => id); }
   function xbPicker() {
     const T = SU.tn, auto = xbAuto(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
-    return `<h3>${esc(t("tnXb"))}</h3><p class="muted" style="font-size:14px;margin:2px 0">${esc(t("tnXbHelp"))}</p>
+    return `<h3>${esc(t("tnXb"))}</h3><p class="muted" style="font-size:var(--t14);margin:2px 0">${esc(t("tnXbHelp"))}</p>
       <div class="seg2">${["auto", "pick", "none"].map(x => `<button class="tgl${T.xm === x ? " on" : ""}" data-xbm="${x}">${esc(t("tnXb_" + x))}</button>`).join("")}</div>
-      ${T.xm === "auto" ? `<p class="muted" style="font-size:14px">${auto.length ? esc(t("tnXbFound", { n: auto.length, names: auto.map(id => V.banks()[id].name).join(", ") })) : esc(t("tnXbNone0"))}</p>` : ""}
+      ${T.xm === "auto" ? `<p class="muted" style="font-size:var(--t14)">${auto.length ? esc(t("tnXbFound", { n: auto.length, names: auto.map(id => V.banks()[id].name).join(", ") })) : esc(t("tnXbNone0"))}</p>` : ""}
       ${T.xm === "pick" ? `<div class="bpick">${banks.map(b => `<label class="bp${(T.xb || []).includes(b.id) ? " on" : ""}"><input type="checkbox" data-xb="${b.id}" ${(T.xb || []).includes(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b></span></label>`).join("")}</div>` : ""}`;
   }
   function modOptions() {
     const m = SU.mod;
-    if (m === "teams") return `<div class="row">${esc(t("nTeams"))}: <select class="field" id="suTeams" aria-label="${esc(t("nTeams"))}">${[2, 3, 4, 5, 6].map(n => `<option${n === SU.nTeams ? " selected" : ""}>${n}</option>`).join("")}</select><span class="muted" style="font-size:14px">${esc(t("teamsHelp"))}</span></div>`;
+    if (m === "teams") return `<div class="row">${esc(t("nTeams"))}: <select class="field" id="suTeams" aria-label="${esc(t("nTeams"))}">${[2, 3, 4, 5, 6].map(n => `<option${n === SU.nTeams ? " selected" : ""}>${n}</option>`).join("")}</select><span class="muted" style="font-size:var(--t14)">${esc(t("teamsHelp"))}</span></div>`;
     if (m === "boss") return `<div class="row">${esc(t("bossLook"))}: ${BOSS_EMO.map(e => `<button class="tgl emo${SU.boss.emo === e ? " on" : ""}" data-bemo="${e}">${e}</button>`).join("")}
         <input class="field" id="suBname" maxlength="24" aria-label="${esc(t("bossNamePh"))}" placeholder="${esc(t("bossNamePh"))}" value="${esc(SU.boss.name || "")}" style="width:180px"></div>
       <div class="row">${esc(t("bossDiff"))}: ${["easy", "med", "hard"].map(d => `<button class="tgl${SU.boss.diff === d ? " on" : ""}" data-bdiff="${d}">${esc(t("diff_" + d))}</button>`).join("")}
         · ${esc(t("bossCtrl"))}: ${["cpu", "teacher"].map(c => `<button class="tgl${SU.boss.ctrl === c ? " on" : ""}" data-bctrl="${c}">${esc(t("bctrl_" + c))}</button>`).join("")}</div>
-      <p class="muted" style="font-size:14px">${esc(t("bossHelp"))}</p>`;
+      <p class="muted" style="font-size:var(--t14)">${esc(t("bossHelp"))}</p>`;
     if (m === "duel" && SU.game === "tenis") return tnOptions();
     if (m === "duel" && SU.game === "flota") return flOptions();
     if (m === "ko") return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : "") + `<div class="row">${esc(t("koType"))}: ${["A", "C"].map(x => `<button class="tgl big${SU.ko.type === x ? " on" : ""}" data-kot="${x}">${esc(t("ko_" + x))}<small>${esc(t("koh_" + x))}</small></button>`).join("")}</div>
@@ -737,30 +737,30 @@ window.VDGame = function (V) {
     if (m === "league") {
       const ls = ents(V.leagues()).filter(([, l]) => l.st !== "closed").sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
       return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : "") + `<div class="row">${esc(t("leaguePick"))}: <select class="field" id="suLeague" aria-label="${esc(t("leaguePick"))}"><option value="">— ${esc(t("leagueNew"))} —</option>${ls.map(([id, l]) => `<option value="${id}"${SU.league === id ? " selected" : ""}>${esc(l.name)}${l.group && l.group.name ? " · " + esc(l.group.name) : ""}</option>`).join("")}</select>
-        <span class="muted" style="font-size:14px">${esc(t("leagueSetupHelp"))}</span></div>`;
+        <span class="muted" style="font-size:var(--t14)">${esc(t("leagueSetupHelp"))}</span></div>`;
     }
     return "";
   }
   /* lo que se ve siempre en Ajustes: nº de preguntas (o minutos) y tiempo por pregunta */
   function mainRules() {
     const m = SU.mod;
-    if (SU.game === "tenis" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:14px">${esc(t(m === "ko" ? "tnHelpKo" : m === "league" ? "tnHelpLg" : "tnHelp"))}</p>`;
-    if (SU.game === "flota" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:14px">${esc(t(m === "ko" ? "flHelpKo" : m === "league" ? "flHelpLg" : "flHelp"))}</p>`;
+    if (SU.game === "tenis" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:var(--t14)">${esc(t(m === "ko" ? "tnHelpKo" : m === "league" ? "tnHelpLg" : "tnHelp"))}</p>`;
+    if (SU.game === "flota" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:var(--t14)">${esc(t(m === "ko" ? "flHelpKo" : m === "league" ? "flHelpLg" : "flHelp"))}</p>`;
     if (m === "duel" || m === "ko") return `<div class="row">${esc(t("duelN"))}: <input class="field num" type="number" id="suDn" min="3" max="20" value="${SU.duel.n}" aria-label="${esc(t("duelN"))}">
       · ${esc(t("timerQ"))}: <input class="field num" type="number" id="suDt" min="5" max="120" value="${SU.duel.timer}" aria-label="${esc(t("timerQ"))}"> s</div>
       <div class="row"><label><input type="checkbox" id="suTq" ${SU.duel.tq ? "checked" : ""}> ⏱ ${esc(t("duelTq"))}</label></div>
-      <p class="muted" style="font-size:13px;margin:0">${esc(t("duelTqH"))}</p>
-      <p class="muted" style="font-size:14px">${esc(t("duelHelp"))}</p>`;
+      <p class="muted" style="font-size:var(--t13);margin:0">${esc(t("duelTqH"))}</p>
+      <p class="muted" style="font-size:var(--t14)">${esc(t("duelHelp"))}</p>`;
     const mo = window.MOTOR && MOTOR.usaMotor(SU.game), nq = mo ? selBanks().reduce((a, id) => a + (SETQ[id] || []).length, 0) : 0;
     return `<div class="row">${SU.rit === "time" ? `${esc(t("minutes"))}: <input class="field num" type="number" id="suMin" min="1" max="30" value="${SU.min}" aria-label="${esc(t("minutes"))}">`
         : `${esc(t("nQuestions"))}: <input class="field num" type="number" id="suN" min="3" max="100" value="${SU.n}" aria-label="${esc(t("nQuestions"))}" ${mo && SU.nAll ? "disabled" : ""}>${mo ? ` <label><input type="checkbox" id="suAll" ${SU.nAll ? "checked" : ""}> ${esc(t("jgAll", { n: nq }))}</label>` : ""}`}
       </div>${mo ? `<div id="suRepBox">${repAviso()}</div>` : ""}
       <div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${SU.tmode === m ? " on" : ""}" data-tmo="${m}" title="${esc(t((mo && m === "card" ? "jgTmH_" : "tmoh_") + m))}">${esc(t(mo && m === "card" ? "jgTmCard" : "tmo_" + m))}</button>`).join("")}
         ${SU.tmode === "fixed" ? `<input class="field num" type="number" id="suT" min="5" max="300" value="${SU.timer > 0 ? SU.timer : 20}" aria-label="${esc(t("timerQ"))}"> s` : ""}</div>
-      <p class="muted" style="font-size:13px;margin:2px 0">${esc(t((mo && SU.tmode === "card" ? "jgTmH_" : "tmoh_") + SU.tmode))}</p>`;
+      <p class="muted" style="font-size:var(--t13);margin:2px 0">${esc(t((mo && SU.tmode === "card" ? "jgTmH_" : "tmoh_") + SU.tmode))}</p>`;
   }
   /* 7B: Rapidez, Combos y Troleo salen en el menú normal (el troleo solo donde vale: no en jefe, partido ni eliminatorias) */
-  const extraToggles = () => MG(SU.game) ? `<p class="muted" style="font-size:14px">${esc(t(SU.game === "flota" ? "flExtras" : "tnExtras"))}</p>` : `<div class="row">
+  const extraToggles = () => MG(SU.game) ? `<p class="muted" style="font-size:var(--t14)">${esc(t(SU.game === "flota" ? "flExtras" : "tnExtras"))}</p>` : `<div class="row">
       <label><input type="checkbox" id="suSpeed" ${SU.speed ? "checked" : ""}> ⚡ ${esc(t("optSpeed"))}</label>
       <label><input type="checkbox" id="suCombo" ${SU.combo ? "checked" : ""}> 🔥 ${esc(t("optCombo"))}</label>
       ${["ffa", "teams", "league"].includes(SU.mod) && SU.game !== "tenis" ? `<label><input type="checkbox" id="suTroll" ${SU.troll ? "checked" : ""}> 🌀 ${esc(t("optTroll"))}</label>` : ""}
@@ -936,7 +936,7 @@ window.VDGame = function (V) {
   };
   const scOf = uid => (R().sc || {})[uid] || {};
   const pName = uid => uid === "bot" ? t("bot") : ((R().players || {})[uid] || {}).name || "?";
-  const pAv = uid => uid === "bot" ? `<span class="av" style="font-size:30px;line-height:40px;text-align:center">🤖</span>` : avImg(((R().players || {})[uid] || {}).av);
+  const pAv = uid => uid === "bot" ? `<span class="av" style="font-size:var(--t28);line-height:40px;text-align:center">🤖</span>` : avImg(((R().players || {})[uid] || {}).av);
   /* clasificación: en carrera manda quién termina antes; si no, los puntos */
   function rankOf(g, list) {
     const S = R().sc || {};
@@ -977,18 +977,18 @@ window.VDGame = function (V) {
     if (g.mod === "teams") {
       const tr = teamRank(g);
       extra = `<div class="row"><h3 style="margin:0">👥 ${esc(t("teamsT"))}</h3><span class="sp"></span><button class="btn small" id="hShuffle">🔀 ${esc(t("teamsShuffle"))}</button></div>
-        <p class="muted" style="font-size:14px">${esc(t("teamsTap"))}</p>
+        <p class="muted" style="font-size:var(--t14)">${esc(t("teamsTap"))}</p>
         <div class="tcols">${tr.sort((a, b) => a.i - b.i).map(x => `<div class="tcol" style="border-color:${TEAM_COL[x.i][0]}"><h4 style="color:${TEAM_COL[x.i][0]}">${TEAM_COL[x.i][1]} ${esc(teamName(x.i))} (${x.mem.length})</h4>
           ${x.mem.map(p => `<span class="pchipw"><button class="pchip2" data-tmv="${esc(p.uid)}">${avImg(p.av)} ${esc(p.name)}</button><button class="btn icon small" data-pm="${esc(p.uid)}" aria-label="${esc(t("actions"))}">⋯</button></span>`).join("")}</div>`).join("")}</div>`;
     } else if (g.lg) {
       const lk = g.lk || {}, ok = pl.filter(p => lk[p.uid]).length;
-      extra = `<h3>📅 ${esc(g.lg.name)} · ${esc(t("leagueIdT", { n: ok, total: pl.length }))}</h3><p class="muted" style="font-size:14px">${esc(t("leagueIdHelp"))}</p>`;
+      extra = `<h3>📅 ${esc(g.lg.name)} · ${esc(t("leagueIdT", { n: ok, total: pl.length }))}</h3><p class="muted" style="font-size:var(--t14)">${esc(t("leagueIdHelp"))}</p>`;
     } else if (g.mod === "boss") extra = `<div class="bossprev">${esc(g.boss.emo)}<div><b>${esc(g.boss.name)}</b><small>${esc(t("diff_" + g.boss.diff))} · ${esc(t("bctrl_" + g.boss.ctrl))}</small></div></div>`;
     else if (g.mod === "ko") extra = `<p class="muted">${esc(t("ko_" + g.ko.type))}: ${esc(t("koh_" + g.ko.type))}</p>`;
     const right = `${extra}
-      ${g.mod === "teams" ? "" : `<div class="row"><b style="font-size:19px">${esc(t("roomCount", { n: pl.length }))}</b></div>
+      ${g.mod === "teams" ? "" : `<div class="row"><b style="font-size:var(--t18)">${esc(t("roomCount", { n: pl.length }))}</b></div>
       <div class="pgrid">${V.lobbyOrder(pl).map(p => `<div class="pcard${V.lobbyNew(p)}">${avImg(p.av)}<span class="pn">${esc(p.name)}</span><button class="btn icon" data-pm="${esc(p.uid)}" aria-label="${esc(t("actionsFor", { name: p.name }))}">⋯</button>${g.lg ? ((g.lk || {})[p.uid] ? `<span title="${esc(t("leagueIdOk"))}">✔ ${esc((g.lg.mem[g.lk[p.uid]] || {}).n || "")}</span>` : "⏳") : ""}</div>`).join("") || `<p class="muted">${esc(t("roomWaiting"))}</p>`}</div>`}
-      <div class="rstart"><div class="row c" style="margin-top:18px"><button class="btn acc" id="hStart" style="font-size:24px;padding:16px 40px" ${pl.length >= minPlayers(g) ? "" : "disabled"}>▶ ${esc(t("start"))}</button></div>
+      <div class="rstart"><div class="row c" style="margin-top:18px"><button class="btn acc" id="hStart" style="font-size:var(--t24);padding:16px 40px" ${pl.length >= minPlayers(g) ? "" : "disabled"}>▶ ${esc(t("start"))}</button></div>
       ${pl.length < minPlayers(g) ? `<p class="muted" style="text-align:center">${esc(t(minPlayers(g) > 1 ? "need2" : "need1"))}</p>` : ""}</div>`;
     el.innerHTML = `<div class="card">
       <div class="row"><h2 style="margin:0">${esc(gTitle(g))}</h2><span class="muted">${esc(g.rit !== "duel" ? ritName(g.rit) : duelInfoTxt(g))} · ${esc((g.banks || []).join(", "))}</span><span class="sp"></span>
@@ -1291,7 +1291,7 @@ window.VDGame = function (V) {
     PS.offs.push(B.on(`rooms/${pin}/fx/${uid}`, v => handleFx(v || {})));        // 14D: siempre (🎭 el profesor puede trolear a mano aunque el troleo esté apagado)
     (g.imgs || []).forEach(id => qImg(id));                      // se descargan al empezar (y se guardan en el navegador)
     show("sPlay"); $("pTop").innerHTML = `<div id="hud"><span id="hScore"></span><span id="hMult" class="mult" style="display:none"></span><span id="hEn"></span><span id="hPos"></span><span id="hClock"></span></div><div id="hExtra"></div>`;
-    $("pBody").innerHTML = `<div id="pWait" class="center" style="min-height:60vh"><h1>👋 ${esc(PS.name)}</h1><p class="muted" style="font-size:20px">${esc(t("getReady"))}</p></div>
+    $("pBody").innerHTML = `<div id="pWait" class="center" style="min-height:60vh"><h1>👋 ${esc(PS.name)}</h1><p class="muted" style="font-size:var(--t18)">${esc(t("getReady"))}</p></div>
       <div id="pGame" style="display:none"><div id="qBox"></div><div id="qFeedback"></div></div><div id="pEnd" style="display:none"></div>`;
     PS.tick = setInterval(playerTick, 200);
     onGameUpdate(g);
@@ -1346,7 +1346,7 @@ window.VDGame = function (V) {
     if (g.rit === "time") { $("hClock").textContent = "⏱ " + fmt(g.endAt - now); if (now >= g.endAt) { PS.over = true; closeChest(); waitMsg("⏰ " + t("timeUp"), t("waitResults")); } }
     else $("hClock").textContent = "🏁 " + fmt(now - g.startAt);
   }
-  function waitMsg(title, msg) { $("pGame").style.display = "none"; $("pWait").style.display = ""; $("pWait").innerHTML = `<h1>${esc(title)}</h1><p class="muted" style="font-size:20px">${esc(msg)}</p>`; }
+  function waitMsg(title, msg) { $("pGame").style.display = "none"; $("pWait").style.display = ""; $("pWait").innerHTML = `<h1>${esc(title)}</h1><p class="muted" style="font-size:var(--t18)">${esc(msg)}</p>`; }
   /* ---------- puntos ---------- */
   const boost = () => B.now() < PS.lluviaUntil ? 2 : 1;
   const tmOf = q => PS && PS.g && PS.g.tov != null ? PS.g.tov : q.tm;               // 14D: tiempo cambiado en ⚙ (g.tov)
@@ -1394,7 +1394,7 @@ window.VDGame = function (V) {
   function qTimerStart(q, remMs) {
     qTimerStop(); const g = PS.g, tm = tmOf(q); if (!tm || g.rit === "dir" || PS.practice) return;
     const tot = tm * 1000, rem = remMs != null ? Math.max(0, remMs) : tot, w0 = Math.round(100 * rem / tot);
-    const box = $("qBox"); box.insertAdjacentHTML("beforebegin", `<div class="lockbar" id="qTimeBar" style="background:#2f4170"><div class="cbar" style="background:var(--accent);width:${w0}%;transition:width ${rem / 1000}s linear"></div></div>`);
+    const box = $("qBox"); box.insertAdjacentHTML("beforebegin", `<div class="lockbar" id="qTimeBar" style="background:var(--hu)"><div class="cbar" style="background:var(--sel);width:${w0}%;transition:width ${rem / 1000}s linear"></div></div>`);
     const f = $("qTimeBar").firstChild; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = "0%"; }));
     PS.qEnd = B.now() + rem;
     PS.qT = setTimeout(() => { if (!PS || PS.busy || PS.over || PS.q !== q || PS.paused) return; PS.busy = true; qTimerStop(); gtoast("⏰ " + esc(t("timeUpQ"))); freeResult(q, undefined, false); }, rem);
@@ -1474,7 +1474,7 @@ window.VDGame = function (V) {
     } else {
       const sol = sh === "all";
       if (sol) {                                                                   // v0.39-b3: la correcta se queda a la vista hasta «Continuar ▶» (mín. 1,5 s; sigue sola a los 12 s)
-        showWrong(q, given, pts, (dr.shield ? `<div class="verdict wait" style="font-size:17px">🛡 ${esc(t("powShieldUsed"))}</div>` : "") + `<div class="row c b3nx"><button class="btn acc" id="qNext" title="${esc(t("b3NextH"))}">${esc(t("b3Next"))}</button></div><div class="lockbar"><div id="lockFill"></div></div>`);
+        showWrong(q, given, pts, (dr.shield ? `<div class="verdict wait" style="font-size:var(--tx)">🛡 ${esc(t("powShieldUsed"))}</div>` : "") + `<div class="row c b3nx"><button class="btn acc" id="qNext" title="${esc(t("b3NextH"))}">${esc(t("b3Next"))}</button></div><div class="lockbar"><div id="lockFill"></div></div>`);
         sugPon(q, given, PS.k); return contWait(PS.k, 12, 1.5);
       }
       else { renderQ($("qBox"), q, PS.st, { interactive: false }); $("qFeedback").className = "on"; $("qFeedback").innerHTML = verdictHTML(q, false, given, pts, "", true) + `<div class="lockbar"><div id="lockFill"></div></div>`; }
@@ -1489,7 +1489,7 @@ window.VDGame = function (V) {
       let ov = $("gWheel"); if (!ov) { ov = document.createElement("div"); ov.id = "gWheel"; document.body.append(ov); }
       const idx = WHEEL.map((v, i) => i).filter(i => WHEEL[i] === m), sec = idx[Math.floor(Math.random() * idx.length)] ?? 0, rot = 5 * 360 + (360 - (sec * 45 + 22.5));
       ov.innerHTML = `<div class="gwbox"><div class="wheelbox"><div class="wptr">▼</div><div class="wheel pwheel" id="gWheelEl" style="background:conic-gradient(${WHEEL.map((v, i) => `${WCOL[i]} ${i * 45}deg ${(i + 1) * 45}deg`).join(",")})">${WHEEL.map((v, i) => `<span style="transform:rotate(${i * 45 + 22.5}deg) translateY(calc(min(42vh,70vw) * -0.36))">×${v}</span>`).join("")}</div></div>
-        <button class="btn acc" id="gSpin" style="font-size:24px;margin-top:12px">🎡 ${esc(t("spin"))}</button><div id="gWres" class="gwres"></div></div>`;
+        <button class="btn acc" id="gSpin" style="font-size:var(--t24);margin-top:12px">🎡 ${esc(t("spin"))}</button><div id="gWres" class="gwres"></div></div>`;
       ov.classList.add("on"); ov.dataset.m = m;
       let spun = false; const auto = setTimeout(() => go(), 2500);
       function go() {
@@ -1571,7 +1571,7 @@ window.VDGame = function (V) {
       if (isPick()) setTimeout(() => { if (PS && PS.g.cur && PS.g.cur.k === k && PS.g.cur.st === "closed") openChest(() => {}); }, 900); }
     else if (pend) { $("qFeedback").innerHTML = verdictHTML(q, false, pend.given, pts, "", sh !== "all"); if (sh === "all") sugPon(q, pend.given, k); }
     else $("qFeedback").innerHTML = `<div class="verdict bad">⏰ ${esc(t("noAnswerYou"))}</div>${sh === "all" ? solutionHTML(q) : ""}`;
-    if (dr.shield) $("qFeedback").insertAdjacentHTML("beforeend", `<div class="verdict wait" style="font-size:17px">🛡 ${esc(t("powShieldUsed"))}</div>`);
+    if (dr.shield) $("qFeedback").insertAdjacentHTML("beforeend", `<div class="verdict wait" style="font-size:var(--tx)">🛡 ${esc(t("powShieldUsed"))}</div>`);
   }
   function dirSubmit(q, given, ok) {
     const c = PS.g.cur; if (!c || c.st !== "open" || c.k !== PS.k) { PS.busy = false; return; }
@@ -1606,7 +1606,7 @@ window.VDGame = function (V) {
   const hittable = p => !(p.hit && B.now() - p.hit < COOLDOWN);
   function chestUI(html) { const c = $("gChest"); c.innerHTML = `<div class="cbox">${html}</div>`; c.classList.add("on"); }
   function closeChest() { if (dpOpen) { const f = dpOpen; dpOpen = null; f(); return; } if (PS) clearTimeout(PS.chestT); $("gChest").classList.remove("on"); }
-  const timerBar = sec => `<div class="lockbar" style="background:#2f4170"><div class="cbar" style="background:var(--accent);width:100%;transition:width ${sec}s linear"></div></div>`;
+  const timerBar = sec => `<div class="lockbar" style="background:var(--hu)"><div class="cbar" style="background:var(--sel);width:100%;transition:width ${sec}s linear"></div></div>`;
   const runBar = () => requestAnimationFrame(() => requestAnimationFrame(() => { const b = $("gChest").querySelector(".cbar"); if (b) b.style.width = "0%"; }));
   function openChest(done) {
     if (!PS || PS.over) { done && done(); return; }
@@ -1711,7 +1711,7 @@ window.VDGame = function (V) {
     const fin = p => { if (picked) return; picked = true; clearTimeout(tm); dpOpen = null; D.pend = p; closeChest();
       gtoast(`${POW_ICO[p]} <b>${esc(t("powGot", { p: t("pow_" + p) }))}</b>`, "good"); done && done(); };
     dpOpen = () => fin(pick(POWS));
-    chestUI(`<h2>⚡ ${esc(t("enFull"))}</h2><p style="font-size:17px;margin:4px 0 10px">${esc(t("enPick"))}</p>
+    chestUI(`<h2>⚡ ${esc(t("enFull"))}</h2><p style="font-size:var(--tx);margin:4px 0 10px">${esc(t("enPick"))}</p>
       <div class="tgts powpick">${POWS.map(p => `<button class="btn" data-pw="${p}">${esc(powName(p))}<small>${esc(t("powh_" + p))}</small></button>`).join("")}</div>${timerBar(8)}`); runBar();
     $("gChest").querySelectorAll("[data-pw]").forEach(b => b.onclick = () => fin(b.dataset.pw));
     tm = setTimeout(() => fin(pick(POWS)), 8000);
@@ -1792,12 +1792,12 @@ window.VDGame = function (V) {
     const kp = (v, l) => `<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`;
     let title = `${["🥇", "🥈", "🥉"][i] || "🏁"} ${i >= 0 ? t("posOf", { n: i + 1, total: list.length }) : t("theEnd")}`, sub = "";
     if (g.mod === "boss") { const res = g.boss && g.boss.res, dmg = vals(PS.S).reduce((a, s) => a + (s.dmg || 0), 0), win = res === "win" || (g.boss && g.boss.hp != null && g.boss.hp + (g.boss.hl || 0) - dmg <= 0);
-      title = win ? "🏆 " + t("bossWin", { name: g.boss.name }) : g.boss.emo + " " + t("bossLose", { name: g.boss.name }); sub = `<p style="font-size:20px">💥 ${esc(t("yourDmg", { n: PS.dmg }))}</p>`; }
+      title = win ? "🏆 " + t("bossWin", { name: g.boss.name }) : g.boss.emo + " " + t("bossLose", { name: g.boss.name }); sub = `<p style="font-size:var(--t18)">💥 ${esc(t("yourDmg", { n: PS.dmg }))}</p>`; }
     if (g.mod === "teams" && g.teams) { const tm = g.tm || {}, my = tm[PS.uid], L = ents(g.teams).map(([tid, x]) => { const mem = Object.keys(tm).filter(u => tm[u] === tid && PS.players[u]); const tot = mem.reduce((a, u) => a + ((PS.S[u] || {}).score || 0), 0); return { tid, i: x.i, avg: mem.length ? Math.round(tot / mem.length) : 0 }; }).sort((a, b) => b.avg - a.avg);
-      const j = L.findIndex(x => x.tid === my); if (j >= 0) sub = `<p style="font-size:22px">${TEAM_COL[L[j].i][1]} ${esc(t("teamPos", { team: teamName(L[j].i), n: j + 1, total: L.length }))}</p>`; }
+      const j = L.findIndex(x => x.tid === my); if (j >= 0) sub = `<p style="font-size:var(--t24)">${TEAM_COL[L[j].i][1]} ${esc(t("teamPos", { team: teamName(L[j].i), n: j + 1, total: L.length }))}</p>`; }
     let h = `<h1>${esc(title)}</h1>${sub}<div class="kpis" style="max-width:620px;margin:10px auto">${g.rit === "race" ? kp(`${PS.solved.size}/${goalOf(g)}`, t("kSolved")) : kp(PS.score, t("pts"))}${kp(Math.round(100 * S.acc) + " %", t("kAcc"))}${kp(`${PS.cor} / ${PS.wr}`, t("kOkBad"))}${kp(PS.best, t("kStreak"))}${kp(S.avg === Infinity ? "—" : (S.avg / 1000).toFixed(1) + " s", t("kAvg"))}</div>`;
     const above = i > 0 ? list[i - 1] : null;
-    if (above && g.mod !== "boss") h += `<div class="card" style="max-width:620px;font-size:18px">🎯 ${esc(t("gapTo", { n: g.rit === "race" ? (above.prog || 0) - PS.solved.size : (above.score || 0) - PS.score, u: g.rit === "race" ? t("kSolved") : t("pts"), name: above.name }))}</div>`;
+    if (above && g.mod !== "boss") h += `<div class="card" style="max-width:620px;font-size:var(--t18)">🎯 ${esc(t("gapTo", { n: g.rit === "race" ? (above.prog || 0) - PS.solved.size : (above.score || 0) - PS.score, u: g.rit === "race" ? t("kSolved") : t("pts"), name: above.name }))}</div>`;
     const fails = PS.log.filter(x => !x.ok), oks = PS.log.filter(x => x.ok);
     h += `<div class="card" style="text-align:left;max-width:640px">${fails.length ? `<button class="btn acc" id="prBtn" style="width:100%;margin-bottom:12px">🔁 ${esc(t("practiceBtn", { n: fails.length }))}</button>` : `<h2>${esc(t("noFails"))} 👏</h2>`}
       <h2>${esc(t("yourAnswers"))}</h2>${[...fails, ...oks].map((x, xi) => `<div class="arow ${x.ok ? "y" : "n"}"><b>${x.ok ? "✔" : "✘"} ${esc(x.q.lbl || "")}</b>
@@ -2004,7 +2004,7 @@ window.VDGame = function (V) {
     const fans = ents(R().role).filter(([, x]) => x && x.r === "fan");
     el.innerHTML = `<div id="dTop"><span>${isTK(g) ? GAMES[g.gm].ico + " " + esc(t("ko_" + g.ko.type)) + " · " + esc(t("tnKoLive", { n: tkGroups(g).length })) : g.mod === "ko" ? esc(t("roundN", { n: r })) + " · " + esc(t("ko_" + g.ko.type)) : "⚔️ " + esc(t("mod_duel"))}</span><span id="dClock"></span></div>
       <div class="mgrid">${rm.map(([id, m]) => matchCard(id, m, g)).join("")}</div>
-      ${g.mod === "ko" && done && !isTK(g) ? `<div class="row c"><button class="btn acc" id="koNext" style="font-size:20px">▶ ${esc(t("koNext"))}</button></div>` : ""}
+      ${g.mod === "ko" && done && !isTK(g) ? `<div class="row c"><button class="btn acc" id="koNext" style="font-size:var(--t18)">▶ ${esc(t("koNext"))}</button></div>` : ""}
       ${bracket}
       ${fans.length ? `<p class="muted">📣 ${esc(t("fansN", { n: fans.length }))}</p>` : ""}
       <div class="row c"><button class="btn bad" id="dEnd">✖ ${esc(t("endNow"))}</button></div>`;
@@ -2064,7 +2064,7 @@ window.VDGame = function (V) {
     $("pSide").innerHTML = "";
     const opp = m.a === MS.uid ? m.b : m.a, now = EN(g);
     if (m.why === "bye" && MG(g.gm)) {
-      setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--line)">🎟 ${esc(t("tnByeBadge"))}</span></div>`);
+      setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--hu)">🎟 ${esc(t("tnByeBadge"))}</span></div>`);
       $("hScore").textContent = GAMES[g.gm].ico; $("hClock").textContent = "";
       if (!MS.practice) { MS.practice = true; MS.shown = "practice"; practiceDuelNext(); }
       return;
@@ -2078,7 +2078,7 @@ window.VDGame = function (V) {
     if (now < m.at) { MS.shown = "count"; setH($("qBox"), `<div class="center" style="min-height:40vh"><h1>⚔️ ${esc(t("vsName", { name: pNameP(opp) }))}</h1><p class="muted">${esc(t("startsIn", { s: Math.ceil((m.at - now) / 1000) }))}</p></div>`); return; }
     if (m.w) { if (!MS.result) { MS.result = true; const won = m.w === MS.uid; if (g.sfx) sfx(won ? "win" : "bad"); if (won) confetti(); }
       const won = m.w === MS.uid; MS.shown = "result"; MS.q = null; setH($("qBox"), `<div class="center" style="min-height:40vh"><h1>${won ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1><p class="muted">${esc(t("why_" + m.why))} · ${mine} – ${his}</p>
-        <p style="font-size:18px">${esc(g.mod === "ko" ? (won ? t("waitNextRound") : (g.ko.type === "A" ? t("koOutA") : t("koOutC"))) : t("waitTeacher"))}</p></div>`); $("qFeedback").innerHTML = ""; return; }
+        <p style="font-size:var(--t18)">${esc(g.mod === "ko" ? (won ? t("waitNextRound") : (g.ko.type === "A" ? t("koOutA") : t("koOutC"))) : t("waitTeacher"))}</p></div>`); $("qFeedback").innerHTML = ""; return; }
     if (MS.busy) return;
     const A = MS.md[MS.uid] || {}, n = m.q.length;
     let i = 0; while (A[i]) i++;
@@ -2091,7 +2091,7 @@ window.VDGame = function (V) {
   }
   function waitCard(msg) { if (MS.shown === "wait:" + msg) return; MS.shown = "wait:" + msg; MS.q = null; $("qBox").innerHTML = `<div class="center" style="min-height:30vh"><h2>⏳ ${esc(msg)}</h2></div>`; $("qFeedback").innerHTML = ""; }
   const pNameP = uid => uid === "bot" ? t("bot") : ((MS && MS.players && MS.players[uid]) || {}).name || (MS && MS.S[uid] && MS.S[uid].name) || "?";
-  const pAvP = uid => uid === "bot" ? `<span class="av" style="font-size:30px;line-height:40px;text-align:center">🤖</span>` : avImg(((MS && MS.players && MS.players[uid]) || {}).av);
+  const pAvP = uid => uid === "bot" ? `<span class="av" style="font-size:var(--t28);line-height:40px;text-align:center">🤖</span>` : avImg(((MS && MS.players && MS.players[uid]) || {}).av);
   function showDuelQ(m, i) {
     const key = MS.mid + ":" + i; if (MS.shown === key) return; MS.shown = key;
     const n = m.q.length, k = i < n ? m.q[i] : m.sd[i - n], q = MS.g.qs[k];
@@ -2146,7 +2146,7 @@ window.VDGame = function (V) {
       setH($("qBox"), `<div class="center"><h2>${rk ? "🏅 " + esc(t("koFinalPos", { p: rk })) : "⏳ " + esc(t("waitNextRound"))}</h2>${rk ? `<p class="muted">${esc(t("waitTeacher"))}</p>` : ""}</div>`); return; }
     if (!ro) {
       if (MS.shown === "roles") return; MS.shown = "roles"; $("mHead").innerHTML = ""; $("qFeedback").innerHTML = "";
-      $("qBox").innerHTML = `<div class="center"><h1>😔 ${esc(t("koOutA"))}</h1><p style="font-size:19px">${esc(t("rolePick"))}</p>
+      $("qBox").innerHTML = `<div class="center"><h1>😔 ${esc(t("koOutA"))}</h1><p style="font-size:var(--t18)">${esc(t("rolePick"))}</p>
         <div class="tgts" style="max-width:420px;width:100%"><button class="btn" data-ro="spec">👀 ${esc(t("role_spec"))}<small>${esc(t("roleh_spec"))}</small></button>
         <button class="btn" data-ro="fan">📣 ${esc(t("role_fan"))}<small>${esc(t(g.ko.fanTroll ? "roleh_fan" : "roleh_fan0"))}</small></button>
         <button class="btn" data-ro="train">🏋 ${esc(t("role_train"))}<small>${esc(t("roleh_train"))}</small></button></div></div>`;
@@ -2158,7 +2158,7 @@ window.VDGame = function (V) {
     if (isFL(g) && !MS.frOff) MS.frOff = B.on(`rooms/${MS.pin}/fr`, v => { if (!MS) return; MS.frAll = v || {}; sideView(); });
     if (ro.r === "train" || ro.r === "fan") { if (!MS.practice) { MS.practice = true; MS.shown = "practice"; practiceDuelNext(); } }
     else { MS.practice = false; $("qBox").innerHTML = ""; $("qFeedback").innerHTML = ""; }
-    if (setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--line)">${esc({ spec: "👀 ", fan: "📣 ", train: "🏋 " }[ro.r] + t("role_" + ro.r))}</span><button class="btn small" id="roChange">${esc(t("roleChange"))}</button></div>`))
+    if (setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--hu)">${esc({ spec: "👀 ", fan: "📣 ", train: "🏋 " }[ro.r] + t("role_" + ro.r))}</span><button class="btn small" id="roChange">${esc(t("roleChange"))}</button></div>`))
       $("roChange").onclick = () => { MS.practice = false; MS.shown = null; B.remove(`rooms/${MS.pin}/role/${MS.uid}`); };
     sideView();
   }
@@ -2180,7 +2180,7 @@ window.VDGame = function (V) {
       h += `<h3>📣 ${esc(t("yourFav", { name: pNameP(ro.f) }))} · ⭐ ${((MS.S[MS.uid] || {}).fan || 0)}</h3>`;
       if (mm) { const [id, m] = mm, opp = m.a === ro.f ? m.b : m.a; h += fanMatchHTML(id, m);
         if (g.ko.fanTroll && opp && opp !== "bot" && !m.w) { const os = MS.S[opp] || {}, cool = os.hit && B.now() - os.hit < 15000;
-          h += `<div class="row c"><button class="btn acc" id="fanTroll" ${MS.ammo > 0 && !cool ? "" : "disabled"}>🌀 ${esc(t("fanTrollBtn", { name: pNameP(opp) }))} (${MS.ammo})</button></div><p class="muted" style="text-align:center;font-size:13px">${esc(cool ? t("fanCool") : t("fanAmmoHelp"))}</p>`; } }
+          h += `<div class="row c"><button class="btn acc" id="fanTroll" ${MS.ammo > 0 && !cool ? "" : "disabled"}>🌀 ${esc(t("fanTrollBtn", { name: pNameP(opp) }))} (${MS.ammo})</button></div><p class="muted" style="text-align:center;font-size:var(--t13)">${esc(cool ? t("fanCool") : t("fanAmmoHelp"))}</p>`; } }
     }
     if (ro.r === "spec" || ro.r === "fan") h += `<h3>${esc(t("roundN", { n: curRound(g) }))}</h3><div class="mgrid small">${rm.map(([id, m]) => fanMatchHTML(id, m)).join("")}</div>`;
     if (!setH($("pSide"), h)) return;
@@ -2208,7 +2208,7 @@ window.VDGame = function (V) {
     let h;
     if (g.mod === "ko") { const r = (g.ko.rank || {})[MS.uid]; h = `<h1>${r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : "🏅"} ${esc(r ? t("koFinalPos", { p: r }) : t("theEnd"))}</h1>`; if (r === 1) confetti(); }
     else { const m = myM(); h = m && m.w ? `<h1>${m.w === MS.uid ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1>` : `<h1>🏁 ${esc(t("theEnd"))}</h1>`; }
-    const fan = (MS.S[MS.uid] || {}).fan; if (fan) h += `<p style="font-size:20px">📣 ⭐ ${esc(t("fanPts", { n: fan }))}</p>`;
+    const fan = (MS.S[MS.uid] || {}).fan; if (fan) h += `<p style="font-size:var(--t18)">📣 ⭐ ${esc(t("fanPts", { n: fan }))}</p>`;
     $("mHead").innerHTML = ""; $("pSide").innerHTML = ""; $("qFeedback").innerHTML = "";
     $("qBox").innerHTML = `<div class="center" style="min-height:40vh">${h}<p class="muted">${esc(t("waitTeacher"))}</p></div>`;
     const F = MS.fails || []; if (F.length) { $("pSide").innerHTML = `<div class="card" style="text-align:left;max-width:640px"><h2>${esc(t("sgFails"))}</h2>${F.map((x, i) => `<div class="arow n"><b>✘ ${esc(x.q.lbl || "")}</b><div class="muted">${esc(t("youPut"))}: <b>${esc(gText(x.q, x.given))}</b> · ${esc(t("rightIs"))}: <b>${esc(rText(x.q))}</b></div><div data-sugf="${i}"></div></div>`).join("")}</div>`; sugFinal($("pSide"), MS, F); }
@@ -2353,7 +2353,7 @@ window.VDGame = function (V) {
   function flStatsTable(r, n0, n1) {
     const a = flStatsRows(r, 0), b = flStatsRows(r, 1), row = (k, f) => `<tr><td>${a[f]}</td><td class="muted">${esc(t(k))}</td><td>${b[f]}</td></tr>`;
     return `<table class="rtab tnpair">${n0 !== undefined ? `<tr><th>${esc(n0)}</th><th></th><th>${esc(n1)}</th></tr>` : ""}${row("flShots", "sh")}${row("flHits", "hit")}${row("flAim", "pc")}${row("flSunk", "sunk")}${row("flStreak", "str")}${row("flQok", "q")}${row("flPwUsed", "pw")}</table>
-      <p class="muted" style="font-size:13px;text-align:center">${esc(t("flByLevel"))}: ${esc(a.lv)} | ${esc(b.lv)}</p>`;
+      <p class="muted" style="font-size:var(--t13);text-align:center">${esc(t("flByLevel"))}: ${esc(a.lv)} | ${esc(b.lv)}</p>`;
   }
   /* detalle: estadísticas y mapa con los disparos numerados (las flotas solo al terminar) */
   function flDetail(id) {
@@ -2362,8 +2362,8 @@ window.VDGame = function (V) {
     const num = i => { const o = {}; let k = 0; fr.forEach(e => { if ((e.by === 1 ? 1 : 0) !== i || !e.ok || e.pw === "r") return; k++; (e.c || []).forEach(c => { if (!o[c]) o[c] = k; }); }); return o; };
     const map = i => { const nb = num(1 - i), ships = end && end[uids[i]] ? flShips({ s: end[uids[i]] }) : null;
       return `<div class="flside"><b>${esc(pName(uids[i]))}</b>${flGrid(size, flBoardCells(size, r.rec[i], r.sunk[i], ships, c => nb[c] ? { x: `<small>${nb[c]}</small>` } : null), "")}</div>`; };
-    openModal(`<h2>🚢 ${esc(pName(m.a))} – ${esc(pName(m.b))}</h2><p style="font-size:18px">${m.w ? "🏆 " + esc(pName(m.w)) + (m.why ? " · " + esc(t("why_" + m.why)) : "") : esc(t("flLive"))}</p>
-      ${flStatsTable(r, pName(m.a), pName(m.b))}<h3>${esc(t("flMap"))}</h3><p class="muted" style="font-size:13px">${esc(t(end ? "flMapHelp" : "flMapHelpLive"))}</p><div class="flpair">${map(0)}${map(1)}</div>
+    openModal(`<h2>🚢 ${esc(pName(m.a))} – ${esc(pName(m.b))}</h2><p style="font-size:var(--t18)">${m.w ? "🏆 " + esc(pName(m.w)) + (m.why ? " · " + esc(t("why_" + m.why)) : "") : esc(t("flLive"))}</p>
+      ${flStatsTable(r, pName(m.a), pName(m.b))}<h3>${esc(t("flMap"))}</h3><p class="muted" style="font-size:var(--t13)">${esc(t(end ? "flMapHelp" : "flMapHelpLive"))}</p><div class="flpair">${map(0)}${map(1)}</div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`, { wide: true });
   }
   document.addEventListener("click", e => { const c = e.target.closest && e.target.closest("[data-fld]"); if (c && G() && isFL(G())) flDetail(c.dataset.fld); });
@@ -2409,10 +2409,10 @@ window.VDGame = function (V) {
     if (win) return flFinal(m, r, win);
     const myShips = flShips(MS.myF);
     if (r.phase === "place") {
-      setH($("mHead"), `<div class="row c"><b style="font-size:20px">🚢 ${esc(t("flPlaceT"))}</b></div>`);
+      setH($("mHead"), `<div class="row c"><b style="font-size:var(--t18)">🚢 ${esc(t("flPlaceT"))}</b></div>`);
       const rdy = MS.myF && MS.myF.rdy && myShips.length;
       if (!rdy && !m.fl.auto) {
-        if (MS.shown !== "place:" + MS.mid) { MS.shown = "place:" + MS.mid; $("qFeedback").innerHTML = ""; $("qBox").innerHTML = `<div id="flClk" class="c muted" style="font-size:18px"></div><div id="flPl"></div>`;
+        if (MS.shown !== "place:" + MS.mid) { MS.shown = "place:" + MS.mid; $("qFeedback").innerHTML = ""; $("qBox").innerHTML = `<div id="flClk" class="c muted" style="font-size:var(--t18)"></div><div id="flPl"></div>`;
           MS.placer = flPlacer($("flPl"), size, m.fl.nt, [], ships => { MS.placer = null; MS.myF = { s: ships, rdy: true }; B.set(`fleets/${MS.pin}/${MS.mid}/${MS.uid}`, { s: ships, rdy: true }).catch(e => console.error(e)); MS.shown = null; duelView(); }); }
         const left = m.at + FL.PLACE_MS - now, ck = $("flClk"); if (ck) ck.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000)) + " s";
         if (left <= 0 && MS.placer) MS.placer.finish();
@@ -2462,8 +2462,8 @@ window.VDGame = function (V) {
       if (setH($("flQ"), `<div class="tnlbl">✔ ${esc(t("flAim1"))} <span class="muted">(${left} s)</span></div><div class="row c">
           ${choice ? `<button class="btn${T.pw === choice ? " acc" : ""}" id="flUsePw">${flPwIco[choice]} ${esc(t(T.pw ? "flPwOn" : "flPwUse", { p: t("flPw_" + choice) }))}</button>` : ""}
           ${T.pw === "m" ? `<button class="btn" id="flDir">${T.dir ? "↔" : "↕"}</button>` : ""}
-          <button class="btn acc" id="flFire" ${can ? "" : "disabled"} style="font-size:20px">${T.pw === "r" ? "📡 " + esc(t("flScan")) : "🔥 " + esc(t("flFire"))}${cells.length ? " · " + cells.map(c => flCell(c, size)).join(" ") : ""}</button></div>
-          <p class="muted c" style="font-size:13px;margin:2px 0">${esc(t(T.pw ? "flPwh_" + T.pw : "flAimHelp"))}</p>`)) {
+          <button class="btn acc" id="flFire" ${can ? "" : "disabled"} style="font-size:var(--t18)">${T.pw === "r" ? "📡 " + esc(t("flScan")) : "🔥 " + esc(t("flFire"))}${cells.length ? " · " + cells.map(c => flCell(c, size)).join(" ") : ""}</button></div>
+          <p class="muted c" style="font-size:var(--t13);margin:2px 0">${esc(t(T.pw ? "flPwh_" + T.pw : "flAimHelp"))}</p>`)) {
         const up = $("flUsePw"); if (up) up.onclick = () => { T.pw = T.pw ? null : choice; T.sel = []; duelView(); };
         const dr = $("flDir"); if (dr) dr.onclick = () => { T.dir = T.dir ? 0 : 1; duelView(); };
         $("flFire").onclick = () => flFire();
@@ -2667,7 +2667,7 @@ window.VDGame = function (V) {
     const g = MS.g, won = win === MS.uid;
     if (!MS.result) { MS.result = true; if (g.sfx) sfx(won ? "win" : "bad"); if (won) confetti(); }
     $("qFeedback").innerHTML = "";
-    $("qBox").innerHTML = `<div class="center" style="min-height:30vh"><h1>${won ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1><p style="font-size:22px"><b>${esc(TN.finalStr(r.s))}</b></p>${tnPairStats(r.s, MS.me)}
+    $("qBox").innerHTML = `<div class="center" style="min-height:30vh"><h1>${won ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1><p style="font-size:var(--t24)"><b>${esc(TN.finalStr(r.s))}</b></p>${tnPairStats(r.s, MS.me)}
       <p class="muted">${esc(t("waitTeacher"))}</p></div>`;
   }
   function tnTick(m, now) {
@@ -2698,7 +2698,7 @@ window.VDGame = function (V) {
     const stats = `<table class="rtab tnpair"><tr><th>${esc(nm(0))}</th><th></th><th>${esc(nm(1))}</th></tr>${row("tnPctOk", pc(a), pc(b))}${row("tnAces", a.ace, b.ace)}${row("tnDF", a.df, b.df)}${row("tnUNF", a.une, b.une)}${row("tnHi", a.hih + "/" + a.hi, b.hih + "/" + b.hi)}${row("tnLong", a.long, b.long)}${row("tnBP", a.bpw + "/" + a.bpc, b.bpw + "/" + b.bpc)}</table>`;
     const shots = r.hist.map((h, i) => { const q = tnQ(g, h.qi), who = h.nx.who, tag = h.r.bot ? " 🤖" : h.r.rf ? " ⏰" : "";
       return `<tr class="${h.r.ok ? "" : "tnbad"}"><td>${i + 1}</td><td>${esc(nm(who))}${tag}</td><td>${esc(tnShotLbl(h.nx))} · ${tnLvl(h.nx)}</td><td>${q ? esc(qTypeName(q.t)) : ""}</td><td>${h.r.ok ? "✔" : "✘"}</td><td>${esc(h.r.g && h.r.g !== "⏰" ? String(h.r.g).slice(0, 24) : "")}</td><td>${h.pw !== null ? "🎾 " + esc(nm(h.pw)) : ""}${h.ev === "game" ? " 🏅" : ""}</td></tr>`; }).join("");
-    openModal(`<h2>🎾 ${esc(nm(0))} – ${esc(nm(1))}</h2><p style="font-size:20px"><b>${esc(TN.finalStr(s))}</b>${m.w ? " · 🏆 " + esc(pName(m.w)) + (m.why ? " · " + esc(t("why_" + m.why)) : "") : ""}</p>${stats}
+    openModal(`<h2>🎾 ${esc(nm(0))} – ${esc(nm(1))}</h2><p style="font-size:var(--t18)"><b>${esc(TN.finalStr(s))}</b>${m.w ? " · 🏆 " + esc(pName(m.w)) + (m.why ? " · " + esc(t("why_" + m.why)) : "") : ""}</p>${stats}
       <h3>${esc(t("tnShotByShot"))}</h3><div style="max-height:40vh;overflow:auto"><table class="rtab tnshots"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(t("tnShot"))}</th><th>${esc(t("tnQType"))}</th><th></th><th>${esc(t("tnAnswered"))}</th><th></th></tr>${shots}</table></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`, { wide: true });
   }
@@ -2722,7 +2722,7 @@ window.VDGame = function (V) {
     if (!rows.length) return "";
     return `<h3>📊 ${esc(t("tnTable"))}</h3><div style="overflow-x:auto"><table class="rtab tntab"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(t("tnPts"))}</th><th>${esc(t("tnW"))}</th><th>${esc(t("tnL"))}</th><th>${esc(t("tnPctOk"))}</th><th>${esc(t("tnPctErr"))}</th><th>${esc(t("tnAces"))}</th><th>${esc(t("tnDF"))}</th><th>${esc(t("tnUNF"))}</th><th>${esc(t("tnHi"))}</th><th>${esc(t("tnLong"))}</th><th>${esc(t("tnBP"))}</th></tr>
       ${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${pAv(x.uid)} ${esc(pName(x.uid))}</td><td><b>${x.pts}</b></td><td>${x.w}</td><td>${x.l}</td><td>${TN.pct(x.hit, x.sh)} %</td><td>${TN.pct(x.sh - x.hit, x.sh)} %</td><td>${x.ace}</td><td>${x.df}</td><td>${x.une}</td><td>${x.hih}/${x.hi}</td><td>${x.long}</td><td>${x.bpw}/${x.bpc}</td></tr>`).join("")}</table></div>
-      <p class="muted" style="font-size:13px">${esc(t("tnTableHelp"))}</p>`;
+      <p class="muted" style="font-size:var(--t13)">${esc(t("tnTableHelp"))}</p>`;
   }
   /* ===================== RESULTADOS (profesor) ===================== */
   const LEAGUE_PTS = [10, 8, 6, 5, 4, 3, 2];
@@ -2750,7 +2750,7 @@ window.VDGame = function (V) {
     } else if (g.mod === "boss") {
       const win = g.boss.res === "win" || bossHP(g) <= 0, mvp = [...D.list].sort((a, b) => (b.dmg || 0) - (a.dmg || 0))[0];
       main = `<div class="bossend ${win ? "win" : "lose"}"><div style="font-size:90px">${win ? "🏆" : esc(g.boss.emo)}</div><h1>${esc(win ? t("bossWinT", { name: g.boss.name }) : t("bossLoseT", { name: g.boss.name }))}</h1>
-        ${bossBarsHTML(g, true)}${mvp && mvp.dmg ? `<p style="font-size:22px">⭐ ${esc(t("mvp", { name: mvp.name, n: mvp.dmg }))}</p>` : ""}</div>${rankTable(g, D.list, scoreTxt, true)}`;
+        ${bossBarsHTML(g, true)}${mvp && mvp.dmg ? `<p style="font-size:var(--t24)">⭐ ${esc(t("mvp", { name: mvp.name, n: mvp.dmg }))}</p>` : ""}</div>${rankTable(g, D.list, scoreTxt, true)}`;
       if (win) { confetti(); if (g.sfx) sfx("win"); }
     } else main = podium(D.list.map(p => ({ name: p.name, sub: scoreTxt(p) }))) + rankTable(g, D.list, scoreTxt);
     const grid = (g.rit === "dir" || g.rit === "race") && g.mod !== "duel" && g.mod !== "ko";
@@ -2785,7 +2785,7 @@ window.VDGame = function (V) {
       return `<td class="gc ${ok === a.length ? "y" : ok ? "m" : "n"}" title="${esc(a.map(x => x.g).join(" · "))}">${a.length > 1 ? a.length : ""}</td>`; };
     return `<div class="gridWrap"><table class="rg"><tr><th class="st">${esc(t("name"))}</th>${cols.map(c => `<th class="qh${c.skip ? " void" : ""}" title="${esc(c.l)}">${c.k + 1}</th>`).join("")}</tr>
       ${D.list.map(p => `<tr><td class="st">${esc(p.name)}</td>${cols.map(c => cell(p.uid, c.k)).join("")}</tr>`).join("")}</table></div>
-      <p class="muted" style="font-size:13px">${esc(t("gridHelp"))}</p>`;
+      <p class="muted" style="font-size:var(--t13)">${esc(t("gridHelp"))}</p>`;
   }
   function duelResults(g) {
     if (g.mod === "ko") {
@@ -3018,9 +3018,9 @@ window.VDGame = function (V) {
     let h = `<div class="lgid"><b>📅 ${esc(g.lg.name)}</b><p>${esc(t("leagueWho"))}</p>${rej ? `<p class="lbbad">${esc(t(c.k === "new" ? "leagueNewBad" : "leaguePinBad"))}</p>` : ""}`;
     if (LI.mode === "pin" && mem[LI.k]) h += `<p><b>${esc(mem[LI.k].n)}</b> · ${esc(t(mem[LI.k].h ? "leaguePinAsk" : "leaguePinSet"))}</p><input class="field pin4" id="lgPin" inputmode="numeric" maxlength="4" placeholder="••••">
       <div class="row c"><button class="btn small" id="lgBack">${esc(t("back"))}</button><button class="btn acc" id="lgGo">${esc(t("enter"))}</button></div>`;
-    else if (LI.mode === "new") h += `<input class="field w" id="lgName" maxlength="16" value="${esc(V.myName())}" placeholder="${esc(t("leagueNamePh"))}" style="font-size:20px;text-align:center">
+    else if (LI.mode === "new") h += `<input class="field w" id="lgName" maxlength="16" value="${esc(V.myName())}" placeholder="${esc(t("leagueNamePh"))}" style="font-size:var(--t18);text-align:center">
       <input class="field pin4" id="lgPin" inputmode="numeric" maxlength="4" placeholder="${esc(t("leaguePinNew"))}"><input class="field pin4" id="lgPin2" inputmode="numeric" maxlength="4" placeholder="${esc(t("leaguePinRepeat"))}">
-      <p class="muted" style="font-size:13px">${esc(t("leaguePinHelp"))}</p><div class="row c"><button class="btn small" id="lgBack">${esc(t("back"))}</button><button class="btn acc" id="lgGo">${esc(t("create"))}</button></div>`;
+      <p class="muted" style="font-size:var(--t13)">${esc(t("leaguePinHelp"))}</p><div class="row c"><button class="btn small" id="lgBack">${esc(t("back"))}</button><button class="btn acc" id="lgGo">${esc(t("create"))}</button></div>`;
     else h += `<div class="lgnames">${ents(mem).sort((a, b) => ORD.cmp(a[1].n, b[1].n)).map(([k, m]) => `<button class="btn small" data-lgk="${k}">${esc(m.n)}</button>`).join("")}</div>
       <button class="btn acc" id="lgNew" style="margin-top:8px">🆕 ${esc(t("leagueImNew"))}</button>`;
     return h + `<p class="msg bad" id="lgErr"></p></div>`;
@@ -3052,7 +3052,7 @@ window.VDGame = function (V) {
     LV2.open = null;
     const ls = ligas();
     el.innerHTML = `<div class="row"><h2 style="margin:0">📅 ${esc(t("leaguesT"))}</h2><span class="sp"></span><button class="btn acc small" id="lgNewL">➕ ${esc(t("leagueCreate"))}</button></div>
-      <p class="muted" style="font-size:14px">${esc(t("leaguesHelp"))}</p>
+      <p class="muted" style="font-size:var(--t14)">${esc(t("leaguesHelp"))}</p>
       <div class="blist">${ls.map(([id, l]) => `<div class="bitem"><div class="bmain" data-lgo="${id}"><div class="bname">${l.st === "closed" ? "🔒 " : ""}${esc(l.name)}</div>
         <div class="bmeta">${l.group && l.group.name ? `<span class="cat">${esc(l.group.name)}</span> · ` : ""}${esc(t("leagueMeta", { m: Object.keys(l.mem || {}).length, r: Object.keys(l.rounds || {}).length }))}</div></div>
         <button class="btn small acc" data-lgplay="${id}" ${l.st === "closed" ? "disabled" : ""}>▶ ${esc(t("leaguePlay"))}</button></div>`).join("") || `<p class="muted">${esc(t("leaguesEmpty"))}</p>`}</div>`;
@@ -3066,7 +3066,7 @@ window.VDGame = function (V) {
       <label>${esc(t("name"))} *</label><input class="field w" id="mName" maxlength="60" value="${esc(L ? L.name : leagueName(null))}">
       <label>${esc(t("group"))}</label><select class="field w" id="mGroup"><option value="">${esc(t("noGroup"))}</option>${groups.map(g => `<option value="${g.id}"${L && L.group && L.group.id === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
       <label>${esc(t("leagueEnd"))}</label><div class="row"><input class="field" type="date" id="mDate" value="${end.date ? new Date(end.date).toISOString().slice(0, 10) : ""}"><span>${esc(t("or"))}</span><input class="field num" type="number" id="mRounds" min="1" max="200" placeholder="—" value="${end.rounds || ""}"> ${esc(t("rounds"))}</div>
-      <p class="muted" style="font-size:13px">${esc(t("leagueEndHelp"))}</p><p class="msg bad" id="mErr"></p>
+      <p class="muted" style="font-size:var(--t13)">${esc(t("leagueEndHelp"))}</p><p class="msg bad" id="mErr"></p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="mOk">${esc(t(id ? "save" : "create"))}</button></div>`,
       { sticky: true, onOpen: (m, done) => { m.querySelector("#mOk").onclick = () => { const n = m.querySelector("#mName").value.trim(); if (!n) { m.querySelector("#mErr").textContent = t("nameRequired"); return; }
         const gid = m.querySelector("#mGroup").value, g = groups.find(x => x.id === gid), d = m.querySelector("#mDate").value, rr = num(m.querySelector("#mRounds").value, 0);
@@ -3085,7 +3085,7 @@ window.VDGame = function (V) {
       ${st.map((m, i) => `<tr><td>${i + 1}.º</td><td><b>${esc(m.n)}</b>${m.h ? "" : ` <span class="muted" title="${esc(t("leagueNoPin"))}">🔓</span>`}</td><td><b>${m.pts || 0}</b></td><td>${m.j || 0}</td><td>${m.w || 0}</td><td>${m.tot ? Math.round(100 * (m.cor || 0) / m.tot) : 0} %</td>
         <td><button class="btn icon" data-mm="${m.k}">⋯</button></td></tr>`).join("") || `<tr><td colspan="7" class="muted">${esc(t("leagueNoMembers"))}</td></tr>`}</table>
       <h3>${esc(t("roundsT"))}</h3>${rounds.map(([gid, r], i) => `<div class="muted" style="margin:4px 0">${esc(t("jornadaN", { n: rounds.length - i }))} · ${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "short", timeStyle: "short" })} · ${r.n} ${esc(t("players"))} · 🥇 ${esc(((ents(r.res).find(([, x]) => x.pos === 1) || [])[0] && (L.mem || {})[ents(r.res).find(([, x]) => x.pos === 1)[0]] || {}).n || "—")}</div>`).join("") || `<p class="muted">${esc(t("leagueNoRounds"))}</p>`}
-      <p class="muted" style="font-size:13px">${esc(t("leaguePtsHelp"))}</p>`;
+      <p class="muted" style="font-size:var(--t13)">${esc(t("leaguePtsHelp"))}</p>`;
     $("lgBackL").onclick = () => { LV2.open = null; renderLeagues(el); };
     $("lgPlay").onclick = () => openSetup("league", Object.assign(clone(LSget("vdmGameCfg", DEF) || DEF), { mod: "league", league: id }));
     $("lgMore").onclick = e => { e.stopPropagation(); openMenu($("lgMore"), [
@@ -3106,7 +3106,7 @@ window.VDGame = function (V) {
   const nAlu = r => { const n = r.mod === "duel" ? new Set((r.rank || []).flatMap(x => String(x.n || "").split(" – "))).size : (r.rank || []).length; return t(n === 1 ? "nPlayer1" : "nPlayers", { n }); };
   function renderHistory(el) {
     const L = juegos();
-    el.innerHTML = `<h2>🗂 ${esc(t("historyT"))}</h2><p class="muted" style="font-size:14px">${esc(t("historyHelp"))}</p>
+    el.innerHTML = `<h2>🗂 ${esc(t("historyT"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("historyHelp"))}</p>
       <div class="blist">${L.map(([id, r]) => `<div class="bitem"><div class="bmain" data-hg="${id}"><div class="bname">${esc(MOD_ICO[r.mod] || "🎮")} ${esc(r.title || t("mod_" + r.mod))}</div>
         <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""} · ${esc(nAlu(r))}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
         <button class="btn icon" data-hdel="${id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t("historyEmpty"))}</p>`}</div>`;
@@ -3143,9 +3143,9 @@ window.VDGame = function (V) {
   function bdTypesHTML(c, typeChip) {
     const qs = SU.banks.flatMap(id => SETQ[id] || []), nAuto = qs.filter(q => q.tipo === "auto").length, game = c.mode === "tenis" ? "boardtenis" : "board";
     const r = window.MOTOR ? MOTOR.resumen(qs, game) : { usa: qs.length, salta: {}, por: {} }, sk = ents(r.salta);
-    return `<h3>3. ${esc(t("bdQsT"))}</h3><p class="${sk.length ? "msg bad" : "muted"}" style="font-size:14px;margin:2px 0">${sk.length ? "⚠ " + esc(skipText(r.salta, r.por)) : "✔ " + esc(t(r.usa === 1 ? "jgUsesAll1" : "jgUsesAll", { n: r.usa }))}</p>
+    return `<h3>3. ${esc(t("bdQsT"))}</h3><p class="${sk.length ? "msg bad" : "muted"}" style="font-size:var(--t14);margin:2px 0">${sk.length ? "⚠ " + esc(skipText(r.salta, r.por)) : "✔ " + esc(t(r.usa === 1 ? "jgUsesAll1" : "jgUsesAll", { n: r.usa }))}</p>
       ${nAuto ? `<h3>🎲 ${esc(t("jgAutoT", { n: nAuto }))}</h3>${formChipsHTML(typeChip, x => QG.TYPES[x].g !== "q" && boardTouchOK(x))}
-        <p class="muted" style="font-size:13px">${esc(t("bdOnlyTouch"))}</p>` : ""}`;
+        <p class="muted" style="font-size:var(--t13)">${esc(t("bdOnlyTouch"))}</p>` : ""}`;
   }
   function renderBoardSetup() {
     const c = BD.cfg, ctx = suCtx(), banks = Object.entries(V.banks()).map(([id, b]) => ({ id, ...b })).sort((a, b) => ORD.cmp(a.name || "", b.name || ""));
@@ -3155,17 +3155,17 @@ window.VDGame = function (V) {
       <h3>1. ${esc(t("setupMod"))}</h3><div class="seg2"><button class="tgl big${c.mode === "teams" ? " on" : ""}" data-bm="teams">👥 ${esc(t("boardTeams"))}<small>${esc(t("boardTeamsH"))}</small></button>
         <button class="tgl big${c.mode === "boss" ? " on" : ""}" data-bm="boss">👹 ${esc(t("mod_boss"))}<small>${esc(t("boardBossH"))}</small></button>
         <button class="tgl big${c.mode === "tenis" ? " on" : ""}" data-bm="tenis">🎾 ${esc(t("eng_tenis"))}<small>${esc(t("boardTenisH"))}</small></button></div>
-      ${c.mode === "tenis" ? `<div class="row">${esc(t("tnFmt"))}: ${["g1", "g3", "s1"].map(x => `<button class="tgl big${c.f === x ? " on" : ""}" data-bf="${x}">${esc(t("tnf_" + x))}<small>${esc(t("tnfh_" + x))}</small></button>`).join("")}</div><p class="muted" style="font-size:14px">${esc(t("boardTenisHelp"))}</p>`
+      ${c.mode === "tenis" ? `<div class="row">${esc(t("tnFmt"))}: ${["g1", "g3", "s1"].map(x => `<button class="tgl big${c.f === x ? " on" : ""}" data-bf="${x}">${esc(t("tnf_" + x))}<small>${esc(t("tnfh_" + x))}</small></button>`).join("")}</div><p class="muted" style="font-size:var(--t14)">${esc(t("boardTenisHelp"))}</p>`
       : c.mode === "teams" ? `<div class="row">${esc(t("nTeams"))}: <select class="field" id="bdN">${[2, 3, 4, 5, 6].map(n => `<option${n === c.nTeams ? " selected" : ""}>${n}</option>`).join("")}</select>
         <label><input type="checkbox" id="bdWheel" ${c.wheel ? "checked" : ""}> 🎡 ${esc(t("boardWheel"))}</label></div>`
       : `<div class="row">${BOSS_EMO.map(e => `<button class="tgl emo${c.emo === e ? " on" : ""}" data-be="${e}">${e}</button>`).join("")} · ${["easy", "med", "hard"].map(d => `<button class="tgl${c.diff === d ? " on" : ""}" data-bd="${d}">${esc(t("diff_" + d))}</button>`).join("")}</div>`}
       ${c.mode === "tenis" ? "" : `<div class="row">${esc(t("nQuestions"))}: <input class="field num" type="number" id="bdQ" min="3" max="100" value="${c.n}"></div>
       <div class="row">⏱ ${esc(t("timerQ"))}: ${["card", "fixed", "none"].map(m => `<button class="tgl${(c.tmode || "card") === m ? " on" : ""}" data-btm="${m}" title="${esc(t("tmoh_" + m))}">${esc(t("tmo_" + m))}</button>`).join("")}
-        ${c.tmode === "fixed" ? `<input class="field num" type="number" id="bdT" min="5" max="300" value="${c.timer > 0 ? c.timer : 20}"> s` : ""}</div><p class="muted" style="font-size:13px;margin:2px 0">${esc(t("bdTmNote"))}</p>`}
+        ${c.tmode === "fixed" ? `<input class="field num" type="number" id="bdT" min="5" max="300" value="${c.timer > 0 ? c.timer : 20}"> s` : ""}</div><p class="muted" style="font-size:var(--t13);margin:2px 0">${esc(t("bdTmNote"))}</p>`}
       <h3>2. ${esc(t("setupBanks"))}</h3><div class="bpick">${banks.map(b => `<label class="bp${SU.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-bank="${b.id}" ${SU.banks.includes(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b><small>${esc(V.cuentaSet(b))}</small></span></label>`).join("")}</div>
       ${bdTypesHTML(c, typeChip)}
       <div class="row"><label title="${esc(t("b5TcH"))}"><input type="checkbox" id="bdTc" ${c.tc ? "checked" : ""}> á ${esc(t("b5Tc"))}</label></div>
-      <p class="msg bad" id="bdErr"></p><div class="row c"><button class="btn acc" id="bdGo" style="font-size:22px">▶ ${esc(t("start"))}</button></div></div>`;
+      <p class="msg bad" id="bdErr"></p><div class="row c"><button class="btn acc" id="bdGo" style="font-size:var(--t24)">▶ ${esc(t("start"))}</button></div></div>`;
     if (V.ariaTgl) V.ariaTgl($("sBoard"));
     const read = () => { if ($("bdN")) c.nTeams = num($("bdN").value, 2); if ($("bdWheel")) c.wheel = $("bdWheel").checked; if ($("bdQ")) c.n = clamp(num($("bdQ").value, 12), 3, 100); if ($("bdT")) c.timer = clamp(num($("bdT").value, 20), 5, 300); if ($("bdTc")) c.tc = $("bdTc").checked; };
     const re = () => { read(); renderBoardSetup(); };
@@ -3203,14 +3203,14 @@ window.VDGame = function (V) {
     let mid;
     if (BD.over || !q) { BD.over = true; mid = boardEnd(); }
     else if (!BD.spun) mid = `<div class="wheelbox"><div class="wptr">▼</div><div class="wheel" id="bdWheelEl" style="transform:rotate(${BD.rot}deg);background:conic-gradient(${WHEEL.map((v, i) => `${WCOL[i]} ${i * 45}deg ${(i + 1) * 45}deg`).join(",")})">${WHEEL.map((v, i) => `<span style="transform:rotate(${i * 45 + 22.5}deg) translateY(calc(min(60vh,80vw) * -0.36))">${v}</span>`).join("")}</div>
-        <button class="btn acc" id="bdSpin" style="font-size:26px;margin-top:14px">🎡 ${esc(t("spin"))}</button><p class="muted" style="font-size:20px">${esc(t("turnOf", { team: teamName(BD.turn) }))}</p></div>`;
+        <button class="btn acc" id="bdSpin" style="font-size:var(--t24);margin-top:14px">🎡 ${esc(t("spin"))}</button><p class="muted" style="font-size:var(--t18)">${esc(t("turnOf", { team: teamName(BD.turn) }))}</p></div>`;
     else { const man = bdManual(q), res = BD.res; BD.st = BD.st || {};
-      mid = `<div class="row"><b style="font-size:22px">${esc(BD.tn ? t("nvPreg", { n: BD.tn.num }) : t("qNofN", { k: BD.i + 1, n: BD.qs.length }))}</b>${c.mode === "teams" ? `<span class="tbadge big" style="background:${TEAM_COL[BD.turn][0]}">${TEAM_COL[BD.turn][1]} ${esc(teamName(BD.turn))}${c.wheel || (q.pt || 1) > 1 ? " · " + esc(t("worthN", { n: BD.val * (q.pt || 1) })) : ""}</span>` : ""}${(q.pt || 1) > 1 ? `<span class="tbadge big" style="background:#7a5a00">${q.pt === 3 ? "👑 ×3" : "×2"}</span>` : ""}</div>
+      mid = `<div class="row"><b style="font-size:var(--t24)">${esc(BD.tn ? t("nvPreg", { n: BD.tn.num }) : t("qNofN", { k: BD.i + 1, n: BD.qs.length }))}</b>${c.mode === "teams" ? `<span class="tbadge big" style="background:${TEAM_COL[BD.turn][0]}">${TEAM_COL[BD.turn][1]} ${esc(teamName(BD.turn))}${c.wheel || (q.pt || 1) > 1 ? " · " + esc(t("worthN", { n: BD.val * (q.pt || 1) })) : ""}</span>` : ""}${(q.pt || 1) > 1 ? `<span class="tbadge big" style="background:var(--avF)">${q.pt === 3 ? "👑 ×3" : "×2"}</span>` : ""}</div>
       <div id="bdQ" class="board${res ? (res.ok ? " rok" : " rbad") : ""}"></div>
       ${res ? `<div class="verdict ${res.ok ? "ok" : "bad"} bdres">${res.ok ? "✔ " + esc(t("bdRight")) + (c.mode === "teams" ? " +" + BD.val * (q.pt || 1) : "") : "✘ " + esc(t("bdWrong"))}<small>${esc(t("bdAuto"))}</small></div>` : ""}
-      ${man && bdOral(q) && BD.heard != null && !BD.rev ? `<p class="muted bdheard" style="font-size:19px">🎤 ${esc(t("b7Heard", { w: BD.heard || "—" }))}</p>` : ""}
-      <div id="dBtns">${man && bdOral(q) && !BD.rev ? `<button class="btn ok" id="bdOk" style="font-size:22px">✔ ${esc(t("right"))}</button><button class="btn bad" id="bdBad" style="font-size:22px">✘ ${esc(t("wrong"))}</button><button class="btn" id="bdRev">👁 ${esc(t("showAnswer"))}</button>` : man ? (BD.rev ? `<button class="btn ok" id="bdOk" style="font-size:22px">✔ ${esc(t("right"))}</button><button class="btn bad" id="bdBad" style="font-size:22px">✘ ${esc(t("wrong"))}</button>` : `<button class="btn acc" id="bdRev" style="font-size:22px">👁 ${esc(t("showAnswer"))}</button>`)
-        : res ? `<button class="btn acc" id="bdNext" style="font-size:22px">▶ ${esc(t("bdNext"))}</button><button class="btn ${res.ok ? "bad" : "ok"}" id="bdFix">${res.ok ? "✘ " + esc(t("bdFixBad")) : "✔ " + esc(t("bdFixOk"))}</button>` : ""}
+      ${man && bdOral(q) && BD.heard != null && !BD.rev ? `<p class="muted bdheard" style="font-size:var(--t18)">🎤 ${esc(t("b7Heard", { w: BD.heard || "—" }))}</p>` : ""}
+      <div id="dBtns">${man && bdOral(q) && !BD.rev ? `<button class="btn ok" id="bdOk" style="font-size:var(--t24)">✔ ${esc(t("right"))}</button><button class="btn bad" id="bdBad" style="font-size:var(--t24)">✘ ${esc(t("wrong"))}</button><button class="btn" id="bdRev">👁 ${esc(t("showAnswer"))}</button>` : man ? (BD.rev ? `<button class="btn ok" id="bdOk" style="font-size:var(--t24)">✔ ${esc(t("right"))}</button><button class="btn bad" id="bdBad" style="font-size:var(--t24)">✘ ${esc(t("wrong"))}</button>` : `<button class="btn acc" id="bdRev" style="font-size:var(--t24)">👁 ${esc(t("showAnswer"))}</button>`)
+        : res ? `<button class="btn acc" id="bdNext" style="font-size:var(--t24)">▶ ${esc(t("bdNext"))}</button><button class="btn ${res.ok ? "bad" : "ok"}" id="bdFix">${res.ok ? "✘ " + esc(t("bdFixBad")) : "✔ " + esc(t("bdFixOk"))}</button>` : ""}
         ${res ? "" : `<button class="btn" id="bdSkip">⏭ ${esc(t("skipQ"))}</button>`}</div>`; }
     if (c.mode === "tenis" && !BD.over && q) mid = tnBdLbl() + mid;
     $("sBoard").innerHTML = `<div class="gtop"><button class="btn small" id="bdBack">← ${esc(t("backPanel"))}</button><span class="sp"></span><button class="btn small" id="bdEnd">🏁 ${esc(t("endNow"))}</button></div>${top}${mid}`;
@@ -3232,7 +3232,7 @@ window.VDGame = function (V) {
     const c = BD.cfg; if (!q || !q.tm || BD.over || !BD.spun || BD.res || bdManual(q) || c.mode === "tenis" || !$("bdQ")) return;
     if (BD.tKey !== BD.i) { BD.tKey = BD.i; BD.tEnd = Date.now() + q.tm * 1000; }
     const left = Math.max(0, BD.tEnd - Date.now()), key = BD.i;
-    $("bdQ").insertAdjacentHTML("beforebegin", `<div class="lockbar" style="background:#2f4170"><div class="cbar" id="bdQT" style="background:var(--accent);width:${100 * left / (q.tm * 1000)}%;transition:width ${left / 1000}s linear"></div></div><div class="c" style="font-size:26px;font-weight:700" id="bdClk">⏱ ${Math.ceil(left / 1000)}</div>`);
+    $("bdQ").insertAdjacentHTML("beforebegin", `<div class="lockbar" style="background:var(--hu)"><div class="cbar" id="bdQT" style="background:var(--sel);width:${100 * left / (q.tm * 1000)}%;transition:width ${left / 1000}s linear"></div></div><div class="c" style="font-size:var(--t24);font-weight:700" id="bdClk">⏱ ${Math.ceil(left / 1000)}</div>`);
     requestAnimationFrame(() => { const b = $("bdQT"); if (b) b.style.width = "0%"; });
     BD.tmi = setInterval(() => { const e = $("bdClk"); if (e) e.textContent = "⏱ " + Math.max(0, Math.ceil((BD.tEnd - Date.now()) / 1000)); }, 250);
     BD.tmr = setTimeout(() => {
@@ -3248,7 +3248,7 @@ window.VDGame = function (V) {
   }
   function tnBdSkip() { const T = BD.tn; T.s.ptr[T.nx.key] = (T.s.ptr[T.nx.key] || 0) + 1; BD.rev = false; BD.st = {}; BD.res = null; BD.heard = null; tnBdSet(); renderBoard(); }
   function tnBdTop() {
-    const s = BD.tn.s, nmx = u => teamName(u === "A" ? 0 : 1), avx = u => `<span class="av" style="font-size:26px;line-height:34px;text-align:center">${TEAM_COL[u === "A" ? 0 : 1][1]}</span>`;
+    const s = BD.tn.s, nmx = u => teamName(u === "A" ? 0 : 1), avx = u => `<span class="av" style="font-size:var(--t24);line-height:34px;text-align:center">${TEAM_COL[u === "A" ? 0 : 1][1]}</span>`;
     return tnBoard({ a: "A", b: "B" }, s, nmx, avx, -1) + (tnStatus(s) ? `<div class="tnst">${esc(tnStatus(s))}</div>` : "");
   }
   function tnBdLbl() { const nx = BD.tn.nx; return `<div class="tnlbl"><span class="tbadge big" style="background:${TEAM_COL[nx.who][0]}">${TEAM_COL[nx.who][1]} ${esc(teamName(nx.who))}</span> ${esc(tnShotLbl(nx))} · ${tnLvl(nx)}${nx.x ? " · " + esc(t("tnLongShot")) : ""}</div>`; }
@@ -3300,7 +3300,7 @@ window.VDGame = function (V) {
     const c = BD.cfg;
     if (c.mode === "tenis") {
       const s = BD.tn.s, w = s.win !== null ? s.win : TN.leader(s), a = s.st[0], b = s.st[1], pc = x => TN.pct(x.hit, x.sh) + " %", row = (k, x, y) => `<tr><td>${x}</td><td class="muted">${esc(t(k))}</td><td>${y}</td></tr>`; confetti(); sfx("win");
-      return `<div class="center"><h1>🏆 ${esc(w === null ? t("bdDraw") : TEAM_COL[w][1] + " " + teamName(w))}</h1><p style="font-size:26px"><b>${esc(TN.finalStr(s))}</b></p>
+      return `<div class="center"><h1>🏆 ${esc(w === null ? t("bdDraw") : TEAM_COL[w][1] + " " + teamName(w))}</h1><p style="font-size:var(--t24)"><b>${esc(TN.finalStr(s))}</b></p>
         <table class="rtab tnpair"><tr><th>${esc(teamName(0))}</th><th></th><th>${esc(teamName(1))}</th></tr>${row("tnPctOk", pc(a), pc(b))}${row("tnAces", a.ace, b.ace)}${row("tnDF", a.df, b.df)}${row("tnUNF", a.une, b.une)}${row("tnLong", a.long, b.long)}</table>
         <div class="row c"><button class="btn acc" id="bdAgain">🔁 ${esc(t("playAgain"))}</button></div></div>`;
     }

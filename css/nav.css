@@ -5,21 +5,20 @@
 #mbox>.nvnav,.exsheetbox>.nvnav{display:flex;width:max-content;margin-bottom:10px}
 @media(max-width:640px){.infhead .inftt{order:9;flex-basis:100%}}
 /* confirmar: la tecla de cada botón (S / N) y el botón elegido, a la vista */
-.mbtns [data-tk]::after{content:attr(data-tk);display:inline-block;margin-left:8px;padding:0 6px;border:1px solid currentColor;border-radius:5px;font-size:12px;line-height:17px;opacity:.75;text-transform:uppercase}
+.mbtns [data-tk]::after{content:attr(data-tk);display:inline-block;margin-left:8px;padding:0 6px;border:1px solid currentColor;border-radius:5px;font-size:var(--t12);line-height:17px;opacity:.75;text-transform:uppercase}
 @media(hover:none){.mbtns [data-tk]::after{display:none}}
-#mOk:focus{outline:3px solid #fff;outline-offset:2px}
+#mOk:focus{outline:3px solid var(--ink);outline-offset:2px}
 /* mover: la ficha se levanta (borde, sombra, un poco más grande) sin mover el resto */
-.nvmov{position:relative;z-index:5;cursor:grabbing;background:var(--panel2);outline:3px solid var(--accent);outline-offset:-1px;box-shadow:0 12px 26px rgba(0,0,0,.55);border-radius:10px;animation:nvsube .14s ease-out both}
-.serow.nvmov{border-color:var(--accent);transform:scale(1.02)}
+.nvmov{position:relative;z-index:5;cursor:grabbing;background:var(--hu);outline:3px solid var(--sI);outline-offset:-1px;box-shadow:0 12px 26px var(--sc);border-radius:10px;animation:nvsube .14s ease-out both}
+.serow.nvmov{border-color:var(--sI);transform:scale(1.02)}
 tr.vlr.nvmov{transform:scale(1.008,1.07)}
-tr.vlr.nvmov{background:#2b4a7a}
+tr.vlr.nvmov{background:var(--sel)}
 tr.vlr.nvmov td{background:transparent}
-.nvmov .sedrag,.nvmov .c-drag{color:var(--accent)!important;cursor:grabbing}
+.nvmov .sedrag,.nvmov .c-drag{color:var(--sI)!important;cursor:grabbing}
 .nvagarra,.nvagarra *{cursor:grabbing!important;user-select:none}
 @keyframes nvsube{from{transform:none;box-shadow:none}}
 .nvbrilla:not(tr),tr.nvbrilla td{animation:nvluz 1s ease-out var(--nvd,0ms) both}
-@keyframes nvluz{0%{box-shadow:inset 0 0 0 100vmax rgba(252,163,17,.42)}100%{box-shadow:inset 0 0 0 100vmax rgba(252,163,17,0)}}
-@media(prefers-reduced-motion:reduce){.nvmov{animation:none}.nvbrilla,tr.nvbrilla td{animation-duration:.01s}}
+@keyframes nvluz{0%{box-shadow:inset 0 0 0 100vmax var(--sel)}100%{box-shadow:inset 0 0 0 100vmax transparent}}
 /* pregunta de un set: arriba, a la derecha, Cancelar · Guardar · Guardar y añadir otra · Duplicar; debajo, lo de la pregunta */
 .sewbar .sewb2{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media(max-width:640px){.sewbar .sewacts{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}}
@@ -33,7 +32,7 @@ table.vltab th.c-acts{width:150px}
 }
 /* v0.43-b1.2 · «Ordenar por» (js/orden.js): el desplegable y el botón ↑↓, siempre juntos */
 .ordw{display:inline-flex;gap:6px;align-items:stretch;max-width:100%}
-.ordw .ordk{padding:6px;font-size:15px;min-width:0;max-width:240px}
+.ordw .ordk{padding:6px;font-size:var(--tx);min-width:0;max-width:240px}
 .ordw .ordd{white-space:nowrap}
 .ordw .ordd small{font-weight:400;opacity:.85}
 @media(max-width:640px){.ordw{flex:1 1 100%}.ordw .ordk{flex:1 1 auto;max-width:none}}

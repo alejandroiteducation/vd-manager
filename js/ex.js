@@ -83,7 +83,7 @@ window.VDEx = function (V) {
     const body = () => {
       const c = cols(), msg = X.need(E);
       return `${id ? NAV.html("tpl", id, { propio: true }) : ""}<h2>✏ ${esc(tn(E.tpl))}</h2>
-      <div class="row"><input class="field" id="xeName" maxlength="80" style="flex:1;min-width:200px;font-size:18px" placeholder="${esc(t("exNamePh"))}" value="${esc(E.name)}"></div>
+      <div class="row"><input class="field" id="xeName" maxlength="80" style="flex:1;min-width:200px;font-size:var(--t18)" placeholder="${esc(t("exNamePh"))}" value="${esc(E.name)}"></div>
       <div class="row exopts2"><label>${esc(t("exTpl"))} <select class="field" id="xeTpl">${X.ORDER.filter(k => !X.T[k].generator || k === E.tpl).map(k => `<option value="${k}"${k === E.tpl ? " selected" : ""}>${esc(tn(k))}</option>`).join("")}</select></label>
         <label>🎨 <select class="field" id="xeStyle">${STYLES.map(s => `<option value="${s}"${s === E.style ? " selected" : ""}>${esc(t("exS_" + s))}</option>`).join("")}</select></label>
         <label>🔊 <select class="field" id="xeLang">${LANGS.map(l => `<option value="${l}"${l === E.lang ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select></label>
@@ -189,7 +189,7 @@ window.VDEx = function (V) {
     return vals(cards).map(c => c.type === "q" ? { a: c.q || "", b: c.a || "", img: c.img || "", w: [c.w1, c.w2, c.w3].filter(Boolean) } : { a: ((c.art ? c.art + " " : "") + (c.es || "")).trim(), b: c.et || c.en || c.ru || "", img: c.img || "", w: [] }).filter(i => i.a);
   }
   async function pasteModal() {
-    const txt = await openModal(`<h2>📋 ${esc(t("exPaste"))}</h2><p class="muted" style="font-size:14px">${esc(t("exPasteH"))}</p><textarea class="field w" id="pmT" rows="10"></textarea><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="pmOk">${esc(t("import"))}</button></div>`,
+    const txt = await openModal(`<h2>📋 ${esc(t("exPaste"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("exPasteH"))}</p><textarea class="field w" id="pmT" rows="10"></textarea><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="pmOk">${esc(t("import"))}</button></div>`,
       { wide: true, onOpen: (m, done) => m.querySelector("#pmOk").onclick = () => done(m.querySelector("#pmT").value) });
     if (!txt) return null;
     return txt.split(/\n/).map(l => l.split(/\t|;/).map(x => x.trim())).filter(p => p[0]).map(p => ({ a: p[0], b: p[1] || "", w: (p[2] || "").split("|").map(x => x.trim()).filter(Boolean), g: p[3] !== undefined && p[3] !== "" && !isNaN(+p[3]) ? +p[3] - 1 : null, img: "" }));
@@ -227,7 +227,7 @@ window.VDEx = function (V) {
   }
   function showLink(code, name) {
     const url = location.origin + location.pathname + "?fc=" + code;
-    openModal(`<h2>🔗 ${esc(name)}</h2><p>${esc(t("exCode"))}: <b style="font-size:24px;letter-spacing:2px">${code}</b></p><input class="field w" readonly value="${esc(url)}">
+    openModal(`<h2>🔗 ${esc(name)}</h2><p>${esc(t("exCode"))}: <b style="font-size:var(--t24);letter-spacing:2px">${code}</b></p><input class="field w" readonly value="${esc(url)}">
       <div class="mbtns"><button class="btn small" id="slC">📋 ${esc(t("copy"))}</button><button class="btn small" id="slQ">▦ QR</button><button class="btn small" id="slE">⧉ iframe</button><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
       { onOpen: m => { m.querySelector("#slC").onclick = () => copyText(url); m.querySelector("#slQ").onclick = () => V.showQR(url, name); m.querySelector("#slE").onclick = () => copyText(`<iframe src="${url}" width="800" height="600" style="border:0;max-width:100%" allowfullscreen></iframe>`); } });
   }
@@ -255,7 +255,7 @@ window.VDEx = function (V) {
   /* alumno: enlace ?fc=CÓDIGO con kind "ex2" */
   async function openPublicData(d, code) {
     const box = $("fcBox"); V.show("sFc");
-    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:20px">⏰ ${esc(t("exClosed"))}</p></div>`; return; }
+    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:var(--t18)">⏰ ${esc(t("exClosed"))}</p></div>`; return; }
     const ex = d.ex || {}; ex.imgs = d.imgs || {};
     const go = name => {
       box.innerHTML = `<div id="exPub"></div>`; let tries = 0;
@@ -266,7 +266,7 @@ window.VDEx = function (V) {
     if (!d.named) return go("");
     const known = V.user && V.user.name ? V.user.name : "";
     box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><h2>${X.T[ex.tpl] ? X.T[ex.tpl].ico : "🧩"} ${esc(d.name)}</h2><p>${esc(t("exYourName"))}</p>
-      <input class="field w" id="pnN" maxlength="40" value="${esc(known)}" placeholder="${esc(t("exNamePh2"))}" style="font-size:20px;text-align:center"><p class="msg bad" id="pnE"></p><button class="btn acc big" id="pnGo">▶ ${esc(t("exStart"))}</button></div>`;
+      <input class="field w" id="pnN" maxlength="40" value="${esc(known)}" placeholder="${esc(t("exNamePh2"))}" style="font-size:var(--t18);text-align:center"><p class="msg bad" id="pnE"></p><button class="btn acc big" id="pnGo">▶ ${esc(t("exStart"))}</button></div>`;
     const ok = () => { const n = $("pnN").value.trim(); if (n.length < 2) { $("pnE").textContent = t("exNameErr"); return; } if (V.banHit && V.banHit(n)) { $("pnE").textContent = t("exNameErr"); return; } go(n); };
     $("pnGo").onclick = ok; $("pnN").onkeydown = e => e.key === "Enter" && ok();
   }
@@ -274,10 +274,11 @@ window.VDEx = function (V) {
   /* ======================= HTML SUELTO ======================= */
   async function exportHtml(id) {
     const e = clone(S.ex[id]); if (!e) return; e.imgs = await imgsOf(e);
-    const [js, css] = await Promise.all([fetch("js/ex-core.js").then(r => r.text()), fetch("css/ex.css").then(r => r.text())]);
+    const [js, tem, css] = await Promise.all(["js/ex-core.js", "css/tema.css", "css/ex.css"].map(f => fetch(f).then(r => r.text())));
     const lang = (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0];
     const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(e.name)}</title>
-<style>body{margin:0;background:#14213d;color:#f5f5f5;font-family:"Segoe UI",Roboto,Arial,sans-serif;--panel:#1d2d50;--panel2:#24365f;--line:#2f4170;--accent:#fca311;--ok:#2ec4b6;--bad:#e63946;--ink:#f5f5f5;--muted:#a8b3cf;--dark:#14213d}#app{max-width:1000px;margin:0 auto;padding:10px}
+<style>${tem}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--letra)}#app{max-width:1000px;margin:0 auto;padding:10px}
 ${css}</style></head><body><div id="app"></div><script>${js.replace(/<\/script/gi, "<\\/script")}<\/script>
 <script>const EX=${JSON.stringify(e).replace(/</g, "\\u003c")};VDExCore.play(document.getElementById("app"),EX,{lang:"${lang}"});<\/script></body></html>`;
     V.download(new Blob([html], { type: "text/html" }), (e.name || "ejercicio").replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]+/g, "").trim() + ".html");

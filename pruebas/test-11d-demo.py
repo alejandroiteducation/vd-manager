@@ -4,6 +4,7 @@
 import sys, json, os, time
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 URL = "http://localhost:8765/index.html"; VIDEO = "/tmp/test40.webm"
 res = []; errs = []
 def ok(name, cond, extra=""):
@@ -27,6 +28,7 @@ def vis(page, sel):
     try: return page.locator(sel).first.is_visible()
     except Exception: return False
 def nav(page, k, label):
+    if k in ("vlib", "cl", "banks", "vid") and not page.locator(f"[data-nav={k}]:visible").count() and page.locator("[data-nav=mat]:visible").count(): page.locator("[data-nav=mat]:visible").first.click(); page.wait_for_timeout(300)      # v0.44-b1 (R4): en el móvil están dentro de «Material»
     if page.locator(f"[data-nav={k}]:visible").count(): page.locator(f"[data-nav={k}]:visible").first.click()
     else:
         page.locator("[data-nav=more]:visible").first.click(); page.wait_for_timeout(250)

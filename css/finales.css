@@ -1,0 +1,56 @@
+/* VD Manager · v0.44-b5 · Finales animados (js/finales.js). Se ven quietos con html[data-anim="n"] (css/tema.css) y con .salta (un toque) */
+.fi{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:460px;margin:auto;padding:8px 0}
+.fi h2{margin:4px 0 0;font-size:clamp(24px,6.6vw,32px);font-weight:800;letter-spacing:-.02em}.fi .fisub{margin:-4px 0 0;font-size:16px;color:var(--i2);max-width:340px;line-height:1.45}
+.fi .slstars{display:flex;align-items:flex-end;gap:6px;letter-spacing:0;line-height:1}
+.fi .slstars span{font:400 62px/1 var(--ui);color:var(--lf);animation:none}.fi .slstars span:nth-child(2){font-size:78px;padding-bottom:12px}
+.fi .slstars span.on{color:var(--oro);animation:fiest .42s ease-out calc(.5s + var(--i,0)*.18s) both}.fi .slstars span:nth-child(2){--i:1}.fi .slstars span:nth-child(3){--i:2}
+.fi .slstars.chica span{font-size:44px}.fi .slstars.chica span:nth-child(2){font-size:54px;padding-bottom:8px}
+@keyframes fiest{0%{opacity:0;transform:scale(.2) rotate(-25deg)}65%{opacity:1;transform:scale(1.18) rotate(4deg)}100%{transform:none}}
+.fifig{position:relative;margin:0 auto;width:min(240px,60vw);aspect-ratio:1/1.04;display:grid;place-items:end center;flex:none}
+.fifig .fiaro{position:absolute;left:0;right:0;bottom:0;aspect-ratio:1;border-radius:50%;background:var(--sel);animation:fiaro .45s var(--curva,cubic-bezier(.2,.8,.2,1)) both}
+.fifig img.figuia{position:relative;max-width:92%;height:100%;max-height:min(250px,30vh);object-fit:contain;animation:fisalta .75s cubic-bezier(.3,.7,.3,1) .05s both}
+.fifig.tarde{width:min(190px,48vw)}.fifig.tarde img.figuia{animation-delay:1.1s}
+.fifig .firel{position:absolute;right:-8%;bottom:4%;width:36%;animation:fireloj .7s ease-out 1.55s both}
+@keyframes fiaro{from{transform:scale(.3);opacity:0}}
+@keyframes fisalta{0%{opacity:0;transform:translateY(90px) scale(.7)}55%{opacity:1;transform:translateY(-22px) scale(1.04)}78%{transform:translateY(6px) scale(.99)}100%{transform:none}}
+@keyframes fireloj{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.1) rotate(8deg)}75%{transform:rotate(-8deg)}90%{transform:rotate(5deg)}100%{transform:none}}
+@keyframes fisube{from{opacity:0;transform:translateY(22px)}}
+.fiok h2,.fiok .fisub{animation:fisube .35s cubic-bezier(.2,.8,.2,1) .7s both}
+.fi .slstats{width:100%;gap:10px;margin:6px 0 0}.fi .slstats>div{flex:1;min-width:0;background:var(--sf);border:1px solid var(--lf);border-radius:18px;padding:12px 6px 11px;animation:fisube .32s cubic-bezier(.2,.8,.2,1) .95s both}
+.fi .slstats>div:nth-child(2){animation-delay:1.05s}.fi .slstats>div:nth-child(3){animation-delay:1.15s}
+.fi .slstats b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}.fi .slstats small{font-size:13px}
+.fi2 b{color:var(--p4t)}.fi1 b{color:var(--ok)}.fi3 b{color:var(--av)}
+.firac{width:100%;box-sizing:border-box;background:var(--sf);border:1px solid var(--lf);border-radius:18px;padding:12px 16px 14px;animation:fisube .35s cubic-bezier(.2,.8,.2,1) 1.4s both;text-align:left}
+.firac p{margin:0 0 10px;font-size:16px;font-weight:700}.fifue{display:inline-block;color:var(--av);animation:fifue .5s ease-in-out 1.95s both}
+@keyframes fifue{0%{transform:scale(1)}50%{transform:scale(1.45) rotate(-8deg)}100%{transform:none}}
+.fidias{display:flex;justify-content:space-between}.fidias span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--i2)}
+.fidias i{width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:1px solid var(--lf);background:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--aT)}
+.fidias .si i{background:var(--ac);border-color:var(--ac)}.fidias .hoy i{animation:fihoy .4s ease-out 1.85s both}
+@keyframes fihoy{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:none}}
+.ficonf{position:absolute;left:50%;top:34%;width:0;height:0;pointer-events:none;z-index:2}.ficonf i{position:absolute;width:10px;height:13px;border-radius:2px;opacity:0;animation:ficonf 1.9s cubic-bezier(.2,.6,.4,1) .45s both}
+@keyframes ficonf{0%{opacity:0;transform:scale(.4)}8%{opacity:1}45%{opacity:1;transform:translate(var(--x),var(--y)) rotate(calc(var(--r)*.6))}100%{opacity:0;transform:translate(calc(var(--x)*1.15),var(--g)) rotate(var(--r))}}
+/* no superada: la barra sube y se queda corta de la raya */
+.fibar{width:100%;animation:none}.fibar p{display:flex;justify-content:flex-end;margin:0 0 6px;font-size:14px;font-weight:600}.fibar>div{position:relative;height:18px;border-radius:9px;background:var(--hu)}
+.fibar>div i{display:block;height:18px;border-radius:9px;background:var(--sI);animation:fibar .95s cubic-bezier(.2,.8,.2,1) .1s both}@keyframes fibar{from{width:0}}
+.fibar>div u{position:absolute;top:-5px;width:4px;height:28px;margin-left:-2px;border-radius:2px;background:var(--ink);animation:firaya 1.5s ease-in-out both}@keyframes firaya{0%,70%{transform:none}78%{transform:translateX(5px)}86%{transform:translateX(-4px)}100%{transform:none}}
+.fibar small{position:relative;display:block;height:18px;margin-top:8px;font-size:13px;color:var(--i2)}.fibar small span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.fino h2,.fino .fisub{animation:fisube .35s cubic-bezier(.2,.8,.2,1) 1.2s both}
+.fi .slstats.fiuno{margin:0}.fi .slstats.fiuno>div{border:0;background:none;padding:0;animation:none;display:flex;gap:6px;justify-content:flex-start;align-items:baseline}.fi .slstats.fiuno b{font-size:16px}.fi .slstats.fiuno small{font-size:14px}.fiuno+.fibar{margin-top:-30px}
+.filis{width:100%;box-sizing:border-box;text-align:left;background:var(--sf);border:1px solid var(--lf);border-radius:18px;padding:12px 16px 6px;animation:fisube .35s cubic-bezier(.2,.8,.2,1) 1.5s both}.filis h3{margin:0 0 4px;font-size:15px}.filis ul{list-style:none;margin:0;padding:0}
+.filis li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid var(--ln)}.filis li:first-child{border-top:0}.filis li b{font-size:16px;font-weight:600}.filis li span{font-size:14px;color:var(--i2);text-align:right}
+/* sin vidas: los corazones caen uno a uno */
+.ficor{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:6px 0}.ficor span{position:relative;width:46px;height:46px}.fi svg{width:46px;height:46px;fill:var(--hu);stroke:var(--lf);stroke-width:1.5;stroke-linejoin:round;display:block}
+.ficor i{position:absolute;inset:0;opacity:0;animation:ficae .42s ease-in var(--d) backwards}.ficor i svg{fill:var(--badF);stroke:var(--badF)}
+@keyframes ficae{0%{opacity:1;transform:none}55%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:translateY(34px) scale(.4) rotate(var(--r))}}
+.fivid h2,.fivid .fisub{animation:fisube .35s cubic-bezier(.2,.8,.2,1) 1.4s both}
+.ficaja{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;text-align:left;background:var(--sf);border:1px solid var(--lf);border-radius:18px;padding:14px 16px;animation:fisube .35s cubic-bezier(.2,.8,.2,1) 1.6s both}
+.ficaja span{flex:1;min-width:0}.ficaja small{display:block;font-size:14px;color:var(--i2)}.ficaja b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.ficaja svg{width:30px;height:30px;fill:var(--badF);stroke:var(--badF)}
+.fi.salta,.fi.salta *{animation-duration:.01ms!important;animation-delay:0s!important}
+/* entre pantallas (0,2 s) y respuesta (0,3 s) */
+@keyframes fientra{from{opacity:0;transform:translateY(16px)}}
+.slq,.entra>:not(.sltop){animation:fientra .2s cubic-bezier(.2,.8,.2,1) both}
+.slfoot.ok,.slfoot.bad{animation:fipie .3s cubic-bezier(.2,.8,.2,1) both}@keyframes fipie{from{transform:translateY(100%)}}
+.slq.fia{animation:none}.slq.fia.bien .slopt.on,.slq.fia.bien .slin{border-color:var(--ok);background:var(--okS);animation:fibota .3s ease-out}
+.slq.fia.mal .slopt.on,.slq.fia.mal .slin{border-color:var(--bad);background:var(--badS);animation:fino .3s ease-in-out}
+@keyframes fibota{0%{transform:none}40%{transform:scale(1.05) translateY(-6px)}100%{transform:none}}@keyframes fino{0%,100%{transform:none}25%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
+#sJoin.on>*,#sAvatar.on>*,#sMe.on>*{animation:fientra .2s cubic-bezier(.2,.8,.2,1) both}

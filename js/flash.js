@@ -37,12 +37,12 @@ window.VDFlash = function (V) {
       <label>${esc(t("fcName"))} *</label><input class="field w" id="fName" maxlength="80" value="${esc(nameDef)}">
       <label>${esc(t("fcBanks"))} *</label>
       <div class="cplist" id="fBanks" style="max-height:30vh">${banks.map(b => `<label class="cprow"><input type="checkbox" data-b="${b.id}" ${sel.has(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b> <span class="muted">· ${esc(t("nWords", { n: b.nw ?? b.n ?? 0 }))}</span></span></label>`).join("") || `<p class="muted" style="padding:8px">${esc(t("banksEmpty"))}</p>`}</div>
-      <p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("fcOnlyWords"))}</p>
+      <p class="muted" style="font-size:var(--t13);margin:2px 0 0">${esc(t("fcOnlyWords"))}</p>
       <div class="fcsides"><div><label>${esc(t("fcSideA"))}</label>${faceBox("a", c.a)}</div><div><label>${esc(t("fcSideB"))}</label>${faceBox("b", c.b)}</div></div>
       <label>${esc(t("fcOrder"))}</label>
       <label class="fcopt"><input type="radio" name="fOrd" value="0" ${c.shuf ? "" : "checked"}> ${esc(t("fcOrderFixed"))}</label>
       <label class="fcopt"><input type="radio" name="fOrd" value="1" ${c.shuf ? "checked" : ""}> ${esc(t("fcOrderShuf"))}</label>
-      ${n && n.pub ? `<p class="muted" style="font-size:13px">${esc(t("fcEditPubNote"))}</p>` : ""}
+      ${n && n.pub ? `<p class="muted" style="font-size:var(--t13)">${esc(t("fcEditPubNote"))}</p>` : ""}
       <p class="msg bad" id="fErr"></p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="fOk">${esc(t(id ? "save" : "create"))}</button></div>`,
       { wide: true, sticky: true, onOpen: (m, done) => {
@@ -142,7 +142,7 @@ window.VDFlash = function (V) {
   const cardKey = c => ((c.art || "") + " " + c.es).trim().toLowerCase();
   async function openPublic(code) {
     code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-    show("sFc"); $("fcBox").innerHTML = `<p class="muted" style="text-align:center;font-size:18px">${esc(t("loading"))}</p>`;
+    show("sFc"); $("fcBox").innerHTML = `<p class="muted" style="text-align:center;font-size:var(--t18)">${esc(t("loading"))}</p>`;
     try {
       if (!V.user) await B.studentLogin();
       const d = await B.get("pub/fc/" + code);
@@ -152,7 +152,7 @@ window.VDFlash = function (V) {
       if (d && d.kind === "cl" && window.CL) return CL.openInd(d, code);                       // 14F: 👤 Individual de una actividad de clase
       if (d && d.kind === "set" && window.HW && HW.openInd) return HW.openInd(d, code);          // 3A (E5): 👤 Individual de un set manual          // Fase 11D-2: vídeo como tarea o enlace
       if (d && d.kind && window.PZ) return PZ.openPublicData(d, code);          // Fase 7D: actividades (parejas, sopa, crucigrama)
-      if (!d || !Array.isArray(d.cards) || !d.cards.length) { $("fcBox").innerHTML = `<div class="card" style="max-width:440px;text-align:center"><p class="lbbad" style="font-size:19px">${esc(t("fcNotFound"))}</p><button class="btn acc" id="fcHome">${esc(t("lbHome"))}</button></div>`; return; }
+      if (!d || !Array.isArray(d.cards) || !d.cards.length) { $("fcBox").innerHTML = `<div class="card" style="max-width:440px;text-align:center"><p class="lbbad" style="font-size:var(--t18)">${esc(t("fcNotFound"))}</p><button class="btn acc" id="fcHome">${esc(t("lbHome"))}</button></div>`; return; }
       const im = d.imgs || {};
       start({ title: d.name || "", cfg: d.cfg || DEF, cards: d.cards, img: async i => im[i] || null, key: "p:" + code, back: () => { try { history.replaceState(null, "", location.pathname); } catch (e) {} V.homeOrMe(); }, teacher: false, code });
     } catch (e) { console.error(e); $("fcBox").innerHTML = `<div class="card" style="max-width:440px;text-align:center"><p class="lbbad">${esc(t("joinFail"))}</p><button class="btn acc" id="fcHome">${esc(t("lbHome"))}</button></div>`; }
@@ -168,7 +168,7 @@ window.VDFlash = function (V) {
   const nRev = () => FV.cards.filter(c => FV.marks[cardKey(c)] === 2).length;
   const nKnow = () => FV.cards.filter(c => FV.marks[cardKey(c)] === 1).length;
   function faceHTML(list, c, other) {
-    const L = x => String(x || "").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim(), es = `<div class="fces">${esc(L((c.art ? c.art + " " : "") + c.es))}</div>`, et = c.et ? `<div class="fcet">${esc(L(c.et))}</div>` : "";      // b5: sin corchetes
+    const L = x => String(x || "").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim(), es = `<div class="fces">${window.VERBOS ? VERBOS.html(L((c.art ? c.art + " " : "") + c.es)) : esc(L((c.art ? c.art + " " : "") + c.es))}</div>`, et = c.et ? `<div class="fcet">${esc(L(c.et))}</div>` : "";      // b5: sin corchetes
     const parts = [];
     if (list.includes("img") && c.img) parts.push(`<div class="fcimg"><img data-fimg="${esc(c.img)}" alt=""></div>`);
     if (list.includes("es")) parts.push(es);
@@ -193,12 +193,12 @@ window.VDFlash = function (V) {
         <p class="muted fchint">${esc(t("fcHint"))}</p>
         <div class="row c fcnav"><button class="btn" id="fcPrev" ${FV.i > 0 ? "" : "disabled"} aria-label="◀">◀</button><button class="btn" id="fcFlip">⟲ ${esc(t("fcFlip"))}</button><button class="btn" id="fcNext" ${FV.i < n - 1 ? "" : "disabled"} aria-label="▶">▶</button></div>
         <div class="row c"><button class="btn fcknow${mk === 1 ? " on" : ""}" id="fcKnow">✔ ${esc(t("fcKnow"))}</button><button class="btn fcrev${mk === 2 ? " on" : ""}" id="fcRev">↻ ${esc(t("fcReview"))}</button></div>`
-        : `<div class="card" style="max-width:480px;text-align:center"><p style="font-size:18px">${esc(t("fcNoReview"))}</p></div>`}
+        : `<div class="card" style="max-width:480px;text-align:center"><p style="font-size:var(--t18)">${esc(t("fcNoReview"))}</p></div>`}
       <div class="row c fctools"><button class="btn small" id="fcShuf">🔀 ${esc(t("fcShuffle"))}</button>
         <label class="fcopt fconly"><input type="checkbox" id="fcOnly" ${FV.only ? "checked" : ""}> ${esc(t("fcOnlyRev", { n: nRev() }))}</label>
         <button class="btn small" id="fcFull">⛶ ${esc(t("fcFull"))}</button>
         ${nKnow() || nRev() ? `<button class="btn small" id="fcReset">${esc(t("fcResetMarks"))}</button>` : ""}</div>
-      <p class="muted" style="text-align:center;font-size:13px">${esc(t("fcStats", { k: nKnow(), r: nRev(), n: FV.cards.length }))}${FV.teacher ? " · " + esc(t("fcLocalNote")) : ""}</p>`;
+      <p class="muted" style="text-align:center;font-size:var(--t13)">${esc(t("fcStats", { k: nKnow(), r: nRev(), n: FV.cards.length }))}${FV.teacher ? " · " + esc(t("fcLocalNote")) : ""}</p>`;
     box.querySelectorAll("img[data-fimg]").forEach(async el => { const id = el.dataset.fimg; let d = FV.imgMem.get(id); if (!d) { d = await FV.img(id); if (d) FV.imgMem.set(id, d); } if (d && el.dataset.fimg === id) el.src = d; });
     const nx = vis[FV.i + 1]; if (nx != null && FV.cards[nx].img && !FV.imgMem.has(FV.cards[nx].img)) Promise.resolve(FV.img(FV.cards[nx].img)).then(d => d && FV.imgMem.set(FV.cards[nx].img, d));
   }

@@ -29,7 +29,7 @@ window.VDClase = function (V) {
   /* ======================= LISTA (pestaña 🧲) ======================= */
   function list() { return Object.entries(SETS()).filter(([, h]) => isCl(h)).map(([id, h]) => Object.assign({ id }, h)); }
   const ordena = L => ORD.sort("cl", L, h => ({ n: titleOf(h), c: h.n || 0, cr: ORD.nace(h.id, h), up: h.updatedAt }));
-  ORD.def("cl", () => { if (!ST.ed) render(); });
+  ORD.def("cl", () => { if (!ST.ed) render(); }); VISTA.def("cl", () => { if (!ST.ed) render(); });
   function render() {
     const el = $("pCl"); if (!el || V.MAIN() !== "cl") return;
     if (ST.ed) return renderEd();
@@ -38,14 +38,14 @@ window.VDClase = function (V) {
     const fl = q ? [] : V.bfSorted(cur, "cl"), path = V.bfPath(cur);
     const inF = id => { const ids = V.bfDesc(id); return all.filter(h => ids.has(h.carpeta || "x")).length; };
     NAV.orden("cl", arr.map(h => h.id));                                            // v0.42-b1.2: ‹ ›
-    el.innerHTML = `<div class="row clhead"><h2 style="margin:0">🧲 ${esc(t("nv_cl"))}</h2><span class="sp"></span>
+    el.innerHTML = `<div class="row clhead"><h2 class="tsec" style="margin:0">🧲 ${esc(t("nv_cl"))}</h2><span class="sp"></span>
         <button class="btn acc" id="clNew">➕ ${esc(t("clNew"))}</button><button class="btn small" id="clNewF">${esc(t("bfNew"))}</button></div>
       <p class="muted" style="margin:4px 0 10px">${esc(t("clHelp"))}</p>
       <div class="row"><input class="field" id="clQ" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(ST.q)}" style="flex:1;min-width:160px">
-        ${ORD.html("cl")}</div>
+        ${ORD.html("cl")}${VISTA.html("cl")}</div>
       ${q ? "" : `<div class="crumbs">${`<button class="crumb${cur ? "" : " on"}" data-clcrumb="">${esc(t("nv_cl"))}</button>` + path.map((p, i) => `<span class="sep">›</span><button class="crumb${i === path.length - 1 ? " on" : ""}" data-clcrumb="${p.id}">${esc(p.name)}</button>`).join("")}</div>`}
-      <div class="blist grid" id="clFolders">${fl.map(f => `<div class="bcard bfold"><div class="bcov" data-clf="${f.id}">📁<button class="btn icon" data-clfmore="${f.id}" aria-label="${esc(t("actions"))}">⋯</button></div><div class="bbody"><div class="bname" data-clf="${f.id}" style="cursor:pointer">${esc(f.name)}</div><div class="bmeta">${esc(t("clInF", { n: inF(f.id) }))}</div></div></div>`).join("")}</div>
-      <div class="blist grid" id="clList">${arr.map(h => V.setCardHTML(h, false, "cl")).join("") || `<div class="empty muted" style="grid-column:1/-1">${esc(t(all.length ? (q ? "noMatchesBanks" : "bfEmpty") : "clEmpty"))}</div>`}</div>`;
+      <div class="blist grid fol${VISTA.cls("cl")}" id="clFolders">${fl.map(f => `<div class="bcard bfold"><div class="bcov" data-clf="${f.id}">📁<button class="btn icon" data-clfmore="${f.id}" aria-label="${esc(t("actions"))}">⋯</button></div><div class="bbody"><div class="bname" data-clf="${f.id}" style="cursor:pointer">${esc(f.name)}</div><div class="bmeta">${esc(t("clInF", { n: inF(f.id) }))}</div></div></div>`).join("")}</div>
+      <div class="blist grid${VISTA.cls("cl")}" id="clList">${arr.map(h => V.setCardHTML(h, false, "cl")).join("") || `<div class="empty muted" style="grid-column:1/-1">${esc(t(all.length ? (q ? "noMatchesBanks" : "bfEmpty") : "clEmpty"))}</div>`}</div>`;
     V.hydrate(el);
     $("clNew").onclick = () => newModal();
     $("clNewF").onclick = () => V.bfModal(null, cur);
@@ -154,7 +154,7 @@ window.VDClase = function (V) {
     let rows = "";
     if (two) rows = `<div class="clrows" id="clRows">${x.pares.map((p, i) => `<div class="clrow" data-row="${i}"><span class="clnum">${i + 1}</span>${casH("pares." + i + ".a", p.a, t("clSideA") + " · " + lName(x.lados[0]))}<span class="clarr">↔</span>${casH("pares." + i + ".b", p.b, t("clSideB") + " · " + lName(x.lados[1]))}
         <span class="clmv"><button class="btn icon" data-up="${i}" aria-label="↑">↑</button><button class="btn icon" data-dn="${i}" aria-label="↓">↓</button><button class="btn icon" data-del="${i}" aria-label="${esc(t("delete"))}">🗑</button></span></div>`).join("")}</div>
-      <div class="row"><button class="btn small" id="clAdd">＋ ${esc(t("clAddPar"))}</button><span class="muted" style="font-size:13px">Ctrl+Enter</span></div>
+      <div class="row"><button class="btn small" id="clAdd">＋ ${esc(t("clAddPar"))}</button><span class="muted" style="font-size:var(--t13)">Ctrl+Enter</span></div>
       ${tp === "relaciona" ? `<h3 class="clh3">${esc(t("clExtra"))}</h3><div class="clrows">${x.extra.map((c, i) => `<div class="clrow" data-xrow="${i}">${casH("extra." + i, c, t("clExtraPh"))}<button class="btn icon" data-xdel="${i}" aria-label="${esc(t("delete"))}">🗑</button></div>`).join("")}</div>${x.extra.length < 3 ? `<button class="btn small" id="clAddX">＋ ${esc(t("clAddExtra"))}</button>` : ""}` : ""}`;
     else if (tp === "clasifica") rows = `<div class="clgroups">${x.grupos.map((g, gi) => `<div class="clgrp c${gi % 8}"><div class="clgh"><b>${esc(t("clGroup"))} ${gi + 1}</b>${casH("grupos." + gi + ".fondo", g.fondo, t("clGroupPh"))}<button class="btn icon" data-gdel="${gi}" aria-label="${esc(t("delete"))}">🗑</button></div>
         ${g.items.map((c, i) => `<div class="clrow" data-grow="${gi}.${i}">${casH("grupos." + gi + ".items." + i, c, t("clItemPh"))}<button class="btn icon" data-gidel="${gi}.${i}" aria-label="${esc(t("delete"))}">🗑</button></div>`).join("")}
@@ -162,7 +162,7 @@ window.VDClase = function (V) {
     else if (IMG(tp)) rows = imgEdHTML(E);
     else rows = `<p class="muted" style="margin:4px 0">${esc(t("clOrdH"))}</p><div class="clrows" id="clRows">${x.items.map((c, i) => `<div class="clrow" data-row="${i}"><span class="clnum">${i + 1}</span>${casH("items." + i, c, t("clItemPh"))}
         <span class="clmv"><button class="btn icon" data-up="${i}" aria-label="↑">↑</button><button class="btn icon" data-dn="${i}" aria-label="↓">↓</button><button class="btn icon" data-del="${i}" aria-label="${esc(t("delete"))}">🗑</button></span></div>`).join("")}</div>
-      <div class="row"><button class="btn small" id="clAdd">＋ ${esc(t("clAddItem"))}</button><span class="muted" style="font-size:13px">Ctrl+Enter</span></div>`;
+      <div class="row"><button class="btn small" id="clAdd">＋ ${esc(t("clAddItem"))}</button><span class="muted" style="font-size:var(--t13)">Ctrl+Enter</span></div>`;
     const opts = [], selL = (k, l, v, L) => `<label class="clopt">${esc(t(l))} <select class="field" data-opts="${k}">${L.map(([val, lb]) => `<option value="${val}"${v === val ? " selected" : ""}>${esc(t(lb))}</option>`).join("")}</select></label>`;
     if (tp === "marcas") {
       opts.push(selL("modo", "clO_mmodo", x.modo, [["etiqueta", "clModeEt"], ["donde", "clModeDonde"]]));
@@ -284,7 +284,7 @@ window.VDClase = function (V) {
     }
     const bad = x.preguntas.length - TB().pzValidas(x.preguntas).length;
     const rows = x.preguntas.map((q, i) => qRowHTML(q, i)).join("");
-    return head + `<h3 class="clh3">❓ ${esc(t("clQs"))}</h3>${bad ? `<p class="msg bad" style="font-size:14px">⚠ ${esc(t("clQBadN", { n: bad }))}</p>` : ""}<div class="clrows" id="clRows">${rows}</div>
+    return head + `<h3 class="clh3">❓ ${esc(t("clQs"))}</h3>${bad ? `<p class="msg bad" style="font-size:var(--t14)">⚠ ${esc(t("clQBadN", { n: bad }))}</p>` : ""}<div class="clrows" id="clRows">${rows}</div>
       <div class="row"><button class="btn small" id="clAddQ">＋ ${esc(t("clAddQ"))}</button></div>
       <label class="lbl" style="margin-top:12px">💡 ${esc(t("clGuessH"))}</label><input class="field w" id="clGuessA" maxlength="120" placeholder="${esc(t("clGuessPh"))}" value="${esc(x.adivina || "")}">`;
   }
@@ -439,9 +439,9 @@ window.VDClase = function (V) {
   const addReciente = u => { try { localStorage.setItem(RECV, JSON.stringify([u].concat(recientes().filter(x => x !== u)).slice(0, 12))); } catch (e) {} };
   async function pickVid(path, first) {
     const E = ST.ed, c = getAt(E.x, path) || {}, R = recientes();
-    const u = await openModal(`<h2>🎬 ${esc(t("clVidPick"))}</h2><input class="field w" id="clVU" placeholder="URL" value="${esc((c.vid && c.vid.u) || "")}"><p class="muted" style="font-size:14px;margin:4px 0">${esc(t("clVidUrlH"))}</p><p class="msg bad" id="clVE" style="display:none"></p>
+    const u = await openModal(`<h2>🎬 ${esc(t("clVidPick"))}</h2><input class="field w" id="clVU" placeholder="URL" value="${esc((c.vid && c.vid.u) || "")}"><p class="muted" style="font-size:var(--t14);margin:4px 0">${esc(t("clVidUrlH"))}</p><p class="msg bad" id="clVE" style="display:none"></p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="clVOk">» ${esc(t("clVidUse"))}</button></div>
-      ${R.length ? `<h3 style="margin:12px 0 6px;font-size:15px">${esc(t("clVidRecent"))}</h3><div class="clvrec">${R.map(r => { const vi = TB().vidInfo(r) || {}; return `<button class="clvr" data-vu="${esc(r)}" title="${esc(r)}">${vi.thumb ? `<img src="${esc(vi.thumb)}" alt="">` : "🎬"}</button>`; }).join("")}</div>` : ""}`,
+      ${R.length ? `<h3 style="margin:12px 0 6px;font-size:var(--tx)">${esc(t("clVidRecent"))}</h3><div class="clvrec">${R.map(r => { const vi = TB().vidInfo(r) || {}; return `<button class="clvr" data-vu="${esc(r)}" title="${esc(r)}">${vi.thumb ? `<img src="${esc(vi.thumb)}" alt="">` : "🎬"}</button>`; }).join("")}</div>` : ""}`,
       { onOpen: (m, done) => { const ok = v => { if (!TB().vidInfo(v)) { const e = m.querySelector("#clVE"); e.textContent = t("clVidBad"); e.style.display = ""; return; } done(v.trim()); };
         m.querySelector("#clVOk").onclick = () => ok(m.querySelector("#clVU").value); m.querySelector("#clVU").onkeydown = e => { if (e.key === "Enter") ok(e.target.value); };
         m.querySelectorAll("[data-vu]").forEach(b => b.onclick = () => ok(b.dataset.vu)); setTimeout(() => m.querySelector("#clVU").focus(), 30); } });
@@ -541,7 +541,7 @@ window.VDClase = function (V) {
     touch(); renderEd(); toast(t("clImported", { n }));
   }
   async function pickFrom(L, title) {
-    return openModal(`<h2>${esc(title)}</h2><input class="field w" id="clPkQ" type="search" placeholder="${esc(t("searchPh"))}" style="margin-bottom:6px"><select class="field w" id="clPkS" size="9" style="font-size:16px">${L.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select>
+    return openModal(`<h2>${esc(title)}</h2><input class="field w" id="clPkQ" type="search" placeholder="${esc(t("searchPh"))}" style="margin-bottom:6px"><select class="field w" id="clPkS" size="9" style="font-size:var(--tx)">${L.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="clPkOk">${esc(t("ok"))}</button></div>`,
       { onOpen: (m, done) => { const s = m.querySelector("#clPkS"); s.selectedIndex = 0; m.querySelector("#clPkQ").oninput = e => { const v = norm(e.target.value); [...s.options].forEach(o => o.hidden = !!v && !norm(o.textContent).includes(v)); };
         m.querySelector("#clPkOk").onclick = () => s.value && done([s.value]); s.ondblclick = () => s.value && done([s.value]); } });
@@ -770,8 +770,8 @@ window.VDClase = function (V) {
         const draw = () => { const h = SETS()[id] || h0, ind = h.ind;
           if (!ind || !ind.code) box.innerHTML = `<div class="row c"><button class="btn acc big" id="clIndGo">👤 ${esc(t("indPub"))}</button></div>`;
           else { const url = indUrl(ind.code), old = (h.updatedAt || 0) > (ind.at || 0);
-            box.innerHTML = `<div style="text-align:center"><div style="width:220px;max-width:70vw;margin:0 auto">${qr(url)}</div><div class="pin" style="font-size:28px;letter-spacing:4px;margin:6px 0" id="clIndCode">${esc(ind.code)}</div>
-              <input class="field w" id="clIndUrl" readonly value="${esc(url)}"><p class="muted" style="font-size:14px">${esc(t("clIndAt", { d: new Date(ind.at || 0).toLocaleString(V.locale()), n: ind.n || 0 }))}</p>${old ? `<p class="msg bad" style="font-size:14px">⚠ ${esc(t("indOld"))}</p>` : ""}</div>
+            box.innerHTML = `<div style="text-align:center"><div style="width:220px;max-width:70vw;margin:0 auto">${qr(url)}</div><div class="pin" style="font-size:var(--t28);letter-spacing:4px;margin:6px 0" id="clIndCode">${esc(ind.code)}</div>
+              <input class="field w" id="clIndUrl" readonly value="${esc(url)}"><p class="muted" style="font-size:var(--t14)">${esc(t("clIndAt", { d: new Date(ind.at || 0).toLocaleString(V.locale()), n: ind.n || 0 }))}</p>${old ? `<p class="msg bad" style="font-size:var(--t14)">⚠ ${esc(t("indOld"))}</p>` : ""}</div>
               <div class="row c"><button class="btn small" id="clIndCopy">⧉ ${esc(t("copyLink"))}</button><button class="btn small" id="clIndBig">⤢ QR</button><button class="btn small" id="clIndUpd">↻ ${esc(t("indUpd"))}</button><button class="btn small bad" id="clIndDel">🗑 ${esc(t("indRevoke"))}</button></div>`; }
           const go = box.querySelector("#clIndGo"), up = box.querySelector("#clIndUpd");
           if (go) go.onclick = async () => { go.disabled = true; const c = await indPublish(id); if (c) { await waitHead(id, h => h.ind && h.ind.code === c); draw(); } else go.disabled = false; };
@@ -785,8 +785,8 @@ window.VDClase = function (V) {
   /* alumno: ?fc=CÓDIGO con kind "cl" → la actividad en el móvil (corrección al momento), sin guardar nada */
   function openInd(d, code) {
     V.show("sFc"); const home = () => { cerrar(); try { history.replaceState(null, "", location.pathname); } catch (e) {} V.homeOrMe(); };
-    if (!d || !d.tipo || TB().valida(d.tipo, d.x || {}).length) { $("fcBox").innerHTML = `<div class="card center" style="max-width:520px;margin:40px auto"><h1>😕</h1><p style="font-size:18px">${esc(t("indClosed"))}</p></div>`; return; }
-    $("fcBox").innerHTML = `<div class="card center clindst" style="max-width:560px;margin:30px auto"><h1>${ico(d.tipo)} ${esc(d.name || "")}</h1><p style="font-size:18px">${esc(t("clIndFree"))}</p><p class="muted">${esc(tName(d.tipo))} · ${esc(nLab(d.tipo, d.n || 0))}</p>
+    if (!d || !d.tipo || TB().valida(d.tipo, d.x || {}).length) { $("fcBox").innerHTML = `<div class="card center" style="max-width:520px;margin:40px auto"><h1>😕</h1><p style="font-size:var(--t18)">${esc(t("indClosed"))}</p></div>`; return; }
+    $("fcBox").innerHTML = `<div class="card center clindst" style="max-width:560px;margin:30px auto"><h1>${ico(d.tipo)} ${esc(d.name || "")}</h1><p style="font-size:var(--t18)">${esc(t("clIndFree"))}</p><p class="muted">${esc(tName(d.tipo))} · ${esc(nLab(d.tipo, d.n || 0))}</p>
       <button class="btn acc big" id="clIndStart">▶ ${esc(t("indStart"))}</button></div>`;
     $("clIndStart").onclick = () => abrirPantalla({ tipo: d.tipo, x: Object.assign({}, d.x, { corr: "momento" }), titulo: d.name || "" },
       { individual: true, img: async i => (d.imgs || {})[i] || null, aud: async a => (d.auds || {})[a] || null, onExit: home });

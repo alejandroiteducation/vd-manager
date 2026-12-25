@@ -1,0 +1,57 @@
+/* VD Manager · v0.44-b5 · Lo que ve el alumno: la misma base, más grande y con más color. Botones de 54 px */
+#sHome,#sJoin,#sAcc,#sAvatar,#sLobby,#sAlta{--bt:54px}
+#sHome h1{font-size:clamp(32px,8vw,48px);font-weight:800;letter-spacing:-.03em}
+#sHome .btn.acc,#goStudent,#jGo,#aGo,#avGo,#lbSave,#lbHome,#lbRejoin,#jScan,#jRet,#sAlta .btn.acc{min-height:54px;font-size:18px;border-radius:16px;padding:0 24px}
+#sJoin .card,#sAcc .card,#sLobby .card,#sAvatar .card,#sMe .card,#sAlta .card{border-radius:24px;padding:20px}
+#sJoin .field,#sAcc .field,#sLobby .field{min-height:54px;border-radius:16px}
+#jPin{font-weight:800!important;font-size:32px!important}
+#sLobby .bigav{background:var(--sel);border:0;padding:10px;box-sizing:border-box}
+#avGrid button,.avgrid .pick{border-radius:18px}
+/* Mi perfil */
+#sMe .card{max-width:560px!important}
+.mesec{border-top:0;margin-top:20px;padding-top:0}.mesec h3{font-size:18px}
+.btn.mestory{min-height:64px;font-size:16px;border-radius:18px;padding:0 16px;background:var(--p3);border-color:transparent;color:var(--ink)}
+.btn.mestory:nth-of-type(3n+2){background:var(--p5)}.btn.mestory:nth-of-type(3n){background:var(--p4)}
+@media (hover:hover){.btn.mestory:hover:not(:disabled){background:var(--sel)}}
+.mehw{border-radius:18px;padding:12px 14px}.mehw .btn{min-height:44px}
+.meprof{background:var(--sel);border-radius:18px;padding:10px 14px}.meprof .xpbar{flex:1;min-width:60px;height:10px;background:var(--sf)}
+/* lecciones */
+.slbox{padding:8px 16px 0}
+.sltop{flex:none;min-height:52px;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg)}
+.slx{width:44px;height:44px;border-radius:12px;flex:none;font-size:22px}.slx:hover{background:var(--hu)}
+.slhearts{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;font-variant-numeric:tabular-nums}
+.slprompt{font-size:clamp(20px,5.4vw,26px);font-weight:700;letter-spacing:-.01em}
+.slopt,.sltile{border:2px solid var(--lf);border-bottom-width:4px;border-radius:16px;min-height:56px;font-weight:600;transition:transform var(--mov),border-color var(--mov)}
+.slopt:active:not(:disabled),.sltile:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px;margin-bottom:2px}
+.sltile{min-height:48px}
+@media (hover:hover){.slopt:hover:not(.done):not(.on),.sltile:hover:not(.used):not(.on){border-color:var(--sI)}}
+.slin{border-radius:16px;min-height:60px;border:2px solid var(--lf)}
+.sltilde button{min-width:44px;min-height:44px}
+.slfoot{position:sticky;bottom:0;z-index:4;background:var(--bg);margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.slfoot .btn.big{min-height:54px;font-size:18px;border-radius:16px;padding:0 26px}
+.slfoot .btn:not(.big){min-height:48px;border-radius:14px}
+.slfoot.dos .btn{flex:1}.slfoot.dos .btn:not(.acc){flex:0 0 auto;min-width:112px}
+.slfoot.dos{max-width:492px;width:100%;box-sizing:border-box;margin:0 auto;border-top:0}
+.sllv{border:0;background:var(--hu);padding:4px 8px;border-radius:8px;font-weight:600}
+.slimg{border-radius:24px}.slcard{border-radius:24px}
+.slpbox{border-radius:24px}
+/* Historia del alumno */
+.ssbox{max-width:1000px}
+.sstop{gap:8px}.sschip{border-radius:12px;padding:6px 10px;font-size:14px}.ssh{margin:6px 0 10px;font-size:clamp(22px,6vw,28px);letter-spacing:-.02em}
+.sset{border-left:1px solid var(--ln);border-radius:20px;padding:14px;min-height:76px}
+.sset .sseti{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:color-mix(in srgb,var(--c) 28%,var(--sf))}
+.sset .ssetb{background:var(--hu)}
+.sset.now{border:2px solid var(--sI)}
+.ssitem,.ssbadge{border-radius:18px}
+/* partidas en el móvil del alumno */
+#sGame .opt{border-radius:18px}
+#hwBox,#gBox{border-radius:24px}
+@media (max-width:640px){
+  .slfoot:not(.dos) .btn.big{flex:1 1 100%}.slfoot .sllv+.sp,.slfoot .sllv{display:none}.slfoot.ok .sp,.slfoot.bad .sp{display:none}
+  .slverd{flex:1 1 60%}
+  .slopts{grid-template-columns:1fr}
+  .sstop #ssRep,.sstop #ssRank{min-height:44px}
+}
+.slopts:has(.slopt:nth-child(4)):not(:has(.slopt:nth-child(5))){grid-template-columns:1fr 1fr}
+.ssavb{min-width:44px;min-height:44px;display:grid;place-items:center}
+.stisle b,.stisle small{background:var(--sf);color:var(--ink);border-radius:8px;padding:2px 8px}

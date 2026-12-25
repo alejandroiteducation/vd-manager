@@ -4,6 +4,7 @@
 import sys, json, os, io, csv, tempfile, time
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 URL = "http://localhost:8765/index.html"
 res = []; errs = []
 def ok(name, cond, extra=""):
@@ -40,6 +41,7 @@ def vis(page, sel):
     try: return page.locator(sel).first.is_visible()
     except Exception: return False
 def nav(page, k):
+    if k in ("vlib", "cl", "banks", "vid") and not page.locator(f"[data-nav={k}]:visible").count() and page.locator("[data-nav=mat]:visible").count(): page.locator("[data-nav=mat]:visible").first.click(); page.wait_for_timeout(300)      # v0.44-b1 (R4): en el móvil están dentro de «Material»
     if page.locator(f"[data-nav={k}]:visible").count(): page.locator(f"[data-nav={k}]:visible").first.click()
     else:
         page.locator("[data-nav=more]:visible").first.click(); page.wait_for_timeout(250)
@@ -373,7 +375,7 @@ def run(mobile):
         ok(tag + " L2 volver a la Biblioteca", vis(page, "#pVlib"))
         # ---------- M. estonio ----------
         page.select_option("#lang", "et"); page.wait_for_timeout(400)
-        ok(tag + " M1 interfaz en estonio", "Flashcards" in page.inner_text("#pVlib") and "Uus kaust" in page.inner_text("#pVlib"), page.inner_text("#pVlib")[:200])
+        ok(tag + " M1 interfaz en estonio", "Flashcards" in page.text_content("#pVlib") and "Uus kaust" in page.text_content("#pVlib"), page.inner_text("#pVlib")[:200])
         page.select_option("#lang", "es"); page.wait_for_timeout(300)
         # ---------- N. persistencia ----------
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(900)
@@ -390,7 +392,7 @@ def run(mobile):
             page.keyboard.press("Escape"); page.wait_for_timeout(200)
         ok(tag + " O2 v0.33: la Biblioteca conserva todo (mismas carpetas)", vis(page, "#pVlib") and page.locator("#vlPane [data-k]", has_text="Unidad 1").count() == 1)
         page.select_option("#lang", "et"); page.wait_for_timeout(400)
-        ok(tag + " O3 v0.33 en estonio: «Raamatukogu»", "Raamatukogu" in page.inner_text("#pVlib") and "Uus kaust" in page.inner_text("#pVlib"))
+        ok(tag + " O3 v0.33 en estonio: «Raamatukogu»", "Raamatukogu" in page.text_content("#pVlib") and "Uus kaust" in page.text_content("#pVlib"))
         page.select_option("#lang", "es"); page.wait_for_timeout(300)
         b.close()
 

@@ -6,6 +6,7 @@ spec=importlib.util.spec_from_file_location("t6","test-6b-demo.py"); t6=importli
 sys.argv=[sys.argv[0]]; src=open("test-6b-demo.py",encoding="utf-8").read().split("\nif __name__")[0]
 exec(compile(src,"t6","exec"),t6.__dict__)
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 ok=t6.ok; vis=t6.vis; errs=t6.errs
 def run(mobile):
     tag="M" if mobile else "D"

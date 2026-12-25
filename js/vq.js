@@ -59,7 +59,15 @@
       const l = vo && vo.idioma, ga = QM.articuloDe(g, l), gr = sinTildes(norm(QM.sinArticulo(g, l)));
       if (ga && conVariantes(valids0, { art: false, idioma: l }).some(v => { const va = QM.articuloDe(norm(v), l); return va && va !== ga && sinTildes(norm(QM.sinArticulo(norm(v), l))) === gr; })) return { ok: false, aviso: "articulo" };
     }
+    if (!(vo && vo.idioma && vo.idioma !== "es")) { const a = avisoVerbo(g, conVariantes(valids0, { art: false })); if (a) return { ok: false, aviso: a }; }
     return { ok: false, aviso: null };
+  }
+  /* v0.44-b3 · por qué falla una forma: otro pronombre («tú soy») o falta me, te, le… («a mí gusta»). Solo elige el aviso: el fallo ya está decidido */
+  const VPRO = /^(a (?:mi|ti|el|ella|usted|nosotr[oa]s|vosotr[oa]s|ell[oa]s|ustedes)|yo|tu|el|ella|usted|nosotr[oa]s|vosotr[oa]s|ell[oa]s|ustedes) (?=\S)/, VCLI = /(^| )(me|te|se|le|nos|os|les) /;
+  function avisoVerbo(g, valids) {
+    const G = sinTildes(g), sinP = s => s.replace(VPRO, ""), V0 = valids.map(v => sinTildes(norm(v))).filter(v => VPRO.test(v)); if (!V0.length) return null;
+    if (V0.some(v => VCLI.test(sinP(v)) && sinP(v).replace(VCLI, "$1") === sinP(G))) return "atono";
+    return VPRO.test(G) && V0.some(v => sinP(v) === sinP(G)) ? "pronombre" : null;
   }
   /* 14D · Relaciona: fallos contados con la clave a partir de las parejas probadas (si las hay) */
   function relFallos(I, r) {
@@ -288,7 +296,7 @@
         break;
       }
     }
-    if (!res.ok && res.aviso !== "tilde" && res.aviso !== "articulo") res.aviso = null;
+    if (!res.ok && res.aviso !== "tilde" && !["articulo", "pronombre", "atono"].includes(res.aviso)) res.aviso = null;
     return Object.assign(res, { sol: solDe(I) });
   }
 
@@ -487,7 +495,7 @@
     }
     { const x = trHTML(); if (x) h.splice(prompt ? 1 : 0, 0, x); }                                     // 15E: tipos sin enunciado propio (Ordena, Letras, Clasifica…): bajo el título
     if (IN) h.push(`<div class="qTip vqtip"></div>`);
-    if (RV && res) h.push(`<div class="verdict ${res.ok ? "ok" : "bad"} vqverdict">${res.ok ? "✔ " + esc(T("vqRight")) : "✘ " + esc(T("vqWrong"))}${res.aviso === "tilde" ? `<small>${esc(T(res.ok ? "vqTildeWarn" : "vqTildeBad"))}</small>` : res.aviso === "articulo" ? `<small>${esc(T("b5ArtSlip"))}</small>` : ""}${!res.ok || res.aviso ? `<div class="vqsol">${esc(T("vqSol", { s: I.sol }))}</div>` : ""}${explHTML(I, "vqexpl", "💬")}</div>`);
+    if (RV && res) h.push(`<div class="verdict ${res.ok ? "ok" : "bad"} vqverdict">${res.ok ? "✔ " + esc(T("vqRight")) : "✘ " + esc(T("vqWrong"))}${res.aviso === "tilde" ? `<small>${esc(T(res.ok ? "vqTildeWarn" : "vqTildeBad"))}</small>` : res.aviso === "articulo" ? `<small>${esc(T("b5ArtSlip"))}</small>` : res.aviso === "pronombre" || res.aviso === "atono" ? `<small>${esc(T(res.aviso === "atono" ? "vbAtono" : "vbMira"))}</small>` : ""}${!res.ok || res.aviso ? `<div class="vqsol">${esc(T("vqSol", { s: I.sol }))}</div>` : ""}${explHTML(I, "vqexpl", "💬")}</div>`);
     el.innerHTML = `<div class="vqbox${o.board ? " board" : ""}" data-vqtipo="${tipo}">${h.join("")}</div>`;
     if (ENV.hydrate) ENV.hydrate(el);
     wire(el, I, st, o);

@@ -46,3 +46,14 @@ Solo se consultan cuando el profesor lo pide; se les envía el texto que se va a
 
 - **TartuNLP** · Universidad de Tartu, grupo de procesamiento del lenguaje natural · https://tartunlp.ai · API pública `https://api.tartunlp.ai/translation/v2`. Frases entre estonio, inglés y ruso, y respaldo del español. Desde la v0.40-b6.
 - **MyMemory** · Translated · https://mymemory.translated.net · frases desde el español y último recurso del menú de traducciones.
+
+## Letra — `fonts/onest-*.woff2`
+
+**Onest** · The Onest Project Authors · https://github.com/simpals/onest · **SIL Open Font License 1.1** (texto completo en `fonts/OFL.txt`). Desde la v0.44. Cambio: solo los caracteres de español, estonio, inglés y ruso. Los iconos (`fonts/iconos.woff2`) son dibujos propios de VD Manager.
+
+## Escenarios de Historia — `esc/`
+
+Personajes, objetos, fondos y monumentos: hechos con ChatGPT por encargo de Alejandro López. Mapas, con datos de:
+
+- **Natural Earth** · https://www.naturalearthdata.com · dominio público. Contornos de los países (`esc/*/mapa.webp`, menos piratas).
+- **es-atlas** · Martín González · https://github.com/martgnz/es-atlas · **MIT**. Contornos de las islas Canarias (`esc/piratas/`), con datos del **Instituto Geográfico Nacional de España**, **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/): © Instituto Geográfico Nacional. Cambios: islas suavizadas, coloreadas y algunas agrandadas para que se vean.

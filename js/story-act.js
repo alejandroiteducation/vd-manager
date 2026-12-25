@@ -13,7 +13,7 @@ window.VDStoryAct = function (V, X) {
 
   /* 1 · los archivos */
   async function pide(wid) {
-    return openModal(`<h2>🔁 ${esc(t("syAct"))}</h2><p class="muted" style="font-size:14px">${esc(t(wid ? "syActH1" : "syActH"))}</p>
+    return openModal(`<h2>🔁 ${esc(t("syAct"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t(wid ? "syActH1" : "syActH"))}</p>
       <div class="row"><button class="btn acc" id="acF">📂 ${esc(t("syActF"))}</button><span class="muted" id="acN"></span></div>
       <label class="lbl">${esc(t("syActP"))}</label><textarea class="field w" id="acT" rows="6" placeholder='{"type":"vd-world", …}'></textarea>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="acOk">${esc(t("syActVer"))} ➜</button></div>`,
@@ -48,7 +48,7 @@ window.VDStoryAct = function (V, X) {
         ${nv.length || etn.length ? `<div class="syactb"><b>➕ ${esc(t("syActNue", { n: nv.length }))}</b><ul>${etn.map(z => `<li>${esc(z.e.ico)} <b>${esc(en(c.N, z.e))}</b> <small class="muted">${esc(t("syActEtN"))}</small></li>`).join("")}${nv.map(li).join("")}</ul></div>` : ""}
         ${c.dif.sit || c.dif.fr ? `<p>💬 ${esc(t("syActFr"))}</p>` : ""}</details>`; };
     return openModal(`<h2>🔁 ${esc(t("syActT"))}</h2><p class="syactr"><b>✏ ${camb}</b> ${esc(t("syActR_c"))} · <b>➕ ${nue}</b> ${esc(t("syActR_n"))} · <b>❔ ${falt}</b> ${esc(t("syActR_f"))} · <b>=</b> ${igu} ${esc(t("syActR_i"))}</p>
-      <p class="muted" style="font-size:14px">${esc(t("syActProg"))}</p>
+      <p class="muted" style="font-size:var(--t14)">${esc(t("syActProg"))}</p>
       ${mano ? `<p class="sywarn">✋ ${esc(t("syActManoN", { n: mano }))}</p>` : ""}${sinSaber ? `<p class="sywarn">⚠ ${esc(t("syActNoSe", { n: sinSaber }))}</p>` : ""}
       ${x.miss.length ? `<p class="sywarn">🖼 ${esc(t("syRepMiss", { n: x.miss.length }))}<br><small>${esc(x.miss.join(", "))}</small></p>` : ""}${x.quitadas ? `<p class="sywarn">⚠ ${esc(t("syRepDropped", { n: x.quitadas }))}</p>` : ""}${x.fuera.length ? `<p class="sywarn">⚠ ${esc(t("syActFuera", { n: x.fuera.join(", ") }))}</p>` : ""}
       ${nuevos.length ? `<div class="syactb"><b>🏝 ${esc(t("syActWN"))}</b>${nuevos.map((w, i) => `<label class="row"><input type="checkbox" data-nw="${i}" checked> ${esc(w.ico)} ${esc(w.name)}</label>`).join("")}</div>` : ""}

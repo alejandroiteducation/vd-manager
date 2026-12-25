@@ -102,10 +102,10 @@ window.VDStoryStats = function (V, api) {
   function heat(L) {
     const w = W().find(x => x.id === X.fw) || W()[0]; if (!w) return `<p class="muted">—</p>`;
     const N = nodesOf(w, X.fs), TE = N.filter(n => n.k === "teo");
-    return `<p class="muted" style="font-size:13px">${esc(w.ico + " " + w.name)} · ${esc(t("sstHeatH"))}</p><div class="ssttw"><table class="sstheat"><thead><tr><th></th>${N.map((n, i) => `<th title="${esc(sn(w, n.sub) + " · " + n.name)}">${i + 1}</th>`).join("")}</tr></thead><tbody>
+    return `<p class="muted" style="font-size:var(--t13)">${esc(w.ico + " " + w.name)} · ${esc(t("sstHeatH"))}</p><div class="ssttw"><table class="sstheat"><thead><tr><th></th>${N.map((n, i) => `<th title="${esc(sn(w, n.sub) + " · " + n.name)}">${i + 1}</th>`).join("")}</tr></thead><tbody>
       ${L.map(({ d, m }) => `<tr><th data-sstu="${esc(d.sid)}">${esc(m.u)}</th>${N.map(n => { const x = (d.p.n || {})[n.id]; return `<td class="h${x ? (x.s >= 1 ? x.s : "f") : ""}" title="${esc(n.name)}${x ? ` · ${"★".repeat(x.s || 0) || "✘"} · ${x.best || 0} % · ${x.tries || 0}×` : ""}">${x ? (x.s >= 1 ? x.s : "✘") : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
       <p class="sstleg"><span class="h1">1</span> ★ <span class="h2">2</span> ★★ <span class="h3">3</span> ★★★ <span class="hf">✘</span> ${esc(t("sstHeatF"))}</p>
-      ${TE.length ? `<h3>📜 ${esc(t("sstTeo"))}</h3><p class="muted" style="font-size:13px;margin-top:0">${esc(t("sstTeoH"))}</p><div class="ssttw"><table class="sstt sstteo"><thead><tr><th></th>${TE.map(n => `<th>${esc(n.name)}</th>`).join("")}</tr></thead><tbody>${L.map(({ d, m }) => `<tr data-sstu="${esc(d.sid)}"><td><b>${esc(m.u)}</b></td>${TE.map(n => { const x = (d.p.n || {})[n.id]; return `<td>${x ? teoTxt(x) : "—"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : ""}`;
+      ${TE.length ? `<h3>📜 ${esc(t("sstTeo"))}</h3><p class="muted" style="font-size:var(--t13);margin-top:0">${esc(t("sstTeoH"))}</p><div class="ssttw"><table class="sstt sstteo"><thead><tr><th></th>${TE.map(n => `<th>${esc(n.name)}</th>`).join("")}</tr></thead><tbody>${L.map(({ d, m }) => `<tr data-sstu="${esc(d.sid)}"><td><b>${esc(m.u)}</b></td>${TE.map(n => { const x = (d.p.n || {})[n.id]; return `<td>${x ? teoTxt(x) : "—"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : ""}`;
   }
   /* lectura (tiempo), salidas de la pantalla protegida, nota e intentos */
   const teoTxt = x => `${x.s >= 1 ? "★".repeat(x.s) : x.tries ? "✘" : "…"} · <span title="${esc(t("sstLec"))}">⏱ ${fmtDur(x.lec)}</span> · <span class="${x.sal ? "sywarn" : ""}" title="${esc(t("sstSal"))}">👀 ${x.sal || 0}</span>${x.tries ? ` · ${x.best || 0} % · ${x.tries}×` : ""}`;
@@ -119,7 +119,7 @@ window.VDStoryStats = function (V, api) {
     const qR = Object.entries(qs).sort((a, b) => b[1] - a[1]).slice(0, 10);
     return `<h3>🧩 ${esc(t("sstByType"))}</h3>${tyR.length ? `<div class="sstbars">${tyR.map(x => `<div><span>${(C.QT[x.k] || {}).ico || ""} ${esc(t("syQ_" + x.k))}</span><span class="sstbar big"><i style="width:${x.p}%"></i></span><b>${x.p} %</b><small class="muted">${x.ok}/${x.n}</small></div>`).join("")}</div>` : `<p class="muted">—</p>`}
       <h3>👣 ${esc(t("sstBySteps"))}</h3>${stR.length ? `<ol class="sstol">${stR.map(x => `<li><b>${esc(nodeName(x.id))}</b> <small class="muted">${esc(t("sstStepTxt", { f: x.fail, n: x.n, e: x.err, t: x.tries }))}</small></li>`).join("")}</ol>` : `<p class="muted">—</p>`}
-      <h3>❓ ${esc(t("sstByQ"))}</h3><p class="muted" style="font-size:13px;margin-top:0">${esc(t("sstByQH"))}</p>${qR.length ? `<ol class="sstol">${qR.map(([k, n]) => { const f = qmap[k]; return `<li>${f ? `${(C.QT[f.q.t] || {}).ico || ""} ${esc(api.qText(f.q))} <small class="muted">${esc(f.w.ico + " " + f.w.name)}</small>` : `<span class="muted">${esc(k)}</span>`} · <b>${esc(t("sstNStu", { n }))}</b></li>`; }).join("")}</ol>` : `<p class="muted">—</p>`}`;
+      <h3>❓ ${esc(t("sstByQ"))}</h3><p class="muted" style="font-size:var(--t13);margin-top:0">${esc(t("sstByQH"))}</p>${qR.length ? `<ol class="sstol">${qR.map(([k, n]) => { const f = qmap[k]; return `<li>${f ? `${(C.QT[f.q.t] || {}).ico || ""} ${esc(api.qText(f.q))} <small class="muted">${esc(f.w.ico + " " + f.w.name)}</small>` : `<span class="muted">${esc(k)}</span>`} · <b>${esc(t("sstNStu", { n }))}</b></li>`; }).join("")}</ol>` : `<p class="muted">—</p>`}`;
   }
   function wire(el, L) {
     el.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; if (X.sort === k) X.dir = -X.dir; else { X.sort = k; X.dir = k === "u" ? 1 : -1; } api.rerender(); });
@@ -204,7 +204,7 @@ window.VDStoryStats = function (V, api) {
         <label><select class="field" id="shS"></select></label></div>
       <div class="row"><label><select class="field" id="shG"><option value="all">${esc(t("sstHwGoalA"))}</option><option value="stars">${esc(t("sstHwGoalSx"))}</option></select></label><label id="shNW" style="display:none">⭐ <input class="field num" type="number" id="shN" min="1" max="300" value="10"></label></div>
       <label class="lbl">⏰ ${esc(t("sstHwDue"))}</label><input class="field" type="datetime-local" id="shD" value="${toInput(due.getTime())}">
-      <p class="muted" style="font-size:13px">${esc(t("sstHwNote"))}</p>
+      <p class="muted" style="font-size:var(--t13)">${esc(t("sstHwNote"))}</p>
       <p id="shErr" class="err"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="shOk">💾 ${esc(t("save"))}</button></div>`,
       { onOpen: (m, done) => { const g = m.querySelector("#shG"); g.onchange = () => { m.querySelector("#shNW").style.display = g.value === "stars" ? "" : "none"; };
         const sw = m.querySelector("#shW"), pinta = () => { const w = Ws.find(x => x.id === sw.value); m.querySelector("#shS").innerHTML = `<option value="">${esc(t("sstAllSubs"))}</option>` + (w ? VI.visibles(w).map(e => `<option value="${esc(e.id)}"${e.id === X.fs ? " selected" : ""}>${esc(e.ico + " " + VI.etName(w, e))}</option>`).join("") : ""); }; sw.onchange = pinta; pinta();
@@ -227,7 +227,7 @@ window.VDStoryStats = function (V, api) {
   }
   function repList() {
     const L = Object.entries(X.rep).filter(([, r]) => r && r.st === X.stId && (!X.grp || r.grp === X.grp)).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-    return `<p class="muted" style="font-size:13px;margin-top:0">${esc(t("sstRepH"))}</p>${L.map(([id, r]) => { const v = verify(r), s = r.snap || {};
+    return `<p class="muted" style="font-size:var(--t13);margin-top:0">${esc(t("sstRepH"))}</p>${L.map(([id, r]) => { const v = verify(r), s = r.snap || {};
       return `<div class="sstrep${r.seen ? "" : " new"}"><div class="row"><b>${esc(r.u || "?")}</b><small class="muted">${fmtWhen(r.at)}</small><span class="sp"></span>
           <span class="chip ${v === true ? "okc" : v === false ? "warn" : ""}">${v === true ? "✔ " + esc(t("sstMatch")) : v === false ? "⚠ " + esc(t("sstNoMatch")) : "… " + esc(t("sstNoData"))}</span></div>
         <p class="sstsnap">${esc(t("ssLvl", { n: s.lvl || 1 }))} · ${s.xp || 0} XP · ⭐ ${s.stars || 0} · ✅ ${s.done || 0} · 🔥 ${s.streak || 0} · ⏱ ${fmtDur(s.ms)}</p>

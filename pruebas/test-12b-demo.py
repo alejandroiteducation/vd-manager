@@ -3,6 +3,7 @@
 import sys, json, os
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-12a-demo.py")).read().split("def run(mobile):")[0]
 ns = {}; exec(src, ns)
 login, nav, menu, story, me = ns["login"], ns["nav"], ns["menu"], ns["story"], ns["me"]
@@ -72,7 +73,9 @@ def step(p, good=True):
         else: return "nogo:" + t
     p.wait_for_selector(".slwrap #slNext", timeout=3000); p.wait_for_timeout(80)
     return t
-def nxt(p): p.locator(".slwrap #slNext").click(); p.wait_for_timeout(150)
+def nxt(p):
+    p.locator(".slwrap #slNext").click(); p.wait_for_timeout(150)
+    p.evaluate("() => { const e = document.querySelector('.slwrap .slend'); if (e) e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }"); p.wait_for_timeout(60)      # v0.44: el final se anima; un toque lo deja puesto
 def cur(p): return p.evaluate("VDLesson._last && VDLesson._last._S.cur ? VDLesson._last._S.cur.q.t : null")
 
 def setup(p, cfg=None):
@@ -193,7 +196,7 @@ def run(mobile):
         for _ in range(20):
             if not p.locator(".slwrap .slq").count(): break
             step(p, False); nxt(p)
-        ok(tag + " F3 jefe (prueba): todo mal → «El jefe ha ganado» y sin repetir falladas", "jefe ha ganado" in p.inner_text(".slwrap").lower() and "Necesitas un 70 %" in p.inner_text(".slwrap"))
+        ok(tag + " F3 jefe (prueba): todo mal → «El jefe ha ganado» y sin repetir falladas", "jefe ha ganado" in p.inner_text(".slwrap").lower() and "70 %" in p.inner_text(".slwrap") and "aciertos más" in p.inner_text(".slwrap"))      # v0.44: la meta va en la barra y se dice cuántos aciertos faltan
         nxt(p)
         # ---------- G. jefe Tenis y Flota ----------
         for mode, name in (("tenis", "Tenis"), ("flota", "Flota")):

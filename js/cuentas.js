@@ -133,7 +133,7 @@ window.VDCuentas = function (V, X) {
       <form id="pfForm"><label class="lbl" for="pfMail">${esc(t("cuMailL"))}</label><input class="field w" id="pfMail" type="email" maxlength="120" autocomplete="username" value="${esc(old)}">
       <label class="lbl" for="pfPw">${esc(t(nw ? "cuPwNew" : "cuPwL"))}</label><div class="pwrow"><input class="field w" id="pfPw" type="password" maxlength="64" autocomplete="${nw ? "new-password" : "current-password"}"><button class="btn icon" data-eye="pfPw" type="button" aria-label="${esc(t("cuEye"))}">👁</button></div>
       <button class="btn acc" id="pfGo" type="submit" style="width:100%;margin-top:12px">${esc(t(nw ? "cuCreate" : "cuEnter"))}</button></form><p class="msg" id="pfMsg"></p>
-      ${nw ? `<p class="muted" style="font-size:14px">${esc(t("cuNewH"))}</p>` : `<button class="btn small" id="pfForgot">${esc(t("cuForgot"))}</button>`}
+      ${nw ? `<p class="muted" style="font-size:var(--t14)">${esc(t("cuNewH"))}</p>` : `<button class="btn small" id="pfForgot">${esc(t("cuForgot"))}</button>`}
       <hr class="cuhr"><button class="btn" id="pfGoogle" style="width:100%">${esc(t("cuGoogle"))}</button>`;
     $("pfBox").querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { PW.mode = b.dataset.pf; drawPw(); });
     $("pfForm").onsubmit = e => { e.preventDefault(); goPw(); };
@@ -160,10 +160,10 @@ window.VDCuentas = function (V, X) {
   function renderAcc(el) {
     if (!el) return; const u = G.u; if (!u || !G.in) { el.innerHTML = ""; return; }
     const g = (u.provs || []).includes("google.com"), pw = (u.provs || []).includes("password");
-    el.innerHTML = `<h2>👤 ${esc(t("cuAccT"))}</h2><p style="font-size:17px"><b>${esc((V.user || {}).name || "")}</b>${u.mail ? `<br><span class="muted">${esc(u.mail)}</span>` : ""}</p>
+    el.innerHTML = `<h2>👤 ${esc(t("cuAccT"))}</h2><p style="font-size:var(--tx)"><b>${esc((V.user || {}).name || "")}</b>${u.mail ? `<br><span class="muted">${esc(u.mail)}</span>` : ""}</p>
       <p>${esc(t("cuHow"))} ${g ? "✔ Google" : ""}${g && pw ? " · " : ""}${pw ? "✔ " + esc(t("cuPwWord")) : ""}${A.on ? ` · 🛡 ${esc(t("cuIsAdm"))}` : ""}</p>
-      ${pw ? `<div class="row"><button class="btn" id="acPw">🔑 ${esc(t("cuPwChange"))}</button></div><p class="muted" style="font-size:14px">${esc(t("cuPwChangeH", { mail: u.mail || "" }))}</p>`
-        : legacy() ? "" : `<div class="row"><button class="btn acc" id="acAdd">🔑 ${esc(t("cuPwAdd"))}</button></div><p class="muted" style="font-size:14px">${esc(t(A.on ? "cuPwAddAdm" : "cuPwAddH"))}</p>`}<p class="msg" id="acMsg"></p>`;
+      ${pw ? `<div class="row"><button class="btn" id="acPw">🔑 ${esc(t("cuPwChange"))}</button></div><p class="muted" style="font-size:var(--t14)">${esc(t("cuPwChangeH", { mail: u.mail || "" }))}</p>`
+        : legacy() ? "" : `<div class="row"><button class="btn acc" id="acAdd">🔑 ${esc(t("cuPwAdd"))}</button></div><p class="muted" style="font-size:var(--t14)">${esc(t(A.on ? "cuPwAddAdm" : "cuPwAddH"))}</p>`}<p class="msg" id="acMsg"></p>`;
     if ($("acPw")) $("acPw").onclick = async () => { try { await B.accReset(u.mail, V.lang()); msg($("acMsg"), "cuForgotOk", "ok", { mail: u.mail }); } catch (e) { fail($("acMsg"), e); } };
     if ($("acAdd")) $("acAdd").onclick = addPw;
   }
@@ -235,7 +235,7 @@ window.VDCuentas = function (V, X) {
   }
   async function invite() {
     const r = await openModal(`<h2>➕ ${esc(t("cuInvite"))}</h2><label for="ivN">${esc(t("cuInvFor"))}</label><input class="field w" id="ivN" maxlength="80"><label for="ivM">${esc(t("cuInvMail"))}</label><input class="field w" id="ivM" type="email" maxlength="120" autocomplete="off">
-      <p class="muted" style="font-size:14px">${esc(t("cuInvH"))}</p><p class="msg" id="ivMsg"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ivGo">${esc(t("cuInvMake"))}</button></div>`,
+      <p class="muted" style="font-size:var(--t14)">${esc(t("cuInvH"))}</p><p class="msg" id="ivMsg"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ivGo">${esc(t("cuInvMake"))}</button></div>`,
       { sticky: true, onOpen: (m, done) => { m.querySelector("#ivGo").onclick = () => { const mail = $("ivM").value.trim().toLowerCase(), nota = $("ivN").value.trim(); if (mail && (!okMail(mail) || isStuMail(mail))) return msg($("ivMsg"), "cuMailBad", "bad"); done({ mail, nota }); }; } });
     if (!r) return; const c = code20(), now = B.now();
     try { await B.set("tinv/" + c, { exp: now + 7 * DAY, ...(r.mail ? { mail: r.mail } : {}), ...(r.nota ? { nota: r.nota } : {}), at: now }); } catch (e) { console.error(e); return toast(t("saveError"), true); }

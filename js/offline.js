@@ -84,7 +84,7 @@ window.VDOff = function (V) {
     toast("⏳ " + t("loading")); let N; try { N = await nodos(); } catch (e) { console.error(e); return toast(t("exportFail"), true); }
     const n = cuenta(N), sum = o => Object.values(o).reduce((s, m) => s + ((m && m.size) || 0), 0), peso = (sum(N.images) + sum(N.auds)) * 1.35 + JSON.stringify(N).length + 4.8e6, carpeta = !!window.showDirectoryPicker; let dir = carpeta ? await K.get("dir").catch(() => null) : null;
     const name = "vd-manager-copia-" + new Date().toISOString().slice(0, 10) + ".vdm";
-    await openModal(`<h2>📤 ${esc(t("ofExp"))}</h2><p>${esc(t("ofExpH"))}</p><p style="font-size:18px"><b>${resumen(n)}</b> · ${esc(t("ofPeso", { mb: mb(peso) }))}</p><p class="cunote">🔓 ${esc(t("ofSinPw"))}</p>
+    await openModal(`<h2>📤 ${esc(t("ofExp"))}</h2><p>${esc(t("ofExpH"))}</p><p style="font-size:var(--t18)"><b>${resumen(n)}</b> · ${esc(t("ofPeso", { mb: mb(peso) }))}</p><p class="cunote">🔓 ${esc(t("ofSinPw"))}</p>
       ${carpeta ? `<p id="ofDir">${dir ? "📁 " + esc(t("ofDirOk", { d: dir.name })) + ` <button class="btn small" id="ofDirX">${esc(t("ofDirCh"))}</button>` : esc(t("ofDirNo"))}</p>` : `<p class="muted">${esc(t("ofDesc"))}</p>`}
       <div class="cpprog" id="ofPr" role="progressbar" aria-label="${esc(t("ofExp"))}" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div><p class="msg" id="ofM"></p><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="ofGo">📤 ${esc(t("ofSave"))}</button></div>`,
       { sticky: true, onOpen: (m, done) => {
@@ -137,7 +137,7 @@ window.VDOff = function (V) {
   /* botones de la portada y de la pantalla «Sin conexión» */
   async function pinta() {
     const m = await meta(); ["ofHome", "ofOff", "ofGate", "ofSetO"].forEach(id => { const h = $(id); if (!h) return;
-      h.innerHTML = m ? `<button class="btn${id === "ofOff" ? " acc" : ""}" data-of="go">📂 ${esc(t("ofGoOn", { d: fecha(m.at) }))}</button><div class="row c"><button class="btn small" data-of="open">${esc(t("ofOther"))}</button><button class="btn small" data-of="del">🗑 ${esc(t("ofDel"))}</button></div>` : `<button class="btn${id === "ofOff" ? " acc" : " small"}" data-of="open">📂 ${esc(t("ofOpen"))}</button><p class="muted" style="font-size:14px;margin:4px 0">${esc(t(id === "ofSetO" ? "ofOpenS" : "ofOpenH"))}</p>`;
+      h.innerHTML = m ? `<button class="btn${id === "ofOff" ? " acc" : ""}" data-of="go">📂 ${esc(t("ofGoOn", { d: fecha(m.at) }))}</button><div class="row c"><button class="btn small" data-of="open">${esc(t("ofOther"))}</button><button class="btn small" data-of="del">🗑 ${esc(t("ofDel"))}</button></div>` : `<button class="btn${id === "ofOff" ? " acc" : " small"}" data-of="open">📂 ${esc(t("ofOpen"))}</button><p class="muted" style="font-size:var(--t14);margin:4px 0">${esc(t(id === "ofSetO" ? "ofOpenS" : "ofOpenH"))}</p>`;
       h.querySelectorAll("[data-of]").forEach(b => b.onclick = () => ({ go: seguir, open: abrir, del: borrar })[b.dataset.of]()); });
   }
 
@@ -192,7 +192,7 @@ window.VDOff = function (V) {
   function ajustes(el) {
     if (!el) return; const b = (id, x, c = "") => `<button class="btn ${c}" id="${id}">${x}</button>`;
     el.innerHTML = L.on ? `<h2>📴 ${esc(t("ofBar", { d: fecha(L.meta.at) }))}</h2><p>${resumen(L.meta.n)}</p><p class="muted">${esc(t("ofLocalH"))}</p><div class="row">${b("ofS1", "📂 " + esc(t("ofOther")))}${b("ofS2", "🗑 " + esc(t("ofDel")), "bad")}</div>`
-      : `<h2>📤 ${esc(t("ofT"))}</h2><p>${esc(t("ofTH"))}</p><div class="row">${b("ofS3", "📤 " + esc(t("ofExp")), "acc")}${b("ofS4", "♻ " + esc(t("ofRest")))}</div><p class="muted" style="font-size:14px">${esc(t("ofRestH"))}</p><div class="ofbox" id="ofSetO"></div>`; if (!L.on) pinta();      // b1.1: también con la sesión iniciada
+      : `<h2>📤 ${esc(t("ofT"))}</h2><p>${esc(t("ofTH"))}</p><div class="row">${b("ofS3", "📤 " + esc(t("ofExp")), "acc")}${b("ofS4", "♻ " + esc(t("ofRest")))}</div><p class="muted" style="font-size:var(--t14)">${esc(t("ofRestH"))}</p><div class="ofbox" id="ofSetO"></div>`; if (!L.on) pinta();      // b1.1: también con la sesión iniciada
     const on = (id, f) => { if ($(id)) $(id).onclick = f; }; on("ofS1", async () => { await L.guarda(); abrir(); }); on("ofS2", async () => { await L.guarda(); borrar(); }); on("ofS3", exportar); on("ofS4", restaurar);
   }
 

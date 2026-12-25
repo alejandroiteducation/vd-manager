@@ -75,17 +75,17 @@ window.VDStudents = function (V) {
     const newI = I.filter(x => !x.sid), recI = I.filter(x => x.sid);
     el.innerHTML = `<div class="row"><h2 style="margin:0">${esc(t("stuTitle"))}</h2><span class="sp"></span>
         <button class="btn acc small" id="sNewCodes">➕ ${esc(t("stuCodesBtn"))}</button></div>
-      <p class="muted" style="font-size:14px;margin-top:4px">${esc(t("stuHelp"))}</p>
+      <p class="muted" style="font-size:var(--t14);margin-top:4px">${esc(t("stuHelp"))}</p>
       <div class="chips" style="margin:8px 0 12px">${chip("all", t("stuAll"))}${gs.map(g => chip(g.id, g.name)).join("")}${count(stu, "none") || !gs.length ? chip("none", t("noGroup")) : ""}</div>
       ${newI.length ? `<div class="stubox"><div class="row" style="margin:0 0 6px"><b>${esc(t("stuPending", { n: newI.length }))}</b><span class="sp"></span>
           <button class="btn small" id="sPrintAll">🖨 ${esc(t("stuPrint"))}</button>${newI.some(x => x.exp < now) ? `<button class="btn small" id="sRegen">♻ ${esc(t("stuRegenExp"))}</button>` : ""}<button class="btn small bad" id="sVoidAll">${esc(t("stuVoidAll"))}</button></div>
         <div class="codegrid">${newI.map(x => `<div class="codechip${x.exp < now ? " exp" : ""}"><b>${esc(x.code)}</b><span class="muted">${esc(TS.grp === "all" ? (gName(x.grp) || t("noGroup")) + " · " : "")}${esc(x.exp < now ? t("stuExpired") : t("stuExpires", { d: fmtDay(x.exp) }))}</span><button class="btn icon" data-imore="${esc(x.code)}" aria-label="${esc(t("actions"))}">⋯</button></div>`).join("")}</div></div>` : ""}
       ${recI.length ? `<div class="stubox"><b>${esc(t("stuRecPending"))}</b><div class="codegrid" style="margin-top:6px">${recI.map(x => `<div class="codechip${x.exp < now ? " exp" : ""}"><b>${esc(x.code)}</b><span class="muted">🔑 ${esc(x.u || "")} · ${esc(x.exp < now ? t("stuExpired") : t("stuExpires", { d: fmtDay(x.exp) }))}</span><button class="btn icon" data-imore="${esc(x.code)}" aria-label="${esc(t("actions"))}">⋯</button></div>`).join("")}</div></div>` : ""}
-      <div class="row" style="margin:14px 0 6px"><b style="font-size:18px">${esc(t("stuCount", { n: S.length }))}</b>${(() => { const nn = S.filter(nickNew).length; return nn ? `<span class="chip warn" id="stuNickNew" style="margin-left:10px">🆕 ${esc(t("stuNickNewN", { n: nn }))}</span>` : ""; })()}</div>
+      <div class="row" style="margin:14px 0 6px"><b style="font-size:var(--t18)">${esc(t("stuCount", { n: S.length }))}</b>${(() => { const nn = S.filter(nickNew).length; return nn ? `<span class="chip warn" id="stuNickNew" style="margin-left:10px">🆕 ${esc(t("stuNickNewN", { n: nn }))}</span>` : ""; })()}</div>
       ${S.length ? `<div class="stulist"><div class="sturow head"><span></span><span>${esc(t("stuUser"))}</span><span>${esc(t("group"))}</span><span>${esc(t("stuJoined"))}</span><span>${esc(t("stuLast"))}</span><span></span></div>
         ${S.map(s => `<div class="sturow${s.blk ? " blk" : ""}">${V.avImg(s.av)}<b class="su">${esc(s.u)}${s.blk ? " ⛔" : ""}${realName(s.sid) ? `<small class="sureal">👤 ${esc(realName(s.sid))}</small>` : ""}${s.nick ? `<small class="sunick${nickNew(s) ? " new" : ""}">${nickNew(s) ? "🆕 " : ""}🏷 ${esc(s.nick)}${s.nickLock ? " 🔒" : ""}</small>` : s.nickLock ? `<small class="sunick">🔒</small>` : ""}</b><span>${esc(gName(s.grp) || t("noGroup"))}</span><span class="muted">${esc(fmtDay(s.at))}</span><span class="muted">${esc(fmtWhen(s.last))}</span><button class="btn icon" data-smore="${esc(s.sid)}" aria-label="${esc(t("actions"))}">⋯</button></div>`).join("")}</div>`
         : `<div class="empty muted">${esc(t(stu.length ? "stuNoneHere" : "stuEmpty"))}</div>`}
-      <p class="muted" style="font-size:13px">🔒 ${esc(t("stuPrivacy"))}</p>`;
+      <p class="muted" style="font-size:var(--t13)">🔒 ${esc(t("stuPrivacy"))}</p>`;
   }
   document.addEventListener("click", e => {
     const root = e.target.closest("#pStu"); if (!root) return;
@@ -105,9 +105,9 @@ window.VDStudents = function (V) {
   }
   async function codesModal() {
     const gs = V.groups(), last = TS.grp !== "all" && TS.grp !== "none" ? TS.grp : LSget0("vdmGroup", "");
-    const r = await openModal(`<h2>${esc(t("stuCodesT"))}</h2><p class="muted" style="font-size:14px">${esc(t("stuCodesHelp"))}</p>
+    const r = await openModal(`<h2>${esc(t("stuCodesT"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("stuCodesHelp"))}</p>
       <label>${esc(t("group"))}</label><select class="field w" id="cG"><option value="">${esc(t("noGroup"))}</option>${gs.map(g => `<option value="${g.id}"${g.id === last ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
-      ${gs.length ? "" : `<p class="muted" style="font-size:13px">${esc(t("roomNoGroups"))}</p>`}
+      ${gs.length ? "" : `<p class="muted" style="font-size:var(--t13)">${esc(t("roomNoGroups"))}</p>`}
       <label>${esc(t("stuHowMany"))}</label><input class="field" id="cN" type="number" min="1" max="40" value="20" style="width:120px">
       <p class="msg bad" id="cErr"></p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="cOk">${esc(t("stuGenerate"))}</button></div>`,
@@ -121,7 +121,7 @@ window.VDStudents = function (V) {
     catch (e) { console.error(e); toast(t("saveError"), true); }
     if (!made.length) return;
     if (r.grp) { TS.grp = r.grp; render(); }
-    const go = await openModal(`<h2>${esc(t("stuMadeT", { n: made.length }))}</h2><p style="font-size:16px">${esc(t("stuMadeHelp"))}</p>
+    const go = await openModal(`<h2>${esc(t("stuMadeT", { n: made.length }))}</h2><p style="font-size:var(--tx)">${esc(t("stuMadeHelp"))}</p>
       <div class="codegrid">${made.map(c => `<div class="codechip"><b>${esc(c)}</b></div>`).join("")}</div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button><button class="btn small acc" id="pOk">🖨 ${esc(t("stuPrint"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelector("#pOk").onclick = () => done(true); } });
@@ -200,7 +200,7 @@ window.VDStudents = function (V) {
   const realName = sid => ((TS.roster || {})[sid] || {}).name || "";
   async function editRealName(sid) {
     const s = TS.students[sid] || {};
-    const r = await openModal(`<h2>👤 ${esc(t("stuRealName"))} · ${esc(s.u || "")}</h2><p class="muted" style="font-size:14px">${esc(t("stuRealNameH"))}</p>
+    const r = await openModal(`<h2>👤 ${esc(t("stuRealName"))} · ${esc(s.u || "")}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("stuRealNameH"))}</p>
       <input class="field w" id="rnN" maxlength="60" value="${esc(realName(sid))}"><div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="rnOk">${esc(t("save"))}</button></div>`,
       { onOpen: (m, done) => { const i = m.querySelector("#rnN"); i.focus(); m.querySelector("#rnOk").onclick = () => done({ v: i.value.trim() }); i.onkeydown = e => { if (e.key === "Enter") done({ v: i.value.trim() }); }; } });
     if (!r) return; await B.set(`teachers/${me().uid}/roster/${sid}`, r.v ? { name: r.v.slice(0, 60) } : null); toast(t("savedOk"));
@@ -225,7 +225,7 @@ window.VDStudents = function (V) {
   async function renameStudent(sid) {
     const s = TS.students[sid]; if (!s) return;
     const r = await openModal(`<h2>${esc(t("stuRenameT", { u: s.u }))}</h2><input class="field w" id="rU" maxlength="16" value="${esc(s.u)}" autocomplete="off" spellcheck="false">
-      <p class="muted" style="font-size:13px">${esc(t("accUserRules"))}</p><p class="msg bad" id="rErr"></p>
+      <p class="muted" style="font-size:var(--t13)">${esc(t("accUserRules"))}</p><p class="msg bad" id="rErr"></p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="rOk">${esc(t("save"))}</button></div>`,
       { sticky: true, onOpen: (m, done) => { const i = m.querySelector("#rU"), err = m.querySelector("#rErr"); i.focus(); i.select();
         const ok = async () => { const u = i.value.trim(); err.textContent = "";
@@ -254,9 +254,9 @@ window.VDStudents = function (V) {
   }
   async function showRecovery(code, d) {
     let svg = ""; try { await V.loadScript("qr"); svg = V.qrSvg(altaLink(code)); } catch (e) {}
-    const a = await openModal(`<h2>🔑 ${esc(t("stuRecT", { u: d.u }))}</h2><p style="font-size:16px">${esc(t("stuRecHelp"))}</p>
+    const a = await openModal(`<h2>🔑 ${esc(t("stuRecT", { u: d.u }))}</h2><p style="font-size:var(--tx)">${esc(t("stuRecHelp"))}</p>
       <div class="pinbox"><div class="pin" style="letter-spacing:8px">${esc(code)}</div>${svg ? `<div style="width:180px;margin:6px auto 0">${svg}</div>` : ""}
-      <p class="muted" style="font-size:14px;margin:6px 0 0;overflow-wrap:anywhere">${esc(altaLink(code))}</p></div>
+      <p class="muted" style="font-size:var(--t14);margin:6px 0 0;overflow-wrap:anywhere">${esc(altaLink(code))}</p></div>
       <div class="mbtns"><button class="btn small" data-a="copy">📋 ${esc(t("copyLink"))}</button><button class="btn small" data-a="print">🖨 ${esc(t("stuPrintOne"))}</button><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
       { onOpen: (m, done) => { m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => done(b.dataset.a)); } });
     if (a === "copy") copyText(altaLink(code));
@@ -295,14 +295,14 @@ window.VDStudents = function (V) {
   async function deleteStudent(sid) {
     const s0 = TS.students[sid]; if (!s0) return;
     let P = null; try { P = await deletePlan(sid); } catch (e) { console.error(e); P = { fails: ["students/" + sid] }; }
-    if (P && P.fails && P.fails.length) return openModal(`<h2>🗑 ${esc(t("delTitle", { u: s0.u }))}</h2><p class="lbbad" style="font-size:17px">⚠ ${esc(t("delReadFail"))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`);
+    if (P && P.fails && P.fails.length) return openModal(`<h2>🗑 ${esc(t("delTitle", { u: s0.u }))}</h2><p class="lbbad" style="font-size:var(--tx)">⚠ ${esc(t("delReadFail"))}</p><div class="mbtns"><button class="btn small acc" data-close>${esc(t("ok"))}</button></div>`);
     if (!P) return;
     const { n } = P, li = (ico, k, p) => `<li>${ico} ${esc(t(k, p))}</li>`;
     const what = [li("👤", "delWhatProfile", { u: s0.u }), n.real ? li("🪪", "delWhatReal") : "", li("📝", "delWhatHw", { n: n.hw }), n.grades ? li("✏", "delWhatGrades", { n: n.grades }) : "",
       li("🗺", "delWhatStory", { n: n.story }), n.rep ? li("📤", "delWhatRep", { n: n.rep }) : "", li("🃏", "delWhatAlbum", { n: n.cromos }), n.inv ? li("🔑", "delWhatInv", { n: n.inv }) : "",
       n.links ? li("🔗", "delWhatLinks", { n: n.links }) : "", li("🔐", "delWhatAcc")].join("");
     const a = await openModal(`<h2>🗑 ${esc(t("delTitle", { u: s0.u }))}</h2><p>${esc(t("delIntro"))}</p><ul class="delwhat">${what}</ul>
-      <p class="muted" style="font-size:14px">${esc(t("delKeep"))}</p><p class="lbbad" style="font-size:16px">⚠ ${esc(t("delNoUndo"))}</p>
+      <p class="muted" style="font-size:var(--t14)">${esc(t("delKeep"))}</p><p class="lbbad" style="font-size:var(--tx)">⚠ ${esc(t("delNoUndo"))}</p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button>${s0.blk ? "" : `<button class="btn small" data-a="blk">⛔ ${esc(t("stuBlock"))}</button>`}<button class="btn small bad" data-a="del" id="delGo">🗑 ${esc(t("delAll"))}</button></div>`,
       { onOpen: (m, done) => m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => done(b.dataset.a)) });
     if (a === "blk") return toggleBlock(sid);
@@ -342,17 +342,17 @@ window.VDStudents = function (V) {
   function renderAlta() {
     const el = $("alBox"); if (!el) return;
     const rec = AL.inv && AL.inv.sid;
-    if (AL.step === "code") el.innerHTML = `<p style="font-size:17px;margin-top:0">${esc(t("altaCodeHelp"))}</p>
-      <input class="field w" id="alCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(AL.code)}" placeholder="ABC234" style="font-size:30px;text-align:center;letter-spacing:6px;text-transform:uppercase">
+    if (AL.step === "code") el.innerHTML = `<p style="font-size:var(--tx);margin-top:0">${esc(t("altaCodeHelp"))}</p>
+      <input class="field w" id="alCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(AL.code)}" placeholder="ABC234" style="font-size:var(--t28);text-align:center;letter-spacing:6px;text-transform:uppercase">
       <button class="btn acc" id="alNext1" style="width:100%;margin-top:10px">${esc(t("next"))} ➜</button><p class="msg" id="alMsg"></p>`;
-    else if (AL.step === "user") el.innerHTML = `${AL.inv.gname ? `<p class="muted" style="font-size:17px;margin:0 0 6px">${esc(t("group"))}: <b>${esc(AL.inv.gname)}</b></p>` : ""}
-      ${rec ? `<p style="font-size:18px;margin:0 0 6px">${esc(t("altaRecFor"))}</p><div class="bigname">👤 ${esc(AL.inv.u || "")}</div>`
-        : `<label class="lbl">${esc(t("accUser"))}</label><input class="field w" id="alU" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(AL.u)}" style="font-size:22px;text-align:center">
-           <p class="muted" style="font-size:13px;margin:4px 0 0">${esc(t("accUserRules"))}</p>`}
-      <label class="lbl">${esc(t(rec ? "accNewPw" : "accPw"))}</label><div class="pwrow"><input class="field w" id="alPw" type="password" maxlength="64" autocomplete="new-password" value="${esc(AL.pw)}" style="font-size:22px;text-align:center"><button class="btn icon" data-eye="alPw" type="button">👁</button></div>
-      <p class="muted" style="font-size:13px;margin:4px 0 0">${esc(t("accPwRules"))}</p>
+    else if (AL.step === "user") el.innerHTML = `${AL.inv.gname ? `<p class="muted" style="font-size:var(--tx);margin:0 0 6px">${esc(t("group"))}: <b>${esc(AL.inv.gname)}</b></p>` : ""}
+      ${rec ? `<p style="font-size:var(--t18);margin:0 0 6px">${esc(t("altaRecFor"))}</p><div class="bigname">👤 ${esc(AL.inv.u || "")}</div>`
+        : `<label class="lbl">${esc(t("accUser"))}</label><input class="field w" id="alU" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(AL.u)}" style="font-size:var(--t24);text-align:center">
+           <p class="muted" style="font-size:var(--t13);margin:4px 0 0">${esc(t("accUserRules"))}</p>`}
+      <label class="lbl">${esc(t(rec ? "accNewPw" : "accPw"))}</label><div class="pwrow"><input class="field w" id="alPw" type="password" maxlength="64" autocomplete="new-password" value="${esc(AL.pw)}" style="font-size:var(--t24);text-align:center"><button class="btn icon" data-eye="alPw" type="button">👁</button></div>
+      <p class="muted" style="font-size:var(--t13);margin:4px 0 0">${esc(t("accPwRules"))}</p>
       <button class="btn acc" id="alNext2" style="width:100%;margin-top:12px">${esc(t(rec ? "save" : "next"))} ➜</button><p class="msg" id="alMsg"></p>`;
-    else if (AL.step === "av") el.innerHTML = `<div class="bigname">👤 ${esc(AL.u)}</div><p style="font-size:17px;margin:6px 0">${esc(t("altaAvHelp"))}</p>
+    else if (AL.step === "av") el.innerHTML = `<div class="bigname">👤 ${esc(AL.u)}</div><p style="font-size:var(--tx);margin:6px 0">${esc(t("altaAvHelp"))}</p>
       <div class="subtabs" style="justify-content:center"><button class="tab${AL.tab === "normal" ? " on" : ""}" data-altab="normal">${esc(t("avNormal"))}</button><button class="tab${AL.tab === "people" ? " on" : ""}" data-altab="people">${esc(t("avPeople"))}</button><button class="tab${AL.tab === "flags" ? " on" : ""}" data-altab="flags">${esc(t("avFlags"))}</button></div>
       <div class="avgrid" id="alAv">${avButtons(AL.tab, AL.av)}</div>
       <button class="btn acc" id="alCreate" style="width:100%;margin-top:12px" ${AL.av ? "" : "disabled"}>${esc(t("altaCreate"))}</button><p class="msg" id="alMsg"></p>`;
@@ -464,12 +464,12 @@ window.VDStudents = function (V) {
   function renderMe() {
     const el = $("meBox"); if (!el || !$("sMe").classList.contains("on")) return;
     const s = MEP.s;
-    if (MEP.gone) { el.innerHTML = `<p class="lbbad" style="font-size:19px">${esc(t("meGone"))}</p><button class="btn acc" id="meOut">${esc(t("logout"))}</button>`; return; }
+    if (MEP.gone) { el.innerHTML = `<p class="lbbad" style="font-size:var(--t18)">${esc(t("meGone"))}</p><button class="btn acc" id="meOut">${esc(t("logout"))}</button>`; return; }
     if (!s) { el.innerHTML = `<p class="muted">${esc(t("loading"))}</p>`; return; }
-    if (s.blk) { el.innerHTML = `${V.avImg(s.av, "bigav")}<h1 style="margin:10px 0 2px">${esc(s.u)}</h1><p class="lbbad" style="font-size:19px">⛔ ${esc(t("meBlocked"))}</p><button class="btn" id="meOut">${esc(t("logout"))}</button>`;
+    if (s.blk) { el.innerHTML = `${V.avImg(s.av, "bigav")}<h1 style="margin:10px 0 2px">${esc(s.u)}</h1><p class="lbbad" style="font-size:var(--t18)">⛔ ${esc(t("meBlocked"))}</p><button class="btn" id="meOut">${esc(t("logout"))}</button>`;
       if (window.SSTORY) SSTORY.stuOff(); return; }
     el.innerHTML = `${V.avImg(s.av, "bigav")}<h1 style="margin:10px 0 2px;overflow-wrap:anywhere">${esc(s.u)}</h1>
-      ${s.gname ? `<p class="muted" style="margin:0 0 10px;font-size:17px">${esc(t("group"))}: ${esc(s.gname)}</p>` : ""}
+      ${s.gname ? `<p class="muted" style="margin:0 0 10px;font-size:var(--tx)">${esc(t("group"))}: ${esc(s.gname)}</p>` : ""}
       ${window.VDMpwa && VDMpwa.can() ? `<div class="row c"><button class="btn small" id="mePwa">${esc(t("pwaInstall"))}</button></div>` : ""}
       <div class="row c"><button class="btn small" id="meNick" ${s.nickLock ? "disabled" : ""}>🏷 ${esc(t("meNick"))}: <b>${esc(s.nick || s.u)}</b>${s.nickLock ? " 🔒" : ""}</button></div>
       <div class="row c"><button class="btn acc" id="meJoin">🎮 ${esc(t("meJoin"))}</button></div>
@@ -477,7 +477,7 @@ window.VDStudents = function (V) {
       <div class="mesec"><h3>📝 ${esc(t("meHw"))}</h3><div id="meHwList"><p class="muted">${esc(t("loading"))}</p></div></div>
       <div class="mesec"><h3>🗺 ${esc(t("stTitle"))}</h3><div id="meStList"><p class="muted">${esc(t("loading"))}</p></div></div>
       <div class="mesec"><button class="btn" id="meAlbBtn" style="width:100%">🃏 ${esc(t("albTitle"))}</button></div>
-      <p class="muted" style="font-size:14px;margin:14px 0 0">👁 ${esc(t("meWatch"))}</p>`;
+      <p class="muted" style="font-size:var(--t14);margin:14px 0 0">👁 ${esc(t("meWatch"))}</p>`;
     if (window.HW) HW.meRender(MEP.sid, s);
     if (window.SSTORY) SSTORY.meRender(MEP.sid, s);         // 12C: historias del grupo
   }
@@ -485,7 +485,7 @@ window.VDStudents = function (V) {
   async function changeNick() {
     const s = MEP.s; if (!s || s.nickLock) return;
     let ban = []; try { ban = Object.values(await B.get("nban/" + s.t) || {}); } catch (e) {}
-    const r = await openModal(`<h2>🏷 ${esc(t("meNick"))}</h2><p class="muted" style="font-size:14px">${esc(t("meNickH"))}</p>
+    const r = await openModal(`<h2>🏷 ${esc(t("meNick"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("meNickH"))}</p>
       <input class="field w" id="nkN" maxlength="16" value="${esc(s.nick || s.u)}"><p id="nkErr" class="err"></p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="nkOk">${esc(t("save"))}</button></div>`,
       { onOpen: (m, done) => { const i = m.querySelector("#nkN"), go = () => { const v = i.value.trim().replace(/\s+/g, " "), n = V.letters(v);

@@ -65,13 +65,21 @@ window.VDStoryStudent = function (V) {
     S.offs.push(B.on(base + "/m", v => { if (S.cur.m && v && S.cur.m.v !== v.v) S.wcache = {}; S.cur.m = v; draw(); }));      // vuelta a publicar: los mundos se leen otra vez
     S.offs.push(B.on(`${base}/open/${S.s.grp}`, v => { S.cur.open = v || {}; draw(); }));
     S.offs.push(B.on(`${base}/hw`, v => { S.cur.hw = v || {}; draw(); }));
-    S.offs.push(B.on(`stp/${S.sid}/${T()}_${stId}`, v => { v = v || {}; S.cur.prog = v.n || {}; S.cur.me = v.me || {}; S.cur.ty = v.ty || {}; S.cur.rv = v.rv || {}; S.cur.qd = v.q || {}; if (!v.n) S.cur.sel = {}; S.cur.et = Object.assign({}, S.cur.sel, v.et); S.cur.listo = true; draw(); }));
+    S.offs.push(B.on(`stp/${S.sid}/${T()}_${stId}`, v => { v = v || {}; S.cur.prog = v.n || {}; S.cur.me = v.me || {}; S.cur.ty = v.ty || {}; S.cur.rv = v.rv || {}; S.cur.qd = v.q || {}; S.cur.fr = Object.assign({}, S.cur.fr, v.fr); if (!v.n) S.cur.sel = {}; S.cur.et = Object.assign({}, S.cur.sel, v.et); S.cur.listo = true; draw(); }));
   }
   function closeStory() {
     S.offs.forEach(f => { try { f(); } catch (e) {} }); S.offs = [];
+    document.querySelectorAll("body>.esfra").forEach(p => p.remove());
     if (S.ov) { S.ov.remove(); S.ov = null; if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); }
     S.cur = null;
   }
+  /* 18C · escenario publicado y sitio de cada mundo (los mismos aunque solo haya uno abierto) */
+  const escK = () => { const k = (S.cur && S.cur.m || {}).esc; return VI.enE(k) ? k : ""; }, sitDe = wid => { const k = escK(); return k ? ESC.asigna(k, vals(S.cur.m.worlds))[wid] : null; };
+  const vista = (w, i) => { const k = escK(); if (!k) return {}; const L = i == null ? w.et.flatMap(e => e.nodes) : w.et[i].nodes, u = L.map(n => S.cur.prog[n.id]).filter(x => x && x.at).sort((a, b) => b.at - a.at)[0]; return { esc: k, sit: sitDe(w.id), pose: u && !(u.s >= 1) ? "anima" : "neutra" }; };
+  const marcaFr = (wid, n) => { if (((S.cur.fr || {})[wid] || 0) >= n) return; S.cur.fr = Object.assign({}, S.cur.fr, { [wid]: n }); B.update(PP("fr"), { [wid]: n }).catch(e => console.error(e)); };
+  /* 💬 al llegar: una vez y solo en los mundos que aún no ha empezado · tocando a la guía, otra vez */
+  function llega(w) { if (!w.fr || !w.fr.in || !S.cur.listo || (S.cur.fr || {})[w.id] || Object.values(S.cur.prog).some(x => x && x.w === w.id)) return; marcaFr(w.id, 1); VI.frase({ k: escK(), f: w.fr.in, rev: w.fr.ok, tit: w.name, pose: "saluda" }); }
+  function otraVez(w) { const f = w.fr || {}, fin = ((S.cur.fr || {})[w.id] || 0) >= 2 && f.fin, dos = () => fin && VI.frase({ k: escK(), f: fin, rev: f.ok, tit: w.name, pose: "celebra" }); if (f.in) VI.frase({ k: escK(), f: f.in, rev: f.ok, tit: w.name, pose: "saluda", fin: dos }); else dos(); }
   const cfg = () => C.normCfg((S.cur && S.cur.m && S.cur.m.cfg) || {});
   async function world(wid) {
     if (S.wcache[wid] != null) return S.wcache[wid] || null;
@@ -157,8 +165,9 @@ window.VDStoryStudent = function (V) {
     sella(); if (S.view !== "map" && S.wid) return drawWorld();
     const W = vals(m.worlds), lv = livesNow(null);
     ov.innerHTML = `<div class="slbox ssbox">${top(m.name, lv)}${hwBanner()}
-      ${VI.mapa(W, { abierto: w => !!S.cur.open[w.id], pct: worldPct, extra: w => (bossWon(w) ? " · 👑" : "") + (albumFull(w.id) ? " · 🏅" : "") })}<div class="row c ssrepbar"><button class="btn" id="ssRepSend">📤 ${esc(t("ssRepSend"))}</button></div></div>`;
-    wireTop(); ov.querySelector("#ssRepSend").onclick = () => sendReport();
+      ${VI.mapa(W, { esc: escK(), av: avx(30), abierto: w => !!S.cur.open[w.id], pct: worldPct, extra: w => (bossWon(w) ? " · 👑" : "") + (albumFull(w.id) ? " · 🏅" : "") })}<div class="row c ssrepbar"><button class="btn" id="ssRepSend">📤 ${esc(t("ssRepSend"))}</button></div></div>`;
+    ov.classList.toggle("conesc", !!escK()); wireTop(); ov.querySelector("#ssRepSend").onclick = () => sendReport();
+    const n0 = S.pinta !== "map"; S.pinta = "map"; ov.classList.remove("camino"); if (n0) ov.querySelector(".slbox").classList.add("entra"); if (escK() && n0) { const q = ov.querySelector(".eci.now"); if (q && q.offsetTop > innerHeight * .7) q.scrollIntoView({ block: "center" }); }
     ov.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { if (!S.cur.open[b.dataset.sw]) return toast("🔒 " + t("ssLockedW"), true); S.view = "world"; S.wid = b.dataset.sw; S.et = ""; ov.scrollTop = 0; draw(); });
   }
   /* 👑 al ganar a todos los jefes del mundo */
@@ -170,7 +179,7 @@ window.VDStoryStudent = function (V) {
     const pm = S.pme || {}, ls = R.levelSpan(pm.xp || 0), sk = cfg().streak, stk = R.streakNow((S.cur.me || {}).streak, sk, B.now()), due = R.dueKeys(S.cur.rv, B.now()).length;
     return `<div class="sltop sstop"><button class="slx" id="ssX" title="${esc(t("slBack"))}">✕</button><button class="ssavb" id="ssAv" title="${esc(t("ssMyAv"))}">${avx(38)}</button>
       <span class="sslv"><b class="ssname">${esc(nm())}</b><small>${esc(t("ssLvl", { n: ls.L }))} <span class="xpbar"><i style="width:${ls.pct}%"></i></span></small></span><span class="sp"></span>
-      <span class="sschip">⭐ ${totalStars()}</span>${cfg().rew ? `<span class="sschip">🪙 ${pm.coins || 0}</span>` : ""}${sk.mode !== "none" ? `<span class="sschip" title="${esc(t("syStreak"))}">🔥 ${stk}${sk.mode === "week" ? ` <small>${Math.min(sk.n, (S.cur.me.streak || {}).wk === R.weekKey(B.now()) ? (S.cur.me.streak || {}).wn || 0 : 0)}/${sk.n}</small>` : ""}</span>` : ""}
+      <span class="sschip">⭐ ${totalStars()}</span>${cfg().rew ? `<span class="sschip sscoin">🪙 ${pm.coins || 0}</span>` : ""}${sk.mode !== "none" ? `<span class="sschip" title="${esc(t("syStreak"))}">🔥 ${stk}${sk.mode === "week" ? ` <small>${Math.min(sk.n, (S.cur.me.streak || {}).wk === R.weekKey(B.now()) ? (S.cur.me.streak || {}).wn || 0 : 0)}/${sk.n}</small>` : ""}</span>` : ""}
       <span class="sschip" id="ssLives">❤ ${lv.mode === "none" ? "∞" : lv.n}${lv.mode === "global" && lv.next ? ` <small>+1 ${Math.ceil(lv.next / 60000)}′</small>` : ""}</span>
       <button class="btn small" id="ssRep" ${due ? "" : "disabled"}>🔁 ${esc(t("syRepasar"))}${due ? ` <b>${due}</b>` : ""}</button>${cfg().rank ? `<button class="btn small" id="ssRank">🏆</button>` : ""}</div>${title ? `<h2 class="c ssh">🗺 ${esc(title)}</h2>` : ""}`;
   }
@@ -187,8 +196,9 @@ window.VDStoryStudent = function (V) {
     if (document.querySelector(".slwrap:not(.ssw)")) return;
     const L = VI.visibles(w), P = S.cur.prog, M = S.cur.et; S.sola = L.length === 1; if (S.sola) { S.view = "et"; S.et = L[0].id; }      // con una sola etapa, esa pantalla se salta
     const i = S.view === "et" ? w.et.findIndex(e => e.id === S.et) : -1; if (i < 0) S.view = "world"; const e = w.et[i];
-    ov.innerHTML = `<div class="slbox ssbox">${top("", livesNow(w))}<h2 class="c ssh">${esc(w.ico)} ${esc(w.name)}</h2>${e ? (S.sola ? "" : `<h3 class="c ssh sseth">${esc(e.ico)} ${esc(VI.etName(w, e))}${C.terminada(wid, e, P, M) ? " ✔" : ""}</h3>`) + VI.camino(w, i, { P, M, av: avx(30) }) : VI.etapas(w, { P, M })}</div>`;
-    wireTop();
+    ov.innerHTML = `<div class="slbox ssbox">${top("", livesNow(w))}<h2 class="c ssh">${esc(w.ico)} ${esc(w.name)}</h2>${e ? (S.sola ? "" : `<h3 class="c ssh sseth">${esc(e.ico)} ${esc(VI.etName(w, e))}${C.terminada(wid, e, P, M) ? " ✔" : ""}</h3>`) + VI.camino(w, i, Object.assign({ P, M, av: avx(30), fin: C.terminada(wid, e, P, M) }, vista(w, i))) : VI.etapas(w, Object.assign({ P, M }, vista(w)))}</div>`;
+    const nueva1 = S.pinta !== S.view + wid + S.et; S.pinta = S.view + wid + S.et; ov.classList.toggle("conesc", !!escK()); ov.classList.toggle("camino", !!e && !!escK()); if (nueva1) ov.querySelector(".slbox").classList.add("entra"); wireTop();
+    if (escK()) { VI.listoE(ov, nueva1); ov.querySelectorAll("[data-esfr]").forEach(b => b.onclick = () => otraVez(w)); } llega(w);
     ov.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { S.view = "et"; S.et = b.dataset.ss; ov.scrollTop = 0; drawWorld(); });
     ov.querySelectorAll("[data-sn]").forEach(b => b.onclick = () => play(w, e, e.nodes.find(n => n.id === b.dataset.sn)));
   }
@@ -198,11 +208,25 @@ window.VDStoryStudent = function (V) {
   async function play(w, e, n) {
     if (!n) return; const c = cfg(), lv = livesNow(w), wid = S.wid, ya = S.cur.prog[n.id] || {}, sal0 = ya.sal || 0, mk = S.cur.id + n.id;
     if (lv.mode === "global" && lv.n <= 0 && VIDAS.includes(n.k)) return toast(t("ssNoLives", { m: Math.ceil(lv.next / 60000) }), true);
-    return VI.jugar({ w, e, n, c, hearts: lv.mode === "none" ? 0 : lv.n, vidas: lv.mode === "global", getImg, done: r => save(w, e, n, r, lv), retry: async p => { await p; if (S.cur && S.wid === wid) play(w, e, n); },      // ↻ Repetir pasa otra vez por aquí: sin vidas no se repite
+    return VI.jugar({ w, e, n, c, hearts: lv.mode === "none" ? 0 : lv.n, vidas: lv.mode === "global", getImg, fin: finDe(w, n, lv, ya), done: r => save(w, e, n, r, lv), retry: async p => { await p; if (S.cur && S.wid === wid) play(w, e, n); },      // ↻ Repetir pasa otra vez por aquí: sin vidas no se repite
       hecha: ya.s >= 1, sal0, memo: S.memo[mk] = S.memo[mk] || {}, onTry: r => intento(e, n, r, sal0), onVida: () => { const l = livesNow(w); spendLives(w, l.n - 1); },
       onSalida: tot => { S.cur.prog[n.id] = Object.assign({}, S.cur.prog[n.id], { sal: tot, w: wid, sub: e.id, k: n.k }); B.update(PP("n/" + n.id), { sal: tot, w: wid, sub: e.id, k: n.k }).catch(x => console.error(x)); },
       cards: (x, fin, base) => VDLesson.cards(Object.assign(base, { title: n.name, cards: vals(n.cards) })), chest: () => chest(w, e, n, lv),
       video: async (x, fin, base) => VI.verVideo(n, n.vid ? await B.get(`story/${T()}/${S.cur.id}/vid/${n.vid}`) : null, base, fin) });
+  }
+  /* v0.44-b5: lo que enseñan los finales (js/finales.js). Solo calcula lo mismo que después guarda save(); aquí no se escribe nada */
+  function finDe(w, n, lv, ya) {
+    const c = cfg(), now = () => B.now(), k = c.streak;
+    return Object.assign({
+      superaCiudad: st => !!escK() && st >= 1 && !!faltan(Object.assign({}, S.cur.prog, { [n.id]: Object.assign({}, ya, { s: Math.max(ya.s || 0, st), w: S.wid }) }), now())[S.wid],
+      repaso: () => review(),
+      gana: st => { const g = R.gain(ya.s || 0, st, n.k, n.k === "boss" && !(ya.s >= 1) && st >= 1); return c.rew ? g : { xp: g.xp }; },
+      racha: () => { if (!k || k.mode === "none") return null; const st = R.streakUpd((S.cur.me || {}).streak, k, now()), hoy = new Date(now()), lun = new Date(hoy); lun.setDate(hoy.getDate() - (hoy.getDay() + 6) % 7);
+        const si = new Set(vals(S.cur.prog).filter(x => x.at).map(x => R.dayKey(x.at))); si.add(R.dayKey(hoy)); const dias = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(lun); d.setDate(lun.getDate() + i); return { l: d.toLocaleDateString(V.locale ? V.locale() : undefined, { weekday: "narrow" }).toUpperCase(), si: si.has(R.dayKey(d)), hoy: R.dayKey(d) === R.dayKey(hoy) }; });
+        return { modo: k.mode, n: R.streakNow(st, k, now()), van: Math.min(st.wn || 0, k.n), meta: k.n, dias: k.mode === "day" && k.skipWe ? dias.slice(0, 5) : dias }; },
+      recarga: () => lv.mode === "global" ? (lv.n < lv.max && lv.next ? lv.next : lv.R) : 0,
+      repasar: lv.mode === "global" && R.dueKeys(S.cur.rv, now()).length ? () => review() : null
+    }, VI.finE(escK(), w, sitDe(w.id)));
   }
   const sumTy = (r, up) => { vals(r.d).forEach(x => { const o = up["ty/" + x.t] || Object.assign({ ok: 0, n: 0 }, S.cur.ty[x.t] || {}); o.n++; if (x.ok) o.ok++; up["ty/" + x.t] = o; }); return up; };
   /* datos por pregunta (18B): cada intento suma; «a la primera» se decide una sola vez */
@@ -254,12 +278,19 @@ window.VDStoryStudent = function (V) {
     const lt = R.leitner(S.cur.rv, r.rv && r.rv.length ? r.rv : r.d, S.wid, now); Object.keys(lt).forEach(k => { up["rv/" + k] = lt[k]; });
     const g = noGain ? { xp: 0, coins: 0 } : R.gain(prev.s || 0, st, n.k, n.k === "boss" && !(prev.s >= 1) && st >= 1);      // solo cuenta lo de este intento
     const myXp = ((S.cur.me || {}).xp || 0) + g.xp, wk = R.weekKey(now), wx = (S.cur.me || {}).wx || {}; up["me/xp"] = myXp; up["me/wx"] = { wk, xp: (wx.wk === wk ? wx.xp || 0 : 0) + g.xp };
+    if (se[S.wid]) finCiudad(w, r, st, prev, n);                                                              // 18C: ciudad superada (antes de guardar: también sin internet)
     S.cur.prog[id] = rec; S.cur.me = Object.assign({}, S.cur.me, { streak: stNew, xp: myXp, wx: up["me/wx"] }); Object.assign(S.cur.rv = S.cur.rv || {}, lt);
     try { await B.update(`stp/${S.sid}/${KEY()}`, up); } catch (e) { console.error(e); toast(t("saveError"), true); }
     S.cur.prog = Object.assign({}, S.cur.prog, { [id]: rec });           // por si el aviso de la base llega antes de completar la escritura
     await profileGain(g, stNew); if (!S.cur) return;
     if (c.rank) rankWrite();
     draw();
+  }
+  function finCiudad(w, r, st, prev, n) {
+    const f = w.fr && w.fr.fin, k = escK(); if (f) marcaFr(w.id, 2); if (!k) { if (f) VI.frase({ k: "", f, rev: w.fr.ok, tit: w.name }); return; }
+    S.espera = []; const W = vals(S.cur.m.worlds), s = W[W.findIndex(x => x.id === w.id) + 1], g = R.gain(prev.s || 0, st, n.k, n.k === "boss" && !(prev.s >= 1) && st >= 1);
+    VI.ciudad({ k, w, sit: sitDe(w.id), r: { stars: st, pct: r.pct || 0, tot: r.tot || 0 }, gana: cfg().rew ? g : { xp: g.xp }, dice: f, rev: w.fr && w.fr.ok, sig: s ? { n: s.name, ico: s.ico, mon: ESC.mon(k, sitDe(s.id)), ab: !!S.cur.open[s.id] } : null,
+      fin: ir => { const L = S.espera || []; S.espera = null; L.forEach(m => V.toast(m)); if (!S.cur || !S.ov) return; if (ir) { S.view = "world"; S.wid = s.id; S.et = ""; } else S.view = "map"; S.ov.scrollTop = 0; draw(); } });
   }
   /* XP, monedas, nivel e insignias (perfil común) */
   async function profileGain(g, stNew) {
@@ -273,6 +304,7 @@ window.VDStoryStudent = function (V) {
     if (!Object.keys(up).length) return;
     try { await B.update(`stp/${S.sid}/me`, up); } catch (e) { console.error(e); }
     S.pme = Object.assign({}, pm, { xp, coins, badges: Object.assign({}, pm.badges, Object.fromEntries(nb.map(b => [b, B.now()]))) });
+    const toast = m => S.espera ? S.espera.push(m) : V.toast(m);                                             // con el final de la ciudad en pantalla, los avisos esperan
     if (g.xp || g.coins) toast(`+${g.xp} XP${g.coins ? " · +" + g.coins + " 🪙" : ""}`);
     if (L1 > L0) toast("🎓 " + t("ssLvlUp", { n: L1 }));
     nb.forEach(b => toast(R.badgeIco(b) + " " + t("ssBadgeNew", { b: t("ssB_" + b) })));
@@ -313,7 +345,7 @@ window.VDStoryStudent = function (V) {
           <div class="subtabs" style="justify-content:center">${["bg", "fr", "acc", "badges"].map(k => `<button class="tab${tab === k ? " on" : ""}" data-tb="${k}">${esc(t("ssT_" + k))}</button>`).join("")}</div>
           ${tab === "badges" ? `<div class="ssbadges">${R.BADGES.map(([id, ico]) => `<div class="ssbadge${(pm.badges || {})[id] ? " on" : ""}"><span>${ico}</span><b>${esc(t("ssB_" + id))}</b><small>${esc(t("ssBh_" + id))}</small></div>`).join("")}</div>`
           : `<div class="ssitems">${R.SHOP[tab].map(([id, v, price, need]) => { const own = R.owns(pm, id), on = (eq[tab] || (tab === "bg" ? "b0" : tab === "fr" ? "f0" : "a0")) === id;
-              const sw = tab === "acc" ? `<span class="ssw0 big">${v || "∅"}</span>` : `<span class="ssw0 big" style="background:${tab === "bg" ? v : "#24365f"};${tab === "fr" && v !== "none" ? `box-shadow:0 0 0 4px ${v}` : ""}"></span>`;
+              const sw = tab === "acc" ? `<span class="ssw0 big">${v || "∅"}</span>` : `<span class="ssw0 big" style="background:${tab === "bg" ? v : "var(--hu)"};${tab === "fr" && v !== "none" ? `box-shadow:0 0 0 4px ${v}` : ""}"></span>`;
               return `<button class="ssitem${on ? " on" : ""}${own ? "" : " lock"}" data-it="${id}">${sw}<small>${on ? "✔ " + esc(t("ssWorn")) : own ? esc(t("ssWear")) : need ? "🔒 " + esc(t("ssB_" + need)) : "🪙 " + price}</small></button>`; }).join("")}</div>`}
           ${pend ? `<div class="row c ssbuy"><span>${esc(t("ssBuyQ", { n: R.ITEM(pend).price }))}</span><button class="btn acc" id="ssBuyOk">🪙 ${R.ITEM(pend).price}</button><button class="btn small" id="ssBuyNo">✕</button></div>` : ""}
           ${canLives ? `<div class="row c" style="margin-top:10px"><button class="btn" id="ssBuyLife">❤ +1 · 🪙 ${c.shop.price}</button></div>` : ""}`;

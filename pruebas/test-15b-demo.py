@@ -3,6 +3,7 @@
 import os, sys, base64, importlib.util, json, tempfile, re
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("test140", os.path.join(HERE, "test-14-0-demo.py"))
@@ -148,7 +149,7 @@ def run(mobile):
         if p.locator("#mbox #mOk").is_visible(): p.click("#mbox #mOk")
         p.wait_for_timeout(300)
         # ---- 🧲 actividades
-        p.evaluate("SE.leave()"); nav(p, "cl", "Actividades"); p.wait_for_timeout(400)
+        p.evaluate("() => { SE.leave(); VDM.setMain('vlib'); }"); p.wait_for_timeout(300); nav(p, "cl", "Actividades"); p.wait_for_timeout(400)
         p.evaluate("async () => { const u = VDM.user.uid; await VDM.B.update('teachers/' + u, { 'sets/k1': { titulo: 'Parejas', motor: 'cl', creacion: 'clase', tipo: 'relaciona', createdAt: 1, updatedAt: 1, n: 1 }, 'setx/k1': { lados: ['es', 'et'], pares: [{ a: { t: 'mesa', m: 't' }, b: { t: '', m: 't' } }] } }); }"); p.wait_for_timeout(500)
         p.evaluate("window.CL ? CL.edit('k1') : null"); 
         try: p.wait_for_selector("[data-cas='pares.0.b'] [data-castx]", timeout=5000)

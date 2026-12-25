@@ -1,5 +1,6 @@
 import sys, json, time, os
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 _d = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(_d, "test-6b-demo.py"), encoding="utf8").read().split("def run")[0])

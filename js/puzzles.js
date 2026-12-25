@@ -160,11 +160,11 @@ window.VDPuzzles = function (V) {
     let paso = null; const veci = id ? NAV.lista("tpl", id) : [];                            // v0.42-b1.2: ‹ › guarda (si ha cambiado algo) y abre la de al lado
     const r = await openModal(`${id ? NAV.html("tpl", id, { propio: true }) : ""}<h2>${ICO[c.kind]} ${esc(t(id ? "pzEditT" : "pzNewT"))}</h2>
       <label>${esc(t("pzKind"))}</label>
-      <div class="pzkinds">${KINDS.map(k => `<label class="fcopt"><input type="radio" name="zKind" value="${k}" ${c.kind === k ? "checked" : ""} ${id ? "disabled" : ""}> ${ICO[k]} <span><b>${esc(kname(k))}</b><br><span class="muted" style="font-weight:500;font-size:13px">${esc(t("pzkh_" + k))}</span></span></label>`).join("")}</div>
+      <div class="pzkinds">${KINDS.map(k => `<label class="fcopt"><input type="radio" name="zKind" value="${k}" ${c.kind === k ? "checked" : ""} ${id ? "disabled" : ""}> ${ICO[k]} <span><b>${esc(kname(k))}</b><br><span class="muted" style="font-weight:500;font-size:var(--t13)">${esc(t("pzkh_" + k))}</span></span></label>`).join("")}</div>
       <label>${esc(t("fcName"))} *</label><input class="field w" id="zName" maxlength="80" value="${esc(nameDef)}">
       <label>${esc(t("fcBanks"))} *</label>
       <div class="cplist" id="zBanks" style="max-height:26vh">${banks.map(b => `<label class="cprow"><input type="checkbox" data-b="${b.id}" ${sel.has(b.id) ? "checked" : ""}><span><b>${esc(b.name)}</b></span></label>`).join("")}</div>
-      <p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t("fcOnlyWords"))}</p>
+      <p class="muted" style="font-size:var(--t13);margin:2px 0 0">${esc(t("fcOnlyWords"))}</p>
       <div data-k="pairs"><div class="fcsides"><div><label>${esc(t("pzSideA"))}</label><select class="field w" id="zA">${opt(["img", "es", "et"], c.a, faceLab)}</select></div>
         <div><label>${esc(t("pzSideB"))}</label><select class="field w" id="zB">${opt(["es", "et", "img"], c.b, faceLab)}</select></div></div>
         <label>${esc(t("pzNPairs"))}</label><select class="field" id="zNP">${opt([4, 6, 8, 10, 12], c.n, v => String(v))}</select></div>
@@ -176,7 +176,7 @@ window.VDPuzzles = function (V) {
       <div data-k="cw">${accBox.replace(/zAcc/g, "zAccC")}
         <label>${esc(t("pzNWords"))}</label><select class="field" id="zNC">${opt([6, 8, 10, 12, 15], c.n, v => String(v))}</select>
         <label>${esc(t("pzClue"))}</label><select class="field w" id="zClueC">${opt(["et", "img"], c.clue === "img" ? "img" : "et", clueLab)}</select></div>
-      ${n && n.pub ? `<p class="muted" style="font-size:13px">${esc(t("fcEditPubNote"))}</p>` : ""}
+      ${n && n.pub ? `<p class="muted" style="font-size:var(--t13)">${esc(t("fcEditPubNote"))}</p>` : ""}
       <p class="msg bad" id="zErr"></p>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("cancel"))}</button><button class="btn small acc" id="zOk">${esc(t(id ? "save" : "create"))}</button></div>`,
       { wide: true, sticky: true, onOpen: (m, done) => {
@@ -332,7 +332,7 @@ window.VDPuzzles = function (V) {
   const S = { cards: [], cfg: DEF, title: "", img: null, back: null, teacher: false, code: "", g: null, imgs: new Map(), pairs: null, ws: null, cw: null };
   async function openPublicData(d, code) {
     const im = d.imgs || {}, cfg = { ...DEF, ...(d.cfg || {}), kind: d.kind };
-    if (!KINDS.includes(cfg.kind) || !Array.isArray(d.cards) || eligible(d.cards, cfg) < 2) { show("sPz"); $("pzBox").innerHTML = `<div class="card" style="max-width:440px;text-align:center"><p class="lbbad" style="font-size:19px">${esc(t("pzNotFound"))}</p><button class="btn acc" id="pzHome">${esc(t("lbHome"))}</button></div>`; return; }
+    if (!KINDS.includes(cfg.kind) || !Array.isArray(d.cards) || eligible(d.cards, cfg) < 2) { show("sPz"); $("pzBox").innerHTML = `<div class="card" style="max-width:440px;text-align:center"><p class="lbbad" style="font-size:var(--t18)">${esc(t("pzNotFound"))}</p><button class="btn acc" id="pzHome">${esc(t("lbHome"))}</button></div>`; return; }
     start({ title: d.name || "", cfg, cards: d.cards, img: async i => im[i] || null, back: () => { try { history.replaceState(null, "", location.pathname); } catch (e) {} V.homeOrMe(); }, teacher: false, code });
   }
   function start(o) {

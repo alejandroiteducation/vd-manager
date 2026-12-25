@@ -4,6 +4,7 @@
 import sys, json, os, time, traceback, re
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 HERE = os.path.dirname(os.path.abspath(__file__))
 ns = {"__file__": os.path.join(HERE, "test-12f-demo.py")}; exec(open(os.path.join(HERE, "test-12f-demo.py")).read().split("\ndef run(mobile):")[0], ns)
 login, nav, db, dbset, uid, as_student, nodebtn, play_all, setup, stats, tab, NOW, stu_tab, smenu, back_teacher, to_student = [ns[k] for k in "login nav db dbset uid as_student nodebtn play_all setup stats tab NOW stu_tab smenu back_teacher to_student".split()]

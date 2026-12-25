@@ -27,7 +27,7 @@ window.VDRewards = (function () {
   /* avatar con sus capas (fondo, marco, accesorio) alrededor de la imagen de siempre */
   function avHTML(avImg, avx, size) {
     const x = avx || {}, bg = ITEM(x.bg || "b0"), fr = ITEM(x.fr || "f0"), ac = ITEM(x.acc || "a0");
-    return `<span class="avx" style="--s:${size || 40}px;background:${bg ? bg.v : "#24365f"};${fr && fr.v !== "none" ? `box-shadow:0 0 0 3px ${fr.v}` : ""}">${avImg || ""}${ac && ac.v ? `<i>${ac.v}</i>` : ""}</span>`;
+    return `<span class="avx" style="--s:${size || 40}px;background:${bg ? bg.v : "var(--hu)"};${fr && fr.v !== "none" ? `box-shadow:0 0 0 3px ${fr.v}` : ""}">${avImg || ""}${ac && ac.v ? `<i>${ac.v}</i>` : ""}</span>`;
   }
   /* ---------- insignias ---------- */
   const BADGES = [

@@ -111,7 +111,7 @@ window.VDMando = function (V, A) {
     const g = A.G(); if (!canTroll(g)) return;
     const pl = A.duelTargets(); if (!pl.length) return toast(t("btNobody"), true);
     const JAMS = A.JAMS, own = OWN[g.gm] || []; let who = "all";
-    const html = () => `<h2>🎭 ${esc(t("mdTrollT"))}</h2><p class="muted" style="margin-top:0;font-size:14px">${esc(t("mdTrollDuelH"))}</p>
+    const html = () => `<h2>🎭 ${esc(t("mdTrollT"))}</h2><p class="muted" style="margin-top:0;font-size:var(--t14)">${esc(t("mdTrollDuelH"))}</p>
       <h3>1. ${esc(t("mdWho"))}</h3>
       <div class="tgts"><button class="btn${who === "all" ? " acc" : ""}" data-who="all" aria-pressed="${who === "all"}">👥 ${esc(t("mdAll"))}</button>
         ${pl.map(p => `<button class="btn${who === p.uid ? " acc" : ""}" data-who="${esc(p.uid)}" aria-pressed="${who === p.uid}">${esc(p.name)}</button>`).join("")}</div>
@@ -145,7 +145,7 @@ window.VDMando = function (V, A) {
     if (!pl.length) return toast(t("btNobody"), true);
     const JAMS = A.JAMS, boss = g.mod === "boss";
     let who = "leader";
-    const html = () => `<h2>🎭 ${esc(t("mdTrollT"))}</h2><p class="muted" style="margin-top:0;font-size:14px">${esc(t("mdTrollH"))}</p>
+    const html = () => `<h2>🎭 ${esc(t("mdTrollT"))}</h2><p class="muted" style="margin-top:0;font-size:var(--t14)">${esc(t("mdTrollH"))}</p>
       <h3>1. ${esc(t("mdWho"))}</h3>
       <div class="tgts"><button class="btn${who === "leader" ? " acc" : ""}" data-who="leader">👑 ${esc(t("mdLeader"))} <small>${esc(pl[0].name)}</small></button><button class="btn${who === "all" ? " acc" : ""}" data-who="all">👥 ${esc(t("mdAll"))}</button>
         ${pl.map(p => `<button class="btn${who === p.uid ? " acc" : ""}" data-who="${esc(p.uid)}">${esc(p.name)} <small>${A.scOf(p.uid).score || 0} ${esc(t("pts"))}</small></button>`).join("")}</div>

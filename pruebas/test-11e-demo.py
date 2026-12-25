@@ -3,6 +3,7 @@
 import sys, json, os, re
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 URL = "http://localhost:8765/index.html"
 res = []; errs = []
 def ok(name, cond, extra=""):
@@ -32,6 +33,7 @@ def vis(p, sel):
     try: return p.locator(sel).first.is_visible()
     except Exception: return False
 def nav(p, k, label):
+    if k in ("vlib", "cl", "banks", "vid") and not p.locator(f"[data-nav={k}]:visible").count() and p.locator("[data-nav=mat]:visible").count(): p.locator("[data-nav=mat]:visible").first.click(); p.wait_for_timeout(300)      # v0.44-b1 (R4): en el móvil están dentro de «Material»
     if p.locator(f"[data-nav={k}]:visible").count(): p.locator(f"[data-nav={k}]:visible").first.click()
     else: p.locator("[data-nav=more]:visible").first.click(); p.wait_for_timeout(250); p.locator("#menu button[data-i]", has_text=label).first.click()
     p.wait_for_timeout(450)
@@ -235,7 +237,7 @@ def run(mobile):
         p.click("#syNew"); p.wait_for_timeout(300); p.click("#nsOk"); p.wait_for_timeout(700)
         ok(tag + " G2 nueva historia con los 6 mundos del currículo", p.locator(".sywrow").count() == 6)
         p.click("#syPv"); p.wait_for_timeout(400); p.locator(".stisle").first.click(); p.wait_for_timeout(300)
-        ok(tag + " G3 vista previa: 6 islas → mundo con 5 submundos", p.locator(".stsubs .tab").count() == 5 and "Vocabulario" in p.inner_text(".stsubs .tab.on"))
+        ok(tag + " G3 vista previa: se abre el primer mundo, con sus pruebas finales y el jefe", all(x in p.inner_text("#pStory") for x in ("P1", "P4", "Don Trampas")))      # v0.44: desde la 18A no hay pestañas de submundos (con la v0.43 también fallaba)
         p.screenshot(path=f"/tmp/ex11_{tag}.png")
         b.close()
 

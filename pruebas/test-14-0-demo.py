@@ -12,6 +12,7 @@
 import sys, json, os, re, time, traceback
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
 from playwright.sync_api import sync_playwright
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(globals().get("__file__", _s.argv[0])))); import movil44      # v0.44: en el móvil, lo que ha pasado a ➕ y ⋯
 URL = os.environ.get("VDM_URL", "http://localhost:8765/index.html")
 BASE = URL.rsplit("/", 1)[0] + "/"
 res = []; errs = []
@@ -24,6 +25,7 @@ def vis(p, sel):
     try: return p.locator(sel).first.is_visible()
     except Exception: return False
 def nav(p, k, label):
+    if k in ("vlib", "cl", "banks", "vid") and not p.locator(f"[data-nav={k}]:visible").count() and p.locator("[data-nav=mat]:visible").count(): p.locator("[data-nav=mat]:visible").first.click(); p.wait_for_timeout(300)      # v0.44-b1 (R4): en el móvil están dentro de «Material»
     if p.locator(f"[data-nav={k}]:visible").count(): p.locator(f"[data-nav={k}]:visible").first.click()
     else: p.locator("[data-nav=more]:visible").first.click(); p.wait_for_timeout(250); p.locator("#menu button[data-i]", has_text=label).first.click()
     p.wait_for_timeout(500)
@@ -37,7 +39,7 @@ def tab(p, k):
     p.wait_for_timeout(450)
 def navtext(p, mobile):
     if not mobile: return p.inner_text("#side")
-    t = p.inner_text("#bnav"); p.locator("[data-nav=more]:visible").first.click(); p.wait_for_timeout(250); t += "\n" + p.inner_text("#menu"); p.keyboard.press("Escape"); p.wait_for_timeout(150); return t
+    t = p.inner_text("#bnav") + "\n" + p.inner_text("#mtabs"); p.locator("[data-nav=more]:visible").first.click(); p.wait_for_timeout(250); t += "\n" + p.inner_text("#menu"); p.keyboard.press("Escape"); p.wait_for_timeout(150); return t
 PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 OLDKEYS = ["banks", "cards", "bankfolders", "ex", "library"]
 
