@@ -131,7 +131,7 @@ window.VDSetEd = function (V) {
     return { txt, ans };
   }
   /* 14D·b2 (PLAN14-001): en qué juegos no se usa esta pregunta y por qué («🎾🚢 ✕»; al pasar el ratón o al pulsarlo, el motivo) */
-  const GICO = { classic: "🎯", ruleta: "🎡", tenis: "🎾", flota: "🚢", board: "🖥" };
+  const GICO = { classic: "🎯", ruleta: "🎡", tenis: "🎾", flota: "🚢", futbol: "⚽", basket: "🏀", board: "🖥" };
   const GNAME = g => g === "board" ? t("boardBtn") : t("eng_" + g);
   function noUsaTxt(q) {
     const L = window.MOTOR ? MOTOR.noUsa(q) : []; if (!L.length) return "";

@@ -194,3 +194,5 @@ footer{font-size:var(--t12);color:var(--i3);white-space:nowrap;overflow:hidden;t
   #sDash label:has(>input[type=checkbox]),#sDash label:has(>input[type=radio]),#modal label:has(>input[type=checkbox]),.gsec label:has(>input[type=checkbox]),#sHost label:has(>input[type=checkbox]),#sBoard label:has(>input[type=checkbox]){min-height:44px;display:inline-flex;align-items:center;gap:8px}
 }
 body:not([data-pant="sHome"]):not([data-pant="sJoin"]):not([data-pant="sAcc"]):not([data-pant="sMe"]):not([data-pant="sDash"]) footer{display:none}
+/* v0.45 · fallo 52: en «Mi perfil» el pie va al final de la página, no encima de la última línea */
+body[data-pant="sMe"] footer{position:static;max-width:none;padding:18px 14px 12px;text-align:center}

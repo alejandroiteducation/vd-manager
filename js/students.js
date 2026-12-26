@@ -476,7 +476,7 @@ window.VDStudents = function (V) {
       <div class="row c"><button class="btn small" id="meAv">${esc(t("lbChangeAv"))}</button><button class="btn small" id="meOut">${esc(t("logout"))}</button></div>
       <div class="mesec"><h3>📝 ${esc(t("meHw"))}</h3><div id="meHwList"><p class="muted">${esc(t("loading"))}</p></div></div>
       <div class="mesec"><h3>🗺 ${esc(t("stTitle"))}</h3><div id="meStList"><p class="muted">${esc(t("loading"))}</p></div></div>
-      <div class="mesec"><button class="btn" id="meAlbBtn" style="width:100%">🃏 ${esc(t("albTitle"))}</button></div>
+      <div class="mesec"><button class="btn" id="meJugBtn" style="width:100%">🏃 ${esc(t("arMioB"))}</button></div><div class="mesec"><button class="btn" id="meAlbBtn" style="width:100%">🃏 ${esc(t("albTitle"))}</button></div>
       <p class="muted" style="font-size:var(--t14);margin:14px 0 0">👁 ${esc(t("meWatch"))}</p>`;
     if (window.HW) HW.meRender(MEP.sid, s);
     if (window.SSTORY) SSTORY.meRender(MEP.sid, s);         // 12C: historias del grupo

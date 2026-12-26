@@ -662,6 +662,7 @@ window.VDVlib = function (V) {
     $("vlFile").onchange = async e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) importFiles(f, X.cur); };
     $("vlView").onclick = toggleView; $("vlUndo").onclick = undo; $("vlMore").onclick = e => { e.stopPropagation(); moreMenu(e.currentTarget); };
     $("vlQ").oninput = e => { X.q = e.target.value; X.sel.clear(); renderPath(); renderPane(); renderStatus(); };
+    wireEd(); if (root._oidos) return; root._oidos = true;          // v0.45 (fallo 40): lo de abajo escucha en #pVlib, que no se rehace al cambiar de idioma; repetido, cada clic contaba dos veces
     root.addEventListener("click", e => {
       if (e.target.closest("#vlMigB")) return migrate();
       if (e.target.closest("#vlMigX")) { LSset("vlMigHide", true); return renderBanner(); }
@@ -719,7 +720,6 @@ window.VDVlib = function (V) {
       if (it && aMano()) return reorder(items, it.dataset.k);
     });
     root.addEventListener("dragend", () => { X.drag = null; clearDrop(); });
-    wireEd();
   }
   /* teclado del explorador y del editor */
   document.addEventListener("keydown", e => {
@@ -886,7 +886,7 @@ window.VDVlib = function (V) {
   }
   function renderEdHead() {
     if (!ED || !$("vlEdTitle")) return; const s = curS(); if (!s) return;
-    if (!ED.draft && S[ED.id] && window.NAV && !document.querySelector("#vlEd .edtop .nvnav")) $("vlEdBack").insertAdjacentHTML("afterend", NAV.html("fc", ED.id));      // recién creada: ‹ ›, Duplicar y Nuevo salen en cuanto se guarda
+    if (!ED.draft && S[ED.id] && window.NAV && !document.querySelector("#vlEd .edtop .nvnav, #vlEd .edtop [data-nva]")) $("vlEdBack").insertAdjacentHTML("afterend", NAV.html("fc", ED.id));      // recién creada: ‹ ›, Duplicar y Nuevo salen en cuanto se guarda
     const ti = $("vlEdTitle"), de = $("vlEdDesc"), ci = $("vlEdCovI");
     if (ci) { const c = s.cover && V.hasImg(s.cover) ? s.cover : ""; ci.innerHTML = c ? ` <img class="vlcovi" data-img="${esc(c)}" alt="">` : ""; if (c) V.hydrate(ci); }
     if (document.activeElement !== ti && !(ED.metaP && ED.metaP.name !== undefined)) ti.value = ED.draft ? ED.draft.name : (s.name || "");
@@ -1967,7 +1967,7 @@ window.VDVlib = function (V) {
     if (ED && ids.includes(ED.id)) await flush();
     const out = [], seen = new Set();
     for (const id of ids) { const s = S[id]; if (!s) continue;
-      for (const c of V.cardList(await B.get(P("vlib/c/" + id)))) { const w = vlToWord(s, c); if (!w) continue; const k = norm((w.art || "") + " " + w.es); if (seen.has(k)) continue; seen.add(k); w._fc = { set: id, ficha: w.es }; out.push(w); } }      // b6 (G1): tarjeta de origen = ítem
+      for (const c of V.cardList(await B.get(P("vlib/c/" + id)))) { const w = vlToWord(s, c); if (!w) continue; const k = norm((w.art || "") + " " + w.es); if (seen.has(k)) continue; seen.add(k); w._fc = { set: id, ficha: w.es }; if (c.tr) { const m = textCols(s).filter(x => c.tr[x.id]).map(x => lgOf(c, x)); if (m.length) w._ia = m; } out.push(w); } }      // b6 (G1): tarjeta de origen = ítem
     return out;
   }
   async function migrate() {

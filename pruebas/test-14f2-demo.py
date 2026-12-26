@@ -272,7 +272,7 @@ def run_b():
         q11 = (db(p, f"teachers/{u}/setx/{pid}") or {})["preguntas"][11]
         ok("F2 cambiar una pregunta a ⌨ Respuesta y escribir sus válidas", q11["tipo"] == "escribe" and q11.get("correcta") == ["perro", "el perro"], q11)
         p.click("#clAddQ"); p.wait_for_timeout(400)
-        ok("F3 una pregunta a medias se avisa («no saldrá») y no bloquea ▶", "incompletas" in p.inner_text("#pCl") and not p.locator("#clPlay[disabled]").count())
+        ok("F3 una pregunta a medias se avisa («no saldrá») y no bloquea ▶", "incompleta" in p.inner_text("#pCl") and not p.locator("#clPlay[disabled]").count())
         p.locator("[data-qdel='12']").click(); p.wait_for_timeout(200); p.locator("#modal.on #mOk").count() and p.click("#mOk"); p.wait_for_timeout(900)
         p.click("#clPlay"); p.wait_for_selector("#clpBoard .tb-pz"); p.wait_for_timeout(600); cfg(p, eq="2")
         tiles = p.locator("#clpBoard .tb-pz").count(); pb = p.locator("#clpBoard .tb-pic").bounding_box()

@@ -196,7 +196,7 @@
   .icard.sel{border-color:var(--sI)}
   .icard .th{width:100%;aspect-ratio:1;border-radius:10px;background:var(--pap);display:block;object-fit:contain;cursor:pointer}
   .icard .nm{font-size:var(--t14);font-weight:700;margin-top:4px;overflow-wrap:anywhere;padding-right:30px}
-  .icard .sz{font-size:var(--t12);color:var(--i2)}
+  .icard .sz{font-size:var(--t12);color:var(--i2);padding-right:46px;min-height:32px}
   .icard input[type=checkbox]{position:absolute;top:10px;left:10px;width:20px;height:20px}
   .icard .more{position:absolute;right:6px;bottom:6px}
   .drop{border:1px dashed var(--ln);border-radius:16px;padding:16px;text-align:center;color:var(--i2);margin:8px 0 12px}
@@ -281,6 +281,8 @@
   .fcpkn{display:inline-block;min-width:2.2em;text-align:right;margin-right:6px;font-size:var(--t12)}.fcpks{font-weight:700;font-size:var(--t13);margin:6px 0 2px;color:var(--sI)}
   .prev tr.skip td{color:var(--i2);text-decoration:line-through}
   /* flotantes */
+  /* v0.45 (fallo 46): jugando, el aviso espera: tapaba la solución y «¡Girar!» */
+  body[data-pant=sPlay] .pwaup,body[data-pant=sHost] .pwaup,body[data-pant=sBoard] .pwaup,body[data-pant=sHw] .pwaup,body[data-pant=sStory] .pwaup,body.slopen .pwaup,body.arabierto .pwaup{display:none}
   .pwaup{pointer-events:auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
   /* b6 (G2): ↩ volver desde otro móvil (profe) y lista de nombres (alumno) */
   .retbox{position:fixed;right:12px;bottom:12px;z-index:85;background:var(--sf);color:inherit;border:2px solid var(--sI);border-radius:16px;padding:10px 12px;box-shadow:0 8px 28px var(--sc);max-width:min(94vw,420px);display:flex;flex-direction:column;gap:8px}
@@ -492,7 +494,7 @@
       <p class="msg bad" id="lbErr"></p>
       <div class="row c"><button class="btn small" id="lbCancel" data-i18n="cancel"></button><button class="btn acc" id="lbSave" data-i18n="save"></button></div>
     </div>
-    <div class="row c" id="lbBtns"><button class="btn small" id="lbEditN" data-i18n="lbChangeName"></button><button class="btn small" id="lbEditA" data-i18n="lbChangeAv"></button><button class="btn small" id="lbLeave" data-i18n="lbLeave"></button></div>
+    <div class="row c" id="lbBtns"><button class="btn small" id="lbEditN" data-i18n="lbChangeName"></button><button class="btn small" id="lbEditA" data-i18n="lbChangeAv"></button><button class="btn small" id="lbJug" data-i18n="arMioB"></button><button class="btn small" id="lbLeave" data-i18n="lbLeave"></button></div>
     <button class="btn acc" id="lbHome" style="display:none" data-i18n="lbHome"></button>
     <button class="btn" id="lbRejoin" style="display:none;margin-top:8px" data-i18n="lbRejoin"></button>
   </div>
@@ -741,8 +743,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.44-b6.1";
-const APP_BUILD = "d2d48dd";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.45-b1";
+const APP_BUILD = "9351dfc";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -760,7 +762,18 @@ const LANGS = ["es","et","en","ru"];
 const isReady = l => l === "es" || l === "et" || (I18N[l] && I18N[l]._ready);
 let LANG = (() => { const s = LSget("vdmLang", null); if (LANGS.includes(s)) return s;
   return (navigator.language || "").toLowerCase().startsWith("et") ? "et" : "es"; })();
-const t = (k, p) => { let s = (I18N[LANG] && I18N[LANG][k] != null) ? I18N[LANG][k] : (I18N.es[k] != null ? I18N.es[k] : k);
+/* fallo 49: con un 1, en singular. {n} delante de la palabra (y del participio que la sigue): «1 ficha borrada», «el elemento», «1 õpilane». Si una frase necesita otra redacción, clave_1 */
+const UNO = {
+  es: w => ({ imágenes: "imagen", días: "día", veces: "vez", voces: "voz", meses: "mes", países: "país", corazones: "corazón", avatares: "avatar", menos: w, entre: w })[w] || (/iones$/.test(w) ? w.slice(0, -5) + "ión" : /^(jugador|profesor|color|error|nivel|final|actividad|unidad|cantidad)es$/.test(w) ? w.slice(0, -2) : /^(set|clic|test)s$/.test(w) || /^\p{Ll}{3,}[aeo]s$/u.test(w) && !/^(además|antes|después|apenas)$/.test(w) ? w.slice(0, -1) : w),
+  et: w => ({ õpilast: "õpilane", elementi: "element", kaarti: "kaart", tegevust: "tegevus", katset: "katse", küsimust: "küsimus", mängijat: "mängija", vastust: "vastus", päeva: "päev", minutit: "minut", punkti: "punkt", pilti: "pilt", mängu: "mäng", rühma: "rühm", paari: "paar", komplekti: "komplekt", videot: "video", ülesannet: "ülesanne", loendit: "loend", nimekirja: "nimekiri", sekundit: "sekund", münti: "münt", tulemust: "tulemus", tabelit: "tabel", õpetajat: "õpetaja", ettepanekut: "ettepanek", muudatust: "muudatus" })[w] || w,
+  en: w => ({ people: "person", zombies: "zombie", lives: "life", activities: "activity", series: w, always: w })[w] || (/^\p{Ll}{2,}ies$/u.test(w) ? w.slice(0, -3) + "y" : /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : /^\p{Ll}{2,}[a-rtv-z]s$/u.test(w) && !/^(this|was|has|is|does|its|as)$/.test(w) ? w.slice(0, -1) : w) };
+function enUno(s, x) {
+  const f = UNO[LANG] || UNO.es, es = f === UNO.es, H = "\\{" + x + "\\}", VB = { son: "es", están: "está", estaban: "estaba", tienen: "tiene", han: "ha", pasan: "pasa", pueden: "puede", usan: "usa", hacen: "hace", coinciden: "coincide", completan: "completa", contestan: "contesta" }, adj = v => !es ? v : VB[v] || (/(ad|id|uev|et|st|ct|nt|iv|rt|igu|blic|ech|ibl|al)([ao]s|es)$/.test(v) ? v.replace(/ales$/, "al").replace(/s$/, "") : v);
+  if (es) s = s.replace(new RegExp("(^|[^\\p{L}])([Ll])(os|as) " + H + " (\\p{Ll}+)", "gu"), (m, a, l, g, w) => f(w) === w ? m : a + (g === "as" ? l + "a " : (l === "L" ? "El " : "el ")) + f(w));
+  return s.replace(new RegExp(H + " (\\p{Ll}+)((?: \\p{Ll}+){0,3})", "gu"), (m, w, v) => { let para = false; const u = f(w); return u === w ? m : "{" + x + "} " + u + v.split(" ").map(z => (para = para || /^(de|del|con|por|en|sin|al?|para|que|y|o|e)$/.test(z)) ? z : adj(z)).join(" "); });
+}
+const t = (k, p) => { const I = I18N[LANG] || {}; if (p && String(p.n) === "1" && (I[k] != null ? I : I18N.es)[k + "_1"] != null) k += "_1"; let s = (I18N[LANG] && I18N[LANG][k] != null) ? I18N[LANG][k] : (I18N.es[k] != null ? I18N.es[k] : k);
+  if (p) for (const x in p) if (String(p[x]) === "1" && s.includes("{" + x + "} ")) s = enUno(s, x);
   if (p) for (const x in p) s = s.split("{" + x + "}").join(p[x]); return s; };
 const locale = () => ({ et: "et-EE", en: "en-GB", ru: "ru-RU" })[LANG] || "es-ES";
 function applyLang() {
@@ -780,7 +793,7 @@ function applyLang() {
   if ($("sAvatar").classList.contains("on")) renderAvatars();
   renderLobby();
   if (window.STUD) STUD.relang();
-  if (window.HW) HW.relang();
+  if (window.HW) HW.relang(); if (window.JUG) JUG.relang();
   if (window.FC && $("sFc").classList.contains("on")) FC.render();
   if (window.VL) VL.relang(); if (window.VID) VID.relang(); if (window.STORY) STORY.relang(); if (window.CU) CU.relang(); if (window.OFF) OFF.relang();
 }
@@ -1032,6 +1045,18 @@ document.addEventListener("keydown", e => {
   if (modalDone) modalDone(null);
 });
 /* v0.42-b1.2: el botón de aceptar ya está elegido: Enter = aceptar; o la tecla de cada idioma: S / N · J / E · Y / N */
+/* pregunta por encima de lo que haya (otra ventana, una lección): no la cierra, y sustituye a la del navegador (fallo 49) */
+function confirmTop(msg, okLabel, noLabel) {
+  return new Promise(ok => {
+    const p = document.createElement("div"), antes = document.activeElement; p.className = "slpanel conf";
+    p.innerHTML = `<div class="slpbox" role="alertdialog" aria-modal="true" aria-label="${esc(msg)}"><p>${esc(msg)}</p><div class="mbtns"><button type="button" class="btn" data-n>${esc(noLabel || t("cancel"))}</button><button type="button" class="btn bad" data-s>${esc(okLabel || t("delete"))}</button></div></div>`;
+    const fin = v => { document.removeEventListener("keydown", k, true); p.remove(); if (!v) try { antes && antes.focus({ preventScroll: true }); } catch (e) {} ok(v); };
+    const k = e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fin(false); } else if (e.key === "Tab") { e.preventDefault(); e.stopPropagation(); const B = [...p.querySelectorAll("button")]; B[document.activeElement === B[0] ? 1 : 0].focus(); } else if (e.key === "Enter") e.stopPropagation(); };
+    document.addEventListener("keydown", k, true); p.addEventListener("click", e => { e.stopPropagation(); if (e.target === p || e.target.closest("[data-n]")) fin(false); else if (e.target.closest("[data-s]")) fin(true); });
+    document.body.append(p); p.querySelector("[data-n]").focus();
+  });
+}
+window.confirmTop = confirmTop;      // también para js/story-lesson.js
 function confirmBox(msg, okLabel, bad = true, noLabel) {
   return openModal(`<p style="font-size:var(--tx)">${esc(msg)}</p><div class="mbtns"><button class="btn small" data-close data-tk="${esc(t("nvNo"))}">${esc(noLabel || t("cancel"))}</button><button class="btn small ${bad ? "bad" : "acc"}" id="mOk" data-tk="${esc(t("nvYes"))}">${esc(okLabel)}</button></div>`,
     { onOpen: (m, done) => { m.querySelector("#mOk").onclick = () => done(true); m.querySelector("#mOk").focus();
@@ -1862,6 +1887,12 @@ async function navClick(b) {
   if (k === "more" && enLocal()) return openMenu(b, [{ label: "⭐ " + t("nv_fav"), run: () => setMain("fav") }, { label: "⚙ " + t("nv_settings"), run: () => setMain("settings") }, { label: "❓ " + t("nv_guide"), run: () => openGuide() }]);
   if (k === "more") return openMenu(b, [{ label: "🎬 " + t("nv_vid"), run: () => setMain("vid") }, (UI.v14 ? { label: "⭐ " + t("nv_fav"), run: () => setMain("fav") } : { label: "🧩 " + t("nv_pz"), run: () => setMain("pz") }), ...(UI.v14 ? [{ label: "🌍 " + t("nv_com"), run: () => setMain("com") }] : []), { label: "🗺 " + t("nv_story"), run: () => setMain("story") }, { label: "👥 " + t("nv_class"), run: () => setMain("class") }, ...(UI.v14 ? [{ label: "🧲 " + t("nv_cl"), run: () => setMain("cl") }] : []), { label: "⚙ " + t("nv_settings"), run: () => setMain("settings") }, { label: "❓ " + t("nv_guide"), run: () => openGuide() }, ...(isAdm() ? [{ label: "🛡 " + t("nv_admin") + (CU.pending() ? " (" + CU.pending() + ")" : ""), run: () => setMain("admin") }] : [])]);
   if (k === "banks" && MAIN === "banks" && (ED || BF.cur || AS.sub !== "sets" || (window.SE && SE.cur()))) { if (!await salir()) return; await leaveEditor(); BF.cur = ""; AS.sub = "sets"; LSset("vdmActSub", "sets"); applyMain(); renderBanks(); window.scrollTo(0, 0); return navPush(); }
+  /* fallo 49: pulsar la sección en la que ya se está lleva a su lista (Crear set, un editor, la vista previa de una Historia…) */
+  if (k === MAIN && ["banks", "vlib", "cl", "vid", "story"].includes(k)) {
+    const a = navState(), v = a.vl || {}, dentro = k === "story" ? window.STORY && STORY._S.view !== "list" : a.bank || a.se || a.ns || a.folder || a.vdv || a.cl || k === "vlib" && (v.vf || v.vs || document.querySelector("#vlEd .edtop"));
+    if (!dentro) return window.scrollTo({ top: 0, behavior: TEMA.quieto() ? "auto" : "smooth" }); if (!await salir()) return; await leaveEditor(); NS.open = false; if (k === "story") await STORY.inicio();
+    await applyNavState({ vd: 1, main: k, as: AS.sub, vsub: a.vsub }); return navPush();
+  }
   setMain(k);
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b && $("sDash").classList.contains("on")) navClick(b); });
@@ -2296,7 +2327,7 @@ async function catsModal() {
     m.querySelectorAll("[data-cid]").forEach(i => i.onchange = async () => { const v = i.value.trim(); if (v) await B.update(P("categories/" + i.dataset.cid), { name: v }); else i.value = cats[i.dataset.cid].name; });
     m.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => {
       const id = b.dataset.cdel, used = Object.values(banks).filter(x => x.cat === id).length;
-      if (used && !confirm(t("confirmDelCat", { name: cats[id].name, n: used }))) return;
+      if (used && !await confirmTop(t("confirmDelCat", { name: cats[id].name, n: used }))) return;
       await B.remove(P("categories/" + id));
       for (const [bid, x] of Object.entries(banks)) if (x.cat === id) await B.update(P("banks/" + bid), { cat: null });
       delete cats[id]; draw(m);
@@ -2799,7 +2830,7 @@ async function imgFoldersModal() {
     m.querySelectorAll("[data-cid]").forEach(i => i.onchange = async () => { const v = i.value.trim(); if (v) { ifolders[i.dataset.cid].name = v; await B.update(P("imgfolders/" + i.dataset.cid), { name: v }); } else i.value = ifolders[i.dataset.cid].name; });
     m.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => {
       const id = b.dataset.cdel, used = Object.entries(imgs).filter(([, x]) => x.folder === id);
-      if (used.length && !confirm(t("confirmDelImgFolder", { name: ifolders[id].name, n: used.length }))) return;
+      if (used.length && !await confirmTop(t("confirmDelImgFolder", { name: ifolders[id].name, n: used.length }))) return;
       const upd = {}; used.forEach(([iid]) => { upd[iid + "/folder"] = null; delete imgs[iid].folder; });
       if (used.length) await B.update(P("images"), upd);
       await B.remove(P("imgfolders/" + id)); delete ifolders[id]; draw(m); renderImgs();
@@ -3890,7 +3921,7 @@ async function shareModal(id) {
       catch (e) { console.error(e); toast(t("shareFail"), true); q("#shNew") && (q("#shNew").disabled = false); } };
     if (q("#shCopy")) q("#shCopy").onclick = async () => { try { await navigator.clipboard.writeText(shareLink(code)); } catch (e) { q("#shLink").select(); document.execCommand("copy"); } toast(t("linkCopied")); };
     if (q("#shUpd")) q("#shUpd").onclick = async () => { try { await B.set("shares/" + code, await sharePayload(id)); toast(t("shareUpdated")); } catch (e) { console.error(e); toast(t("shareFail"), true); } };
-    if (q("#shOff")) q("#shOff").onclick = async () => { if (!confirm(t("confirmRevoke"))) return; await revokeShare(id); draw(m, null); toast(t("shareRevoked")); };
+    if (q("#shOff")) q("#shOff").onclick = async () => { if (!await confirmTop(t("confirmRevoke"), t("shareRevoke"))) return; await revokeShare(id); draw(m, null); toast(t("shareRevoked")); };
   };
   await openModal(`<h2>🔗 ${esc(t("share"))}: ${esc(b.name)}</h2><div id="shBody"></div><div class="mbtns"><button class="btn small acc" data-close>${esc(t("close"))}</button></div>`,
     { onOpen: m => draw(m, b.share || null) });
@@ -4769,7 +4800,8 @@ window.VDMpwa = { install: pwaInstall, can: () => !PWA.standalone() && !!(PWA.ev
 if ("serviceWorker" in navigator && (location.protocol === "https:" || (location.hostname === "localhost" && /[?&]sw=1/.test(location.search)))) {   // en local solo con ?sw=1 (pruebas)
   navigator.serviceWorker.register("sw.js").then(reg => {
     const ask = w => { if (!w || !navigator.serviceWorker.controller) return;
-      const d = document.createElement("div"); d.className = "toast pwaup"; d.innerHTML = `🔄 ${esc(t("pwaNew"))} <button class="btn small acc">${esc(t("pwaReload"))}</button>`;
+      const d = document.createElement("div"); d.className = "toast pwaup"; d.innerHTML = `🔄 ${esc(t("pwaNew"))} <button class="btn small acc">${esc(t("pwaReload"))}</button><button class="btn small" data-x aria-label="${esc(t("close"))}">✕</button>`;
+      d.querySelector("[data-x]").onclick = () => d.remove();
       d.querySelector("button").onclick = () => { w.postMessage("skipWaiting"); }; $("toasts").append(d); };
     if (reg.waiting) ask(reg.waiting);
     reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed") ask(w); }); });
@@ -5079,7 +5111,8 @@ const VDM = {
   navPush: x => navPush(x), navReplace: () => navReplace(), bankPath: b => { const p = bfPath(bankFolder(b)).map(x => x.name).join(" › "); return p || catName(b.cat); },
   getImg, conCabecera, hasImg: id => !!(imgs && imgs[id]), imgsReady: () => IMGS_OK, autoImg: es => imgsAuto(es)[0] || "",
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
-  carga: cargaJs, lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
+  carga: cargaJs, arcade: () => window.ARJ ? Promise.resolve() : (window.VDC = VDM, cargaJs("css/arcade.css", "i18n/s45.js", "js/rondas.js", "js/mercado.js", "js/arcade.js", "js/jugador.js", "js/juegos.js")),      // Fase 19: juegos nuevos, «Mi jugador» y tienda
+  jugador: async () => { await VDM.arcade(); let sid = ""; try { sid = (window.STUD && STUD.mySid && STUD.mySid()) || ""; if (!sid && user) { const m = await B.get("uidmap/" + user.uid); sid = (m && m.sid) || ""; } } catch (e) {} await JUG.carga(sid); }, vidTabs: () => { if (MAIN === "vid") renderVidTabs(); }, lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */
   AVS, avLabel, letters, banList, qrSvg, loadScript, roomLobby, lobbyOrder, lobbyNew, qrIsBig, ariaTgl, MAIN: () => MAIN, inStu: () => MAIN === "class" && LV.sub === "stu", cardList, speak, nextOrder, pathText, duplicateLib, moveLibModal, deleteLib,
   homeOrMe: () => user && !user.anon ? openDash() : user && user.cand && window.CU ? CU.retry() : window.STUD ? STUD.homeOrMe() : show("sHome"),
@@ -5172,7 +5205,10 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
   if (hwParam) { try { sessionStorage.setItem("vdmHw", hwParam); history.replaceState(null, "", location.pathname); } catch (e) {} }
   let first = true;
   const profLink = !!(params.get("profe") || params.get("copia"));                     // 16A: enlaces para una cuenta de profesor
-  const enterTeacher = u => { user = u; if (STUD) STUD.stuOff(); stReset(); openDash(); };
+  const enterTeacher = u => {
+    /* fallo 48: un profesor con la sesión abierta que entra por el enlace de una sala juega como uno más (sesión de alumno aparte, solo en esta pestaña) */
+    if (pinParam && params.get("prueba") !== "1" && $("sJoin").classList.contains("on")) { location.replace(location.pathname + "?pin=" + encodeURIComponent(pinParam) + "&prueba=1"); return; }
+    user = u; if (STUD) STUD.stuOff(); stReset(); openDash(); };
   const leaveTeacher = () => {
     if (window.BIB) BIB.off(); if (window.SUG) SUG.off(); if (window.COM) COM.off(); if (window.NUEVO) NUEVO.fuera();
     if (window.GM) GM.teacherOff();

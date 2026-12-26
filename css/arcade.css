@@ -1,0 +1,72 @@
+/* VD Manager · Fase 19 · juegos nuevos (escena, marcador, elecciones), «Mi jugador», tienda y El mercado. A demanda: V.arcade(). Colores, solo por nombre (css/tema.css) */
+.arcaja{position:relative;width:100%;max-width:760px;margin:0 auto 10px;border-radius:18px;overflow:hidden;background:var(--sf);border:1px solid var(--ln)}
+.arsc{position:relative;height:clamp(150px,27vh,250px);transition:height .25s}.arcaja.elige .arsc{height:clamp(180px,33vh,320px)}.arcaja.grande .arsc{height:min(56vh,440px)}
+.arq #hwBox:empty,#arVivo~#pGame #qBox:empty,#arAl~#qBox:empty{display:none}
+.arcv{display:block;width:100%;height:100%}
+.arbar:empty{display:none}.arbar{padding:6px 10px;border-bottom:1px solid var(--ln)}
+.arvs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.arj{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.arj.d{flex-direction:row-reverse;text-align:right}.arj b{font-size:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.arpt{font-size:var(--t28);font-weight:800;text-align:center;line-height:1.05;color:var(--ink)}.arpt i{font-style:normal;color:var(--i3);padding:0 4px}.arpt small{display:block;font-size:var(--t13);font-weight:600;color:var(--sI)}
+.arban{width:26px;height:26px;border-radius:50%;border:1px solid var(--lf);object-fit:cover;flex:none}.arban.g{width:38px;height:38px}
+.artl{display:inline-flex;gap:3px}.artl i{width:12px;height:12px;border-radius:50%;border:2px solid var(--lf)}.artl i.y{background:var(--okF);border-color:var(--okF)}.artl i.n{background:var(--badF);border-color:var(--badF)}
+.aren{display:inline-flex;align-items:center;gap:4px;font-size:var(--t13)}.aren i{display:block;width:46px;height:8px;border-radius:8px;background:var(--hu);border:1px solid var(--lf);overflow:hidden}.aren u{display:block;height:100%;background:var(--azF)}
+.arln{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:var(--tx)}.arln .hpbar{flex:1;min-width:90px}.arln .hpbar span{position:absolute}.arra{display:inline-flex;gap:3px}.arra i{width:14px;height:8px;border-radius:4px;background:var(--hu);border:1px solid var(--lf)}.arra i.on{background:var(--oro);border-color:var(--oro)}
+.arclk{float:right;font-size:var(--t18)}#sHw:has(.arq) .hwtitle{max-width:760px;margin-left:auto;margin-right:auto}
+#hwQ.arq #hwBox{min-height:0}
+/* elecciones */
+.arpan{max-width:760px;margin:0 auto;text-align:center;padding:4px 0 10px}.arpan h2{margin:4px 0 10px;font-size:var(--t24)}
+.arpan .btn{min-height:56px;font-size:var(--t18);touch-action:manipulation}.arpan .btn span{display:block;font-size:var(--t28);line-height:1.1;font-weight:800}
+.ar3,.ar2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ar2{grid-template-columns:repeat(2,minmax(0,1fr))}.ar3 .btn,.ar2 .btn{min-height:84px;width:100%;background:var(--sel);border-color:var(--sI);color:var(--sI)}.ar3 .btn[disabled]{background:var(--hu);border-color:var(--lf);color:var(--i3)}
+.arz5{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"z0 . z4" "z1 z2 z3";gap:8px;margin-bottom:10px}.arz5 .btn{width:100%;font-size:var(--t24)}.arz5 .btn.on{background:var(--sel);border-color:var(--sI);color:var(--sI)}
+.argo{width:100%;min-height:64px!important;font-size:var(--t24)!important;font-weight:800}
+.artm{height:8px;border-radius:8px;background:var(--hu);overflow:hidden;margin-top:12px}.artm i{display:block;height:100%;background:var(--sI);animation:artm linear forwards;transform-origin:left}@keyframes artm{to{transform:scaleX(0)}}
+.armed{position:relative;height:46px;border-radius:14px;background:var(--badS);border:2px solid var(--lf);margin:0 0 14px;overflow:hidden}.armed .v{position:absolute;top:0;bottom:0;background:var(--okF)}.armed .p{position:absolute;top:-2px;bottom:-2px;width:8px;margin-left:-4px;border-radius:4px;background:var(--ink)}
+.arpis{max-width:760px;margin:8px auto 0;padding:8px 12px;border-radius:12px;background:var(--avS);color:var(--av);font-weight:600;text-align:center}
+.arduo{display:flex;gap:10px;justify-content:center;margin:8px 0}.arduo span{padding:8px 14px;border-radius:12px;font-weight:700}.arduo .ok{background:var(--okS);color:var(--ok)}.arduo .bad{background:var(--badS);color:var(--bad)}
+.arfin h1{margin:6px 0}.arres{font-size:var(--t28);margin:6px 0}.argan{font-size:var(--t24);font-weight:800;color:var(--av);margin:6px 0}
+.arpod{list-style:none;padding:0;margin:8px auto;max-width:360px;text-align:left}.arpod li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ln)}.arpod li span{margin-left:auto;color:var(--i2)}.arpod .yo{background:var(--sel);border-radius:10px;font-weight:700}
+.arind{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+/* tenis: pista vertical */
+.artenis{height:clamp(170px,32vh,300px)}#hwAr.artenis{margin-top:6px}
+/* proyector */
+.arprof{max-width:none;margin:8px 0 14px}.arprof .arsc{height:min(46vh,480px)}.arprof .arbar{padding:10px 18px}.arprof .arj b,.arprof .arpt{font-size:clamp(24px,3vw,44px)}.arprof .arban{width:44px;height:44px}
+.arprof.aratletismo .arsc{height:clamp(240px,calc(var(--n,6)*62px + 70px),66vh)}
+#arAl .arbar:empty{display:none}
+/* el disparo de Fleet Hunter */
+.arcanon{position:absolute;pointer-events:none;z-index:60}
+/* mercado */
+.armercado .arsc,.armercado.grande .arsc{height:auto;padding:8px}.arpues{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.arpu{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:104px;padding:8px 4px;border:2px solid var(--ln);border-radius:14px;background:var(--sf);color:var(--ink);font-family:var(--letra);cursor:pointer}
+.arpu.on{border-color:var(--sI);background:var(--sel)}.arpu .ico,.arop .ico{font-size:var(--t28);line-height:1.1}.arpu b{font-size:var(--t13)}.arpu .pr{font-size:var(--t18);font-weight:800}.arpu small{font-size:var(--t13);font-weight:600}.arpu em{font-style:normal;font-size:var(--t12);font-weight:700;background:var(--p1);color:var(--p1t);border-radius:8px;padding:1px 7px}
+.arup{color:var(--ok)}.ardn{color:var(--bad)}.argraf{display:block;width:100%;height:92px;margin-top:8px}
+.arper,.artra{border-radius:14px;padding:10px 14px;margin:0 0 10px;text-align:left;background:var(--hu);color:var(--ink);border-left:6px solid var(--sI)}.artra{background:var(--p4);color:var(--p4t);border-color:var(--p4t)}.arper p,.artra p{margin:4px 0 0;font-size:var(--t18);font-weight:600}.arper small,.artra small{font-size:var(--t13)}
+.arop{margin:0 0 10px}.arpan .arb,.arpan .arv{font-size:var(--tx);min-height:48px}
+.arexp{border-radius:14px;padding:12px;background:var(--hu)}.arexp b{font-size:var(--t24)}.arexp p{margin:6px 0 0;color:var(--ink)}.ardif{font-size:var(--t28);font-weight:800;margin:10px 0 0}
+.arsin{margin:8px 0;padding:10px 14px;border-radius:12px;background:var(--hu);color:var(--i2);text-align:left}
+/* mi jugador */
+.arjug{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-family:var(--letra)}body.arabierto{overflow:hidden}
+.arcab{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--ln);background:var(--sf)}.arcab h2{margin:0;flex:1;font-size:var(--t24)}.arcoin{font-size:var(--t18);font-weight:800;background:var(--p1);color:var(--p1t);border-radius:999px;padding:6px 14px}
+.arcos{flex:1;min-height:0;display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
+.arpre{display:flex;flex-direction:column;min-height:0;background:var(--hu);border-right:1px solid var(--ln)}.arpre canvas{flex:1;min-height:0;width:100%}.arid{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px;background:var(--sf)}
+.arder{display:flex;flex-direction:column;min-height:0}.artabs{display:flex;gap:6px;padding:10px 16px 0}.artabs button{flex:1;min-height:44px;border:1px solid var(--lf);border-radius:12px;background:var(--sf);color:var(--i2);font:600 var(--tx)/1.2 var(--letra);cursor:pointer}.artabs .on{background:var(--sel);border-color:var(--sI);color:var(--sI)}
+.arcu{flex:1;overflow:auto;padding:8px 16px 28px}.arcu h3{margin:14px 0 6px}
+.arflags{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.arflags button,.arqs button,.arropa button{border:2px solid var(--ln);border-radius:14px;background:var(--sf);color:var(--ink);font-family:var(--letra);cursor:pointer;padding:8px}
+.arflags button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--t13);min-height:72px}.arflags .arban{width:36px;height:36px}.arflags .on,.arqs .on,.arropa .on{border-color:var(--sI);background:var(--sel)}
+.arqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.arqs button{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px}.arqs b{font-size:var(--t18)}.arqs small{font-size:var(--t14);color:var(--i2)}.arqs .mio{border-style:dashed}.arqs button[disabled]{opacity:.6;cursor:default}
+.arbars{display:grid;grid-template-columns:repeat(2,auto);gap:4px 14px;justify-content:start}.arbars>span{display:inline-flex;align-items:center;gap:5px;font-size:var(--t14)}
+.ardots{display:inline-flex;gap:3px}.ardots i{width:12px;height:12px;border-radius:4px;border:1px solid var(--lf);background:var(--sf)}.ardots i.on{background:var(--azF);border-color:var(--azF)}
+.arsk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 14px;align-items:center;padding:12px;margin:0 0 8px;border:1px solid var(--ln);border-radius:14px;background:var(--sf)}.arskt b{display:block;font-size:var(--t18)}.arskt small{font-size:var(--t14);color:var(--i2)}.arskb{display:flex;align-items:center;gap:8px}.arskb .btn{min-width:44px;min-height:44px;font-size:var(--t18)}.arskb .ardots i{width:16px;height:16px}.arcompra{min-width:124px}
+.arcapas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.arcapas button,.arsw .tx{min-height:44px;padding:0 14px;border:1px solid var(--lf);border-radius:999px;background:var(--sf);color:var(--i2);font:600 var(--t14)/1.2 var(--letra);cursor:pointer}.arcapas .on,.arsw .tx.on{background:var(--sel);border-color:var(--sI);color:var(--sI)}
+.arropa{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}.arropa button{display:flex;flex-direction:column;align-items:center;gap:3px}.arropa canvas,.arext{width:100%;height:84px;display:grid;place-items:center;font-size:44px}.arropa b{font-size:var(--t14)}.arropa small{font-size:var(--t13);color:var(--i2)}.arropa .no canvas,.arropa .no .arext{opacity:.75}
+.arsw{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 0}.arsw>span,.arsw>label{min-width:74px;font-size:var(--t14);font-weight:600;color:var(--i2)}.arsw button:not(.tx){width:44px;height:44px;border-radius:50%;border:3px solid var(--sf);outline:1px solid var(--lf);cursor:pointer}.arsw button.on:not(.tx){outline:3px solid var(--sI)}
+.ar19 .slfoot:empty{display:none}.slwrap .arcaja{flex:none;margin:6px auto}
+/* Fleet Hunter: el botón de disparar, grande y a mano */
+#flFire,#hwFlFire{flex:1 1 100%;min-height:60px;font-size:var(--t24)!important;font-weight:800}.flc.vuela{background:var(--agua)!important;color:transparent!important}
+@media (max-width:760px){#flFire,#hwFlFire{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 24px var(--sc)}#flQ:has(#flFire)~.flboards,#hwBox:has(#hwFlFire)~#hwFlB{padding-bottom:84px}}
+@media (max-width:760px){
+  .arcos{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.arpre{flex-direction:row;height:150px;border-right:0;border-bottom:1px solid var(--ln)}.arpre canvas{flex:none;width:118px;height:100%}.arid{flex:1;align-content:center}
+  .arcu{padding:4px 12px 24px}.artabs{padding:8px 12px 0}.artabs button{font-size:var(--t14);padding:0 4px}.arcab{padding:8px 12px}.arcab h2{font-size:var(--t18)}
+  .arsk{grid-template-columns:1fr auto}.arskt{grid-column:1/-1}.arflags{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}.arpu{min-height:96px}.argraf{height:74px}
+  .arpt{font-size:var(--t24)}.arpan h2{font-size:var(--t18);margin:2px 0 8px}.ar3 .btn,.ar2 .btn{min-height:72px}
+}
+@media (max-height:520px) and (min-width:600px){.arsc{height:150px}.arcaja.grande .arsc{height:60vh}}

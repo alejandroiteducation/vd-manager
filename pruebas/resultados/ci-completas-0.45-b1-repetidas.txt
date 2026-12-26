@@ -1,0 +1,183 @@
+Repetición de las tres pruebas en rojo de ci-completas-0.45-b1.txt, tras corregir las pruebas (la app no cambia: mismo sello).
+14A: pulsar «Flashcards» con una lista abierta lleva ahora a la lista de arriba del todo (fallo 49). 14F-2: con un 1, «pregunta incompleta», en singular (fallo 49). Flota 9: el robot no sabía contestar «Relaciona», que sale al azar.
+
+VD Manager · pruebas (completas) · versión 0.45-b1 · sello 9351dfc · commit 9e95c6f · 2026-12-26 04:59 UTC
+✔ Sello de los archivos: 9351dfc · index.html: 9351dfc · sw.js: 9351dfc
+✔ Chromium 159.0.8154.112
+
+════════ 14A · editor de Flashcards tipo Quizlet (escritorio + móvil) ════════
+PASS D A1 «＋ Nuevas flashcards» abre el editor directamente (sin ventana) con el cursor en el título
+PASS D A2 cabecera: descripción, idiomas ES ↔ ET, y a la vista: Pegar lista · Excel/CSV · JSON · Imágenes → palabras
+PASS D A3 borrador vacío → al salir no queda ningún set vacío
+PASS D B1 ACEPTACIÓN: banco de 20 palabras escrito con el teclado sin abrir ninguna ventana
+PASS D B2 guardado solo: título, descripción, carpeta, idiomas ES/ET; «el perro» → artículo + palabra; orden
+PASS D B3 imagen automática por la palabra (perro, gato, vaca, lobo de la biblioteca de imágenes)
+PASS D B4 al reabrir: las 20 tarjetas en orden, con título y descripción
+PASS D C1 Ctrl+Enter en medio: tarjeta nueva justo debajo (posición 4) con el cursor en la palabra
+PASS D C2 Alt+↑ mueve la fila hacia arriba (se guarda)
+PASS D C3 Enter baja a la misma casilla de la fila siguiente
+PASS D D1 ＋ Idioma → inglés como 3.ª columna; visible en el ordenador, en ▸ en el móvil
+PASS D D2 ▸ despliega la fila: sílabas y, en el móvil, inglés
+PASS D D3 lo escrito en el tercer idioma se guarda (en el móvil, el ▸ cuenta lo escondido)
+PASS D D4 elegir «Inglés» como 2.º idioma: se intercambia con el estonio (ninguna palabra se pierde)
+PASS D D5 ⇄ intercambia los dos idiomas visibles (y las caras de las flashcards)
+PASS D D6 ✕ quita un idioma (con aviso si tiene palabras)
+PASS D E1 pegar varias líneas en una casilla → una tarjeta por línea
+PASS D E2 «Pegar lista» se abre dentro del editor (sin ventana)
+PASS D E3 vista previa: 2 nuevas y 1 repetida (perro), separador automático (tabulador de Excel)
+PASS D E4 «Añadir 2» → tarjetas añadidas y el panel se cierra
+PASS D E5 JSON pegado con un error → «línea 4» y qué pasa (falta una coma), sin ventana
+PASS D E6 archivo JSON con error → aviso con la línea dentro del editor (sin ventana) y nada importado
+PASS D E7 CSV en un set con tarjetas: 2 nuevas, la repetida no
+PASS D E8 JSON de flashcards en un borrador: título, descripción e idiomas del JSON, imagen por nombre
+PASS D E9 …y avisa de la tarjeta vacía con su número y línea, sin ventana
+PASS D F1 🖼 Imágenes → palabras: una tarjeta por imagen con la palabra del nombre («el_burro-2.png» → el burro)
+PASS D F2 …y si ya hay una tarjeta con esa palabra, la imagen va a esa tarjeta (rojo)
+PASS D F3 elegir imagen en una fila vacía → la palabra sale del nombre de la imagen («lobo»)
+PASS D G1 🌐 Público no sale (escondido hasta la Fase 17, v0.41-b2)
+PASS D G2 ⋯: caras de las flashcards, columnas, exportar, seleccionar tarjetas, voz lenta
+PASS D G3 «Seleccionar tarjetas» muestra las casillas para copiar o mover filas
+PASS D G4 …con la barra de copiar/mover/borrar
+PASS D G5 🔗 enlace/QR publicado como siempre
+PASS D G6 🃏 flashcards a pantalla completa
+PASS D G7 explorador: «Animales de la granja» dentro de «Carpeta 7»; «Colores»; sin 🌐 hasta la Fase 17
+PASS M M1 sin ventana previa en el móvil; palabra y traducción una encima de otra
+PASS M M2 sin barra horizontal en la tabla
+PASS M M3 «＋ Añadir tarjeta» y guardado solo
+PASS M M4 importar a la vista en el móvil (Pegar lista, Excel/CSV, JSON, Imágenes)
+
+Errores de página: ninguno
+
+39/39 correctas
+
+════════ 14F-2 · Imagen: 📍 Marcas (Etiqueta y ¿Dónde está?), 🖼 Puzle de preguntas, fondo, 👤 Individual, P1 (+ arreglo de la fila de escribir de 🎬 Vídeos) ════════
+PASS C1 lista pegada: 10 marcas «sin colocar» y ▶ desactivado con el motivo
+PASS C2 10 toques en la imagen = las 10 marcas en su sitio (± 1 %), en orden, sin mover la página
+PASS C3 con las 10 colocadas: «Lista para jugar: 10»
+PASS C4 arrastrar una marca la mueve (Palma → 80 %, 48 %)
+PASS C5 tocar el número de la fila cambia el color de la marca
+PASS C6 «＋ Añadir marca» deja una sin colocar; el siguiente toque la coloca
+PASS C7 🗑 borra la marca
+PASS D1 ACEPTACIÓN 1920 × 1080: el mapa entero se ajusta a la pantalla (16:9, sin barras ni recorte), 10 marcas sobre él, letra ≥ 16 px
+PASS D2 cada marca en su sitio de la imagen (Madrid en 29,2 %, 29,6 %)
+PASS M · la ✕ no tapa ningún nombre (v0.42-b1.2)
+PASS D3 tocar la marca → zona ampliada con la marca en el centro + las 10 tarjetas en botones grandes
+PASS D4 elegir mal: la marca se pone roja y cuenta «✘ 1»
+PASS D5 elegir bien: verde con su nombre y «1/10»
+PASS D6 al momento, las ya resueltas no salen como opción (9 tarjetas)
+PASS D7 las 10 bien → final: 10/10, ✘ 1 y «fallos por marca» con «📍 1 · Madrid»
+PASS D8 «✔ al final» (⚙): aparece ✔ y las marcas vuelven a estar sin resolver
+PASS D9 al final, elegir solo pone la etiqueta (sin verde ni rojo)
+PASS D10 ✔: 8 verdes y 2 rojas (Sevilla ↔ Bilbao cambiadas), sin terminar
+PASS D11 se corrigen y ✔ → final 10/10
+PASS D12 «opciones: solo las de su color»: la marca naranja ofrece solo las 2 naranjas (Vigo, Palma)
+PASS D13 a 1280 × 800: el mapa entero cabe (ajustado al ancho) y las marcas siguen en su sitio
+PASS E1 ¿Dónde está?: la tarjeta buscada arriba (1/10) y los 10 círculos de ayuda
+PASS E2 el «texto para leer» (Madrid) lo lee la voz al salir
+PASS E3 tocar lejos: ✘ en el sitio tocado, «✘ 1» y sigue la misma tarjeta
+PASS E4 tocar cerca de su sitio (dentro de la zona): verde con su nombre, «1/10» y sale la siguiente (Barcelona)
+PASS E5 las 10 encontradas → final 10/10
+PASS E6 «✔ al final»: cada toque se apunta (10 puntos azules) sin decir si está bien
+PASS E7 ✔: 8 bien (verdes), 2 mal (✘) y sin terminar
+PASS E8 las 2 mal vuelven a salir (Valencia)
+PASS E9 se buscan otra vez y ✔ → final 10/10
+PASS F1 editor: 12 preguntas pegadas (10 de elegir con sus incorrectas, 2 V/F), rejilla automática de 12 casillas sobre la imagen y «¿Qué es?»
+PASS F2 cambiar una pregunta a ⌨ Respuesta y escribir sus válidas
+PASS F3 una pregunta a medias se avisa («no saldrá») y no bloquea ▶
+PASS F4 en la pizarra: 12 casillas numeradas tapan toda la imagen; botón «💡 ¿Qué es?»; sin ✔ ni 🔀
+PASS F6 la pregunta sale en grande, encima de la imagen (letra ≥ 18 px en 1920)
+PASS F5 acertar: la casilla se destapa (11 tapadas), +1 para los Rojos y el turno pasa a los Azules
+PASS F7 fallar («la casilla vuelve a salir»): sigue tapada, Azules 0, «✘ 1»
+PASS F8 ✕ sin contestar: no cuenta (1/12, ✘ 1) y el turno no pasa
+PASS F9 en la pizarra, ⌨ Respuesta la marca el profesor (✔ Bien / ✘ Mal, sin casilla); elegir y V/F se tocan
+PASS F10 «💡 ¿Qué es?» mal: «No es eso», sigue el juego
+PASS F11 «✔ Lo han adivinado»: +3 al equipo que tenía el turno, la imagen entera y final con podio y «¡Adivinado! +3»
+PASS F12 «la casilla se queda tapada ✘»: la fallada queda ✘ y ya no se puede tocar
+PASS F13 con todas resueltas (11 destapadas + 1 ✘) termina: 11/12 y la imagen entera
+PASS F14 Historia: TABLERO.montar con «destapadas» [0, 1, 2] = 3 casillas ya abiertas y el estado las devuelve
+PASS G1 👤 copia en pub/fc (kind «cl») con la imagen de fondo dentro (y las preguntas del Puzle)
+PASS G2 móvil 390 px: el Puzle cabe en la pantalla con sus 12 casillas
+PASS G3 en el móvil la pregunta se contesta (también ⌨) y acertar destapa la casilla
+PASS G4 📍 ¿Dónde está? en el móvil: tocar el sitio acierta
+PASS G5 jugar en el móvil no escribe nada en la base (byte a byte)
+PASS H1 ▶ Jugar de un set con portada: en la fila 🧲 sale «🖼 Puzle de preguntas» (6) y 📍 Marcas no, con el motivo
+PASS H2 se juega en memoria con la portada de imagen (6 casillas) y no se crea nada
+PASS H3 ⋯ «🧲 Crear actividad de clase»: 📍 Marcas y 🖼 Puzle se pueden crear (el editor pide luego el sitio)
+PASS H4 → editor de 📍 con 6 marcas sin colocar (las respuestas del set)
+PASS H5 «📍 Diagrama» importa la imagen y las 3 chinchetas en el mismo sitio, con su texto
+PASS H6 ⋯ «🎮 Crear set» de un Puzle: set con sus 12 preguntas
+PASS I1 textos en estonio: «Märgid pildil», «Küsimuste pusle»
+PASS I2 axe sin fallos graves (editor de 📍 y barra de la pizarra)
+PASS sin errores de página
+
+84/84 correctas
+
+════════ Flota 9 ════════
+PASS D-bot la tarjeta del profesor NO enseña barcos (se puede proyectar)
+PASS D-bot salen preguntas en su turno con reloj
+PASS D-bot tras acertar: elegir casilla y disparar
+PASS D-bot fallar la pregunta = pierde el turno (registro ok:0)
+PASS D-bot el partido termina y gana el alumno (hunde todo)
+PASS D-bot la máquina también jugó (entradas del bot)
+PASS D-bot turnos numerados por jugador (k = 0,1,2… para los dos: niveles emparejados lv[k])
+PASS D-bot al terminar se publican las dos flotas (fr/end)
+PASS D-bot el alumno ve «Has ganado», estadísticas y la flota rival
+PASS D-bot resultados del profesor: partido y clasificación (3 pts)
+PASS D-bot detalle: estadísticas y mapa con flotas al terminar
+PASS D-pairs un partido entre los dos alumnos
+PASS D-pairs una flota lista y la otra no: sigue la colocación
+PASS D-pairs al acabar los 60 s la flota de Beto se completa sola y empieza
+PASS D-pairs el partido termina y gana Ana
+PASS D-pairs potenciador: sale la elección tras 3 impactos seguidos
+PASS D-pairs misil: un disparo con 3 casillas en línea
+PASS D-pairs turno clásico: tras tocar, pasa el turno (no repite)
+PASS D-pairs estadísticas: Ana solo falla casillas del misil y Beto 0 aciertos
+PASS D-pairs clasificación: Ana 3 pts, Beto 1 pt
+PASS D-hw form: 11 juegos (v0.45)
+PASS D-hw form: sin opciones de Flota con Classic
+PASS D-hw form: Flota muestra tablero (3) y nivel (3), sin las del Tenis
+PASS D-hw form: Libre muestra las del Tenis y las de la Flota
+PASS D-hw hw Flota: game flota, fl {6, easy}, 120 preguntas sin tm
+PASS D-hw hw Libre: tn y fl por defecto
+PASS D-hw detalle del deber de Flota se abre
+PASS D-hw Flota deberes: primero se coloca la flota
+PASS D-hw tras colocar empieza el juego (pregunta o turno de la máquina)
+PASS D-hw reloj por pregunta
+PASS D-hw acertar = elegir casilla y disparar
+PASS D-hw potenciador (doble disparo) elegido y usado
+PASS D-hw la máquina también juega (entradas by=1)
+PASS D-hw termina el partido (gana el alumno) y ofrece otro
+PASS D-hw cada respuesta del alumno cuenta (hwans = turnos del alumno)
+PASS D-hw otro partido: vuelve a colocar
+PASS D-hw libre elección: 10 juegos (v0.45)
+PASS D-hw libre elección → Flota: colocación 8×8
+PASS D-ko3 partida: eliminatoria de Flota, límite 3 min, todos al azar
+PASS D-ko3 ronda 1: 1 partido + 1 descanso
+PASS D-ko3 cabecera: cuadros en juego, sin «siguiente ronda»
+PASS D-ko3 todos al azar: flotas puestas por el árbitro y empieza sin colocar
+PASS D-ko3 límite: dl = st + 3 min
+PASS D-ko3 el que descansa practica
+PASS D-ko3 el cuadro avanza solo a la ronda 2
+PASS D-ko3 el eliminado elige Espectador / Afición / Entrenamiento
+PASS D-ko3 espectador: ve el partido de la ronda 2 (sin barcos)
+PASS D-ko3 termina: Ana 1.ª y 3 posiciones
+PASS D-ko3 resultados: partidos de la Flota y clasificación
+PASS D-dc torneo: Beto pierde por no contestar (dc) y gana Ana
+PASS D-dc antes, 3 fallos por tiempo de Beto en el registro (to)
+PASS D-relevo amistoso: la máquina releva a Beto (tk) sin darle la derrota
+PASS D-relevo el relevo dispara por Beto (entradas sin «to» tras el relevo) y el partido acaba por marcador
+PASS D-liga partida: Flota, Partido enlazado a una liga
+PASS D-liga los dos se identifican en la liga
+PASS D-liga liga: Ana 3 puntos y Beto 1
+PASS D-liga liga: jornada, victoria y preguntas guardadas
+PASS D-liga historial guardado con el marcador
+
+80/80 correctas
+
+════════ RESUMEN (completas) · versión 0.45-b1 · sello 9351dfc ════════
+✔ | 14A · editor de Flashcards tipo Quizlet (escritorio + móvil) | 39/39 correctas | 49 s
+✔ | 14F-2 · Imagen: 📍 Marcas (Etiqueta y ¿Dónde está?), 🖼 Puzle de preguntas, fondo, 👤 Individual, P1 (+ arreglo de la fila de escribir de 🎬 Vídeos) | 84/84 correctas | 146 s
+✔ | Flota 9 | 80/80 correctas | 886 s
+
+3 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

@@ -189,6 +189,11 @@ window.VDStoryStudent = function (V) {
 
   /* camino → etapas (si hay más de una) → mapa → fuera */
   function atras() { if (S.view === "et" && !S.sola) { S.view = "world"; S.et = ""; } else if (S.view !== "map") S.view = "map"; else return closeStory(); S.ov.scrollTop = 0; draw(); }
+  /* fallo 52: acabada una subetapa, el paso a la siguiente (la primera abierta sin acabar que viene detrás; si no queda ninguna, el Mundo) */
+  function sigue(w, e, P, M) {
+    if (S.sola || !C.terminada(w.id, e, P, M)) return ""; const L = VI.visibles(w), i = L.indexOf(e), n = L.slice(i + 1).concat(L.slice(0, i)).find(x => C.etAbierta(w, w.id, w.et.indexOf(x), P, M) && !C.terminada(w.id, x, P, M));
+    return `<div class="sssig">${n ? `<button class="btn acc big" data-ss="${esc(n.id)}">${esc(t("ssSig"))}: ${esc(n.ico)} ${esc(VI.etName(w, n))} ➜</button>` : ""}</div>`;
+  }
   async function drawWorld() {
     const ov = S.ov, wid = S.wid, wm = vals(S.cur.m.worlds).find(x => x.id === wid);
     if (!wm || !S.cur.open[wid]) { S.view = "map"; return draw(); }
@@ -196,7 +201,7 @@ window.VDStoryStudent = function (V) {
     if (document.querySelector(".slwrap:not(.ssw)")) return;
     const L = VI.visibles(w), P = S.cur.prog, M = S.cur.et; S.sola = L.length === 1; if (S.sola) { S.view = "et"; S.et = L[0].id; }      // con una sola etapa, esa pantalla se salta
     const i = S.view === "et" ? w.et.findIndex(e => e.id === S.et) : -1; if (i < 0) S.view = "world"; const e = w.et[i];
-    ov.innerHTML = `<div class="slbox ssbox">${top("", livesNow(w))}<h2 class="c ssh">${esc(w.ico)} ${esc(w.name)}</h2>${e ? (S.sola ? "" : `<h3 class="c ssh sseth">${esc(e.ico)} ${esc(VI.etName(w, e))}${C.terminada(wid, e, P, M) ? " ✔" : ""}</h3>`) + VI.camino(w, i, Object.assign({ P, M, av: avx(30), fin: C.terminada(wid, e, P, M) }, vista(w, i))) : VI.etapas(w, Object.assign({ P, M }, vista(w)))}</div>`;
+    ov.innerHTML = `<div class="slbox ssbox">${top("", livesNow(w))}<h2 class="c ssh">${esc(w.ico)} ${esc(w.name)}</h2>${e ? (S.sola ? "" : `<h3 class="c ssh sseth">${esc(e.ico)} ${esc(VI.etName(w, e))}${C.terminada(wid, e, P, M) ? " ✔" : ""}</h3>`) + VI.camino(w, i, Object.assign({ P, M, av: avx(30), fin: C.terminada(wid, e, P, M) }, vista(w, i))) + sigue(w, e, P, M) : VI.etapas(w, Object.assign({ P, M }, vista(w)))}</div>`;
     const nueva1 = S.pinta !== S.view + wid + S.et; S.pinta = S.view + wid + S.et; ov.classList.toggle("conesc", !!escK()); ov.classList.toggle("camino", !!e && !!escK()); if (nueva1) ov.querySelector(".slbox").classList.add("entra"); wireTop();
     if (escK()) { VI.listoE(ov, nueva1); ov.querySelectorAll("[data-esfr]").forEach(b => b.onclick = () => otraVez(w)); } llega(w);
     ov.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { S.view = "et"; S.et = b.dataset.ss; ov.scrollTop = 0; drawWorld(); });

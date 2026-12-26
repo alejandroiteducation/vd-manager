@@ -218,7 +218,7 @@ def run(mobile):
             {"type": "vd-world", "name": "Vacaciones", "subs": {"read": [{"k": "read", "text": "Texto", "items": [{"t": "tf", "s": "Hace sol.", "a": True}]}]}}]}
         p.click("#syImp"); p.wait_for_timeout(300); p.fill("#imT", "Aquí tienes:\n```json\n" + json.dumps(imp, ensure_ascii=False) + "\n```"); modal_ok(p, "#imOk"); p.wait_for_timeout(1200)
         rep = p.inner_text("#modal.on")
-        ok(tag + " K1 informe: 2 mundos, 1 vídeo creado, 1 elemento descartado y la imagen «sol» que falta", "2 etapas" in rep and "1 vídeos" in rep and "1 elementos" in rep and "sol" in rep, rep)
+        ok(tag + " K1 informe: 2 mundos, 1 vídeo creado, 1 elemento descartado y la imagen «sol» que falta", "2 etapas" in rep and "1 vídeo" in rep and "1 elemento" in rep and "sol" in rep, rep)
         p.locator("#modal.on [data-close]").last.click(); p.wait_for_timeout(300)
         sid2 = sid_of(p, "Historia importada"); W2 = worlds(p, sid2)
         ok(tag + " K2 historia importada (8.º) con 2 mundos; «perro» enlazada a im0; jefe Tenis al 75 %", sid2 and story(p)["s"][sid2]["curso"] == "8" and len(W2) == 2

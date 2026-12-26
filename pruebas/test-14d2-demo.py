@@ -128,7 +128,7 @@ def run():
         ok("B3b el peso está en el orden previsto (≤ 90 KB por 15 s, opus ≈ 32 kbps)", 20 <= kb <= 90, kb)
         p.locator(".sebtns [data-se=info]").first.click(); p.wait_for_selector("#mbox #siT"); p.wait_for_timeout(300)
         ai = p.inner_text("#siAud") if p.locator("#siAud").count() else ""
-        ok("B3c Info del set: «🎙 N audios grabados · X KB»", "1 audios grabados" in ai and "KB" in ai, ai)
+        ok("B3c Info del set: «🎙 N audios grabados · X KB»", "1 audio grabado" in ai and "KB" in ai, ai)
         p.keyboard.press("Escape"); p.wait_for_timeout(300)
         p.locator("#pSetEd [data-se=back], #seBack").first.click() if p.locator("#pSetEd [data-se=back], #seBack").count() else None
         # ---------- A/B. Elegir juego y Ajustes: motivos, Tenis y Flota con la pantalla común, axe ----------
@@ -220,7 +220,7 @@ def run():
         got = play_shots(ana, qs, 4, secs=40)
         mid = [k for k in (gdb(p, f"rooms/{pin}/game/mt") or {})][0]
         mdA = (gdb(p, f"rooms/{pin}/md/{mid}") or {}).get(ua) or {}
-        ok("C3b el alumno juega golpes de tipos nuevos en el móvil (390 px): respuesta por valor, corregida con la clave", len(got) >= 3 and any(t in got for t in ("relaciona", "ordena", "hueco", "letras", "anagrama", "traduce", "ahorcado", "clasifica", "dictado", "elegir", "vf", "intrusa", "elegir_audio")) and all("g" in x and "ok" in x for x in mdA.values()), (got, list(mdA.values())[:2]))
+        ok("C3b el alumno juega golpes de tipos nuevos en el móvil (390 px): respuesta por valor, corregida con la clave", len(got) >= 3 and any(t in got for t in ("relaciona", "ordena", "hueco", "letras", "anagrama", "traduce", "ahorcado", "clasifica", "dictado", "elegir", "vf", "intrusa", "elegir_audio")) and all("g" in x and "ok" in x for k_, x in mdA.items() if k_ != "p"), (got, list(mdA.values())[:2]))
         st0 = ms_state(ana)
         p.locator("#hTools [data-mdtool=pz]").click(); p.wait_for_timeout(300)
         i0 = (ms_state(ana) or {}).get("i"); ana.wait_for_timeout(5000); i1 = (ms_state(ana) or {}).get("i")

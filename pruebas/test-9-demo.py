@@ -114,7 +114,7 @@ def scen_setup(mobile):
         page.locator("[data-nav=create]:visible").first.click(); page.wait_for_timeout(200)
         page.locator("#menu button", has_text="Nueva partida").first.click(); page.wait_for_selector("#sHost.on"); page.wait_for_timeout(300)
         page.locator(".bp").first.click(); page.wait_for_timeout(300); page.click("#wzNext"); page.wait_for_timeout(300)
-        ok(tag + " paso Juego: 5 juegos con la Flota (y Pick a Box, v0.39-b7)", page.locator("[data-game]").count() == 5 and page.locator("[data-game=flota]").count() == 1, page.locator("[data-game]").count())
+        ok(tag + " paso Juego: 11 juegos con la Flota (v0.45)", page.locator("[data-game]").count() == 11 and page.locator("[data-game=flota]").count() == 1, page.locator("[data-game]").count())
         page.click("[data-game=flota]"); page.wait_for_timeout(300)
         for _ in range(2):
             if page.locator("[data-fls]").count() == 0 and page.locator("#wzNext").count(): page.click("#wzNext"); page.wait_for_timeout(300)
@@ -289,6 +289,13 @@ def hw_answer(page, correct):
     if page.locator("#hwBox #gIn").count():
         try: page.fill("#gIn", q["a"] if correct else "zzz", timeout=3000); page.press("#gIn", "Enter", timeout=3000); return True
         except Exception: return False
+    if q.get("t") == "match":                                    # v0.45: «Relaciona» de 🎲 (4 parejas); sale al azar y el robot no sabía contestarla
+        try:
+            if not correct: page.click("#hwBox [data-l='0']", timeout=1500); page.click("#hwBox [data-r='1']", timeout=1500); page.wait_for_timeout(500)
+            for k in range(len(q["pr"])): page.click(f"#hwBox [data-l='{k}']", timeout=1500); page.click(f"#hwBox [data-r='{k}']", timeout=1500); page.wait_for_timeout(40)
+            return True
+        except Exception: return False
+    if not isinstance(q.get("a"), int): return False                # lo que no sepa contestar se va por tiempo
     n = len(q["o"]) if q.get("o") else 2
     idx = q["a"] if correct else (q["a"] + 1) % n
     loc = page.locator(f"#hwBox .opt[data-o='{idx}']:not([disabled])")
@@ -305,7 +312,7 @@ def scen_hw(mobile):
     with sync_playwright() as p:
         b, ctx = newctx(p, mobile); page = newpage(ctx, tag); T.login(page)
         page.evaluate("HW.create({banks:['b1']})"); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
-        ok(tag + " form: 5 juegos (Classic, Ruleta, Tenis, Flota, Libre)", page.locator("[data-fgame]").count() == 5 and page.locator("[data-fgame=flota]").count() == 1, page.locator("[data-fgame]").count())
+        ok(tag + " form: 11 juegos (v0.45)", page.locator("[data-fgame]").count() == 11 and page.locator("[data-fgame=flota]").count() == 1, page.locator("[data-fgame]").count())
         ok(tag + " form: sin opciones de Flota con Classic", page.locator("[data-ffls]").count() == 0)
         page.click("[data-fgame=flota]"); page.wait_for_timeout(200)
         ok(tag + " form: Flota muestra tablero (3) y nivel (3), sin las del Tenis", page.locator("[data-ffls]").count() == 3 and page.locator("[data-ffll]").count() == 3 and page.locator("[data-ftnf]").count() == 0)
@@ -366,7 +373,7 @@ def scen_hw(mobile):
         ok(tag + " otro partido: vuelve a colocar", page.locator("#hwFlPl [data-flc]").count() == 36)
         # libre elección con 4 juegos
         page.evaluate("(id)=>{ HW.openPlay(id); }", kL); page.wait_for_timeout(1500)
-        ok(tag + " libre elección: 4 juegos (con la Flota)", page.locator("[data-pg]").count() == 4 and page.locator("[data-pg=flota]").count() == 1)
+        ok(tag + " libre elección: 10 juegos (v0.45)", page.locator("[data-pg]").count() == 10 and page.locator("[data-pg=flota]").count() == 1)
         page.click("[data-pg=flota]"); page.wait_for_timeout(1200)
         ok(tag + " libre elección → Flota: colocación 8×8", page.locator("#hwFlPl [data-flc]").count() == 64)
         b.close()

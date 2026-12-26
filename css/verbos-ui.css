@@ -35,6 +35,7 @@ table.vbtab{border-collapse:separate;border-spacing:0;width:100%;min-width:620px
 .vbgrid button.contr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px}.vbgrid button small{font-weight:400;font-size:max(14px,.68em);color:var(--i2)}
 .vbgrid button.tapa.contr{text-align:left}.vbgrid button.tapa.contr>span{flex:1;text-align:center}
 .vbgrid button.tapa{background:var(--hu);border:2px dashed var(--i3);color:var(--i3);text-align:center}
+@media (min-width:900px){.vbgrid.muchas{gap:4px 8px}.vbgrid.muchas button{padding:0 14px;font-size:clamp(17px,min(2.2vw,calc(38vh/var(--r,12))),32px)}.vbgrid.muchas button.contr{flex-wrap:nowrap;gap:0 10px}.vbgrid.muchas button small{text-align:right}.vbclase:has(.muchas){padding-top:10px;padding-bottom:12px;gap:8px}.vbclase:has(.muchas) h1{font-size:clamp(24px,2.6vw,36px)}}
 @media (max-width:899px){
   .vbtipos{grid-template-columns:1fr}.vbtipo{display:grid;grid-template-columns:1.1fr 1fr;align-items:center}.vbej{height:84px;font-size:16px}
   .vbdos{grid-template-columns:minmax(0,1fr)}.vbinf{flex-basis:100%}.vbinf .field{flex:1}.vbseg button span,.vbseg button{display:inline-flex!important;padding:0 12px!important;font-size:14px!important}

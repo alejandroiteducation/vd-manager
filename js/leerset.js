@@ -76,7 +76,7 @@
     if (!Array.isArray(src) && src && Array.isArray(src.grupos)) src.grupos.forEach(gIdx);
     if (!sonPreguntas(L)) {                                               // palabras de Flashcards
       const sets = [...new Set(L.map(w => str(w.setName)).filter(Boolean))];
-      L.forEach(w => { const p = parDePalabra(w, o); if (!p) return; addP(p); addW(p.a, p.ia || (o.par === "img" ? p.ib : autoImg(w, o)));
+      L.forEach(w => { const p = parDePalabra(w, o); if (!p) return; if ((w._ia || []).some(l => l === o.par || l === (o.pal || o.idioma || "es"))) p.au = 1; addP(p); addW(p.a, p.ia || (o.par === "img" ? p.ib : autoImg(w, o)));
         R.quiz.push({ q: p.b, a: p.a, w: [], img: p.ib || p.ia || "" });
         if (sets.length >= 2) R.grupos.items.push({ t: p.a, img: autoImg(w, o) || undefined, g: gIdx(w.setName) }); });
       return R;
@@ -210,7 +210,7 @@
     if (tipo === "relaciona" || tipo === "memory") {
       /* §2.45: una cosa por tarjeta, como LearningApps: la palabra (texto) ↔ su pareja (la imagen o la palabra en el otro idioma) */
       const one = (t, img, name) => t ? { m: "t", t: str(t) } : img ? { m: "img", img, t: str(name || "") } : null;
-      const pares = R.parejas.map(p => ({ a: one(p.a, p.ia, p.b), b: p.ib && (o.par === "img" || !p.b) ? { m: "img", img: p.ib, t: str(p.a) } : one(p.b, p.ib, p.a) })).filter(p => p.a && p.b);
+      const pares = R.parejas.map(p => ({ a: one(p.a, p.ia, p.b), b: p.ib && (o.par === "img" || !p.b) ? { m: "img", img: p.ib, t: str(p.a) } : one(p.b, p.ib, p.a), au: p.au })).filter(p => p.a && p.b).map(p => { if (p.au && p.b.m === "t") p.b.ia = 1; delete p.au; return p; });      // v0.45 (fallo 47): traducción 🤖 sin confirmar, para que no cuente en la biblioteca común
       return out(Object.assign(base, { pares }, tipo === "relaciona" ? { orient: "v" } : { ocultar: false }), pares.length, "parejas");
     }
     if (tipo === "clasifica") {

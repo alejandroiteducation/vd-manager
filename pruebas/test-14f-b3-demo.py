@@ -71,7 +71,7 @@ def run():
         items = [x.inner_text() for x in p.locator("#menu button[data-i]").all()]
         ok("A2 ⋯ de la carpeta: editar, mover y borrar (como en Sets)", len(items) == 3, items)
         menu_click(p, items[2]); txt = p.inner_text("#mbox")
-        ok("A3 el aviso de borrar cuenta también las actividades de clase («1 sets, 2 actividades de clase»)", "2 actividades de clase" in txt and "1 sets" in txt, txt)
+        ok("A3 el aviso de borrar cuenta también las actividades de clase («1 set, 2 actividades de clase»)", "2 actividades de clase" in txt and "1 set" in txt, txt)
         p.locator("#mbox .btn.bad, #mbox .btn.acc").last.click(); p.wait_for_timeout(1200)
         S = gdb(p, f"teachers/{u}/sets") or {}
         ok("A4 al borrar, las actividades y el set pasan a la carpeta de arriba y la lista de 🧲 las enseña", all((S.get(k) or {}).get("carpeta", "") == "" for k in ("s1", "cl1", "cl2")) and not (gdb(p, f"teachers/{u}/setfolders/f1")) and p.locator("#clList .s14card").count() == 2, ({k: (S.get(k) or {}).get("carpeta") for k in ("s1", "cl1", "cl2")}, gdb(p, f"teachers/{u}/setfolders"), [x.get_attribute("data-sid") for x in p.locator("#clList [data-sid]").all()], p.inner_text("#pCl")[:200]))

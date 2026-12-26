@@ -192,6 +192,7 @@ def run(mobile):
         if vis(p, "#sVfc.on"): p.locator("#sVfc .btn").first.click(); p.wait_for_timeout(400)
         nav(p, "vlib", "Flashcards"); p.wait_for_timeout(400)
         if vis(p, "#vlEdBack"): p.click("#vlEdBack"); p.wait_for_timeout(400)
+        p.evaluate("() => VL.applyNav({ vf: 'fo1' })"); p.wait_for_timeout(300)      # v0.45 (fallo 49): pulsar «Flashcards» con una lista abierta lleva a la lista de arriba del todo
         pane = p.inner_text("#vlPane")
         ok(tag + " G7 explorador: «Animales de la granja» dentro de «Carpeta 7»; «Colores»; sin 🌐 hasta la Fase 17", "Colores" in pane and "🌐" not in pane and (sets(p, u).get(sid) or {}).get("folder") == "fo1", pane[:300])
         p.screenshot(path="/tmp/t14a_D.png", full_page=True); b.close()

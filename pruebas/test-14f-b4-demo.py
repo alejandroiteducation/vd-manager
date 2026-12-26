@@ -102,17 +102,17 @@ def run():
         cn = [r for r in rlist(uc) if r.get("k") == 2]
         ok("B3 la que Cris no contestó queda como «sin responder» (nr)", cn and cn[0].get("nr") is True, cn)
         sm = rec.get("sum") or {}
-        ok("B4 games/{id}: resumen de la clase (64 %, 7 ✔, 4 ✘, 3 alumnos, 11 respuestas) y gx = 1", sm.get("pct") == 64 and sm.get("c") == 7 and sm.get("w") == 4 and sm.get("np") == 3 and sm.get("na") == 11 and rec.get("gx") == 1, (sm, rec.get("gx")))
+        ok("B4 games/{id}: resumen de la clase (58 %: 7 de 12, la no contestada cuenta; 7 ✔, 4 ✘, 3 alumnos, 11 respuestas) y gx = 1", sm.get("pct") == 58 and sm.get("c") == 7 and sm.get("w") == 4 and sm.get("np") == 3 and sm.get("na") == 11 and rec.get("gx") == 1, (sm, rec.get("gx")))
         # ---------- A. el informe ----------
         p.click("#rInf"); p.wait_for_selector("#infBox"); p.wait_for_timeout(400)
         tx = p.inner_text("#infBox")
-        ok("A3 RESUMEN: % de la clase, ✔ 7, ✘ 4, 3 alumnos, 11 respuestas y tiempo medio", "64 %" in tx and re.search(r"✔ 7\b", tx) and re.search(r"✘ 4\b", tx) and re.search(r"👥 3\b", tx) and re.search(r"📝 11\b", tx) and re.search(r"⏱ \d+,\d s", tx), tx[:500])
+        ok("A3 RESUMEN: % de la clase, ✔ 7, ✘ 4, 3 alumnos, 11 respuestas y tiempo medio", "58 %" in tx and re.search(r"✔ 7\b", tx) and re.search(r"✘ 4\b", tx) and re.search(r"👥 3\b", tx) and re.search(r"📝 11\b", tx) and re.search(r"⏱ \d+,\d s", tx), tx[:500])
         rows = p.locator("#infBox .infrank tr.infrow")
-        ok("A4 clasificación: Ana 100 % · Cris 67 % · Bea 25 %, con barra ✔/✘", rows.count() == 3 and "100 %" in rows.nth(0).inner_text() and "Ana" in rows.nth(0).inner_text() and p.locator("#infBox .infrank .infbar").count() == 3
-           and any("Bea" in rows.nth(i).inner_text() and "25 %" in rows.nth(i).inner_text() for i in range(3)) and any("Cris" in rows.nth(i).inner_text() and "67 %" in rows.nth(i).inner_text() for i in range(3)), [rows.nth(i).inner_text() for i in range(rows.count())])
+        ok("A4 clasificación: Ana 100 % · Cris 50 % (una sin contestar) · Bea 25 %, con barra ✔/✘", rows.count() == 3 and "100 %" in rows.nth(0).inner_text() and "Ana" in rows.nth(0).inner_text() and p.locator("#infBox .infrank .infbar").count() == 3
+           and any("Bea" in rows.nth(i).inner_text() and "25 %" in rows.nth(i).inner_text() for i in range(3)) and any("Cris" in rows.nth(i).inner_text() and "50 %" in rows.nth(i).inner_text() for i in range(3)), [rows.nth(i).inner_text() for i in range(rows.count())])
         p.locator("#infBox [data-inft=tab]").click(); p.wait_for_timeout(300)
         hd = [(x.inner_text().replace("\n", " "), x.get_attribute("class")) for x in p.locator("#infBox .infqh").all()]
-        ok("A5 TABLA: % por pregunta con color (67 amarillo · 100 verde · 50 rojo · 33 rojo)", [h[0] for h in hd] == ["1 67 %", "2 100 %", "3 50 %", "4 33 %"] and [h[1].split()[-1] for h in hd] == ["a", "v", "r", "r"], hd)
+        ok("A5 TABLA: % por pregunta con color (67 amarillo · 100 verde · 33 rojo · 33 rojo)", [h[0] for h in hd] == ["1 67 %", "2 100 %", "3 33 %", "4 33 %"] and [h[1].split()[-1] for h in hd] == ["a", "v", "r", "r"], hd)
         cell = lambda uid, k: p.locator(f"#infBox [data-infc='{uid}|{k}']").get_attribute("class").split()[-1]
         ok("A6 casillas verde / rojo / gris (Cris en la 3.ª: gris)", [cell(ua, k) for k in range(4)] == ["v"] * 4 and [cell(ub, k) for k in range(4)] == ["r", "v", "r", "r"] and [cell(uc, k) for k in range(4)] == ["v", "v", "g", "r"],
            ([cell(ua, k) for k in range(4)], [cell(ub, k) for k in range(4)], [cell(uc, k) for k in range(4)]))
@@ -147,7 +147,7 @@ def run():
             r = [[c.value for c in row] for row in wb["Respuestas"].iter_rows()] if "Respuestas" in sheets else []
             ta = [[c.value for c in row] for row in wb["Tabla"].iter_rows()] if "Tabla" in sheets else []
             hit = [x for x in r if x[0] == "Bea" and x[1] == 3]
-            xok = fn.endswith(".xlsx") and sheets == ["Resumen", "Tabla", "Respuestas"] and hit and hit[0][3] == "ingles" and hit[0][4] == "✘" and hit[0][5] == "inglés" and hit[0][8] == "⚠" and ta[1][2:6] == [67, 100, 50, 33]
+            xok = fn.endswith(".xlsx") and sheets == ["Resumen", "Tabla", "Respuestas"] and hit and hit[0][3] == "ingles" and hit[0][4] == "✘" and hit[0][5] == "inglés" and hit[0][8] == "⚠" and ta[1][2:6] == [67, 100, 33, 33]
             info = (fn, sheets, hit, ta[:2])
         except Exception as e: info = (fn, str(e)[:200])
         ok("A15 ⬇ Excel: .xlsx con Resumen, Tabla (% por pregunta) y Respuestas (respuesta, ✔/✘, solución, tilde)", xok, info)
@@ -189,7 +189,7 @@ def run():
         p.locator(f"[data-hg='{gid}']").click(); p.wait_for_selector("#infBox"); p.wait_for_timeout(500)
         th = p.inner_text("#infBox")
         p.locator("#infBox [data-inft=tab]").click(); p.wait_for_timeout(300)
-        ok("B5 Historial: abre el mismo informe (resumen 64 % y la tabla con las 3 filas, leída de gamesx al abrir)", "64 %" in th and p.locator("#infBox [data-infc]").count() == 12, th[:200])
+        ok("B5 Historial: abre el mismo informe (resumen 58 % y la tabla con las 3 filas, leída de gamesx al abrir)", "58 %" in th and p.locator("#infBox [data-infc]").count() == 12, th[:200])
         p.keyboard.press("Escape"); p.wait_for_timeout(300)
         p.locator("[data-hg='old1']").click(); p.wait_for_selector("#infBox"); p.wait_for_timeout(400); to = p.inner_text("#infBox")
         ok("B6 partida anterior (sin gamesx): solo el resumen (70 %, 14 ✔, 6 ✘, 2 alumnos) con el aviso, sin pestaña Tabla", "70 %" in to and re.search(r"✔ 14\b", to) and "anterior" in to and not p.locator("#infBox [data-inft=tab]").count() and "Lola" in to and "90 %" in to, to[:400])

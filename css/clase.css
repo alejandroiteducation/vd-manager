@@ -127,7 +127,7 @@ body.clopen{overflow:hidden}
 /* editor: una cosa por tarjeta, como LearningApps (§2.45) */
 .clcas.pick{flex-wrap:wrap;gap:4px;padding:5px;border-style:dashed}
 .clcas .clph{font-size:var(--t13);color:var(--i2);width:100%;padding:0 4px}
-.clcas .clmed{padding:5px 9px;font-size:var(--t14);border-radius:999px;background:var(--m0);border-color:var(--sI);color:var(--on)}
+.clcas .clmed{padding:5px 9px;font-size:var(--t14);border-radius:999px;background:var(--sf);border-color:var(--lf);color:var(--ink)}.clcas .clmed:hover{background:var(--sel);border-color:var(--sI)}
 .clcas .clmi{font-size:var(--t18);padding:0 4px}
 .clcas .clx{width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--i2);font-size:var(--tx);cursor:pointer;flex:0 0 auto}
 .clcas .clx:hover{background:var(--sf)}

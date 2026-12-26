@@ -38,7 +38,7 @@ window.VDStoryCore = (function () {
   const MAX_ET = 20, BASE_ET = ["voc", "gram", "read", "listen", "final"];
   /* juegos que valen como «pausa de juego» (plantillas de Ejercicios que se juegan con palabra + traducción) */
   const GAMES = ["globos", "fruta", "topos", "avion", "laberinto", "cuestionario", "concurso", "une", "parejas", "anagrama", "ahorcado", "sopa", "crucigrama", "escribe", "vf", "reordenar", "flash", "giratorias"];
-  const BOSS = ["test", "flota", "tenis"];
+  const BOSS = ["test", "flota", "tenis", "futbol", "basket", "atletismo", "invasion", "zombies"];      // Fase 19: jefes con los juegos nuevos (js/juegos.js)
 
   /* ---------- colores (para «Colorea») ---------- */
   const COLORS = { rojo: "#e63946", azul: "#1d6fe0", verde: "#2a9d3f", amarillo: "#ffd60a", negro: "#111111", blanco: "#ffffff", naranja: "#f77f00",

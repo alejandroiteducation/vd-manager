@@ -230,7 +230,7 @@ window.VDClase = function (V) {
     const sw = $("clSwap"); if (sw) sw.onclick = () => { E.tipo = E.tipo === "relaciona" ? "memory" : "relaciona"; E.head.tipo = E.tipo; E.x = edNorm(E.tipo, Object.assign({}, x)); touch(); renderEd(); };
     $("clImpF").onclick = () => importar("f"); $("clImpS").onclick = () => importar("s"); $("clImpL").onclick = () => importar("l"); if ($("clImpD")) $("clImpD").onclick = () => importarDiagrama();
     el.querySelectorAll("[data-castx]").forEach(i => {
-      i.oninput = () => { const path = i.closest("[data-cas]").dataset.cas, c = getAt(x, path) || {}; c.t = i.value; if (!c.m) c.m = "t"; setAt(x, path, c); touch(); refreshMiss(); };
+      i.oninput = () => { const path = i.closest("[data-cas]").dataset.cas, c = getAt(x, path) || {}; c.t = i.value; delete c.ia; if (!c.m) c.m = "t"; setAt(x, path, c); touch(); refreshMiss(); };
       i.onpaste = e => { const txt = (e.clipboardData || window.clipboardData).getData("text"); if (!/\n/.test(txt.trim())) return; e.preventDefault(); pegarFilas(i.closest("[data-cas]").dataset.cas, txt); };
       i.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addRow(i.closest("[data-cas]").dataset.cas); } };
     });
@@ -405,7 +405,7 @@ window.VDClase = function (V) {
     const ks = path.split(".");
     if (E.tipo === "marcas") { let i = +ks[1]; lines.forEach(l => { if (!x.marcas[i]) x.marcas[i] = { x: null, y: null, col: 0, c: { t: "" } }; Object.assign(x.marcas[i].c, { t: l, m: x.marcas[i].c.m && x.marcas[i].c.m !== "img" ? x.marcas[i].c.m : "t" }); i++; }); touch(); renderEd(); return toast(t("clPasted", { n: lines.length })); }
     if (E.tipo === "relaciona" || E.tipo === "memory") { if (ks[0] !== "pares") return; let i = +ks[1]; const side = ks[2];
-      const T = (c, v) => { c.t = v; if (!c.m || c.m === "img" && !c.img) c.m = "t"; };
+      const T = (c, v) => { c.t = v; delete c.ia; if (!c.m || c.m === "img" && !c.img) c.m = "t"; };
       lines.forEach(l => { const [a, b] = sp(l); if (!x.pares[i]) x.pares[i] = { a: { t: "" }, b: { t: "" } }; if (side === "a") { T(x.pares[i].a, a); if (b != null) T(x.pares[i].b, b); } else T(x.pares[i].b, a); i++; }); }
     else if (E.tipo === "clasifica") { const gi = +ks[1]; let i = ks[2] === "items" ? +ks[3] : x.grupos[gi].items.length; lines.forEach(l => { if (!x.grupos[gi].items[i]) x.grupos[gi].items[i] = { t: "" }; Object.assign(x.grupos[gi].items[i], { t: l, m: x.grupos[gi].items[i].m || "t" }); i++; }); }
     else { let i = +ks[1]; lines.forEach(l => { if (!x.items[i]) x.items[i] = { t: "" }; Object.assign(x.items[i], { t: l, m: x.items[i].m || "t" }); i++; }); }

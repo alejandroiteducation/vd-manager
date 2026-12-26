@@ -79,7 +79,7 @@ def run(mobile):
         else:
             ok(tag + " A2 barra del móvil con Flashcards", "Flashcards" in page.inner_text("body"))
         # ---------- B. migración ----------
-        ok(tag + " B1 aviso de migración (1 actividad con palabras; 11C)", vis(page, "#vlMigB") and "1 actividades con palabras" in page.inner_text("#vlBanner"), page.inner_text("#vlBanner"))
+        ok(tag + " B1 aviso de migración (1 actividad con palabras; 11C)", vis(page, "#vlMigB") and "1 actividad con palabras" in page.inner_text("#vlBanner"), page.inner_text("#vlBanner"))
         page.click("#vlMigB"); page.wait_for_selector("#vlMigGo")
         ok(tag + " B2 «Migrar» bloqueado hasta descargar la copia", page.locator("#vlMigGo").is_disabled())
         with page.expect_download() as dl: page.click("#vlMigBk")
@@ -89,7 +89,7 @@ def run(mobile):
         ok(tag + " B4 tras la copia, «Migrar» se activa", not page.locator("#vlMigGo").is_disabled())
         page.click("#vlMigGo"); page.wait_for_timeout(1500)
         rep = page.inner_text("#mbox")
-        ok(tag + " B5 informe: 2 sets y 6 fichas, preguntas para la 11C, flashcard con código", "1 sets y 6 palabras" in rep and "Capitales (2)" in rep and "Vocabulario 7 (3)" in rep and "Flash Vocabulario" in rep, rep[:300])
+        ok(tag + " B5 informe: 2 sets y 6 fichas, preguntas para la 11C, flashcard con código", "1 set y 6 palabras" in rep and "Capitales (2)" in rep and "Vocabulario 7 (3)" in rep and "Flash Vocabulario" in rep, rep[:300])
         page.locator("#mbox [data-close]").last.click(); page.wait_for_timeout(400)
         S = sets(page); F = folders(page); s1 = sid_by(page, "Vocabulario 7")
         ok(tag + " B6 carpetas copiadas con su jerarquía", fid_by(page, "Cuerpo") and F[fid_by(page, "Cuerpo")]["parent"] == fid_by(page, "Unidad 1"))
@@ -160,7 +160,7 @@ def run(mobile):
         page.click("#vlEdRedo"); page.wait_for_timeout(300)
         ok(tag + " D8 ↷ rehace", page.locator("#vlEd tbody tr").nth(2).locator("[data-v=es]").input_value() == "casa")
         page.click("#vlEdPaste"); page.wait_for_selector("#vlPPt"); page.fill("#vlPPt", "la vaca;lehm;cow\nperro;koer;dog\nel pato;part;duck"); page.wait_for_timeout(200)
-        ok(tag + " D9 pegado: 2 nuevas, 1 repetida", "2 fichas nuevas · 1 repetidas" in page.inner_text("#vlPPsum"), page.inner_text("#vlPPsum"))
+        ok(tag + " D9 pegado: 2 nuevas, 1 repetida", "2 fichas nuevas · 1 repetida" in page.inner_text("#vlPPsum"), page.inner_text("#vlPPsum"))
         page.click("#vlPPok"); page.wait_for_timeout(1200)
         cs = vl(page).get("c", {}).get(sa, {})
         ok(tag + " D10 pegado añadido con artículo separado", len(cs) == 5 and any(c["v"].get("es") == "vaca" and c.get("a", {}).get("es") == "la" and c["v"].get("en") == "cow" for c in cs.values()))

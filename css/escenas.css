@@ -112,3 +112,6 @@
 .syesce{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:4px 14px;margin:10px 0}.syesce summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:600}.syesce[open]{padding-bottom:12px}.symini{height:64px}
 .syfrs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.syfrs label{font-size:var(--t13);font-weight:600;color:var(--i2)}.syfrs textarea{font-weight:400;color:var(--ink);margin-top:4px}
 @media (max-width:640px){.syfrs{grid-template-columns:1fr}}
+/* v0.45 · fallos 49 y 52: un nombre largo no tapa el dibujo de al lado · el nombre del jefe, fuera de su burbuja */
+.eci b,.stisle b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:699px){.esvia .esn.boss.izq small{left:74px}.esvia .esn.boss.der small{right:74px}}

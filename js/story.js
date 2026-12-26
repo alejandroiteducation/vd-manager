@@ -204,6 +204,7 @@ window.VDStory = function (V) {
     el.querySelectorAll("[data-wup]").forEach(b => b.onclick = () => unPaso(worldIds(S.sid), W[+b.dataset.wup].id, -1, "wrow", pon));
     el.querySelectorAll("[data-wdn]").forEach(b => b.onclick = () => unPaso(worldIds(S.sid), W[+b.dataset.wdn].id, 1, "wrow", pon));
   }
+  const jefeK = m => (["test", "flota", "tenis"].includes(m) ? "syBoss_" : "eng_") + m;
   const livesTxt = l => l.mode === "none" ? t("syLivesNone") : l.mode === "global" ? t("syLivesGlobalTxt", { n: l.n, m: l.refill }) : t("syLivesLessonTxt", { n: l.n });
   const streakTxt = k => k.mode === "none" ? t("syStreakNone") : k.mode === "day" ? t("syStreakDayTxt") + (k.skipWe ? " · " + t("syStreakSkipWe") : "") : t("syStreakWeekTxt", { n: k.n });
   const movil = () => matchMedia("(max-width:899px)").matches;
@@ -405,7 +406,7 @@ window.VDStory = function (V) {
   function nodeSummary(n) {
     if (n.k === "teo") { const w = n.text ? n.text.split(/\s+/).filter(Boolean).length : 0, tr = C.TRAD.filter(l => n["text_" + l]);
       return `📄 ${w} ${esc(t("syWordsW"))}${tr.length ? " · " + tr.map(l => l.toUpperCase() + (n.tr && n.tr[l] ? " 🤖" : "")).join(" ") : ""} · ⏱ ${n.min} s · ${n.nq ? "❓ " + n.nq + "/" + vals(n.items).filter(C.vale).length + " · " + n.pass + " %" : esc(t("teoNoQ"))}${n.prot ? " · 🛡" : ""}${n.con ? " · 📖" : ""}`; }
-    if (n.k === "test" || n.k === "boss") { const r = C.reserva(S.W, n); return `${n.k === "boss" ? esc(t("syBoss_" + n.mode)) + " · " + n.pass + " %" : esc(t("syPLv" + n.lv))} · ${esc(t(n.k === "boss" && n.mode !== "test" ? "syNQca" : "syNQ", { n: n.k === "boss" ? C.JEFE.n : n.n }))} · ${esc(t(n.de === "mundo" ? "syDeW" : "syDeH"))} (${r.have})`; }
+    if (n.k === "test" || n.k === "boss") { const r = C.reserva(S.W, n); return `${n.k === "boss" ? esc(t(jefeK(n.mode))) + " · " + n.pass + " %" : esc(t("syPLv" + n.lv))} · ${esc(t(n.k === "boss" && n.mode !== "test" ? "syNQca" : "syNQ", { n: n.k === "boss" ? C.JEFE.n : n.n }))} · ${esc(t(n.de === "mundo" ? "syDeW" : "syDeH"))} (${r.have})`; }
     if (C.KINDS[n.k].items) { const bad = vals(n.items).filter(q => q.t && C.need(q)).length, st = vals(n.items).filter(q => !q.t).length;
       return `${esc(t("syNQ", { n: vals(n.items).length }))} ${lvTags(vals(n.items).filter(q => q.t))}${(x => x ? " · " + x : "")(escTag([Object.assign({}, n, { fuera: false })]))}${bad ? ` <span class="sywarn">⚠ ${bad}</span>` : ""}${st ? ` · ${esc(t("syQSets", { n: st }))}` : ""}${n.k === "read" && n.text ? ` · 📄 ${n.text.split(/\s+/).length} ${esc(t("syWordsW"))}` : ""}${n.k === "listen" ? ` · ${n.yt ? "▶ YouTube" : "🔊 " + esc(t("syTTS"))}` : ""}`; }
     if (n.k === "game") return `${esc(t("exT_" + n.tpl))} · ${n.items ? esc(t("syNWords", { n: n.items.length })) : esc(t("syAutoWords"))}`;
@@ -494,7 +495,7 @@ window.VDStory = function (V) {
       <div class="row"><input class="field" id="neName" maxlength="80" style="flex:1;min-width:200px;font-size:var(--t18)" placeholder="${esc(t("syNodeNamePh"))}" value="${esc(N.name)}">${VI.enE(escDe()) ? `<label>🎨 ${esc(t("escObj"))} <select class="field" id="neObj"><option value="">${esc(t("escObj0"))}</option>${C.OBJS.map(x => `<option value="${x}"${N.obj === x ? " selected" : ""}>${ESC.OBJ[x]} ${esc(t("escO_" + x))}</option>`).join("")}</select></label>` : ""}</div>
       ${N.k === "teo" ? teoBody() : ""}
       ${N.k === "test" ? `<div class="row syops"><label>${esc(t("syLvSel"))} ${sel("neLv", [1, 2, 3, 4].map(k => [k, "P" + k + " · " + t("syPLv" + k)]), N.lv)}</label><label>${esc(t("syQuestions"))} ${numI("neN", N.n, 3, 30)}</label>${deSel()}</div>` : ""}
-      ${N.k === "boss" ? `<p class="muted">${esc(t("syBossH2"))}</p><div class="row syops"><label>👹 ${esc(t("syJefe"))} <input class="field" id="neJefe" maxlength="40" placeholder="${esc(t("stTrampas"))}" value="${esc(N.jefe || "")}"></label></div><div class="row syops"><label>${esc(t("syBossMode"))} ${sel("neMode", C.BOSS.map(k => [k, t("syBoss_" + k)]), N.mode)}</label><label>${esc(t("syPass"))} ${numI("nePass", N.pass, 30, 100)} %</label>
+      ${N.k === "boss" ? `<p class="muted">${esc(t("syBossH2"))}</p><div class="row syops"><label>👹 ${esc(t("syJefe"))} <input class="field" id="neJefe" maxlength="40" placeholder="${esc(t("stTrampas"))}" value="${esc(N.jefe || "")}"></label></div><div class="row syops"><label>${esc(t("syBossMode"))} ${sel("neMode", C.BOSS.map(k => [k, t(jefeK(k))]), N.mode)}</label><label>${esc(t("syPass"))} ${numI("nePass", N.pass, 30, 100)} %</label>
           <label id="neLvlW">🤖 ${sel("neLvl", ["easy", "mid", "hard"].map(k => [k, t("syBot_" + k)]), N.lvl)}</label>${deSel()}</div>` : ""}
       ${N.k === "test" || N.k === "boss" ? `<p id="neBk"></p><p class="muted" style="font-size:var(--t13)">${esc(t("syDeNote"))}</p>` : ""}
       ${N.k === "read" ? `<label class="lbl">📄 ${esc(t("syReadText"))}</label><textarea class="field w" id="neText" rows="8" placeholder="${esc(t("syReadTextPh"))}">${esc(N.text || "")}</textarea>` : ""}
@@ -825,5 +826,5 @@ window.VDStory = function (V) {
   }
 
   function relang() { if (isOn()) render(); }
-  return { render, teacherOn, teacherOff, relang, leave: () => saveW(true), playNode, _S: S, _C: C };
+  return { render, teacherOn, teacherOff, relang, leave: () => saveW(true), inicio: async () => { await saveW(true); S.W = null; S.sid = ""; S.view = "list"; }, playNode, _S: S, _C: C };
 };

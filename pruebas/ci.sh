@@ -97,9 +97,11 @@ run "Fase 15 · proveedor MyMemory, caché y clave local" node test-traduccion.j
 run "v0.40-b5 · diccionario es·en·et·ru: dos sentidos, tildes, ¿Querías decir…?, filtro" node test-diccionario.js "$APP"
 run "v0.40-b6 · frases: TartuNLP y MyMemory con respaldo, qué se traduce, chivatos, et/en/ru en la pregunta y el importador" node test-frases.js "$APP"
 run "v0.43-b1 · 18A Historia, núcleo: conversión comparada con el código de la v0.42, claves del repaso, qué se abre, sellos, deberes, banco «hasta aquí», duplicados, JSON y teoría" node test-18a-core.js
+run "Fase 19 · motores: penaltis, baloncesto, atletismo, defensa y El mercado (equilibrio de las destrezas, mismo partido en todas partes, titulares)" node test-rondas.js
 run "v0.44 · núcleo: verbos (12 pronombres, traducir números y formas, regulares conocidos, pronombre omitible, con se, como gustar), escenarios, objetos por nombre, JSON con esc/obj/frases, textos en los cuatro idiomas y contraste de los ocho temas" node test-44-core.js "$APP"
 run "v0.43-b2 · Historia, núcleo: campos nuevos (esc, help, alt, no, pt), clave del repaso, tildes, jefes por tramos (2000 partidas simuladas por modo y acierto), recuadros, 📖 Ver la regla y 🔁 Actualizar desde un JSON" node test-43b2-core.js
 runb "v0.44 · interfaz: medidas de cada pantalla (360 a 1920 px), temas y animaciones, verbos, finales y escenarios (escritorio + móvil)" "$PY" test-44-demo.py todo
+runb "Fase 19 · juegos nuevos: ajustes, deberes, Mi jugador y tienda, en directo con y sin cuenta, jefes de Historia, práctica con enlace, 🔗 deberes sin cuenta y arreglos 40–51 y 53 (escritorio + móvil)" "$PY" test-45-demo.py all
 runb "v0.43-b2 · Historia: motor con las etapas de verdad, escribir, «También se dice», arrastrar, dos voces, sonido, globos, jefes jugados, datos por pregunta y 🔁 Actualizar con un alumno a medias; lo grabado, con las reglas de verdad (1366×768, 390×844 y 360×640)" "$PY" test-43b2-demo.py
 runb "v0.43-b1.2 · un toque en la Historia, «Ordenar por» en las nueve secciones, ✎ Corregir (n) en 🛡 y fallos 20–24; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-b12-demo.py
 runb "v0.43-b1.2 · importar Madrid y Granada y jugarlas enteras; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-b12-historia-demo.py

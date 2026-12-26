@@ -63,7 +63,7 @@ def run(mobile):
         tab(p, "heat")
         ok(tag + " A10 mapa de calor: 3 filas; Kati ★★★ en «Corta» y ✘ en «Todos los tipos»", p.locator(".sstheat tbody tr").count() == 3 and p.locator(".sstheat td.h3").count() == 1 and p.locator(".sstheat td.hf").count() == 1)
         tab(p, "fail"); f = p.inner_text("#sstBody")
-        ok(tag + " A11 más falladas: tipos (imagen ↔ palabra 20 % arriba), paso «Todos los tipos» y la pregunta pendiente con su texto", f.index("20 %") < f.index("100 %") and "Todos los tipos" in f and "1 alumnos" in f and p.locator("#sstBody ol").nth(1).locator("li .muted").count() == 1, f[:300])
+        ok(tag + " A11 más falladas: tipos (imagen ↔ palabra 20 % arriba), paso «Todos los tipos» y la pregunta pendiente con su texto", f.index("20 %") < f.index("100 %") and "Todos los tipos" in f and "1 alumno" in f and p.locator("#sstBody ol").nth(1).locator("li .muted").count() == 1, f[:300])
         tab(p, "stu"); p.locator("tr[data-sstu='s2']").click(); p.wait_for_timeout(400)
         pm = p.inner_text("#modal.on")
         ok(tag + " A12 perfil del alumno: apodo, nivel, insignias, mundos con avance y tiempos, últimos pasos", "Kati" in pm and "Nivel 1" in pm and "🌱" in pm and "La casa" in pm and "Corta" in pm and "3 min" in pm, pm[:300])

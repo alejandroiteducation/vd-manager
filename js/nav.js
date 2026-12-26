@@ -28,7 +28,8 @@ window.VDNav = V => {
   async function salta(k, to, L) { if (yendo || !to || !K[k]) return; yendo = true; if (L) O[k] = L.slice(); try { await K[k].abrir(to); } catch (e) { console.error(e); V.toast(t("loadError"), true); } finally { yendo = false; } }
   const ir = (k, id, d) => salta(k, lado(k, id, d), lista(k, id));
   async function copia(k, id) {
-    if (yendo) return; yendo = true; let n = null; const L = lista(k, id).slice(); try { n = await K[k].dup(id); for (let i = 0; n && i < 60 && !K[k].hay(n); i++) await new Promise(r => setTimeout(r, 50)); } catch (e) { console.error(e); V.toast(t("saveError"), true); } finally { yendo = false; }
+    if (yendo) return; yendo = true; let n = null; const L = lista(k, id).slice(); try { if (window.NUEVO && NUEVO.abierto()) await NUEVO.guardar();      // duplicar lo recién creado es quedárselo: no se pregunta con la copia ya hecha
+      n = await K[k].dup(id); for (let i = 0; n && i < 60 && !K[k].hay(n); i++) await new Promise(r => setTimeout(r, 50)); } catch (e) { console.error(e); V.toast(t("saveError"), true); } finally { yendo = false; }
     if (n) { L.splice(L.indexOf(id) + 1, 0, n); await salta(k, n, L); }
   }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-nvk]"); if (b && b.dataset.nva) { e.preventDefault(); const { nvk: k, nvi: id } = b.dataset; return void (b.dataset.nva === "dup" ? copia(k, id) : yendo || K[k].nuevo(id)); }

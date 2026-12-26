@@ -18,7 +18,7 @@
 .vdpl,.vhpl{position:relative;width:100%;aspect-ratio:16/9;background:var(--neg);border-radius:16px;overflow:hidden}
 .vdpl>video,.vhpl>video,.vdpl iframe,.vhpl iframe,.vdpl>div,.vhpl>div{position:absolute;inset:0;width:100%!important;height:100%!important;border:0}
 .vdvim>div{padding:0!important;height:100%}
-.vdnofile{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:var(--neg)}
+.vdnofile{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:var(--neg);color:var(--pap)}.vdnofile .muted{color:var(--pap);opacity:.85}
 .vdctl,.vhctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .vdpp{min-width:64px;font-size:var(--t24)}
 .vdtime{font-variant-numeric:tabular-nums;font-weight:700;color:var(--i2)}

@@ -170,7 +170,7 @@ window.VDBib = function (V, X) {
   }
   const deQ = q => { if (!q) return []; if (q.tipo === "auto") { const w = q.palabra || {}; return parejas(LG.map(l => ({ l, w: w[l] || "" })).filter(x => x.w)); }
     if (q.tipo !== "traduce") return []; const ld = q.idioma || "et", lo = q.idioma_o || (ld === "es" ? "et" : "es"); return Object.values(q.correcta || []).flatMap(c => parejas([{ l: lo, w: q.texto || "" }, { l: ld, w: c || "" }])); };
-  const deCl = x => { const L = (x && x.lados) || []; if (!x || !x.pares || !L[0] || !L[1]) return []; return Object.values(x.pares).flatMap(p => { const a = (p && p.a) || {}, b = (p && p.b) || {}; return a.t && b.t ? parejas([{ l: L[0], w: a.t }, { l: L[1], w: b.t }]) : []; }); };
+  const deCl = x => { const L = (x && x.lados) || []; if (!x || !x.pares || !L[0] || !L[1]) return []; return Object.values(x.pares).flatMap(p => { const a = (p && p.a) || {}, b = (p && p.b) || {}; return a.t && b.t && !a.ia && !b.ia ? parejas([{ l: L[0], w: a.t }, { l: L[1], w: b.t }]) : []; }); };
   async function vaciar() {
     if (S.run || !S.on || !S.q.size) return; S.run = true; const s = S.seq; let red = false;
     try {

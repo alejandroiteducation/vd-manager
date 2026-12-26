@@ -109,6 +109,10 @@ def run(mobile):
         r_slow = page.evaluate("VID._.D.pl.realRate()")
         page.evaluate("VID._.D.run.cancelRep()"); page.wait_for_timeout(200)
         ok(tag + " C9 🐢 repite a la velocidad lenta (75 %) y luego vuelve a la elegida", abs(r_slow - 0.75) < 0.01 and abs(page.evaluate("VID._.D.pl.realRate()") - 0.73) < 0.01, r_slow)
+        # v0.45 (fallo 43): cambiar de idioma con el editor abierto: todo el editor cambia y el vídeo sigue en el mismo segundo
+        seek(page, 21); page.select_option("#lang", "et"); page.wait_for_timeout(1500)
+        et = page.evaluate("[I18N.et.vdTitle, document.querySelector('#vdBack').textContent, VID._.D.pl ? VID._.D.pl.time() : -1]"); page.select_option("#lang", "es"); page.wait_for_timeout(1500)
+        ok(tag + " C10 el editor pasa entero a estonio y el vídeo sigue por el mismo segundo (v0.45)", et[0] in et[1] and abs(et[2] - 21) < 1 and abs(page.evaluate("VID._.D.pl.time()") - 21) < 1 and "Vídeos" in page.inner_text("#vdBack"), et)
         # preguntas en la parada 1
         page.locator("#vdMarks [data-msel='0']").click(); page.wait_for_timeout(300)
         page.locator("#vdRight [data-add=pick]").click(); page.wait_for_timeout(300)

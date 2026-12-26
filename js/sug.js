@@ -197,8 +197,11 @@
     }
     /* v0.43-b1.1 · 📍 la tarjeta donde se propuso (en esta cuenta). De los alumnos, solo cuántos: siguen sin nombre */
     async function ver(k, s) { await VDTr.dic(); const p = BIB._.palabra(s.la, s.wa) || { l: s.la, k: s.wa.toLowerCase() }; return REV.lugares({ titulo: `<b lang="${s.la}">${esc(s.wa)}</b> <small>${esc(s.la.toUpperCase())}</small> → <b lang="${s.lb}">${esc(s.wb)}</b> <small>${esc(s.lb.toUpperCase())}</small>`, busca: { pal: { l: p.l, k: p.k } }, quien: esc(t(suma(s.t) > 1 ? "sgPor" : "sgPor1", { n: suma(s.t) })), ajena: !(s.t || {})[V.user.uid], desde: { sug: k } }); }
+    /* v0.45: al descartar, «↩ Deshacer» durante 7 s: vuelve a la lista de nuevas */
+    function deshacer(msg, k) { const d = document.createElement("div"); d.className = "toast seundo"; d.innerHTML = `<span>${esc(msg)}</span> <button class="btn small">↩ ${esc(t("seUndo"))}</button>`; d.style.pointerEvents = "auto"; document.getElementById("toasts").append(d);
+      const tm = setTimeout(() => d.remove(), 7000); d.querySelector("button").onclick = async () => { clearTimeout(tm); d.remove(); try { await B.update("", { [`bib/sug/${k}/st`]: "new" }); } catch (e) { console.error(e); toast(t("saveError"), true); } }; }
     async function decide(k, s, st) {
-      try { const up = { [`bib/sug/${k}/st`]: st, ...REV.limpia("s:" + k) }; if (st !== "no") { await VDTr.dic(); Object.assign(up, await BIB.acepta(s.la, s.wa, s.lb, s.wb, st)); } await B.update("", up); toast(t(st === "no" ? "sgRejOk" : "sgAccOk", { w: s.wb })); return true; }
+      try { const up = { [`bib/sug/${k}/st`]: st, ...REV.limpia("s:" + k) }; if (st !== "no") { await VDTr.dic(); Object.assign(up, await BIB.acepta(s.la, s.wa, s.lb, s.wb, st)); } await B.update("", up); if (st === "no") deshacer(t("sgRejOk", { w: s.wb }), k); else toast(t("sgAccOk", { w: s.wb })); return true; }
       catch (e) { console.error(e); toast(t("saveError"), true); return false; }
     }
     return { pon, abierta, on, off, sala, suelta, deberes, plazos, olvida, pinta, marca, adminOn, adminOff, renderAdmin, pending: () => A.on ? Object.keys(A.L).filter(k => !REV.luego("s:" + k)).length : 0, _: { P, A, procesa, manda, mem } };

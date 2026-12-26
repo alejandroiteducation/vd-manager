@@ -11,7 +11,7 @@
 .sycard .syico>img.symon{inset:auto auto 14px 50%;width:auto;height:112px;max-width:80%;object-fit:contain;transform:translateX(-50%)}
 .sycard .syinfo{padding:12px 14px 4px}.sycard .syinfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .sycard .syacts{padding:6px 10px 10px;gap:4px;justify-content:flex-start;flex-wrap:nowrap}
-.sycard .syacts .btn{border-color:transparent;background:none;color:var(--i2)}.sycard .syacts .btn:hover{background:var(--hu);color:var(--ink)}
+.sycard .syacts .btn{white-space:nowrap;padding-left:8px;padding-right:8px;border-color:transparent;background:none;color:var(--i2)}.sycard .syacts .btn:hover{background:var(--hu);color:var(--ink)}
 .sycard .syacts [data-smenu]{margin-left:auto}
 /* etapas y bases: el color, en una ficha detrás del icono, no en una barra al lado */
 .sywrow{border-left:1px solid var(--ln);padding:8px 12px;border-radius:0;margin:0}

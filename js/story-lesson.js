@@ -91,8 +91,12 @@ window.VDLesson = (function () {
     p.addEventListener("pointerdown", e => { if (e.target === p) cierra(); }); pinta(); p.querySelector("[data-tx]").focus();
   }
   /* pie de una pregunta ya contestada: igual en las lecciones, la prueba y los jefes */
-  const pieRes = (r, ok, regla) => `<div class="slverd"><b>${r.ok ? "✔ " + esc(tr(r.warn ? "slOkAcc" : ok)) : "✘ " + esc(tr(r.acc ? "slAccent" : r.art ? "slArt" : "slWrong"))}</b>${r.sol && (!r.ok || r.warn) ? `<span>${esc(tr("slSol"))}: <b>${esc(r.sol)}</b></span>` : r.ok && r.alt ? `<span>${esc(tr("slAlt"))}: <b>${esc(r.sol)}</b></span>` : ""}</div>
+  const pieRes = (r, ok, regla) => `<div class="slverd"><b>${r.ok ? "✔ " + esc(tr(r.warn ? "slOkAcc" : ok)) : "✘ " + esc(tr(r.acc ? "slAccent" : r.art ? "slArt" : "slWrong"))}</b>${r.sol && (!r.ok || r.warn) ? `<span>${esc(tr("slSol"))}: <b class="slbuena">${esc(r.sol)}</b></span>` : !r.ok && r.nota ? `<span>${esc(r.nota)}</span>` : r.ok && r.alt ? `<span>${esc(tr("slAlt"))}: <b>${esc(r.sol)}</b></span>` : ""}</div>
         ${regla ? `<button class="btn" id="slRegla">📖 ${esc(tr("slRegla"))}</button>` : ""}`;
+  /* fallo 52: al fallar, la opción correcta queda señalada en verde */
+  const senala = (box, q, r) => { if (r.ok || !box) return; const N = s => String(s == null ? "" : s).normalize("NFC").replace(/^[✔✘]\s*/, "").replace(/\s+/g, " ").trim();
+    if (r.sol) box.querySelectorAll(".slopts .slopt").forEach(b => { if (N(b.textContent) === N(r.sol)) b.classList.add("buena"); }); if (q.t === "color") { const c = box.querySelector(`[data-c="${C().colorKey(q.a)}"]`); if (c) c.classList.add("buena"); } };
+  const pregunta = msg => window.confirmTop ? confirmTop(msg, tr("finSalir"), tr("slSigo")) : Promise.resolve(confirm(msg));
   const reglaPara = (o, q, r) => !r.ok && o.regla ? o.regla(q) : null;
   const sinQ = x => { const o = { t: x.t, lv: x.lv, ok: !!x.ok, k: x.k, e: x.e }; if (x.pt) o.pt = x.pt; return o; };
   const dato = (q, lv, r) => { const d = { t: q.t, lv, ok: !!r.ok, a: r.sol || "", k: keyOf(q), e: C().escrita(q) ? 1 : 0 }; if (q.pt) d.pt = q.pt; return d; };
@@ -146,9 +150,10 @@ window.VDLesson = (function () {
   /* 4 opciones: las incorrectas se parecen a la correcta (mismo nº de palabras y artículo sí/no) si las hay */
   const opts4 = (right, cands, n = 4) => {
     const R = String(right), nw = x => String(x).replace(ART, "").split(/\s+/).length, hasArt = x => ART.test(String(x));
-    const pool = shuf(cands.filter(x => clean(x) !== clean(R) && clean(String(x).replace(ART, "")) !== clean(R.replace(ART, ""))));
+    const sin = x => clean(String(x).replace(ART, "")), pool = shuf(cands.filter(x => clean(x) !== clean(R) && sin(x) !== sin(R)));
     const score = x => (nw(x) === nw(R) ? 0 : 2) + (hasArt(x) === hasArt(R) ? 0 : 1);
-    return shuf([R, ...pool.sort((a, b) => score(a) - score(b)).slice(0, n - 1)]);
+    const ya = new Set(), L = pool.sort((a, b) => score(a) - score(b)).filter(x => !ya.has(sin(x)) && ya.add(sin(x)));      // fallo 51: «perro» y «el perro» no salen a la vez (se queda la que más se parece a la correcta)
+    return shuf([R, ...L.slice(0, n - 1)]);
   };
 
   /* ---------- orden de una lección: por nivel, mezclando dentro de cada nivel ---------- */
@@ -183,9 +188,10 @@ window.VDLesson = (function () {
       const p = document.createElement("div"); p.className = "slpanel"; p.innerHTML = `<div class="slpbox">${html}<div class="mbtns"><button class="btn acc" id="slPOk">${esc(tr("slBack"))}</button></div></div>`;
       ov.append(p); p.querySelector("#slPOk").onclick = () => p.remove();
     }
-    function quit() {
+    let saliendo = false;
+    async function quit() {
       if (S.done) { const n = ov.querySelector("#slNext"); if (n) n.click(); return; }       // en la pantalla final, ✕ = Continuar
-      if (!confirm(tr("slQuitQ"))) return;
+      if (saliendo) return; saliendo = true; const si = await pregunta(tr("slQuitQ")); saliendo = false; if (!si || !alive) return;
       finish("quit");
     }
     /* intro de lectura/escucha */
@@ -231,7 +237,7 @@ window.VDLesson = (function () {
       const k = S.cur.idx, firstTry = !(q.__seen);
       if (firstTry) { q.__seen = 1; if (r.ok) S.ok++; else S.bad++; S.d.push(dato(q, S.cur.lv, r)); if (!r.ok) S.mal.push({ q, sol: r.sol || "" }); const cq = ov.querySelector(".slq"); if (cq) cq.classList.add("fia", r.ok ? "bien" : "mal"); }
       if (!r.ok) { if (o.requeue && o.kind !== "test" && o.kind !== "boss" && firstTry) S.again.push(q); if (o.hearts) S.hearts--; }
-      const foot = ov.querySelector("#slFoot");
+      senala(ov.querySelector(".slq"), q, r); const foot = ov.querySelector("#slFoot");
       foot.className = "slfoot " + (r.ok ? "ok" : "bad");
       const rg = reglaPara(o, q, r);
       foot.innerHTML = `${pieRes(r, pickOk(), rg)}
@@ -367,7 +373,7 @@ window.VDLesson = (function () {
               if (selL === selR) { bl.classList.add("done"); br.classList.add("done"); bl.disabled = br.disabled = true; done.add(selL); }
               else { mis++; bl.classList.add("bad"); br.classList.add("bad"); setTimeout(() => { bl.classList.remove("bad"); br.classList.remove("bad"); }, 500); }
               box.querySelectorAll(".slopt.on").forEach(x => x.classList.remove("on")); selL = selR = null;
-              if (done.size === P.length) setTimeout(() => fin({ ok: mis === 0, sol: mis ? tr("slPairsMis", { n: mis }) : "" }), 250); };
+              if (done.size === P.length) setTimeout(() => fin({ ok: mis === 0, sol: "", nota: mis ? tr("slPairsMis", { n: mis }) : "" }), 250); };
             box.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { selL = +b.dataset.l; box.querySelectorAll("[data-l]").forEach(x => x.classList.toggle("on", x === b)); tryM(); });
             box.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { selR = +b.dataset.r; box.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x === b)); tryM(); });
           }, check: () => null };
@@ -458,22 +464,22 @@ window.VDLesson = (function () {
     const items = vals(o.items).filter(q => C().QT[q.t] && !C().need(q) && q.t !== "pairs");
     const W = wordsOf([...items, ...vals(o.pool)]), imgs = {};
     const ov = document.createElement("div"); ov.className = "slwrap"; document.body.append(ov); document.body.classList.add("slopen");
-    let alive = true, qi = 0, sale = null; const deck = items.slice(), st = { ok: 0, bad: 0, t0: Date.now(), d: [] };
-    const close = () => { alive = false; if (sale) sale(null); try { speechSynthesis.cancel(); } catch (e) {} ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); };
+    let alive = true, qi = 0, sale = null, esc19 = null, msQ = 0; const deck = items.slice(), st = { ok: 0, bad: 0, t0: Date.now(), d: [] };
+    const close = () => { alive = false; if (sale) sale(null); if (esc19) esc19.fin(); try { speechSynthesis.cancel(); } catch (e) {} ov.remove(); if (!document.querySelector(".slwrap")) document.body.classList.remove("slopen"); };
     const nextQ = () => { if (qi >= deck.length) deck.push(...shuf(items.slice(-Math.max(6, Math.ceil(items.length / 3))))); return deck[qi++]; };      // ya vienen de fácil a difícil (bossItems); si no llegan, otra vez las últimas
     const kit = () => (window.GM && GM.kit) || {};
     const quien = esc(o.name || tr("stTrampas"));
     function shell(score, body, foot) {
       ov.innerHTML = `<div class="slbox"><div class="sltop"><button class="slx" id="slX">✕</button><div class="slscore">${score}</div>${botonTx(o)}</div><div class="slmain">${body}</div><div class="slfoot" id="slFoot">${foot || ""}</div></div>`;
-      ov.querySelector("#slX").onclick = () => { if (confirm(tr("slQuitQ"))) end(false, true); }; ponCon(ov, o);
+      ov.querySelector("#slX").onclick = async () => { if (await pregunta(tr("slQuitQ")) && alive) end(false, true); }; ponCon(ov, o); if (esc19) ov.querySelector(".sltop").after(esc19.caja);
     }
     /* una pregunta dentro del partido → Promise<bool> */
     function askOne(score, k) {
       return new Promise(res => { sale = res;
-        const q = nextQ(), lvq = C().lvOf(q), R = render(q, lvq, o, W, imgs); api._last = { _S: { cur: { q, lv: lvq } }, boss: true };
+        const q = nextQ(), tq = Date.now(), lvq = C().lvOf(q), R = render(q, lvq, o, W, imgs); api._last = { _S: { cur: { q, lv: lvq } }, boss: true };
         shell(score, `<div class="slq" data-t="${q.t}"><p class="slprompt">${R.prompt}</p>${R.html}</div>`, `${tramoTx(k, C().JEFE.tr)}<span class="sllv">N${lvq}</span><span class="sp"></span><button class="btn acc big" id="slGo" ${R.auto || R.uno ? "disabled style=\"display:none\"" : "disabled"}>${esc(tr("slCheck"))}</button>`);
         const box = ov.querySelector(".slq"), go = ov.querySelector("#slGo"), inp = box.querySelector("input"); if (inp && !("ontouchstart" in window)) setTimeout(() => inp.focus(), 50);
-        const fin = r => { go.disabled = true; if (r.ok) st.ok++; else st.bad++; st.d.push(dato(q, lvq, r)); const rg = reglaPara(o, q, r);
+        const fin = r => { msQ = Date.now() - tq; go.disabled = true; if (r.ok) st.ok++; else st.bad++; st.d.push(dato(q, lvq, r)); const rg = reglaPara(o, q, r); senala(box, q, r);
           const f = ov.querySelector("#slFoot"); f.className = "slfoot " + (r.ok ? "ok" : "bad");
           f.innerHTML = `${pieRes(r, "slOk1", rg)}<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slContinue"))}</button>`;
           if (rg) ov.querySelector("#slRegla").onclick = () => verRegla(ov, rg);
@@ -507,11 +513,18 @@ window.VDLesson = (function () {
           try { kit().sfx && kit().sfx(mejor(x) ? "ok" : "tick"); } catch (er) {} shell(score(r), `<div class="verdict ${mejor(x) ? "ok" : "wait"} c">${esc(nota(x))}</div>${boards(r, mia, false)}`, ""); await espera(1100); if (!alive) return null; } });
       if (r && alive) { o.final = r.final; end(r.win); }
     }
+    /* Fase 19: los juegos nuevos contra el jefe; cada pregunta de la Historia es una ronda. Sin ayudas ni tiempo: la nota es la de la Historia */
+    async function arcade() {
+      try { await kit().arcade(); } catch (e) { console.error(e); return tenis(); } if (!alive) return; ARC.sonido(kit().SND); const ico = ARJ.ICO[o.mode], A = ARJ.sesion(o.mode, { qs: [], lv: { mid: "med", hard: "hard" }[o.lvl] || "easy", to: o.mode === "basket" ? 7 : 3, rival: o.name || tr("stTrampas"), ayudas: false }), caja = document.createElement("div");
+      esc19 = { caja, fin: A.fin }; shell(ico, "", ""); A.monta(caja);
+      for (let k = 0; k < 60 && alive; k++) { A.siguiente(); if (A.over) break; const ok = await askOne(`${ico} <b>${esc(A.linea())}</b> <span class="muted">${quien}</span>`, k); if (!alive) return; shell(`${ico} <b>${esc(A.linea())}</b>`, `<div id="slElige"></div>`, ""); ov.classList.add("ar19"); await A.tras(ok, msQ, ov.querySelector("#slElige")); ov.classList.remove("ar19"); }
+      if (!alive) return; const g = A.gana(); if (g) JUG.premia(10); o.final = A.linea(); A.fin(); esc19 = null; end(g);
+    }
     (async () => {
       if (!items.length || !window.TN || !window.FL) { close(); o.onEnd && o.onEnd({ out: "empty", passed: false, stars: 0, pct: 0, ok: 0, bad: 0, tot: 0, d: [] }); return; }
       const ks = new Set(items.map(q => q.img).filter(Boolean)); if (o.getImg) await Promise.all([...ks].map(async k => { try { const s = await o.getImg(k); if (s) imgs[k] = s; } catch (e) {} }));
-      shell("", `<div class="slend">${o.fin && o.fin.esc && window.FINAL ? FINAL.figura(o.fin.esc.jefe("reta"), "") : `<div class="slbig">${o.mode === "flota" ? "🚢" : "🎾"}</div>`}<h2>${esc(o.title || quien)}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH2" : "slBossTnH2"))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
-      ov.querySelector("#slNext").onclick = () => (o.mode === "flota" ? flota() : tenis());
+      shell("", `<div class="slend">${o.fin && o.fin.esc && window.FINAL ? FINAL.figura(o.fin.esc.jefe("reta"), "") : `<div class="slbig">${{ flota: "🚢", tenis: "🎾", futbol: "⚽", basket: "🏀", atletismo: "🏃", invasion: "🛸", zombies: "🧟" }[o.mode]}</div>`}<h2>${esc(o.title || quien)}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH2" : o.mode === "tenis" ? "slBossTnH2" : "engh_" + o.mode))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
+      ov.querySelector("#slNext").onclick = () => (o.mode === "flota" ? flota() : o.mode === "tenis" ? tenis() : arcade());
     })();
     return { stop: close };
   }

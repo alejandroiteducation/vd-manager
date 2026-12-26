@@ -45,7 +45,7 @@
     if (m === "img" && c.img) { o.img = str(c.img); if (c.imgM) o.imgM = true; }
     if (m === "aud" && c.aud) o.aud = str(c.aud);
     if (m === "vid") { const v = vidOf(c.vid); if (v) o.vid = v; }
-    if (str(c.pista)) o.pista = str(c.pista);
+    if (str(c.pista)) o.pista = str(c.pista); if (c.ia === 1 && m === "t") o.ia = 1;      // ia = la escribió la traducción automática y nadie la ha confirmado
     return o;
   }
   const vacia = c => { if (!c) return true; const m = medio(c); return m === "img" ? !c.img : m === "aud" ? !c.aud : m === "vid" ? !vidOf(c.vid) : !str(c.t); };

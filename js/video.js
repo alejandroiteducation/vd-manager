@@ -323,10 +323,15 @@ window.VDVideo = function (V) {
   async function closeEd(silent) {
     if (!D.ed) return; await save(true);
     if (D.run) D.run.stop(); if (D.pl) D.pl.destroy(); D.run = D.pl = null; D.ed = null; D.edId = "";
-    if (!silent) render();
+    if (V.vidTabs) V.vidTabs(); if (!silent) render();
   }
   const ED = () => D.ed;
   function edFrags() { return frags(D.ed, D.pl ? D.pl.dur() : D.ed.dur || 0); }
+  /* v0.45 (fallo 43): el editor entero en el otro idioma, por el mismo segundo del vídeo */
+  function otroIdioma() {
+    let s = 0; try { s = D.pl ? D.pl.time() : 0; } catch (e) {} const n = $("vdName"); if (n) D.ed.name = n.value;
+    if (D.run) D.run.stop(); if (D.pl) D.pl.destroy(); D.run = D.pl = null; $("pVid").innerHTML = ""; renderEd(); if (s > 0) D._ir = s;
+  }
   function renderEd() {
     const el = $("pVid"), v = D.ed; if (!el || !v) return;
     const hadPl = D.pl && $("vdPl") && $("vdPl").firstChild;
@@ -359,7 +364,7 @@ window.VDVideo = function (V) {
       D.run = runner(pl, D.ed, { stopsOn: false, onTick: x => { const tm = $("vdTime"); if (tm) tm.textContent = fmt(x, 1) + " / " + fmt(pl.dur()); const pp = $("vdPP"); if (pp) pp.textContent = pl.paused() ? "▶" : "⏸"; markNow(x); },
         onEnd: () => {} });
       const d = Math.round(pl.dur()); if (d && d !== D.ed.dur) { D.ed.dur = d; save(); }
-      if (D.ed.trim.a) pl.seek(D.ed.trim.a);
+      if (D.ed.trim.a) pl.seek(D.ed.trim.a); if (D._ir) { pl.seek(D._ir); D._ir = 0; }
       renderBar();
     } catch (e) { console.error(e); box.innerHTML = `<p class="msg bad" style="padding:20px">${esc(t("vdPlErr"))}</p>`; }
   }
@@ -645,7 +650,7 @@ window.VDVideo = function (V) {
   const VID = {
     teacherOn, teacherOff, render, openEd, closeEd, leave: () => closeEd(true), editing: () => !!D.ed, navState: () => D.ed ? { ed: D.edId } : null,
     applyNav: async st => { if (st && st.ed) { if (D.edId !== st.ed) await openEd(st.ed); } else if (D.ed) await closeEd(); else render(); },
-    relang: () => { if (V.MAIN() === "vid") { if (D.ed) { const keep = D.pl; renderRight(); renderBar(); } else render(); } },
+    relang: () => { if (V.MAIN() === "vid") { if (D.ed) otroIdioma(); else render(); } },
     /* piezas para js/video-live.js */
     _: { D, normVid, getVideo, makePlayer, runner, frags, fragAt, fragEnding, mountItem, solution, qTime, cfgHTML, wireCfg, fmt, arr, clone, shuffle, KICO, QUICK, CFG0, img, parseSrc, nQs }
   };

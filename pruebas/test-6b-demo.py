@@ -50,7 +50,7 @@ def run(mobile):
         page.locator(".bp").first.click(); page.wait_for_timeout(300)
         ok(tag+" Continuar activo con banco", not page.locator("#wzNext").is_disabled())
         page.click("#wzNext"); page.wait_for_timeout(300)
-        ok(tag+" paso 2 = juego (5 fichas: Classic, Ruleta, Pick a Box, Tenis, Flota) [b7]", page.locator(".gcard[data-game]").count()==5)
+        ok(tag+" paso 2 = juego (11 fichas: Classic, Ruleta, Pick a Box, Tenis, Flota y las seis de la Fase 19)", page.locator(".gcard[data-game]").count()==11)
         ok(tag+" ficha con dificultad/tiempo/jugadores", "⏱" in page.locator(".gmeta").first.inner_text() and "👥" in page.locator(".gmeta").first.inner_text())
         ok(tag+" botón Atrás con rótulo", "Atrás" in page.inner_text("#hBack"))
         page.click("#hBack"); page.wait_for_timeout(400)
@@ -69,15 +69,15 @@ def run(mobile):
         page.click("[data-am=elegir]"); page.wait_for_timeout(200)
         ok(tag+" Elegir + Escribir a la vez: los dos resaltados (b5: grupos combinables)", "on" in (page.get_attribute("[data-am=elegir]","class") or "") and "on" in (page.get_attribute("[data-am=escribir]","class") or ""))
         # atrás del navegador
-        page.go_back(); page.wait_for_timeout(400); ok(tag+" navegador atrás: ajustes → juego", page.locator(".gcard[data-game]").count()==5)
+        page.go_back(); page.wait_for_timeout(400); ok(tag+" navegador atrás: ajustes → juego", page.locator(".gcard[data-game]").count()==11)
         page.go_back(); page.wait_for_timeout(400); ok(tag+" navegador atrás: juego → bancos", vis(page,".bpick"))
-        page.go_forward(); page.wait_for_timeout(400); ok(tag+" navegador adelante: bancos → juego", page.locator(".gcard[data-game]").count()==5)
+        page.go_forward(); page.wait_for_timeout(400); ok(tag+" navegador adelante: bancos → juego", page.locator(".gcard[data-game]").count()==11)
         page.go_back(); page.wait_for_timeout(300); page.go_back(); page.wait_for_timeout(500)
         ok(tag+" navegador atrás desde el primer paso → panel", vis(page,"#sDash.on"))
         # --- C. desde la tarjeta del banco: Juego → Ajustes
         page.evaluate("""()=>{const b=[...document.querySelectorAll('[data-nav=banks]')].find(x=>x.offsetParent);if(b)return b.click();document.querySelector('#bnav [data-nav=more]').click();setTimeout(()=>[...document.querySelectorAll('#menu button[data-i]')].find(x=>x.textContent.includes('Sets')).click(),60)}"""); page.wait_for_timeout(300)
         page.locator("[data-splay]").first.click(); page.wait_for_timeout(500)                     # 14B: tarjeta nueva del set
-        ok(tag+" ▶ de la tarjeta empieza en Juego (banco elegido)", page.locator(".gcard[data-game]").count()==5)
+        ok(tag+" ▶ de la tarjeta empieza en Juego (banco elegido)", page.locator(".gcard[data-game]").count()==11)
         page.locator(".gcard").first.click(); page.wait_for_timeout(300)
         page.click("[data-mod=ffa]"); page.click("[data-am=escribir]"); page.click("[data-am=escuchar]"); page.wait_for_timeout(200)
         page.click("#suGo"); page.wait_for_timeout(1500)

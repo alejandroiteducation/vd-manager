@@ -28,8 +28,15 @@ def movido(p, loc):
         if a in h["at"]:
             loc.first.evaluate("e => e.closest('[data-sid]').querySelector('[data-smore]').scrollIntoView({ block: 'center' })"); m = loc.first.evaluate_handle("e => e.closest('[data-sid]').querySelector('[data-smore]')"); m.as_element().click(); menu(p, ico); return True
     return False
-def pclick(self, selector, **k): return None if movido(self, self.locator(selector)) else P0(self, selector, **k)
-def lclick(self, **k): return None if movido(self.page, self) else L0(self, **k)
+def sale(p, q):
+    """v0.45 (fallo 49): al salir de una lección a medias pregunta la app, no el navegador; las pruebas de antes aceptaban la del navegador"""
+    if "#slX" in str(q):
+        c = p.locator(".slpanel.conf [data-s]"); p.wait_for_timeout(60)
+        if c.count(): L0(c.first)
+def pclick(self, selector, **k):
+    r = None if movido(self, self.locator(selector)) else P0(self, selector, **k); sale(self, selector); return r
+def lclick(self, **k):
+    r = None if movido(self.page, self) else L0(self, **k); sale(self.page, self); return r
 def marca(self, si, f, k):
     p = self.page
     try: h = self.first.evaluate("e => e.hasAttribute('data-ssel') && getComputedStyle(e).pointerEvents === 'none' ? e.checked : null") if self.count() else None

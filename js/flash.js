@@ -150,6 +150,7 @@ window.VDFlash = function (V) {
       if (d && d.kind === "ex2" && window.EX) return EX.openPublicData(d, code);        // Fase 11E: ejercicios (plantillas)
       if (d && d.kind === "vtask" && window.VID) return VID.openTask(d, code);
       if (d && d.kind === "cl" && window.CL) return CL.openInd(d, code);                       // 14F: 👤 Individual de una actividad de clase
+      if (d && d.kind === "hw" && window.HW && HW.openLn) return HW.openLn(d, code);            // Fase 19: 🔗 deberes con el enlace, sin cuenta
       if (d && d.kind === "set" && window.HW && HW.openInd) return HW.openInd(d, code);          // 3A (E5): 👤 Individual de un set manual          // Fase 11D-2: vídeo como tarea o enlace
       if (d && d.kind && window.PZ) return PZ.openPublicData(d, code);          // Fase 7D: actividades (parejas, sopa, crucigrama)
       if (!d || !Array.isArray(d.cards) || !d.cards.length) { $("fcBox").innerHTML = `<div class="card" style="max-width:440px;text-align:center"><p class="lbbad" style="font-size:var(--t18)">${esc(t("fcNotFound"))}</p><button class="btn acc" id="fcHome">${esc(t("lbHome"))}</button></div>`; return; }

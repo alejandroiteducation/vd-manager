@@ -67,3 +67,8 @@ button.slch{background:var(--sf);color:var(--ink);border:1px solid var(--ln);cur
 .teoreg{display:inline-block;text-align:left;font-size:var(--t18);line-height:1.7;list-style:none;padding:0;margin:8px 0}
 .teonota{font-size:var(--t24)}.teosol{text-align:left;background:var(--hu);border-radius:16px;padding:10px 16px;margin:12px auto;max-width:560px}.teosol ul{margin:6px 0 0;padding-left:20px;line-height:1.6}
 .slpbox.c{text-align:center}.slpanel.con .slpbox{max-height:86vh;overflow:auto}
+/* v0.45 · fallo 52: la solución, en verde y señalada · fallo 49: la pregunta de salir, de la app */
+.slfoot.bad .slverd b.slbuena{color:var(--ok)}
+.slopt.buena,.slq.fia.mal .slopt.buena{border-color:var(--ok);background:var(--okS)}.slopt.buena::before{content:"✓ ";color:var(--ok);font-weight:800}.slsw.buena{outline:4px solid var(--ok);outline-offset:3px}
+.slpanel.conf{z-index:120}.slpanel.conf .slpbox{max-width:440px}.slpanel.conf p{margin:4px 0 14px;font-size:var(--t18)}
+.sssig{display:flex;justify-content:center;padding:14px 12px 24px;position:relative;z-index:3}.sssig .btn{max-width:min(520px,92vw);white-space:normal}

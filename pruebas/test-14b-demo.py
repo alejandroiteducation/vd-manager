@@ -104,7 +104,7 @@ def run(mobile):
         S2 = sets(p, u)
         ok(tag + " A14 recuperar de la papelera: vuelven con sus preguntas y su contenido (plantilla clásica con su configuración)", cid in S2 and "p1" in S2 and len(db(p, f"teachers/{u}/setq/{cid}") or {}) == 3 and (db(p, f"teachers/{u}/setx/p1") or {}).get("cfg", {}).get("kind") == "pairs")
         to_sets(p); card(p, "Capitales").locator("[data-splay]").click(); p.wait_for_timeout(800)
-        ok(tag + " A15 ▶ Jugar un set: elegir juego", p.locator(".gcard[data-game]").count() == 5)      # 14D: + la ficha 🖥 Pizarra
+        ok(tag + " A15 ▶ Jugar un set: elegir juego", p.locator(".gcard[data-game]").count() == 11)      # 14D: + la ficha 🖥 Pizarra
         p.goto(URL); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900); p.evaluate(WATCH); to_sets(p)
         p.fill("#bSearch", "Sopa de animales"); p.wait_for_timeout(300); card(p, "Sopa de animales").locator("[data-splay]").click(); p.wait_for_timeout(800)
         ok(tag + " A16 ▶ Jugar una plantilla: se abre la plantilla", vis(p, "#sEx.on"))
@@ -141,7 +141,7 @@ def run(mobile):
            tid_ and len(Q) == 40 and all(q["tipo"] == "clasifica" and q.get("grupo") in ("TENER", "ESTAR") for q in Q.values()) and th.get("grupos") == ["TENER", "ESTAR"] and th.get("nx") == 40 and th.get("n") == 0 and "40 preguntas" in card(p, "Tener o estar").inner_text() and p.evaluate("window.__modals") == 0, th)
         to_sets(p); card(p, "Tener o estar").locator("[data-splay]").click(); p.wait_for_timeout(500)
         # 14D: ya no hay aviso: se elige el juego y cada ficha dice qué usa (Classic las 40; Tenis y Flota, ninguna hasta el bloque 2)
-        ok(tag + " B6 ▶ Jugar un set solo con tipos nuevos (14D): «Elige el juego» sin aviso; Classic y Tenis las usan todas (bloque 2)", not vis(p, "#mbox") and p.locator(".gcard[data-game]").count() == 5 and "Usa las 40 preguntas" in p.inner_text(".gcard[data-game=classic]") and "Usa las 40 preguntas" in p.inner_text(".gcard[data-game=tenis]"))
+        ok(tag + " B6 ▶ Jugar un set solo con tipos nuevos (14D): «Elige el juego» sin aviso; Classic y Tenis las usan todas (bloque 2)", not vis(p, "#mbox") and p.locator(".gcard[data-game]").count() == 11 and "Usa las 40 preguntas" in p.inner_text(".gcard[data-game=classic]") and "Usa las 40 preguntas" in p.inner_text(".gcard[data-game=tenis]"))
         p.locator("#hBack").click(); p.wait_for_timeout(400)
         card(p, "Tener o estar").locator("[data-sedit]").click(); p.wait_for_selector("#pSetEd .serow"); p.wait_for_timeout(600)
         ok(tag + " B7 (14C) el editor nuevo enseña las 40 «Clasifica» como preguntas editables", p.locator("#seList .serow").count() == 40 and "→ TENER" in p.inner_text("#seList"))

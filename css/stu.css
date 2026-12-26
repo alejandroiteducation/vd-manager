@@ -55,6 +55,7 @@
 .hwlist{display:flex;flex-direction:column;gap:6px}
 .hwrow{display:flex;align-items:center;gap:10px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;cursor:pointer}
 .hwrow:hover{border-color:var(--sI)}
+.hwln label,label.hwln{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.hwln p{margin:0 0 0 28px;font-size:var(--t14)}
 .hwico{font-size:var(--t28)}
 .hwmain{flex:1;min-width:0;display:flex;flex-direction:column}
 .hwmain b{font-size:var(--tx);overflow-wrap:anywhere}.hwmain .muted{font-size:var(--t13)}
@@ -72,10 +73,10 @@
 .hwqb{height:10px;border-radius:6px;background:var(--hu);overflow:hidden}.hwqb div{height:100%}
 /* barra de progreso de unos deberes */
 .hwprog{position:relative;height:16px;border-radius:10px;background:var(--hu);overflow:hidden;margin-top:4px}
-.hwprog div{height:100%;background:var(--sI);transition:width .4s}
+.hwprog div{height:100%;box-sizing:border-box;background:var(--sel);border-right:3px solid var(--sI);transition:width .4s}.hwprog div[style="width:0%"]{border:0}
 .hwprog span{position:absolute;inset:0;font-size:var(--t12);font-weight:800;line-height:16px;text-align:center;color:var(--ink)}
 .hwprog.big{height:26px;flex:1 1 140px;min-width:120px;margin:0}.hwprog.big span{font-size:var(--tx);line-height:26px}
-.hwprog.done div{background:var(--okF)}
+.hwprog.done div{background:var(--okF);border:0}.hwprog.done span{color:var(--on)}
 /* ===== alumno: Mis deberes y jugar ===== */
 .mehwh{font-weight:800;color:var(--i2);font-size:var(--t14);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.5px}
 .mehw{display:flex;align-items:center;gap:10px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;margin:4px 0}

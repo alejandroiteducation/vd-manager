@@ -151,7 +151,7 @@ window.VDGame = function (V) {
       else if (q.t === "intrusa" || q.t === "odd") h += "";
       else h += side + (q.w ? `<div class="qText${q.t === "qpick" ? " long" : ""}">${esc(q.w).replace(/_{3,}/, '<span class="blank">___</span>')}</div>` : "") + (q.h ? `<div class="qHint">(${esc(q.h)})</div>` : "");
       const grid = q.o.length === 4 ? " grid2" : "";
-      const gone = i => !R && st.pow === "hint" && st.hide === i;
+      const gone = i => !R && st.pow === "hint" && [].concat(st.hide).includes(i);
       h += `<div class="opts${grid}">${q.o.map((x, i) => `<button class="opt c${i % 4}${R ? (i === q.a ? " good" : (st.ans === i ? " wrong" : "")) : ""}${gone(i) ? " gone" : ""}" ${I && !gone(i) ? "" : "disabled"} data-o="${i}">${esc(x)}${R && (q.t === "intrusa") ? `<small>${esc(QG.TLABEL[q.ty[i]] || "")}</small>` : ""}</button>`).join("")}</div>`;
     } else if (k === "tf") {
       h += side + `<div class="qText">${tfText(q)}</div>` + (q.h ? `<div class="qHint">(${esc(q.h)})</div>` : "");
@@ -341,7 +341,7 @@ window.VDGame = function (V) {
     rit: "dir", n: 15, timer: 20, tmode: "card", min: 3, speed: true, combo: true, troll: false, sfx: true, voice: false, nTeams: 2,
     ord: "rand", nAll: false, show: "all", late: true, pistas: true, tc: false,      // b5: tc = «Las tildes cuentan» · 14D: orden, «todas», mostrar si acierta, unirse tarde, pistas
     dtm: "nivel",                                                                    // 14D·b2: tiempo en Tenis y Flota (nivel = el del nivel, con mínimo por tamaño · q = el de cada pregunta)
-    boss: { emo: "👹", name: "", diff: "med", ctrl: "cpu" }, duel: { n: 7, timer: 20 }, ko: { type: "A", fanTroll: true, fanInt: "med" }, tn: { f: "g1", bot: "med", mode: "pairs", xm: "auto", xb: [], lim: 4 }, fl: { size: 8, bot: "med", mode: "pairs", rep: false, pw: true, nt: false, auto: false, lim: 4, limD: 0 }, league: "", title: "" };
+    boss: { emo: "👹", name: "", diff: "med", ctrl: "cpu" }, duel: { n: 7, timer: 20 }, ko: { type: "A", fanTroll: true, fanInt: "med" }, tn: { f: "g1", bot: "med", mode: "pairs", xm: "auto", xb: [], lim: 4 }, fl: { size: 8, bot: "med", mode: "pairs", rep: false, pw: true, nt: false, auto: false, lim: 4, limD: 0 }, ar: { fut: 5, bas: 7, mode: "pairs", bot: "med", ig: false, lim: 4 }, league: "", title: "" };
   const clone = o => JSON.parse(JSON.stringify(o));
   let SU = null, SUact = null;                     // configuración en pantalla · actividad de la biblioteca que se está editando
   const CARDS = {};                                // fichas de los bancos (se cargan al marcarlos)
@@ -390,9 +390,10 @@ window.VDGame = function (V) {
     if (o.game === "ruleta") o.types = ["tilde"];
     if (["classic", "ruleta", "pick"].includes(o.game)) o.troll = true;                 // b7: 🌀 Interferencias, por defecto sí (§2.48)                                     // la Ruleta: las 🎲 de tildes por defecto (como siempre)
     if (!GAMES[o.game].mods.includes(o.mod)) o.mod = GAMES[o.game].mods[0];
+    if (GAMES[o.game].rits) o.rit = GAMES[o.game].rits[0]; if (o.game === "mercado") o.min = 8; else if (o.rit === "time" && GAMES[o.game].ar) o.min = 6; if (o.game === "atletismo") o.n = 12;
     return o;
   }
-  function fixNested(c) { ["boss", "duel", "ko", "tn", "fl", "cats"].forEach(k => { c[k] = Object.assign(clone(DEF[k]), c[k] || {}); }); return c; }
+  function fixNested(c) { ["boss", "duel", "ko", "tn", "fl", "ar", "cats"].forEach(k => { c[k] = Object.assign(clone(DEF[k]), c[k] || {}); }); return c; }
   /* aplica los últimos ajustes del juego k (o sus predeterminados) sin tocar los sets ni el nombre */
   function applyLast(k) {
     const keep = { banks: SU.banks, title: SU.title }, pdef = k === "classic" && window.PREFS ? PREFS.def("game") : null;
@@ -409,15 +410,18 @@ window.VDGame = function (V) {
   function suCtx() { return QG.context(selBanks().map(id => ({ id, name: V.banks()[id].name, cards: CARDS[id] || [] })), SU.cats); }
   const needsRit = m => ["ffa", "teams", "boss", "league"].includes(m);
   /* Fase 4: juegos ≠ modalidades. Cada juego declara sus modalidades y (si quiere) los tipos de pregunta que admite */
-  const GAMES = { classic: { ico: "🎯", mods: MODS }, ruleta: { ico: "🎡", mods: ["ffa", "teams", "boss", "league"], wheel: true }, pick: { ico: "🎁", mods: ["ffa", "teams", "league"], pick: true, noHw: true }, tenis: { ico: "🎾", mods: ["duel", "ko", "league"] }, flota: { ico: "🚢", mods: ["duel", "ko", "league"] } };   // Flota (Fase 9): igual que el Tenis   // Tenis: Partido, Eliminatorias y Liga (8A/8B) y deberes contra la máquina (8C)
-  const MG = k => k === "tenis" || k === "flota";          // juegos de partido 1 contra 1 con árbitro (Tenis 8A, Flota 9)
+  const GAMES = { classic: { ico: "🎯", mods: MODS }, ruleta: { ico: "🎡", mods: ["ffa", "teams", "boss", "league"], wheel: true }, pick: { ico: "🎁", mods: ["ffa", "teams", "league"], pick: true, noHw: true }, tenis: { ico: "🎾", mods: ["duel", "ko", "league"] }, flota: { ico: "🚢", mods: ["duel", "ko", "league"] },
+    futbol: { ico: "⚽", mods: ["duel", "ko", "league"], ar: 1 }, basket: { ico: "🏀", mods: ["duel", "ko", "league"], ar: 1 }, atletismo: { ico: "🏃", mods: ["ffa", "teams", "league"], rits: ["race"], ar: 1 },      // Fase 19 (js/juegos.js, a demanda)
+    invasion: { ico: "🛸", mods: ["boss"], rits: ["time", "dir"], ar: 1 }, zombies: { ico: "🧟", mods: ["boss"], rits: ["time", "dir"], ar: 1 }, mercado: { ico: "📰", mods: ["ffa", "league"], rits: ["time"], ar: 1, cuenta: 1 } };   // Flota (Fase 9): igual que el Tenis   // Tenis: Partido, Eliminatorias y Liga (8A/8B) y deberes contra la máquina (8C)
+  const RDK = { futbol: "fut", basket: "bas" }, isAR = g => !!(g && GAMES[g.gm] && GAMES[g.gm].ar), AR2 = g => isAR(g) && !RDK[g.gm];      // Fase 19: partidos por rondas (los dos contestan a la vez) y los que van sobre Classic
+  const MG = k => k === "tenis" || k === "flota" || !!RDK[k];          // juegos de partido 1 contra 1 con árbitro (Tenis 8A, Flota 9)
   const gameOf = c => GAMES[(c && c.game) || "classic"] ? (c && c.game) || "classic" : "classic";
   const gTitle = g => g.title || (g.gm && GAMES[g.gm] ? gameName(g.gm) + " · " : "") + modName(g.mod);
   const gameName = k => GAMES[k] ? GAMES[k].ico + " " + t("eng_" + k) : "";
   const PRESET = {
     classic: { game: "classic" },
     ruleta: { game: "ruleta", mod: "ffa", types: ["tilde"], rit: "dir", title: "🎡 " + "Ruleta" },
-    tenis: { game: "tenis", mod: "duel" }, flota: { game: "flota", mod: "duel" }, ffa: { mod: "ffa" }, teams: { mod: "teams" }, boss: { mod: "boss", rit: "dir" }, duel: { mod: "duel" }, ko: { mod: "ko" }, league: { mod: "league" }
+    tenis: { game: "tenis", mod: "duel" }, flota: { game: "flota", mod: "duel" }, futbol: { game: "futbol", mod: "duel" }, basket: { game: "basket", mod: "duel" }, atletismo: { game: "atletismo", mod: "ffa" }, invasion: { game: "invasion", mod: "boss" }, zombies: { game: "zombies", mod: "boss" }, mercado: { game: "mercado", mod: "ffa" }, ffa: { mod: "ffa" }, teams: { mod: "teams" }, boss: { mod: "boss", rit: "dir" }, duel: { mod: "duel" }, ko: { mod: "ko" }, league: { mod: "league" }
   };
   /* Abrir la configuración (6B): asistente Banco → Juego → Ajustes, con ← Atrás en cada paso.
      preset = juego elegido en la carpeta «Juegos» · cfg = actividad guardada o repetir · opts.from = "bank" (el banco ya está elegido) */
@@ -445,11 +449,12 @@ window.VDGame = function (V) {
     if (fresh && !preset) SU.banks = [];
     SU._steps = cfg || actId ? ["set"] : opts.from === "bank" ? (preset ? ["set"] : ["game", "set"]) : preset ? ["banks", "set"] : ["banks", "game", "set"];
     if (cfg && !SU.banks.length) SU._steps = ["banks", "set"];
+    if (opts.from === "nueva" && cfg && SU.banks.length) SU._steps = ["banks", "game", "set"];      // v0.45: «Nueva partida» en los resultados: elegir otro juego (o, con ← Atrás, otro set) sin sacar a nadie de la sala
     SU._step = SU._steps[0]; SU._adv = false;
     show("sHost"); $("hSnd").textContent = sndLabel(); $("hInfo").textContent = "";
     $("hBody").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
     await Promise.all(SU.banks.map(loadCards)); await Promise.all(SU.banks.map(loadSetQ));
-    renderSetup();
+    renderSetup(); if (opts.from === "nueva" && SU._steps.length > 1 && SU.banks.length) { try { V.navReplace(); } catch (e) {} suGo("game"); }
   }
   const stepIdx = () => (SU._steps || []).indexOf(SU._step);
   function suGo(step) {                            // avanzar: añade una entrada al historial para que el «atrás» del navegador funcione
@@ -531,7 +536,7 @@ window.VDGame = function (V) {
   }
   /* Paso 2 · Elegir juego (14D): fichas con dificultad, tiempo ideal, jugadores, modalidades y QUÉ TIPOS DEL SET USA;
      fila «Sin móviles»: 🖥 Pizarra (abre su configuración, sin sala). */
-  const GMETA = { classic: { d: 2, time: "5–15", pl: "1–40" }, ruleta: { d: 2, time: "10–20", pl: "1–40" }, pick: { d: 2, time: "10–20", pl: "2–40" }, tenis: { d: 3, time: "3–20", pl: "2–40" }, flota: { d: 2, time: "5–20", pl: "1–40" }, board: { d: 1, time: "5–20", pl: "👥" } };
+  const GMETA = { classic: { d: 2, time: "5–15", pl: "1–40" }, ruleta: { d: 2, time: "10–20", pl: "1–40" }, pick: { d: 2, time: "10–20", pl: "2–40" }, tenis: { d: 3, time: "3–20", pl: "2–40" }, flota: { d: 2, time: "5–20", pl: "1–40" }, futbol: { d: 2, time: "3–10", pl: "2–40" }, basket: { d: 2, time: "4–12", pl: "2–40" }, atletismo: { d: 1, time: "4–10", pl: "2–40" }, invasion: { d: 2, time: "5–10", pl: "1–40" }, zombies: { d: 2, time: "5–10", pl: "1–40" }, mercado: { d: 3, time: "6–12", pl: "1–40" }, board: { d: 1, time: "5–20", pl: "👥" } };
   const dots = n => "●".repeat(n) + "○".repeat(3 - n);
   const tipoName = tipo => V.qName ? V.qName(tipo) : (window.QM && QM.ICO[tipo] ? QM.ICO[tipo] + " " : "") + tipo;
   /* lo que no se usa: con 1–2 tipos, «3 de 🗣 Di en voz alta no se usan»; con más, «8 preguntas no se usan: ✅ 🧩 🔀…» (los nombres, al pasar el ratón) */
@@ -566,7 +571,8 @@ window.VDGame = function (V) {
     const chips = selBanks().map(id => `<span class="chip2">${esc(V.banks()[id].name)}</span>`).join(""), mb = GMETA.board;
     $("hBody").innerHTML = `<div class="card">${stepHead("wzGameTitle")}
       <div class="row" style="margin:4px 0">${chips ? `<span class="muted">${esc(t("jgSetsLbl"))}:</span>${chips}` : ""}</div>
-      <div class="gcards">${Object.keys(GAMES).map(gameCard).join("")}</div>
+      <div class="gcards">${Object.keys(GAMES).filter(k => !GAMES[k].ar).map(gameCard).join("")}</div>
+      <h3 class="gsec">🏟 ${esc(t("arSec"))}</h3><div class="gcards">${Object.keys(GAMES).filter(k => GAMES[k].ar).map(gameCard).join("")}</div>
       <h3 class="gsec">📵 ${esc(t("jgNoPhones"))}</h3>
       <div class="gcards"><button class="gcard board" data-board="1"><div class="gico">🖥</div><h3>${esc(t("boardBtn"))}</h3><p>${esc(t("jgBoardH"))}</p>
         <div class="gmeta"><span title="${esc(t("gm_diff"))}">🎚 ${dots(mb.d)}</span><span title="${esc(t("gm_time"))}">⏱ ${mb.time} min</span><span title="${esc(t("gm_players"))}">👥 ${esc(t("jgWholeClass"))}</span></div>
@@ -596,6 +602,7 @@ window.VDGame = function (V) {
   /* Paso 3 · Ajustes (14D): modalidad · cómo termina · orden · tiempo · opciones · 🎲 automáticas (si el set las tiene). Classic y Ruleta. */
   function renderStepSet() {
     if (!window.MOTOR || !MOTOR.usaMotor(SU.game)) return renderStepSetOld();
+    if ((GAMES[SU.game].ar || SU.game === "tenis") && !window.ARJ && !SU._arF) { const k = SU.game; $("hBody").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`; V.arcade().catch(e => { console.error(e); if (SU) SU._arF = 1; }).then(() => { if (SU && SU.game === k && H.mode === "setup" && SU._step === "set") renderSetup(); }); return; }
     const ctx = suCtx(), room = V.room(), groups = V.groups(), bq = (SU._bq || "").trim();
     const qs = selBanks().flatMap(id => SETQ[id] || []), nAuto = qs.filter(q => q.tipo === "auto").length;
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = SU.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-ty="${ty}" ${n || on ? "" : "disabled"} title="${esc(t("qth_" + ty))}">${esc(qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
@@ -603,9 +610,9 @@ window.VDGame = function (V) {
     const anyTilde = SU.types.some(x => QG.TYPES[x] && QG.TYPES[x].g === "t");
     const AS = ansState(), G = GAMES[SU.game], wheel = !!G.wheel;
     const chips = selBanks().map(id => `<span class="chip2">${esc(V.banks()[id].name)}</span>`).join("");
-    const rits = SU.mod === "boss" || wheel || G.pick ? ["dir", "time"] : RITS; if (!rits.includes(SU.rit)) SU.rit = "dir";
+    const rits = G.rits ? G.rits : SU.mod === "boss" || wheel || G.pick ? ["dir", "time"] : RITS; if (!rits.includes(SU.rit)) SU.rit = rits[0];
     const mg = MG(SU.game);                                                   // 14D·b2: Tenis y Flota con la pantalla común (partido, eliminatorias, liga)
-    const showRit = !["duel", "ko"].includes(SU.mod) && !(mg && SU.mod === "league");
+    const showRit = rits.length > 1 && !["duel", "ko"].includes(SU.mod) && !(mg && SU.mod === "league");
     const shows = wheel || mg ? ["all", "ok"] : ["all", "ok", "none"]; if (!shows.includes(SU.show)) SU.show = "all";
     const rsm = MOTOR.resumen(qs, SU.game), sk = ents(rsm.salta);
     $("hBody").innerHTML = `<div class="card">${stepHead(SUact ? "setupEditAct" : "wzSetTitle")}
@@ -699,7 +706,7 @@ window.VDGame = function (V) {
       ${m === "duel" ? `<div class="row">${esc(t("tnOpp"))}: ${["pairs", "bot"].map(x => `<button class="tgl big${T.mode === x ? " on" : ""}" data-tnm="${x}">${esc(t("tnm_" + x))}<small>${esc(t("tnmh_" + x))}</small></button>`).join("")}</div>
       <div class="row">🤖 ${esc(t("tnBot"))}: ${["easy", "med", "hard"].map(x => `<button class="tgl${T.bot === x ? " on" : ""}" data-tnb="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>` : ""}
       ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suTl" min="2" max="10" value="${T.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:var(--t14)">${esc(t("tnLimHelp"))}</span></div>` : ""}
-      ${lv.length < 3 ? `<p class="msg bad" style="font-size:var(--t14)">${esc(t("tnLevels", { l: lv.map(x => "D" + x).join(", ") || "—" }))}</p>` : ""}`;
+      ${igBox()}${lv.length < 3 ? `<p class="msg bad" style="font-size:var(--t14)">${esc(t("tnLevels", { l: lv.map(x => "D" + x).join(", ") || "—" }))}</p>` : ""}`;
   }
   /* ---------- Flota (Fase 9): opciones ---------- */
   function flOptions() {
@@ -711,6 +718,15 @@ window.VDGame = function (V) {
       <div class="row"><label><input type="checkbox" id="suFlAuto" ${F.auto ? "checked" : ""}> 🎲 ${esc(t("flAutoOpt"))}</label><label><input type="checkbox" id="suFlNt" ${F.nt ? "checked" : ""}> ↔ ${esc(t("flNtOpt"))}</label></div>
       ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suFlTl" min="2" max="10" value="${F.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:var(--t14)">${esc(t("flLimHelp"))}</span></div>` : ""}
       ${m === "duel" ? `<div class="row">⏳ ${esc(t("flLimD"))}: <input class="field num" type="number" id="suFlTd" min="0" max="10" value="${F.limD || 0}" aria-label="${esc(t("flLimD"))}"> min <span class="muted" style="font-size:var(--t14)">${esc(t("flLimDHelp"))}</span></div>` : ""}`;
+  }
+  /* ---------- Fase 19: Fútbol y Baloncesto (partido), y «todos iguales» en todos los juegos nuevos ---------- */
+  const igBox = () => `<div class="row"><label title="${esc(t("arIgH"))}"><input type="checkbox" id="suArIg" ${SU.ar.ig ? "checked" : ""}> ⚖ ${esc(t("arIg"))}</label><span class="muted" style="font-size:var(--t14)">${esc(t("arIgH"))}</span></div>`;
+  function arOptions() {
+    const A = SU.ar, m = SU.mod, k = RDK[SU.game];
+    return `<div class="row">${esc(t(k === "fut" ? "arToF" : "arToB"))}: ${(k === "fut" ? [3, 5] : [7, 11, 15]).map(x => `<button class="tgl big${+A[k] === x ? " on" : ""}" data-aro="${x}">${x}<small>${esc(t(k === "fut" ? "arToFh" : "arToBh", { n: x }))}</small></button>`).join("")}</div>
+      ${m === "duel" ? `<div class="row">${esc(t("tnOpp"))}: ${["pairs", "bot"].map(x => `<button class="tgl big${A.mode === x ? " on" : ""}" data-arm="${x}">${esc(t("tnm_" + x))}<small>${esc(t("tnmh_" + x))}</small></button>`).join("")}</div>
+      <div class="row">🤖 ${esc(t("tnBot"))}: ${["easy", "med", "hard"].map(x => `<button class="tgl${A.bot === x ? " on" : ""}" data-arv="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>` : ""}
+      ${m === "ko" ? `<div class="row">⏳ ${esc(t("tnLim"))}: <input class="field num" type="number" id="suArTl" min="2" max="10" value="${A.lim || 4}" aria-label="${esc(t("tnLim"))}"> min <span class="muted" style="font-size:var(--t14)">${esc(t("tnLimHelp"))}</span></div>` : ""}${igBox()}`;
   }
   /* sets para los golpes largos (7 en adelante): automático = los de Países y Capitales de Europa si existen */
   function xbAuto() { return Object.entries(V.banks()).filter(([id, b]) => { const n = norm(b.name); return n.includes("europa") && (n.includes("capital") || n.includes("pais")); }).map(([id]) => id); }
@@ -724,6 +740,7 @@ window.VDGame = function (V) {
   function modOptions() {
     const m = SU.mod;
     if (m === "teams") return `<div class="row">${esc(t("nTeams"))}: <select class="field" id="suTeams" aria-label="${esc(t("nTeams"))}">${[2, 3, 4, 5, 6].map(n => `<option${n === SU.nTeams ? " selected" : ""}>${n}</option>`).join("")}</select><span class="muted" style="font-size:var(--t14)">${esc(t("teamsHelp"))}</span></div>`;
+    if (m === "boss" && GAMES[SU.game].ar) return `<div class="row">${esc(t("bossDiff"))}: ${["easy", "med", "hard"].map(d => `<button class="tgl${SU.boss.diff === d ? " on" : ""}" data-bdiff="${d}">${esc(t("diff_" + d))}</button>`).join("")}</div><p class="muted" style="font-size:var(--t14)">${esc(t("arReg_" + SU.game))}</p>`;
     if (m === "boss") return `<div class="row">${esc(t("bossLook"))}: ${BOSS_EMO.map(e => `<button class="tgl emo${SU.boss.emo === e ? " on" : ""}" data-bemo="${e}">${e}</button>`).join("")}
         <input class="field" id="suBname" maxlength="24" aria-label="${esc(t("bossNamePh"))}" placeholder="${esc(t("bossNamePh"))}" value="${esc(SU.boss.name || "")}" style="width:180px"></div>
       <div class="row">${esc(t("bossDiff"))}: ${["easy", "med", "hard"].map(d => `<button class="tgl${SU.boss.diff === d ? " on" : ""}" data-bdiff="${d}">${esc(t("diff_" + d))}</button>`).join("")}
@@ -731,12 +748,13 @@ window.VDGame = function (V) {
       <p class="muted" style="font-size:var(--t14)">${esc(t("bossHelp"))}</p>`;
     if (m === "duel" && SU.game === "tenis") return tnOptions();
     if (m === "duel" && SU.game === "flota") return flOptions();
-    if (m === "ko") return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : "") + `<div class="row">${esc(t("koType"))}: ${["A", "C"].map(x => `<button class="tgl big${SU.ko.type === x ? " on" : ""}" data-kot="${x}">${esc(t("ko_" + x))}<small>${esc(t("koh_" + x))}</small></button>`).join("")}</div>
+    if (m === "duel" && RDK[SU.game]) return arOptions();
+    if (m === "ko") return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : RDK[SU.game] ? arOptions() : "") + `<div class="row">${esc(t("koType"))}: ${["A", "C"].map(x => `<button class="tgl big${SU.ko.type === x ? " on" : ""}" data-kot="${x}">${esc(t("ko_" + x))}<small>${esc(t("koh_" + x))}</small></button>`).join("")}</div>
       ${SU.ko.type === "A" ? `<div class="row"><label><input type="checkbox" id="suFan" ${SU.ko.fanTroll ? "checked" : ""}> 📣 ${esc(t("fanTroll"))}</label>
         <select class="field" id="suFanInt" aria-label="${esc(t("fanTroll"))}">${["soft", "med", "hard"].map(x => `<option value="${x}"${SU.ko.fanInt === x ? " selected" : ""}>${esc(t("int_" + x))}</option>`).join("")}</select></div>` : ""}`;
     if (m === "league") {
       const ls = ents(V.leagues()).filter(([, l]) => l.st !== "closed").sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-      return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : "") + `<div class="row">${esc(t("leaguePick"))}: <select class="field" id="suLeague" aria-label="${esc(t("leaguePick"))}"><option value="">— ${esc(t("leagueNew"))} —</option>${ls.map(([id, l]) => `<option value="${id}"${SU.league === id ? " selected" : ""}>${esc(l.name)}${l.group && l.group.name ? " · " + esc(l.group.name) : ""}</option>`).join("")}</select>
+      return (SU.game === "tenis" ? tnOptions() : SU.game === "flota" ? flOptions() : RDK[SU.game] ? arOptions() : "") + `<div class="row">${esc(t("leaguePick"))}: <select class="field" id="suLeague" aria-label="${esc(t("leaguePick"))}"><option value="">— ${esc(t("leagueNew"))} —</option>${ls.map(([id, l]) => `<option value="${id}"${SU.league === id ? " selected" : ""}>${esc(l.name)}${l.group && l.group.name ? " · " + esc(l.group.name) : ""}</option>`).join("")}</select>
         <span class="muted" style="font-size:var(--t14)">${esc(t("leagueSetupHelp"))}</span></div>`;
     }
     return "";
@@ -746,6 +764,7 @@ window.VDGame = function (V) {
     const m = SU.mod;
     if (SU.game === "tenis" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:var(--t14)">${esc(t(m === "ko" ? "tnHelpKo" : m === "league" ? "tnHelpLg" : "tnHelp"))}</p>`;
     if (SU.game === "flota" && ["duel", "ko", "league"].includes(m)) return `<p class="muted" style="font-size:var(--t14)">${esc(t(m === "ko" ? "flHelpKo" : m === "league" ? "flHelpLg" : "flHelp"))}</p>`;
+    if (RDK[SU.game]) return `<p class="muted" style="font-size:var(--t14)">${esc(t("arReg_" + SU.game))}</p>`;
     if (m === "duel" || m === "ko") return `<div class="row">${esc(t("duelN"))}: <input class="field num" type="number" id="suDn" min="3" max="20" value="${SU.duel.n}" aria-label="${esc(t("duelN"))}">
       · ${esc(t("timerQ"))}: <input class="field num" type="number" id="suDt" min="5" max="120" value="${SU.duel.timer}" aria-label="${esc(t("timerQ"))}"> s</div>
       <div class="row"><label><input type="checkbox" id="suTq" ${SU.duel.tq ? "checked" : ""}> ⏱ ${esc(t("duelTq"))}</label></div>
@@ -760,7 +779,7 @@ window.VDGame = function (V) {
       <p class="muted" style="font-size:var(--t13);margin:2px 0">${esc(t((mo && SU.tmode === "card" ? "jgTmH_" : "tmoh_") + SU.tmode))}</p>`;
   }
   /* 7B: Rapidez, Combos y Troleo salen en el menú normal (el troleo solo donde vale: no en jefe, partido ni eliminatorias) */
-  const extraToggles = () => MG(SU.game) ? `<p class="muted" style="font-size:var(--t14)">${esc(t(SU.game === "flota" ? "flExtras" : "tnExtras"))}</p>` : `<div class="row">
+  const extraToggles = () => MG(SU.game) ? `<p class="muted" style="font-size:var(--t14)">${esc(t(RDK[SU.game] ? "arExtras" : SU.game === "flota" ? "flExtras" : "tnExtras"))}</p>` : GAMES[SU.game].ar ? `<p class="muted" style="font-size:var(--t14)">${esc(t(SU.mod === "boss" ? "arExtras" : "arReg_" + SU.game))}</p>${igBox()}` : `<div class="row">
       <label><input type="checkbox" id="suSpeed" ${SU.speed ? "checked" : ""}> ⚡ ${esc(t("optSpeed"))}</label>
       <label><input type="checkbox" id="suCombo" ${SU.combo ? "checked" : ""}> 🔥 ${esc(t("optCombo"))}</label>
       ${["ffa", "teams", "league"].includes(SU.mod) && SU.game !== "tenis" ? `<label><input type="checkbox" id="suTroll" ${SU.troll ? "checked" : ""}> 🌀 ${esc(t("optTroll"))}</label>` : ""}
@@ -778,6 +797,7 @@ window.VDGame = function (V) {
     if ($("suTl")) SU.tn.lim = clamp(num(v("suTl"), 4), 2, 10);
     if ($("suFlTl")) SU.fl.lim = clamp(num(v("suFlTl"), 4), 2, 10);
     if ($("suFlTd")) { const x = num(v("suFlTd"), 0); SU.fl.limD = x <= 0 ? 0 : clamp(x, 2, 10); }   // 10C: límite del Partido amistoso (0 = sin límite)
+    if ($("suArTl")) SU.ar.lim = clamp(num(v("suArTl"), 4), 2, 10); if ($("suArIg")) SU.ar.ig = c("suArIg");
     if ($("suFlRep")) SU.fl.rep = c("suFlRep"); if ($("suFlPw")) SU.fl.pw = c("suFlPw"); if ($("suFlNt")) SU.fl.nt = c("suFlNt"); if ($("suFlAuto")) SU.fl.auto = c("suFlAuto");
     if ($("suDn")) SU.duel.n = clamp(num(v("suDn"), 7), 3, 20); if ($("suDt")) SU.duel.timer = clamp(num(v("suDt"), 20), 5, 120); if ($("suDt")) SU.duel.tq = !!($("suTq") && $("suTq").checked);
     if ($("suMin")) SU.min = clamp(num(v("suMin"), 3), 1, 30); if ($("suN")) SU.n = clamp(num(v("suN"), 15), 3, 100); if ($("suT")) SU.timer = clamp(num(v("suT"), 20), 5, 300);
@@ -807,6 +827,9 @@ window.VDGame = function (V) {
     el.querySelectorAll("[data-fls]").forEach(b => b.onclick = () => { readSetupInputs(); SU.fl.size = +b.dataset.fls; renderSetup(); });
     el.querySelectorAll("[data-flm]").forEach(b => b.onclick = () => { readSetupInputs(); SU.fl.mode = b.dataset.flm; renderSetup(); });
     el.querySelectorAll("[data-flb]").forEach(b => b.onclick = () => { readSetupInputs(); SU.fl.bot = b.dataset.flb; renderSetup(); });
+    el.querySelectorAll("[data-aro]").forEach(b => b.onclick = () => { readSetupInputs(); SU.ar[RDK[SU.game]] = +b.dataset.aro; renderSetup(); });
+    el.querySelectorAll("[data-arm]").forEach(b => b.onclick = () => { readSetupInputs(); SU.ar.mode = b.dataset.arm; renderSetup(); });
+    el.querySelectorAll("[data-arv]").forEach(b => b.onclick = () => { readSetupInputs(); SU.ar.bot = b.dataset.arv; renderSetup(); });
     el.querySelectorAll("[data-xbm]").forEach(b => b.onclick = () => { readSetupInputs(); SU.tn.xm = b.dataset.xbm; renderSetup(); });
     el.querySelectorAll("[data-xb]").forEach(b => b.onchange = () => { SU.tn.xb = b.checked ? [...new Set([...(SU.tn.xb || []), b.dataset.xb])] : (SU.tn.xb || []).filter(x => x !== b.dataset.xb); renderSetup(); });
     bindBankPick(renderSetup);
@@ -847,6 +870,7 @@ window.VDGame = function (V) {
     if (motor) await Promise.all(selBanks().map(loadSetQ));
     const ctx = suCtx(), types = SU.types.filter(ty => QG.usable(ty, ctx));
     if (!types.length && !motor) return err(t("errNoTypes"));
+    if (GAMES[SU.game].ar) { try { await V.arcade(); } catch (e) { console.error(e); return err(t("arNoCarga")); } }
     let MC = null;
     if (motor) {
       const duelo = SU.mod === "duel" || SU.mod === "ko", libre = !MG(SU.game) && !duelo && (SU.rit === "time" || SU.rit === "race");      // b6 (G1): bolsa de cada alumno
@@ -866,8 +890,8 @@ window.VDGame = function (V) {
     const S = SU, now = B.now();
     let nQ = S.rit === "time" ? 150 : S.n;
     if (S.mod === "duel" || S.mod === "ko") nQ = Math.max(60, (S.duel.n + 6) * 4);
-    const tenis = S.game === "tenis", flota = S.game === "flota";
-    if (tenis || flota) nQ = 120;
+    const tenis = S.game === "tenis", flota = S.game === "flota", rondas = RDK[S.game] || "", arc = !!GAMES[S.game].ar;
+    if (tenis || flota || rondas) nQ = 120;
     let qs = motor ? MC.qs : QG.makeList(ctx, types, nQ); applyDw(qs, selBanks());
     if (!qs.length) return err(t("errNoTypes"));
     if (tenis) {                                       // Tenis: sin tiempo por ficha (cada golpe tiene el de su nivel) + preguntas de otros sets para el peloteo largo (golpe 7 en adelante)
@@ -878,25 +902,27 @@ window.VDGame = function (V) {
         const ctx2 = QG.context(xids.map(id => ({ id, name: V.banks()[id].name, cards: CARDS[id] || [] })), S.cats), xt = ["qpick", "qwrite", "iwrite", "etes", "pick", "ipick", "mean"].filter(ty => QG.usable(ty, ctx2));
         if (xt.length) { const xq = QG.makeList(ctx2, xt, 30); xq.forEach(q => { q.xo = 1; q.dl = 5; delete q.tm; }); qs = qs.concat(xq); }
       }
-    } else if (flota) qs.forEach(q => delete q.tm);       // Flota: cada pregunta tiene el tiempo de su nivel
+    } else if (flota || rondas) qs.forEach(q => delete q.tm);       // Flota: cada pregunta tiene el tiempo de su nivel
     else applyTm(qs, S);
     const ids = new Set(motor ? MC.ids : []); qs.forEach(q => { if (q.im) ids.add(q.im); (q.pr || []).forEach(p => p.l.im && ids.add(p.l.im)); });
-    const cr = dopaFor(gameOf(S), !!S.troll && ["ffa", "teams", "league"].includes(S.mod)) && !["duel", "ko"].includes(S.mod) ? crKeyed(motor ? MC.cr : QG.cromoInfo(ctx, qs)) : null;   // cromos (Fase 5D)
+    const cr = !arc && dopaFor(gameOf(S), !!S.troll && ["ffa", "teams", "league"].includes(S.mod)) && !["duel", "ko"].includes(S.mod) ? crKeyed(motor ? MC.cr : QG.cromoInfo(ctx, qs)) : null;   // cromos (Fase 5D)
     if (cr) vals(cr).forEach(x => x.im && ids.add(x.im));
     const gimg = {}, iv = {}; for (const id of ids) { const d = await V.getImg(id); if (d) gimg[id] = d; const v = V.imgV ? V.imgV(id) : 0; if (v) iv[id] = v; }   // 13.0: iv = versión (reencuadre) para la caché del alumno
     const gaud = {}; if (motor) for (const id of MC.auds) { try { const d = V.getAud ? await V.getAud(id) : null; if (d) gaud[id] = d; } catch (e) { console.error(e); } }   // 14D: audios grabados (los alumnos los oyen)
-    const tnLg = (tenis || flota) && S.mod === "league";           // Liga con Tenis: es un Partido (parejas) cuyo resultado puntúa en la liga (3 victoria / 1 derrota / 0 incomparecencia)
-    const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed, combo: !!S.combo,
-      troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids], ...(Object.keys(iv).length ? { iv } : {}),
+    const tnLg = (tenis || flota || rondas) && S.mod === "league";           // Liga con Tenis: es un Partido (parejas) cuyo resultado puntúa en la liga (3 victoria / 1 derrota / 0 incomparecencia)
+    const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed && !(arc && S.mod !== "boss"), combo: !!S.combo && !(arc && S.mod !== "boss"), ...(arc || tenis ? { ig: !!S.ar.ig } : {}),
+      troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota && !arc, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids], ...(Object.keys(iv).length ? { iv } : {}),
       banks: selBanks().map(id => V.banks()[id].name),
       ...(motor ? { motor: 1, ...(S.rit === "race" && needsRit(S.mod) && !tnLg && !MG(S.game) ? { goal: Math.min(qs.length, S.nAll ? MC.base : S.n) } : {}), ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tc: S.tc === true, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(GAMES[S.game].pick ? { pick: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}),
-        ...((tenis || flota) ? { dtm: S.dtm === "q" ? "q" : "nivel", show: S.show === "ok" ? "ok" : "all" } : {}) } : {}) };
+        ...((tenis || flota || rondas) ? { dtm: S.dtm === "q" ? "q" : "nivel", show: S.show === "ok" ? "ok" : "all" } : {}) } : {}) };
     if (cr && Object.keys(cr).length) { game.cr = cr; game.bk = selBanks().map(id => ({ id, name: V.banks()[id].name, n: (CARDS[id] || []).length })); }
     if (S.mod === "teams") { game.teams = {}; for (let i = 0; i < S.nTeams; i++) game.teams["t" + i] = { i }; game.tm = {}; }
     if (S.mod === "boss") game.boss = { emo: S.boss.emo, name: S.boss.name || t("bossDefault"), diff: S.boss.diff, ctrl: S.boss.ctrl };
     if (S.mod === "duel" || S.mod === "ko") game.duel = { n: S.duel.n, timer: S.duel.timer, tq: !!S.duel.tq };
     if (tenis) { game.duel = { n: 0, timer: 20 }; game.tn = { f: S.tn.f, bot: S.tn.bot, mode: S.mod === "duel" ? S.tn.mode : "pairs", lim: S.mod === "ko" ? clamp(S.tn.lim || 4, 2, 10) : 0 }; }
     if (flota) { game.duel = { n: 0, timer: 20 }; game.fl = { size: [6, 8, 10].includes(+S.fl.size) ? +S.fl.size : 8, bot: S.fl.bot, mode: S.mod === "duel" ? S.fl.mode : "pairs", rep: !!S.fl.rep, pw: !!S.fl.pw, nt: !!S.fl.nt, auto: !!S.fl.auto, lim: S.mod === "ko" ? clamp(S.fl.lim || 4, 2, 10) : S.mod === "duel" && S.fl.limD ? clamp(S.fl.limD, 2, 10) : 0 }; }
+    if (arc && S.mod === "boss") Object.assign(game.boss, { emo: GAMES[S.game].ico, name: t(S.game === "zombies" ? "arJefeZ" : "arNodriza").replace(/[¡!]/g, ""), ctrl: "cpu" }), game.bt = false;
+    if (rondas) { game.duel = { n: 0, timer: 20 }; game.rd = { k: rondas, to: +S.ar[rondas] || (rondas === "fut" ? 5 : 7), bot: S.ar.bot, mode: S.mod === "duel" ? S.ar.mode : "pairs", ig: !!S.ar.ig, lim: S.mod === "ko" ? clamp(S.ar.lim || 4, 2, 10) : 0 }; }
     if (S.mod === "ko") game.ko = { type: S.ko.type, fanTroll: S.ko.type === "A" && !!S.ko.fanTroll, fanInt: S.ko.fanInt, round: 0 };
     if (S.mod === "league") {
       let lid = S.league;
@@ -953,6 +979,14 @@ window.VDGame = function (V) {
   }
   const teamBadge = (g, uid) => { const tid = (g.tm || {})[uid]; if (!tid || !g.teams || !g.teams[tid]) return ""; const i = g.teams[tid].i; return `<span class="tbadge" style="background:${TEAM_COL[i][0]}">${TEAM_COL[i][1]} ${esc(teamName(i))}</span>`; };
 
+  /* Fase 19: los juegos nuevos se bajan la primera vez. AV() = js/juegos.js en directo, o null mientras llega (y entonces se vuelve a pintar) */
+  let ARV = null, arWait = null; const arGo = () => { if (H.mode === "game" && G()) scheduleHost(); if (MS) duelView(); if (PS) { arAlumno(); hud(); } };
+  function AV() {
+    if (ARV) return ARV; if (!arWait) arWait = V.jugador().then(() => { ARC.sonido({ get on() { const g = (MS || PS || {}).g || G(); return SND.on && !(g && g.sfx === false); }, get vol() { return SND.vol; } });
+      ARV = ARJ.vivo({ MS: () => MS, PS: () => PS, R, G, H, PIN, EN, ents, pName, pNameP, setH, tnQ, showOf, solutionHTML, renderQ, say, backBtn, wireBack, isRight, givenOf, duelLog, sfx, myM, shotSec, duelView: () => duelView(), confetti, gtoast, tkBack, tkNew, curPlayers, psRank, goalOf, saveMe: () => saveMe(), hud: () => hud() }); arGo(); }).catch(e => { console.error(e); arWait = null; if (!AV._av) { AV._av = 1; gtoast("📡 " + esc(t("arNoCarga")), "bad"); } setTimeout(arGo, 8000); });
+    return null;
+  }
+  const arProfe = g => { if (!AR2(g)) return; const b = $("arProf"), A = AV(); if (b && A) A.profe(g, b); };
   function showHost() { H.mode = "game"; show("sHost"); $("hBack").textContent = "← " + t("backPanel"); $("hSnd").textContent = sndLabel(); scheduleHost(); }
   function scheduleHost() { if (H.rafPending) return; H.rafPending = true; requestAnimationFrame(() => { H.rafPending = false; renderHost(); }); }
   function renderHost() {
@@ -960,6 +994,7 @@ window.VDGame = function (V) {
     const g = G();
     if (MANDO) { const tl = $("hTools"), h = MANDO.toolsHTML(g); if (tl && tl.dataset.h !== h) { tl.innerHTML = h; tl.dataset.h = h; MANDO.bindTools(tl); } }
     if (!g) { $("hBody").innerHTML = `<div class="card"><p>${esc(t("noGame"))}</p><button class="btn acc" id="hNew">🎮 ${esc(t("newGame"))}</button></div>`; $("hNew").onclick = () => openSetup(); return; }
+    if (g.gm === "video") return;      // la sala aún enseña el vídeo de antes: al llegar la partida nueva se vuelve a pintar
     $("hInfo").textContent = `${g.pz ? "⏸ " + t("jgPausedT") + " · " : ""}${g.gm && GAMES[g.gm] ? gameName(g.gm) + " · " : ""}${modName(g.mod)}${g.rit !== "duel" ? " · " + ritName(g.rit) : ""} · ${t("roomCode")} ${fmtPin(PIN())}`;
     if (g.st === "lobby") return renderLobbyHost(g);
     if (g.st === "end") return renderResults(g);
@@ -968,8 +1003,8 @@ window.VDGame = function (V) {
     renderFreeHost(g);
   }
 
-  const minPlayers = g => (g.mod === "duel" || g.mod === "ko") ? ((g.gm === "tenis" && g.tn && g.tn.mode === "bot") || (g.gm === "flota" && g.fl && g.fl.mode === "bot") ? 1 : 2) : 1;
-  const duelInfoTxt = g => g.gm === "flota" && g.fl ? t("flInfo", { s: g.fl.size, o: t("tnm_" + g.fl.mode) }) : g.gm === "tenis" && g.tn ? t("tnInfo", { f: t("tnf_" + g.tn.f), o: t("tnm_" + g.tn.mode) }) : t("duelInfo", { n: g.duel.n, s: g.duel.timer }) + (g.duel.tq ? " · ⏱ " + t("duelTqShort") : "");
+  const minPlayers = g => (g.mod === "duel" || g.mod === "ko") ? ((g.gm === "tenis" && g.tn && g.tn.mode === "bot") || (g.gm === "flota" && g.fl && g.fl.mode === "bot") || (g.rd && g.rd.mode === "bot") ? 1 : 2) : 1;
+  const duelInfoTxt = g => g.rd ? t(g.rd.k === "fut" ? "arInfoF" : "arInfoB", { n: g.rd.to, o: t("tnm_" + g.rd.mode) }) : g.gm === "flota" && g.fl ? t("flInfo", { s: g.fl.size, o: t("tnm_" + g.fl.mode) }) : g.gm === "tenis" && g.tn ? t("tnInfo", { f: t("tnf_" + g.tn.f), o: t("tnm_" + g.tn.mode) }) : t("duelInfo", { n: g.duel.n, s: g.duel.timer }) + (g.duel.tq ? " · ⏱ " + t("duelTqShort") : "");
   /* ---------- vestíbulo de la partida ---------- */
   function renderLobbyHost(g) {
     const pl = curPlayers(), el = $("hBody");
@@ -1051,7 +1086,7 @@ window.VDGame = function (V) {
     if (H.rk !== key || !el.querySelector("#dQ")) {
       H.rk = key;
       el.innerHTML = `<div id="dTop"><span id="dNum">${esc(t("qNofN", { k: c.k + 1, n: N }))}</span><span id="dClock"></span></div>
-        ${g.mod === "boss" ? `<div id="bossBox"></div>` : ""}
+        ${g.mod === "boss" ? `<div id="bossBox"></div>` : ""}${AR2(g) ? `<div id="arProf"></div>` : ""}
         <div id="dQ" class="board"></div><div id="dCount"></div><div id="dBtns"></div><div id="dStats"></div><div id="dFeed"></div>`;
       const box = $("dQ"), st = { ans: null };
       renderQ(box, q, st, { interactive: false, reveal: closed, board: true, voice: true });
@@ -1070,7 +1105,7 @@ window.VDGame = function (V) {
     }
     $("dCount").textContent = closed ? "" : t("answeredN", { n: ans.length, total: pl.length });
     if (closed) renderDirStats(g); else $("dStats").innerHTML = "";
-    if (g.mod === "boss") renderBossBox(g);
+    if (g.mod === "boss") renderBossBox(g); arProfe(g);
     renderFeedHost();
   }
   function renderDirStats(g) {
@@ -1090,10 +1125,11 @@ window.VDGame = function (V) {
   }
 
   /* ---------- contrarreloj y carrera: ranking en directo ---------- */
+  const mkTxt = p => p.pj ? (p.score || 1000) + " €" : p.na || p.cor || p.wr ? `✔ ${p.cor || 0} · ${t("arSinC")}` : "—";      // 📰 solo con cuenta: los demás contestan sin puestos
   function renderFreeHost(g) {
     const el = $("hBody");
     if (!el.querySelector("#fRank")) {
-      el.innerHTML = `<div id="bigClock"></div>${g.mod === "boss" ? `<div id="bossBox"></div>` : ""}<div id="liveWrap"><div id="fRank"></div><div><h2>📣 ${esc(t("liveFeed"))}</h2><div id="dFeed"></div><div id="fBtns"></div></div></div>`;
+      el.innerHTML = `<div id="bigClock"></div>${g.mod === "boss" ? `<div id="bossBox"></div>` : ""}${AR2(g) ? `<div id="arProf"></div>` : ""}<div id="liveWrap"><div id="fRank"></div><div><h2>📣 ${esc(t("liveFeed"))}</h2><div id="dFeed"></div><div id="fBtns"></div></div></div>`;
       const btns = $("fBtns"), mk = (txt, cls, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.style.width = "100%"; b.style.marginTop = "10px"; b.textContent = txt; b.onclick = fn; btns.append(b); return b; };
       if (g.troll || g.bt) mk("💣 " + t("fireEvent"), "acc", () => fireEvent());
       if (g.mod === "boss" && g.boss.ctrl === "teacher") bossButtons(btns);
@@ -1107,9 +1143,9 @@ window.VDGame = function (V) {
       const list = rankOf(g, curPlayers()), mx = race ? N : Math.max(1, ...list.map(p => p.score || 0));
       $("fRank").innerHTML = list.map((p, i) => { const v = race ? (p.prog || 0) : (p.score || 0);
         return `<div class="rk"><div class="bar" style="width:${Math.round(100 * v / mx)}%"></div><span class="pos">${i + 1}.º</span>${avImg(p.av)}<span class="nm">${esc(p.name)}</span><button class="btn icon small rkpm" data-pm="${esc(p.uid)}" aria-label="${esc(t("actions"))}">⋯</button>
-          ${p.fin ? `<span class="done">✔ ${esc(t("finished"))}</span>` : (g.combo && (p.str || 0) >= 3 ? `<span class="fire">🔥 ×${multOf(p.str, true)}</span>` : "")}<span class="sc">${race ? `${v}/${N}` : v}</span></div>`; }).join("") || `<p class="muted">${esc(t("roomWaiting"))}</p>`;
+          ${p.fin ? `<span class="done">✔ ${esc(t("finished"))}</span>` : (g.combo && (p.str || 0) >= 3 ? `<span class="fire">🔥 ×${multOf(p.str, true)}</span>` : "")}<span class="sc">${race ? `${v}/${N}` : g.gm === "mercado" ? mkTxt(p) : v}</span></div>`; }).join("") || `<p class="muted">${esc(t("roomWaiting"))}</p>`;
     }
-    if (g.mod === "boss") renderBossBox(g);
+    if (g.mod === "boss") renderBossBox(g); arProfe(g);
     renderFeedHost();
   }
   const feedTxt = x => x.k && x.v && typeof x.v === "object" && t(String(x.k)) !== String(x.k) ? t(String(x.k), x.v) : String(x.txt || "");
@@ -1290,21 +1326,28 @@ window.VDGame = function (V) {
     PS.offs.push(B.on(`rooms/${pin}/players`, v => { if (!PS) return; PS.players = v || {}; hud(); }));
     PS.offs.push(B.on(`rooms/${pin}/fx/${uid}`, v => handleFx(v || {})));        // 14D: siempre (🎭 el profesor puede trolear a mano aunque el troleo esté apagado)
     (g.imgs || []).forEach(id => qImg(id));                      // se descargan al empezar (y se guardan en el navegador)
-    show("sPlay"); $("pTop").innerHTML = `<div id="hud"><span id="hScore"></span><span id="hMult" class="mult" style="display:none"></span><span id="hEn"></span><span id="hPos"></span><span id="hClock"></span></div><div id="hExtra"></div>`;
+    show("sPlay"); if (window.JUG) JUG.cierra(); if (AR2(g)) AV(); $("pTop").innerHTML = `<div id="hud"><span id="hScore"></span><span id="hMult" class="mult" style="display:none"></span><span id="hEn"></span><span id="hPos"></span><span id="hClock"></span></div><div id="hExtra"></div>`;
     $("pBody").innerHTML = `<div id="pWait" class="center" style="min-height:60vh"><h1>👋 ${esc(PS.name)}</h1><p class="muted" style="font-size:var(--t18)">${esc(t("getReady"))}</p></div>
-      <div id="pGame" style="display:none"><div id="qBox"></div><div id="qFeedback"></div></div><div id="pEnd" style="display:none"></div>`;
+      <div id="pGame" style="display:none">${AR2(g) ? `<div id="arAl"></div>` : ""}<div id="qBox"></div><div id="qFeedback"></div></div><div id="pEnd" style="display:none"></div>`;
     PS.tick = setInterval(playerTick, 200);
     onGameUpdate(g);
   }
+  function arAlumno() { if (PS && !PS.ar && !PS.sinC && AR2(PS.g) && ARV && $("arAl")) { if (GAMES[PS.g.gm].cuenta && !JUG._.sid) { PS.sinC = true; $("arAl").innerHTML = `<p class="arsin">🔒 ${esc(t("arMkSin"))}</p>`; return; } } else return; PS.ar = ARV.alumno($("arAl"), PS.g); }
+  /* monedas al acabar (tope semanal en js/jugador.js): por jugar de verdad (3 respuestas o más) y por el resultado */
+  const paga = n => { if (window.JUG && JUG._.sid) JUG.premia(n).then(x => { if (x) gtoast(`+${x} 🪙`, "good"); }); };
+  function arPremio(g) {
+    if (!PS || PS.prem || !AR2(g) || PS.na < 3) return; PS.prem = true; const i = psRank().findIndex(p => p.uid === PS.uid), b = g.boss || {};
+    paga(g.gm === "mercado" ? (PS.sinC ? 0 : Math.max(3, Math.min(10, Math.round((PS.score - 1000) / 100)))) : g.mod === "boss" ? (b.res === "win" ? 8 : 4) : [10, 8, 6][i] || 4);
+  }
   function stopPlayer() {
-    if (!PS) return; clearInterval(PS.tick); PS.offs.forEach(u => { try { u(); } catch (e) {} }); closeChest(); $("gCount").classList.remove("on"); $("gFlash").classList.remove("on");
+    if (!PS) return; if (PS.ar) PS.ar.fin(); clearInterval(PS.tick); PS.offs.forEach(u => { try { u(); } catch (e) {} }); closeChest(); $("gCount").classList.remove("on"); $("gFlash").classList.remove("on");
     document.body.className = document.body.className.replace(/\bfx-\S+/g, "").trim(); PS = null;
     ["gWheel", "gPause"].forEach(id => { const e = $(id); if (e) e.classList.remove("on"); }); vqRestoreEnv();
   }
   /* cada cambio de rooms/{pin}/game llega aquí */
   function onGameUpdate(g) {
     if (!PS) return; const prevCur = PS.g.cur; PS.g = g; setTC(g.tc);
-    if (g.st === "end") return finalScreen();
+    arAlumno(); if (g.st === "end") { arPremio(g); return finalScreen(); }
     pauseUI(g);
     if (g.ev) handleEvent(g.ev);
     if (g.rit === "dir" && JSON.stringify(prevCur) !== JSON.stringify(g.cur)) dirPlayer();
@@ -1312,9 +1355,9 @@ window.VDGame = function (V) {
   }
   function hud() {
     if (!PS || !$("hScore") || PS.practice) return;
-    const g = PS.g, race = g.rit === "race";
+    const g = PS.g, race = g.rit === "race"; if (PS.ar) PS.ar.estado(g);
     const hide = showOf(g) === "none";
-    $("hScore").textContent = hide ? `📨 ${PS.cor + PS.wr}` : race ? `✔ ${PS.solved.size}/${goalOf(g)}` : `${PS.score} ${t("pts")}`;
+    $("hScore").textContent = g.gm === "mercado" ? (PS.sinC ? `✔ ${PS.cor}` : `💶 ${PS.score || 1000} €`) : hide ? `📨 ${PS.cor + PS.wr}` : race ? `✔ ${PS.solved.size}/${goalOf(g)}` : `${PS.score} ${t("pts")}`;
     const m = hide ? 1 : multOf(PS.str, g.combo) * (B.now() < PS.lluviaUntil ? 2 : 1);
     $("hMult").style.display = m > 1 ? "" : "none"; $("hMult").textContent = `🔥 ×${m}`;
     let pos = "";
@@ -1325,7 +1368,8 @@ window.VDGame = function (V) {
     $("hPos").textContent = hide ? "" : pos;
     const en = $("hEn"); if (en) { const h = enHTML(PS.dp); if (en._h !== h) { en.innerHTML = h; en._h = h; } }
     const ex = $("hExtra");
-    if (g.mod === "boss" && g.boss && g.boss.hp != null) { const b = g.boss, dmg = vals(PS.S).reduce((a, s) => a + (s.dmg || 0), 0), hp = Math.max(0, b.hp + (b.hl || 0) - dmg), max = b.hp + (b.hl || 0), ch = Math.max(0, (b.chp || 100) - (b.cd || 0));
+    if (AR2(g) && g.mod === "boss" && PS.ar) ex.innerHTML = PS.ar.barra(g);
+    else if (g.mod === "boss" && g.boss && g.boss.hp != null) { const b = g.boss, dmg = vals(PS.S).reduce((a, s) => a + (s.dmg || 0), 0), hp = Math.max(0, b.hp + (b.hl || 0) - dmg), max = b.hp + (b.hl || 0), ch = Math.max(0, (b.chp || 100) - (b.cd || 0));
       ex.innerHTML = `<div class="boss mini"><div class="bemo${b.shU && B.now() < b.shU ? " shield" : ""}">${esc(b.emo)}</div><div class="bbars"><div class="hpbar"><div class="hpf hb" style="width:${Math.round(100 * hp / Math.max(1, max))}%"></div><span>${hp}</span></div><div class="hpbar"><div class="hpf hc" style="width:${ch}%"></div><span>🛡 ${ch}</span></div></div></div>`; }
     else if (g.mod === "teams") { const tid = (g.tm || {})[PS.uid]; ex.innerHTML = tid && g.teams[tid] ? `<div class="tbadge big" style="background:${TEAM_COL[g.teams[tid].i][0]}">${TEAM_COL[g.teams[tid].i][1]} ${esc(teamName(g.teams[tid].i))}</div>` : ""; }
     else ex.innerHTML = "";
@@ -1342,7 +1386,7 @@ window.VDGame = function (V) {
       const c = g.cur; if (c && c.st === "open") { if (PS.shownK !== c.k) dirPlayer(); $("hClock").textContent = c.closeAt ? "⏱ " + Math.ceil(Math.max(0, c.closeAt - now) / 1000) : ""; } else $("hClock").textContent = "";
       return;
     }
-    if (!PS.started) { PS.started = true; $("pWait").style.display = "none"; $("pGame").style.display = ""; if (PS.fin) return waitOthers(); nextQ(); }
+    if (!PS.started) { if (AR2(g) && !PS.ar && !PS.sinC && arWait && now - startAt < 8000) return; PS.started = true; $("pWait").style.display = "none"; $("pGame").style.display = ""; if (PS.fin) return waitOthers(); nextQ(); }
     if (g.rit === "time") { $("hClock").textContent = "⏱ " + fmt(g.endAt - now); if (now >= g.endAt) { PS.over = true; closeChest(); waitMsg("⏰ " + t("timeUp"), t("waitResults")); } }
     else $("hClock").textContent = "🏁 " + fmt(now - g.startAt);
   }
@@ -1353,6 +1397,7 @@ window.VDGame = function (V) {
   /* b5 (H6): 🗂 Clasifica con tablero: si no está todo bien, puntos proporcionales (Classic y Ruleta; en los duelos, todo o nada) */
   const fracOf = (q, given) => { try { return q && q.t === "vq" && q.I.tipo === "clasifica" && q.I.tab && given ? (VQ.corregir(q.I, given, { tc: TC }).frac || 0) : 0; } catch (e) { return 0; } };
   function ptsFor(q, ok, ms, x2, given) {
+    if (PS.g.gm === "mercado") return 0;                                         // Fase 19: la puntuación es lo que vale su puesto
     if (!ok) { const fr = fracOf(q, given); if (fr > 0) { const g = PS.g, xx = (x2 ? 2 : 1) * (g.rit !== "race" && q.pt > 1 ? q.pt : 1), base = g.rit === "dir" ? 1000 : 100; return Math.round(base * fr * xx); } }
     const g = PS.g, tf = QG.isTF(q.t) || (q.t === "vq" && q.I.tipo === "vf"), xx = (x2 ? 2 : 1) * (g.rit !== "race" && q.pt > 1 ? q.pt : 1);     // 14D: ×2 / 👑 ×3 de la pregunta
     if (g.rit === "dir") {
@@ -1460,6 +1505,7 @@ window.VDGame = function (V) {
     afterStreaks(ok); hud(); if (g.sfx && sh !== "none") sfx(ok ? "ok" : "bad");
     const after = async () => { if (!PS || PS.over) return;
       if (cro) { const c = await cro; if (!PS || PS.over) return; await showCromo(c, !PS.sid); if (!PS || PS.over) return; }
+      if (PS.ar) { const p = PS; await p.ar.tras(true, ms); if (PS !== p || p.over) return; return finished ? finishRace() : nextQ(); }
       if (isPick()) openChest(() => nextQ()); else if (dr.fill) { hud(); dopaPick(PS.dp, () => { hud(); nextQ(); }); } else nextQ(); };
     if (sh === "none") {                                                         // 14D · «mostrar si acierta» = nada: «respuesta guardada»
       renderQ($("qBox"), q, PS.st, { interactive: false }); $("qFeedback").className = "on"; $("qFeedback").innerHTML = sentHTML();
@@ -1467,19 +1513,19 @@ window.VDGame = function (V) {
     }
     if (ok) {
       const slipOk = q.t === "vq" ? vqSlip(q, given) : QG.accentSlip(q, given);       // b5: acierto con la tilde mal (las tildes no cuentan): se avisa
-      const f = $("gFlash"); f.innerHTML = `✔ ${g.rit === "race" || g.wheel ? "" : "+" + pts}${pw === "x2" ? " ✖️2" : ""}<small>${slipOk ? "⚠ " + esc(t("accentSlip")) : dmg && !g.wheel ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) : esc(t("right")))}</small>`; f.classList.add("on");
+      const f = $("gFlash"); f.innerHTML = `✔ ${g.rit === "race" || g.wheel || g.gm === "mercado" ? "" : "+" + pts}${pw === "x2" ? " ✖️2" : ""}<small>${slipOk ? "⚠ " + esc(t("accentSlip")) : dmg && !g.wheel ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) : esc(t("right")))}</small>`; f.classList.add("on");
       setTimeout(async () => { f.classList.remove("on"); if (!PS || PS.over) return;
         if (g.wheel) { await spinWheelP(wm, `+${pts}${dmg ? " · 💥 −" + dmg : ""}`); if (!PS || PS.over) return; }
-        after(); }, slipOk ? 2000 : 1200);                                         // v0.39-b3: el acierto se ve un poco más (antes 0,65 s) · b5: con el aviso de la tilde, 2 s
+        after(); }, slipOk ? 2000 : PS.ar ? 650 : 1200);                                         // v0.39-b3: el acierto se ve un poco más (antes 0,65 s) · b5: con el aviso de la tilde, 2 s
     } else {
-      const sol = sh === "all";
+      const sol = sh === "all"; if (PS.ar) PS.ar.falla();
       if (sol) {                                                                   // v0.39-b3: la correcta se queda a la vista hasta «Continuar ▶» (mín. 1,5 s; sigue sola a los 12 s)
         showWrong(q, given, pts, (dr.shield ? `<div class="verdict wait" style="font-size:var(--tx)">🛡 ${esc(t("powShieldUsed"))}</div>` : "") + `<div class="row c b3nx"><button class="btn acc" id="qNext" title="${esc(t("b3NextH"))}">${esc(t("b3Next"))}</button></div><div class="lockbar"><div id="lockFill"></div></div>`);
         sugPon(q, given, PS.k); return contWait(PS.k, 12, 1.5);
       }
       else { renderQ($("qBox"), q, PS.st, { interactive: false }); $("qFeedback").className = "on"; $("qFeedback").innerHTML = verdictHTML(q, false, given, pts, "", true) + `<div class="lockbar"><div id="lockFill"></div></div>`; }
       const lk = sol ? 3 : 1.5, lf = $("lockFill"); lf.style.transition = "none"; lf.style.width = "100%"; requestAnimationFrame(() => requestAnimationFrame(() => { lf.style.transition = `width ${lk}s linear`; lf.style.width = "0%"; }));
-      setTimeout(() => { if (PS && !PS.over) nextQ(); }, lk * 1000);
+      setTimeout(() => { if (PS && !PS.over) sigueQ(); }, lk * 1000);
     }
   }
   /* 14D · Ruleta en el móvil: los 8 sectores de la Pizarra (×1 ×2 ×3 ×1 ×2 ×3 ×1 ×5). wheelPick() decide el sector; spinWheelP lo enseña girando */
@@ -1506,7 +1552,7 @@ window.VDGame = function (V) {
   function contWait(k, maxS, minS) {
     const t0 = Date.now(), lf = $("lockFill"), b = $("qNext"); let done = false;
     if (lf) { lf.style.transition = "none"; lf.style.width = "100%"; requestAnimationFrame(() => requestAnimationFrame(() => { lf.style.transition = `width ${maxS}s linear`; lf.style.width = "0%"; })); }
-    const go = force => { if (done || !PS || PS.over || PS.k !== k) return off(); if (!force && Date.now() - t0 < minS * 1000) return; done = true; off(); nextQ(); };
+    const go = force => { if (done || !PS || PS.over || PS.k !== k) return off(); if (!force && Date.now() - t0 < minS * 1000) return; done = true; off(); sigueQ(); };
     const key = e => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("input,textarea")) { e.preventDefault(); go(); } };
     const off = () => { document.removeEventListener("keydown", key); clearTimeout(tm); };
     const auto = () => { if (!done && window.SUG && SUG.abierta()) { tm = setTimeout(auto, 1000); return; } go(true); };      // 16C: con la casilla «también vale» abierta, espera
@@ -1522,6 +1568,7 @@ window.VDGame = function (V) {
     renderQ($("qBox"), q, PS.st, { interactive: false, reveal: true });
     $("qFeedback").className = "on"; $("qFeedback").innerHTML = verdictHTML(q, false, given, pts) + (extra || "");
   }
+  function sigueQ() { const p = PS; if (p && p.ar && p.ar.siempre) p.ar.tras(false).then(() => { if (PS === p && !p.over) nextQ(); }); else nextQ(); }      // 📰: el mercado abre también tras un fallo
   function finishRace() { PS.over = true; closeChest(); waitOthers(); }
   function waitOthers() { const i = psRank().findIndex(p => p.uid === PS.uid); waitMsg("🏁 " + t("finishedT"), (i >= 0 ? t("arrivedPos", { n: i + 1 }) + " " : "") + t("waitOthers")); }
   /* ---------- dirigido ---------- */
@@ -1568,8 +1615,9 @@ window.VDGame = function (V) {
     renderQ($("qBox"), q, PS.st, { interactive: false, reveal: sh === "all" });
     $("qFeedback").className = "on";
     if (ok) { $("qFeedback").innerHTML = verdictHTML(q, true, pend.given, pts, (wm > 1 ? "🎡 ×" + wm + " · " : "") + (pw === "x2" ? "✖️2 · " : "") + (dmg ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) + " (×" + multOf(PS.str, true) + ")" : "")), sh !== "all");
+      if (PS.ar) PS.ar.tras(true, ms, true);
       if (isPick()) setTimeout(() => { if (PS && PS.g.cur && PS.g.cur.k === k && PS.g.cur.st === "closed") openChest(() => {}); }, 900); }
-    else if (pend) { $("qFeedback").innerHTML = verdictHTML(q, false, pend.given, pts, "", sh !== "all"); if (sh === "all") sugPon(q, pend.given, k); }
+    else if (pend) { if (PS.ar) PS.ar.falla(); $("qFeedback").innerHTML = verdictHTML(q, false, pend.given, pts, "", sh !== "all"); if (sh === "all") sugPon(q, pend.given, k); }
     else $("qFeedback").innerHTML = `<div class="verdict bad">⏰ ${esc(t("noAnswerYou"))}</div>${sh === "all" ? solutionHTML(q) : ""}`;
     if (dr.shield) $("qFeedback").insertAdjacentHTML("beforeend", `<div class="verdict wait" style="font-size:var(--tx)">🛡 ${esc(t("powShieldUsed"))}</div>`);
   }
@@ -1795,9 +1843,9 @@ window.VDGame = function (V) {
       title = win ? "🏆 " + t("bossWin", { name: g.boss.name }) : g.boss.emo + " " + t("bossLose", { name: g.boss.name }); sub = `<p style="font-size:var(--t18)">💥 ${esc(t("yourDmg", { n: PS.dmg }))}</p>`; }
     if (g.mod === "teams" && g.teams) { const tm = g.tm || {}, my = tm[PS.uid], L = ents(g.teams).map(([tid, x]) => { const mem = Object.keys(tm).filter(u => tm[u] === tid && PS.players[u]); const tot = mem.reduce((a, u) => a + ((PS.S[u] || {}).score || 0), 0); return { tid, i: x.i, avg: mem.length ? Math.round(tot / mem.length) : 0 }; }).sort((a, b) => b.avg - a.avg);
       const j = L.findIndex(x => x.tid === my); if (j >= 0) sub = `<p style="font-size:var(--t24)">${TEAM_COL[L[j].i][1]} ${esc(t("teamPos", { team: teamName(L[j].i), n: j + 1, total: L.length }))}</p>`; }
-    let h = `<h1>${esc(title)}</h1>${sub}<div class="kpis" style="max-width:620px;margin:10px auto">${g.rit === "race" ? kp(`${PS.solved.size}/${goalOf(g)}`, t("kSolved")) : kp(PS.score, t("pts"))}${kp(Math.round(100 * S.acc) + " %", t("kAcc"))}${kp(`${PS.cor} / ${PS.wr}`, t("kOkBad"))}${kp(PS.best, t("kStreak"))}${kp(S.avg === Infinity ? "—" : (S.avg / 1000).toFixed(1) + " s", t("kAvg"))}</div>`;
+    let h = `<h1>${esc(title)}</h1>${sub}<div class="kpis" style="max-width:620px;margin:10px auto">${g.rit === "race" ? kp(`${PS.solved.size}/${goalOf(g)}`, t("kSolved")) : g.gm === "mercado" ? (PS.sinC ? "" : kp((PS.score || 1000) + " €", t("arTotal").replace(":", ""))) : kp(PS.score, t("pts"))}${kp(Math.round(100 * S.acc) + " %", t("kAcc"))}${kp(`${PS.cor} / ${PS.wr}`, t("kOkBad"))}${kp(PS.best, t("kStreak"))}${kp(S.avg === Infinity ? "—" : (S.avg / 1000).toFixed(1) + " s", t("kAvg"))}</div>`;
     const above = i > 0 ? list[i - 1] : null;
-    if (above && g.mod !== "boss") h += `<div class="card" style="max-width:620px;font-size:var(--t18)">🎯 ${esc(t("gapTo", { n: g.rit === "race" ? (above.prog || 0) - PS.solved.size : (above.score || 0) - PS.score, u: g.rit === "race" ? t("kSolved") : t("pts"), name: above.name }))}</div>`;
+    if (above && g.mod !== "boss" && !PS.sinC) h += `<div class="card" style="max-width:620px;font-size:var(--t18)">🎯 ${esc(t("gapTo", { n: g.rit === "race" ? (above.prog || 0) - PS.solved.size : (above.score || 0) - PS.score, u: g.rit === "race" ? t("kSolved") : g.gm === "mercado" ? "€" : t("pts"), name: above.name }))}</div>`;
     const fails = PS.log.filter(x => !x.ok), oks = PS.log.filter(x => x.ok);
     h += `<div class="card" style="text-align:left;max-width:640px">${fails.length ? `<button class="btn acc" id="prBtn" style="width:100%;margin-bottom:12px">🔁 ${esc(t("practiceBtn", { n: fails.length }))}</button>` : `<h2>${esc(t("noFails"))} 👏</h2>`}
       <h2>${esc(t("yourAnswers"))}</h2>${[...fails, ...oks].map((x, xi) => `<div class="arow ${x.ok ? "y" : "n"}"><b>${x.ok ? "✔" : "✘"} ${esc(x.q.lbl || "")}</b>
@@ -1841,6 +1889,10 @@ window.VDGame = function (V) {
       if (b === "bot") m.bot = TN.mkBot(g.tn.bot);
       return m;
     }
+    if (g.rd) {                                     // Fase 19 (Fútbol, Baloncesto): se reconstruye de las respuestas de los dos (js/rondas.js)
+      const m = { a, b, r, gi: gi || 0, at, lim: at + 4 * 3600000, rd: { k: g.rd.k, to: g.rd.to, ig: !!g.rd.ig, first: Math.random() < .5 ? 1 : 0, seed: rid(), pool: TN.buildPool(g.qs), ...(g.rd.lim ? { dl: at + g.rd.lim * 60000 } : {}) } };
+      if (b === "bot") m.bot = TN.mkBot(g.rd.bot); return m;
+    }
     const n = g.duel.n, P = QG.picker(g.qs), idx = Array.from({ length: n + SDN }, () => P.next()), q = idx.slice(0, n), sd = idx.slice(n);
     const tmax = Math.max(g.duel.timer, ...(g.duel.tq ? [...q, ...sd].map(k => dTm(g, k)) : [0]));
     const m = { a, b, q, sd, r, gi: gi || 0, at, lim: at + (n + 4) * tmax * 1000 + 15000 };
@@ -1850,7 +1902,7 @@ window.VDGame = function (V) {
   const dTm = (g, k) => { const q = (g.qs || [])[k]; return g.duel.tq && q && q.tm ? q.tm : g.duel.timer; };   // Fase 8C: segundos de esa pregunta en Partido/Eliminatorias (su ficha o el general)
   function duelPairs(g, uids, r, at) {
     const s = shuffle(uids), mt = {};
-    if ((g.gm === "tenis" && g.tn && g.tn.mode === "bot") || (g.gm === "flota" && g.fl && g.fl.mode === "bot")) { s.forEach((u, i) => mt[rid() + i] = mkMatch(g, u, "bot", r, 0, at)); return { mt }; }   // cada alumno contra la máquina
+    if ((g.gm === "tenis" && g.tn && g.tn.mode === "bot") || (g.gm === "flota" && g.fl && g.fl.mode === "bot") || (g.rd && g.rd.mode === "bot")) { s.forEach((u, i) => mt[rid() + i] = mkMatch(g, u, "bot", r, 0, at)); return { mt }; }   // cada alumno contra la máquina
     for (let i = 0; i < s.length; i += 2) mt[rid() + i] = mkMatch(g, s[i], s[i + 1] || "bot", r, 0, at);
     return { mt };
   }
@@ -1961,10 +2013,11 @@ window.VDGame = function (V) {
   function duelTick(g, now) {
     if (!g.mt) return;
     const md = R().md || {}, rm = roundMatches(g), upd = {};
-    if (rm.some(([, m]) => (m.tn || m.fl) && !m.w) && now - (H.tnRef || 0) > 900) { H.tnRef = now; scheduleHost(); }     // la máquina contesta sin escribir en la base: refrescar los marcadores
+    if (rm.some(([, m]) => (m.tn || m.fl || m.rd) && !m.w) && now - (H.tnRef || 0) > 900) { H.tnRef = now; scheduleHost(); }     // la máquina contesta sin escribir en la base: refrescar los marcadores
     rm.forEach(([id, m]) => { if (m.w) return;
       if (m.tn) { tnReferee(id, m, md[id], now, upd); return; }
       if (m.fl) { flReferee(id, m, md[id], now, upd); return; }
+      if (m.rd) { const A = AV(); if (A) A.arbitro(id, m, md[id], now, upd); return; }
       const s = matchState(m, md[id], now); let w = s.w, why = s.why;
       if (!w && now > m.lim) ({ w, why } = forceDecide(m, md[id]));
       if (w) { upd[`mt/${id}/w`] = w; upd[`mt/${id}/why`] = why; upd[`mt/${id}/end`] = now; } });
@@ -1982,11 +2035,12 @@ window.VDGame = function (V) {
       else { if (!H.koT) H.koT = now + 9000; const b = $("koNext"); if (b) b.textContent = "▶ " + t("koNextIn", { s: Math.ceil((H.koT - now) / 1000) });
         if (now >= H.koT) { H.koT = 0; koAdvance(g); } }
     } else H.koT = 0;
-    const bc = $("dClock"); if (bc) { const lim = rm.some(([, m]) => m.tn || m.fl) ? 0 : Math.max(...rm.map(([, m]) => m.lim || 0)); bc.textContent = lim && rm.length && !allDone ? "⏱ " + fmt(lim - now) : ""; }
+    const bc = $("dClock"); if (bc) { const lim = rm.some(([, m]) => m.tn || m.fl || m.rd) ? 0 : Math.max(...rm.map(([, m]) => m.lim || 0)); bc.textContent = lim && rm.length && !allDone ? "⏱ " + fmt(lim - now) : ""; }
   }
   function matchCard(id, m, g, live) {
     if (m.tn) return tnCard(id, m);
     if (m.fl) return flCard(id, m);
+    if (m.rd) { const A = AV(); return A ? A.tarjeta(id, m, (R().md || {})[id], pName, pAv) : `<div class="mcard"><b>${esc(pName(m.a))}</b> – <b>${esc(pName(m.b))}</b></div>`; }
     if (m.why === "bye") return `<div class="mcard bye">${pAv(m.a)}<b>${esc(pName(m.a))}</b><span class="muted">${esc(t("byeT"))}</span></div>`;
     const s = matchState(m, (R().md || {})[id], EN(G())), dots = (u, X) => { let h = ""; for (let i = 0; i < m.q.length; i++) { const x = X[i]; h += `<i class="${x ? (x.ok ? "y" : "n") : ""}"></i>`; } return h; };
     const md = (R().md || {})[id] || {}, A = md[m.a] || {}, Bv = m.b === "bot" ? botAns(m, EN(G())) : (md[m.b] || {});
@@ -2003,11 +2057,12 @@ window.VDGame = function (V) {
     }
     const fans = ents(R().role).filter(([, x]) => x && x.r === "fan");
     el.innerHTML = `<div id="dTop"><span>${isTK(g) ? GAMES[g.gm].ico + " " + esc(t("ko_" + g.ko.type)) + " · " + esc(t("tnKoLive", { n: tkGroups(g).length })) : g.mod === "ko" ? esc(t("roundN", { n: r })) + " · " + esc(t("ko_" + g.ko.type)) : "⚔️ " + esc(t("mod_duel"))}</span><span id="dClock"></span></div>
-      <div class="mgrid">${rm.map(([id, m]) => matchCard(id, m, g)).join("")}</div>
+      ${g.rd ? `<div id="arGrande"></div>` : ""}<div class="mgrid">${rm.map(([id, m]) => matchCard(id, m, g)).join("")}</div>
       ${g.mod === "ko" && done && !isTK(g) ? `<div class="row c"><button class="btn acc" id="koNext" style="font-size:var(--t18)">▶ ${esc(t("koNext"))}</button></div>` : ""}
       ${bracket}
       ${fans.length ? `<p class="muted">📣 ${esc(t("fansN", { n: fans.length }))}</p>` : ""}
       <div class="row c"><button class="btn bad" id="dEnd">✖ ${esc(t("endNow"))}</button></div>`;
+    if (g.rd) { const A = AV(); if (A) A.grande(g, $("arGrande"), rm); }
     $("dEnd").onclick = async () => { if (await confirmBox(t("endNowConfirm"), t("endNow"))) endGame(); };
     const kn = $("koNext"); if (kn) kn.onclick = () => { kn.disabled = true; H.koT = 0; koAdvance(G()); };
   }
@@ -2022,7 +2077,7 @@ window.VDGame = function (V) {
     IMGS.pin = pin; IMGS.src = null; IMGS.aud = null; IMGS.iv = undefined; try { IMGS.owner = await B.get(`rooms/${pin}/owner`) || ""; } catch (e) {}
     vqStudentEnv();
     (g.imgs || []).forEach(id => qImg(id));
-    show("sPlay"); $("pTop").innerHTML = `<div id="hud"><span id="hScore"></span><span id="hPos"></span><span id="hClock"></span></div>`;
+    show("sPlay"); if (window.JUG) JUG.cierra(); $("pTop").innerHTML = `<div id="hud"><span id="hScore"></span><span id="hPos"></span><span id="hClock"></span></div>`;
     $("pBody").innerHTML = `<div id="mHead"></div><div id="pGame"><div id="qBox"></div><div id="qFeedback"></div></div><div id="pSide"></div>`;
     MS.offs.push(B.on(`rooms/${pin}/players`, v => { if (!MS) return; MS.players = v || {}; }));
     MS.offs.push(B.on(`rooms/${pin}/role/${uid}`, v => { if (!MS) return; MS.role = v; duelView(); }));
@@ -2031,7 +2086,7 @@ window.VDGame = function (V) {
     MS.tick = setInterval(duelPlayerTick, 250);
     onDuelUpdate(g);
   }
-  function stopDuel() { if (!MS) return; vqRestoreEnv(); duelPauseUI(null); clearInterval(MS.tick); MS.offs.forEach(u => { try { u(); } catch (e) {} }); if (MS.mdOff) try { MS.mdOff(); } catch (e) {} if (MS.allOff) try { MS.allOff(); } catch (e) {} if (MS.frOff) try { MS.frOff(); } catch (e) {} (MS.flOffs || []).forEach(u => { try { u(); } catch (e) {} }); MS = null; }
+  function stopDuel() { if (!MS) return; if (ARV) ARV.para(); if (MS.tp) { MS.tp.fin(); MS.tp = null; } vqRestoreEnv(); duelPauseUI(null); clearInterval(MS.tick); MS.offs.forEach(u => { try { u(); } catch (e) {} }); if (MS.mdOff) try { MS.mdOff(); } catch (e) {} if (MS.allOff) try { MS.allOff(); } catch (e) {} if (MS.frOff) try { MS.frOff(); } catch (e) {} (MS.flOffs || []).forEach(u => { try { u(); } catch (e) {} }); MS = null; }
   function duelPauseUI(g) {                       // 14D·b2: ⏸ también en Partido, Eliminatorias, Tenis y Flota (el reloj efectivo se para: EN)
     let ov = $("gPause"); if (!ov) { ov = document.createElement("div"); ov.id = "gPause"; document.body.append(ov); }
     if (g && g.pz && g.st === "play") { if (!ov.classList.contains("on")) { ov.innerHTML = `<div class="gpbox">⏸<b>${esc(t("jgPausedT"))}</b><small>${esc(t("jgPausedH"))}</small></div>`; ov.classList.add("on"); } }
@@ -2056,15 +2111,17 @@ window.VDGame = function (V) {
     if (needAll && isFL(g) && !MS.frOff) MS.frOff = B.on(`rooms/${MS.pin}/fr`, v => { if (!MS) return; MS.frAll = v || {}; sideView(); });
     duelView();
   }
+  const quitaEsc = () => { const v = $("arVivo"); if (v) { v.remove(); if (ARV) ARV.para(); if (MS) MS.ar = null; } if (MS && MS.tp) { MS.tp.fin(); MS.tp = null; const x = $("tnPista"); if (x) x.remove(); } };
   const myM = () => MS && MS.mid && MS.g.mt ? MS.g.mt[MS.mid] : null;
   function duelView() {
     if (!MS || MS.g.st !== "play") return;
     const g = MS.g, m = myM();
+    if (!m || !(m.rd || m.tn) || m.why === "bye") quitaEsc();
     if (!m) return elimView();
     $("pSide").innerHTML = "";
     const opp = m.a === MS.uid ? m.b : m.a, now = EN(g);
     if (m.why === "bye" && MG(g.gm)) {
-      setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--hu)">🎟 ${esc(t("tnByeBadge"))}</span></div>`);
+      setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--hu);color:var(--ink)">🎟 ${esc(t("tnByeBadge"))}</span></div>`);
       $("hScore").textContent = GAMES[g.gm].ico; $("hClock").textContent = "";
       if (!MS.practice) { MS.practice = true; MS.shown = "practice"; practiceDuelNext(); }
       return;
@@ -2072,6 +2129,7 @@ window.VDGame = function (V) {
     if (m.why === "bye") { $("mHead").innerHTML = ""; $("qBox").innerHTML = `<div class="center" style="min-height:40vh"><h1>🎟 ${esc(t("byeYou"))}</h1><p class="muted">${esc(t("waitNextRound"))}</p></div>`; $("qFeedback").innerHTML = ""; return; }
     if (m.tn) return tnView(m, opp, now);
     if (m.fl) return flView(m, opp, now);
+    if (m.rd) { const A = AV(); return A ? A.vista(m, opp, now) : undefined; }
     const s = matchState(m, MS.md, now), meA = m.a === MS.uid, mine = meA ? s.ca : s.cb, his = meA ? s.cb : s.ca;
     setH($("mHead"), `<div class="mhead"><div class="ms">${avImg(V.myAv())}<b>${esc(t("you"))}</b><span class="mscore">${mine}</span></div><span class="vs">${s.sd >= 0 && !m.w ? "⚡" : "VS"}</span><div class="ms">${pAvP(opp)}<b>${esc(pNameP(opp))}</b><span class="mscore">${his}</span></div></div>`);
     $("hScore").textContent = g.mod === "ko" ? t("roundN", { n: curRound(g) }) : "⚔️";
@@ -2119,6 +2177,7 @@ window.VDGame = function (V) {
     const m = myM(), now = EN(MS.g);
     if (m && m.tn) return tnTick(m, now);
     if (m && m.fl && m.why !== "bye") return flTick(m, now);
+    if (m && m.rd && m.why !== "bye") { const A = AV(); if (A) A.reloj(m, now); return; }
     if (m && !m.w && MS.q && MS.shown === MS.mid + ":" + MS.i) {
       const left = (MS.g.duel.tq && MS.q.tm ? MS.q.tm : MS.g.duel.timer) * 1000 - (now - MS.qStart); $("hClock").textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
       if (left <= 0) return duelSubmit(null, true);
@@ -2158,7 +2217,7 @@ window.VDGame = function (V) {
     if (isFL(g) && !MS.frOff) MS.frOff = B.on(`rooms/${MS.pin}/fr`, v => { if (!MS) return; MS.frAll = v || {}; sideView(); });
     if (ro.r === "train" || ro.r === "fan") { if (!MS.practice) { MS.practice = true; MS.shown = "practice"; practiceDuelNext(); } }
     else { MS.practice = false; $("qBox").innerHTML = ""; $("qFeedback").innerHTML = ""; }
-    if (setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--hu)">${esc({ spec: "👀 ", fan: "📣 ", train: "🏋 " }[ro.r] + t("role_" + ro.r))}</span><button class="btn small" id="roChange">${esc(t("roleChange"))}</button></div>`))
+    if (setH($("mHead"), `<div class="row c"><span class="tbadge big" style="background:var(--hu);color:var(--ink)">${esc({ spec: "👀 ", fan: "📣 ", train: "🏋 " }[ro.r] + t("role_" + ro.r))}</span><button class="btn small" id="roChange">${esc(t("roleChange"))}</button></div>`))
       $("roChange").onclick = () => { MS.practice = false; MS.shown = null; B.remove(`rooms/${MS.pin}/role/${MS.uid}`); };
     sideView();
   }
@@ -2190,7 +2249,7 @@ window.VDGame = function (V) {
       gtoast("🌀 " + esc(t("fanSent", { j: t("jam_" + j), name: pNameP(opp) })), "good"); };
   }
   function fanMatchHTML(id, m) {
-    if (m.fl) return flFan(id, m);
+    if (m.fl) return flFan(id, m); if (m.rd) { const A = AV(); return A ? A.tarjeta(id, m, MS.mdAll[id], pNameP, pAvP) : ""; }
     if (m.tn) { const r = TN.replay(m, MS.mdAll[id] || {}, EN(MS.g)); return `<div class="mcard tn${m.w ? " done" : ""}">${tnBoard(m, r.s, pNameP, pAvP, -1)}</div>`; }
     if (m.why === "bye") return `<div class="mcard bye"><b>${esc(pNameP(m.a))}</b> <span class="muted">${esc(t("byeT"))}</span></div>`;
     const s = matchState(m, MS.mdAll[id] || {}, EN(MS.g));
@@ -2204,7 +2263,7 @@ window.VDGame = function (V) {
       setTimeout(practiceDuelNext, ok ? 900 : 2200); } });
   }
   function duelFinal() {
-    if (!MS) return; const g = MS.g; clearInterval(MS.tick);
+    if (!MS) return; const g = MS.g; clearInterval(MS.tick); quitaEsc();
     let h;
     if (g.mod === "ko") { const r = (g.ko.rank || {})[MS.uid]; h = `<h1>${r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : "🏅"} ${esc(r ? t("koFinalPos", { p: r }) : t("theEnd"))}</h1>`; if (r === 1) confetti(); }
     else { const m = myM(); h = m && m.w ? `<h1>${m.w === MS.uid ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1>` : `<h1>🏁 ${esc(t("theEnd"))}</h1>`; }
@@ -2475,12 +2534,15 @@ window.VDGame = function (V) {
     const T = target ? MS.tg : null, selSet = new Set(T ? flTgCells(size, T) : []), radSet = new Set();
     if (T && T.pw === "r" && T.sel.length) { const [x, y] = FL.xy(T.sel[0], size); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (x + dx >= 0 && y + dy >= 0 && x + dx < size && y + dy < size) radSet.add((y + dy) * size + x + dx); }
     const radars = {}; fr.forEach(e => { if ((e.by === 1 ? 1 : 0) === me && e.pw === "r") radars[e.c[0]] = e.rad; });
+    if (reveal && window.ARC && last.e.ok && last.e.pw !== "r" && MS.flTir !== MS.mid + ":" + last.n) { MS.flTir = MS.mid + ":" + last.n; const mio = last.by === me, e = last.e, M0 = MS; if (!ARC.quieto()) { MS.flVue = MS.flTir; setTimeout(() => { if (MS === M0) { MS.flVue = ""; duelView(); } }, 900); } setTimeout(() => { const T0 = $(mio ? "flRiv" : "flMine"), tb = T0 && T0.querySelector(".flg"); if (tb && MS) { const L = [...tb.querySelectorAll(".flc")]; ARC.canon(tb, (e.c || []).map(c => L[c]), e.r || [0], mio && window.JUG && JUG._.jg ? JUG.yo().ext : ""); } }, 40); }
+    else if (!window.ARC && !MS.arP) { MS.arP = 1; V.jugador().catch(e => console.warn(e)); }
+    const vue = MS.flVue && reveal && MS.flVue === MS.mid + ":" + last.n; if (vue) setH($("flStat"), `<div class="verdict wait">🚀 ${esc(last.by === me ? t("you") : pNameP(uids[last.by]))}…</div>`);      // mientras vuela, no se dice si ha dado
     const lastC = new Set(reveal && last.e.ok && last.e.pw !== "r" ? last.e.c || [] : []);
     const riv = flBoardCells(size, r.rec[1 - me], r.sunk[1 - me], null, c => {
       const o = {}; if (radars[c] !== undefined && !r.rec[1 - me].has(c)) { o.x = "📡" + radars[c]; o.k = "rd"; }
-      if (radSet.has(c)) o.k = (o.k || "") + " rz"; if (selSet.has(c)) o.k = (o.k || "") + " sel"; if (lastC.has(c) && last.by === me) o.k = (o.k || "") + " last";
+      if (radSet.has(c)) o.k = (o.k || "") + " rz"; if (selSet.has(c)) o.k = (o.k || "") + " sel"; if (lastC.has(c) && last.by === me) o.k = (o.k || "") + (vue ? " vuela" : " last");
       if (target && !r.rec[1 - me].has(c)) o.b = true; return o; });
-    const mineB = flBoardCells(size, r.rec[me], r.sunk[me], myShips, c => lastC.has(c) && last.by !== me ? { k: "last" } : null);
+    const mineB = flBoardCells(size, r.rec[me], r.sunk[me], myShips, c => lastC.has(c) && last.by !== me ? { k: vue ? "vuela" : "last" } : null);
     if (setH($("flRiv"), `<h4>🎯 ${esc(t("flRivBoard", { name: pNameP(opp) }))}</h4>${flGrid(size, riv, "big" + (target ? " aim" : ""))}`))
       $("flRiv").querySelectorAll("[data-flc]").forEach(b => b.onclick = () => flPick(+b.dataset.flc));
     setH($("flMine"), `<h4>🛡 ${esc(t("flMyBoard"))}</h4>${flGrid(size, mineB, "mine")}`);
@@ -2517,7 +2579,7 @@ window.VDGame = function (V) {
   function flFinal(m, r, win) {
     const key = "fin:" + MS.mid + ":" + (MS.fr && MS.fr.end ? 1 : 0); if (MS.shown === key) return; MS.shown = key; MS.q = null;
     const g = MS.g, won = win === MS.uid, size = m.fl.size, uids = [m.a, m.b], me = MS.me, end = MS.fr && MS.fr.end;
-    if (!MS.result) { MS.result = true; if (g.sfx) sfx(won ? "win" : "bad"); if (won) confetti(); }
+    if (!MS.result) { MS.result = true; if (g.sfx) sfx(won ? "win" : "bad"); if (won) confetti(); if (m.why !== "dc" || won) paga(won ? 10 : 4); }
     setH($("mHead"), flHead(m, r, me)); $("qFeedback").innerHTML = ""; $("hClock").textContent = "";
     const oppShips = end && end[uids[1 - me]] ? flShips({ s: end[uids[1 - me]] }) : null;
     $("qBox").innerHTML = `<div class="center" style="min-height:30vh"><h1>${won ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1>${m.why && m.why !== "score" ? `<p class="muted">${esc(t("why_" + m.why))}</p>` : ""}
@@ -2539,6 +2601,8 @@ window.VDGame = function (V) {
   /* 14D·b2 (D2): segundos de un golpe (Tenis) o de una pregunta (Flota): el de su nivel, nunca menos que el mínimo de la pregunta (tmin), o
      «el de cada pregunta» (g.dtm = "q"); 🌬 Viento resta 3 s (nx.vt). En js/motor.js (tiempoDuelo) */
   const shotSec = (g, nx, q) => window.MOTOR ? MOTOR.tiempoDuelo(nx.time, q, g && g.dtm, nx.vt) : nx.time;
+  /* Fase 19: destrezas en el Tenis (suaves, y con «Todos iguales», nada): Velocidad da algo más de tiempo; la Fuerza del rival quita un poco si no tienes su Resistencia */
+  const tnSeg = (nx, q) => { const s = shotSec(MS.g, nx, q); if (MS.g.ig !== false || !window.RD || !window.JUG || !JUG._.jg) return s; const m = myM(), d = JUG.yo().d, o = m && ((MS.md || {})[tnUids(m)[1 - MS.me]] || {}).p, f = o ? RD.dz(o.d)[0] : 1; return RD.conTiempo(s, d) * (1 - .03 * Math.max(0, f - d[3])); };
   const tnLvl = nx => (nx.x ? "🌍" : "D" + nx.level) + ((nx.fx || []).map(k => " " + (TR_ICO[k] || "🎭")).join(""));
   /* 14D·b2: lo que «contesta» la máquina en una pregunta de tipo nuevo: la solución si acierta; si falla, una opción incorrecta o «—» */
   function vqBotGiven(I, ok, i, bd) {
@@ -2624,6 +2688,7 @@ window.VDGame = function (V) {
   }
   function tnView(m, opp, now) {
     const g = MS.g, me = m.a === MS.uid ? 0 : 1, uids = tnUids(m), r = TN.replay(m, MS.md, now), s = r.s; MS.r = r; MS.me = me;
+    tnEscena(m, r, me);
     const head = lbl => setH($("mHead"), tnBoard(m, s, pNameP, pAvP, me) + (tnStatus(s, m, now) ? `<div class="tnst">${esc(tnStatus(s, m, now))}</div>` : "") + (lbl || ""));
     $("hScore").textContent = "🎾"; $("hPos").textContent = r.nx ? tnLvl(r.nx) : "";
     if (now < m.at) { head(); MS.shown = "count"; MS.q = null; setH($("qBox"), `<div class="center" style="min-height:40vh"><h1>🎾 ${esc(t("vsName", { name: pNameP(opp) }))}</h1><p class="muted">${esc(t("startsIn", { s: Math.ceil((m.at - now) / 1000) }))}</p></div>`); $("qFeedback").innerHTML = ""; return; }
@@ -2647,6 +2712,13 @@ window.VDGame = function (V) {
       $("qFeedback").innerHTML = `<div class="verdict wait">${nx.who === me && tkOf(uids[me]) ? "🤖 " + esc(t("tnTakeover")) : uids[nx.who] === "bot" || tkOf(uids[nx.who]) ? "🤖 " + esc(t("tnBotThinks")) : "⏳ " + esc(t("tnWaitName", { name: pNameP(uids[nx.who]) }))}</div>${tkOf(uids[me]) && m.tk[uids[me]].to == null ? `<div class="verdict wait">🤖 ${esc(t("tnTakeover"))}<br>${backBtn()}</div>` : ""}`; wireBack();
     }
   }
+  /* Fase 19: la pista encima de la pregunta; repite cada golpe del partido (sin ella, si no hay conexión para bajarla, todo sigue igual) */
+  function tnEscena(m, r, me) {
+    if (!window.ARJ || !window.JUG || !JUG._.jg) { if (!MS.tpP) { MS.tpP = 1; V.jugador().then(() => { if (MS) duelView(); }).catch(e => console.warn(e)); } return; }
+    if (MS.tpM !== MS.mid) { quitaEsc(); MS.tpM = MS.mid; const u = tnUids(m)[1 - me], d = document.createElement("div"); d.id = "tnPista"; d.className = "arcaja artenis"; $("pGame").before(d); ARC.sonido({ get on() { return SND.on && !(MS && MS.g.sfx === false); }, get vol() { return SND.vol; } }); MS.tp = ARJ.pistaTenis(d, JUG.yo(), ARC.rival(u + MS.mid)); MS.tpI = r.i; MS.tpO = 0; if (!((MS.md || {})[MS.uid] || {}).p) B.set(`rooms/${MS.pin}/md/${MS.mid}/${MS.uid}/p`, JSON.parse(JSON.stringify(JUG.yo()))); }
+    const o = ((MS.md || {})[tnUids(m)[1 - me]] || {}).p; if (o && !MS.tpO && MS.tp) { MS.tpO = 1; MS.tp.rival(o); }
+    while (MS.tp && MS.tpI < r.i) { const h = r.hist[MS.tpI++], q = h.nx.who === me ? 0 : 1, fin = h.pw == null ? null : h.pw === me ? 0 : 1; MS.tp.golpe({ quien: q, ok: !!h.r.ok, fin, ace: h.ace, df: h.df, gana: fin === 0, fuerte: h.nx.level >= 4 }); if (fin != null) MS.tp.saca(r.s.srv === me ? 0 : 1); }
+  }
   function tnReveal(m, r) {
     const hi = r.i - 1, h = r.hist[hi], key = "rev:" + MS.mid + ":" + hi; if (!h || MS.shown === key) return; MS.shown = key; MS.q = null;
     const g = MS.g, q = tnQ(g, h.qi); if (!q) return;
@@ -2665,7 +2737,7 @@ window.VDGame = function (V) {
   function tnFinal(m, r, win) {
     const key = "fin:" + MS.mid; if (MS.shown === key) return; MS.shown = key; MS.q = null;
     const g = MS.g, won = win === MS.uid;
-    if (!MS.result) { MS.result = true; if (g.sfx) sfx(won ? "win" : "bad"); if (won) confetti(); }
+    if (!MS.result) { MS.result = true; if (g.sfx) sfx(won ? "win" : "bad"); if (won) confetti(); if (m.why !== "dc" || won) paga(won ? 10 : 4); }
     $("qFeedback").innerHTML = "";
     $("qBox").innerHTML = `<div class="center" style="min-height:30vh"><h1>${won ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1><p style="font-size:var(--t24)"><b>${esc(TN.finalStr(r.s))}</b></p>${tnPairStats(r.s, MS.me)}
       <p class="muted">${esc(t("waitTeacher"))}</p></div>`;
@@ -2674,7 +2746,7 @@ window.VDGame = function (V) {
     duelView();
     const r = MS.r, clk = $("hClock"); if (!clk) return;
     if (r && r.nx && !m.w && r.s.win === null && now >= m.at && r.nx.who === MS.me && MS.shown === "q:" + MS.mid + ":" + r.i && MS.sub !== r.i && MS.q) {
-      const left = r.avail + shotSec(MS.g, r.nx, MS.q) * 1000 - now; clk.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
+      const left = r.avail + tnSeg(r.nx, MS.q) * 1000 - now; clk.textContent = "⏱ " + Math.max(0, Math.ceil(left / 1000));
       if (left <= 0) tnSubmit(null, true);
     } else clk.textContent = "";
   }
@@ -2702,6 +2774,7 @@ window.VDGame = function (V) {
       <h3>${esc(t("tnShotByShot"))}</h3><div style="max-height:40vh;overflow:auto"><table class="rtab tnshots"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(t("tnShot"))}</th><th>${esc(t("tnQType"))}</th><th></th><th>${esc(t("tnAnswered"))}</th><th></th></tr>${shots}</table></div>
       <div class="mbtns"><button class="btn small" data-close>${esc(t("close"))}</button></div>`, { wide: true });
   }
+  document.addEventListener("click", e => { const c = e.target.closest && e.target.closest("[data-rdd]"); if (c && G() && G().rd && ARV) ARV.detalle(c.dataset.rdd); });
   document.addEventListener("click", e => { const c = e.target.closest && e.target.closest("[data-tnd]"); if (c && G() && G().gm === "tenis") tnDetail(c.dataset.tnd); });
   /* clasificación de la partida (también servirá a la liga, 8B): puntos 3/1, desempate por % de aciertos y luego aces */
   function tnStandings(g, md) {
@@ -2738,9 +2811,9 @@ window.VDGame = function (V) {
     return { list, answers, hard };
   }
   function renderResults(g) {
-    if (H.ended === g.id) return; H.ended = g.id;
+    if (H.ended === g.id) return; if (g.rd && !AV() && arWait) return; H.ended = g.id;
     const el = $("hBody"), D = resultsData(g), race = g.rit === "race";
-    const scoreTxt = p => race ? (p.fin ? "✔ " + fmt(p.fin - g.startAt) : `${p.prog || 0}/${goalOf(g)}`) : `${p.score || 0} ${t("pts")}`;
+    const scoreTxt = p => g.gm === "mercado" ? mkTxt(p) : race ? (p.fin ? "✔ " + fmt(p.fin - g.startAt) : `${p.prog || 0}/${goalOf(g)}`) : `${p.score || 0} ${t("pts")}`;
     let main = "";
     if (g.mod === "duel" || g.mod === "ko") main = duelResults(g);
     else if (g.mod === "teams") {
@@ -2762,7 +2835,7 @@ window.VDGame = function (V) {
         <div id="rt_hard">${D.hard.length ? `<table class="rtab"><tr><th>${esc(t("question"))}</th><th>${esc(t("fails"))}</th><th>%</th><th>${esc(t("wrongAnswers"))}</th><th>${esc(t("whoFailed"))}</th></tr>${D.hard.slice(0, 30).map(x => `<tr><td><b>${esc(x.w)}</b></td><td>${x.fails}/${x.tries}</td><td>${Math.round(100 * x.fails / x.tries)} %</td><td>${ents(x.wrongs).map(([k, v]) => esc(k) + (v > 1 ? " ×" + v : "")).join(", ")}</td><td>${[...x.who].map(esc).join(", ")}</td></tr>`).join("")}</table>` : `<p class="muted">${esc(t("noFailsAll"))}</p>`}</div>
         ${grid ? `<div id="rt_grid" style="display:none">${gridHTML(g, D)}</div>` : ""}</div>`}`;
     $("rAgain").onclick = () => replay(g);
-    $("rNew").onclick = () => openSetup(null, LSget("vdmGameCfg", null));
+    $("rNew").onclick = () => openSetup(null, LSget("vdmGameCfg", null), null, { from: "nueva" });
     $("rLobby").onclick = () => toVestibule(false);
     $("rCopy").onclick = () => copyText(reportText(g, D));
     $("rCsv").onclick = () => downloadCSV(g, D);
@@ -2791,14 +2864,17 @@ window.VDGame = function (V) {
     if (g.mod === "ko") {
       const rk = g.ko.rank || {}, ids = Object.keys(rk).sort((a, b) => parseInt(rk[a]) - parseInt(rk[b]) || String(rk[a]).localeCompare(String(rk[b])));
       const fans = ents(R().sc).filter(([, s]) => s.fan).sort((a, b) => b[1].fan - a[1].fan);
+      const AT = g.rd && AV();
       return podium(ids.filter(u => rk[u] === 1 || rk[u] === 2 || rk[u] === 3).sort((a, b) => rk[a] - rk[b]).map(u => ({ name: pName(u), sub: rk[u] + ".º" }))) +
         `<table class="rtab"><tr><th>${esc(t("position"))}</th><th>${esc(t("name"))}</th></tr>${ids.map(u => `<tr><td>${esc(String(rk[u]))}.º</td><td>${pAv(u)} ${esc(pName(u))}</td></tr>`).join("")}</table>
         ${fans.length ? `<h3>📣 ${esc(t("bestFans"))}</h3><table class="rtab">${fans.map(([u, s]) => `<tr><td>${esc(pName(u))}</td><td>⭐ ${s.fan}</td></tr>`).join("")}</table>` : ""}
         ${g.gm === "tenis" ? `<h3>🎾 ${esc(t("tnMatches"))}</h3><div class="mgrid">${ents(g.mt || {}).sort((a, b) => (a[1].r || 0) - (b[1].r || 0)).map(([id, m]) => matchCard(id, m, g)).join("")}</div>` + tnTable(tnStandings(g, R().md)) : ""}
+        ${AT ? `<h3>${GAMES[g.gm].ico} ${esc(t("tnMatches"))}</h3><div class="mgrid">${ents(g.mt || {}).sort((a, b) => (a[1].r || 0) - (b[1].r || 0)).map(([id, m]) => matchCard(id, m, g)).join("")}</div>` + AT.tabla(g) : ""}
         ${isFL(g) ? `<h3>🚢 ${esc(t("tnMatches"))}</h3><div class="mgrid">${ents(g.mt || {}).sort((a, b) => (a[1].r || 0) - (b[1].r || 0)).map(([id, m]) => matchCard(id, m, g)).join("")}</div>` + flTable(flStandings(g)) : ""}`;
     }
     const ms = ents(g.mt || {});
     if (g.gm === "tenis") return `<div class="mgrid">${ms.map(([id, m]) => matchCard(id, m, g)).join("")}</div>` + tnTable(tnStandings(g, R().md));
+    if (g.rd) return `<div class="mgrid">${ms.map(([id, m]) => matchCard(id, m, g)).join("")}</div>` + (AV() ? AV().tabla(g) : "");
     if (isFL(g)) return `<div class="mgrid">${ms.map(([id, m]) => matchCard(id, m, g)).join("")}</div>` + flTable(flStandings(g));
     return `<div class="mgrid">${ms.map(([id, m]) => matchCard(id, m, g)).join("")}</div>`;
   }
@@ -2807,6 +2883,7 @@ window.VDGame = function (V) {
     if (g.mod === "ko") { const rk = g.ko.rank || {}; return head + Object.keys(rk).sort((a, b) => parseInt(rk[a]) - parseInt(rk[b])).map(u => `${rk[u]}.º ${pName(u)}`).join("\n"); }
     if (g.mod === "duel" && g.gm === "tenis") return head + ents(g.mt).map(([id, m]) => `${pName(m.a)} – ${pName(m.b)}: ${m.w ? pName(m.w) : "—"} (${TN.finalStr(TN.replay(m, (R().md || {})[id], Infinity).s)})`).join("\n") + "\n\n" + tnStandings(g, R().md).map((x, i) => `${i + 1}.º ${pName(x.uid)} — ${x.pts} ${t("pts")} · ${x.w}-${x.l} · ✔${TN.pct(x.hit, x.sh)}% · ${t("tnAces")} ${x.ace} · ${t("tnDF")} ${x.df}`).join("\n");
     if (g.mod === "duel" && isFL(g)) return head + ents(g.mt).map(([id, m]) => `${pName(m.a)} – ${pName(m.b)}: ${m.w ? pName(m.w) : "—"} (${flScoreTxt(id, m)})`).join("\n") + "\n\n" + flStandings(g).map((x, i) => `${i + 1}.º ${pName(x.uid)} — ${x.pts} ${t("pts")} · ${x.w}-${x.l} · 🎯${FL.pct(x.hit, x.sh)}% · ⚓ ${x.sunk}`).join("\n");
+    if (g.mod === "duel" && g.rd && AV()) return head + ents(g.mt).map(([id, m]) => `${pName(m.a)} – ${pName(m.b)}: ${m.w ? pName(m.w) : "—"} (${AV().marcador(id, m)})`).join("\n") + "\n\n" + AV().clasif(g, R().md).map((x, i) => `${i + 1}.º ${pName(x.uid)} — ${x.pts} ${t("pts")} · ${x.w}-${x.l} · ✔${RD.pct(x.hit, x.sh)}%`).join("\n");
     if (g.mod === "duel") return head + vals(g.mt).map(m => { const s = matchState(m, {}, B.now()); return `${pName(m.a)} – ${pName(m.b)}: ${m.w ? pName(m.w) : "—"}`; }).join("\n");
     return head + D.list.map((p, i) => `${i + 1}.º ${p.name} — ${p.score || 0} ${t("pts")} — ✔${p.cor || 0} ✘${p.wr || 0}`).join("\n") +
       (D.hard.length ? `\n\n${t("hardest").toUpperCase()}\n` + D.hard.slice(0, 15).map(x => `${x.w}: ${x.fails}/${x.tries}`).join("\n") : "");
@@ -2818,6 +2895,7 @@ window.VDGame = function (V) {
     else if (g.mod === "duel" && g.gm === "tenis") rows = [["A", "B", t("winner"), t("tnScore")], ...ents(g.mt).map(([id, m]) => [pName(m.a), pName(m.b), m.w ? pName(m.w) : "", TN.finalStr(TN.replay(m, (R().md || {})[id], Infinity).s)]),
       [], [t("name"), t("pts"), t("tnW"), t("tnL"), t("tnPctOk"), t("tnPctErr"), t("tnAces"), t("tnDF"), t("tnUNF"), t("tnHi"), t("tnLong"), t("tnBP")], ...tnStandings(g, R().md).map(x => [pName(x.uid), x.pts, x.w, x.l, TN.pct(x.hit, x.sh), TN.pct(x.sh - x.hit, x.sh), x.ace, x.df, x.une, x.hih + "/" + x.hi, x.long, x.bpw + "/" + x.bpc])];
     else if (g.mod === "duel" && isFL(g)) rows = [["A", "B", t("winner"), t("flScore")], ...ents(g.mt).map(([id, m]) => [pName(m.a), pName(m.b), m.w ? pName(m.w) : "", flScoreTxt(id, m)]), [], ...flCsvRows(g)];
+    else if (g.mod === "duel" && g.rd && AV()) rows = [["A", "B", t("winner"), t("arMarcador")], ...ents(g.mt).map(([id, m]) => [pName(m.a), pName(m.b), m.w ? pName(m.w) : "", AV().marcador(id, m)]), [], AV().cab(), ...AV().clasif(g, R().md).map(AV().fila)];
     else if (g.mod === "duel") rows = [["A", "B", t("winner")], ...vals(g.mt).map(m => [pName(m.a), pName(m.b), m.w ? pName(m.w) : ""])];
     else { rows = [["#", t("name"), t("pts"), "✔", "✘", "%", "🔥", ...(g.mod === "boss" ? ["💥"] : []), ...(g.rit !== "time" ? g.qs.map((x, k) => (k + 1) + " " + (x.lbl || "")) : [])],
       ...D.list.map((p, i) => { const n = (p.cor || 0) + (p.wr || 0); return [i + 1, p.name, p.score || 0, p.cor || 0, p.wr || 0, n ? Math.round(100 * (p.cor || 0) / n) : 0, p.best || 0, ...(g.mod === "boss" ? [p.dmg || 0] : []),
@@ -2850,6 +2928,7 @@ window.VDGame = function (V) {
     ents(g.mt).forEach(([id, m]) => {
       if (!m || m.why === "bye") return;
       if (m.tn) TN.replay(m, md[id] || {}, Infinity).hist.forEach(h => { if (!h.r.bot && h.qi >= 0 && okQ(h.qi)) rows.push({ k: h.qi, ok: !!h.r.ok }); });
+      else if (m.rd && window.RD) { const U = [m.a, m.b]; RD.replay(m, md[id] || {}, Infinity).hist.forEach(h => U.forEach((u, j) => { if (u !== "bot" && !h.E[j].bot && h.qi >= 0 && okQ(h.qi)) rows.push({ k: h.qi, ok: !!h.E[j].ok }); })); }
       else if (m.fl) frList(fr[id]).forEach(e => { if (e && !e.bot && e.q != null && okQ(e.q)) rows.push({ k: e.q, ok: !!e.ok }); });
       else if (m.q) [m.a, m.b].forEach(u => { if (!u || u === "bot") return; ents((md[id] || {})[u] || {}).forEach(([i, x]) => { const n = m.q.length, k = +i < n ? m.q[+i] : (m.sd || [])[+i - n]; if (x && k != null && okQ(k)) rows.push({ k, ok: !!x.ok }); }); });
     });
@@ -2899,7 +2978,7 @@ window.VDGame = function (V) {
     const room = R(), now = B.now(), gx = gxOf(g, D);
     const rec = { at: g.at, end: now, title: g.title || "", mod: g.mod, rit: g.rit, gm: g.gm || "", group: (room.group && room.group.name) || "", banks: g.banks || [], nq: g.qs.length, ...(g.motor ? { tc: g.tc === true } : {}) };      // b5: con qué regla de tildes se jugó
     if (g.mod === "ko") { const rk = g.ko.rank || {}; rec.rank = Object.keys(rk).map(u => ({ n: pName(u), pos: rk[u] })).sort((a, b) => parseInt(a.pos) - parseInt(b.pos)); }
-    else if (g.mod === "duel") rec.rank = ents(g.mt).map(([id, m]) => ({ n: pName(m.a) + " – " + pName(m.b), pos: m.w ? pName(m.w) : "", ...(m.tn ? { s: TN.finalStr(TN.replay(m, (R().md || {})[id], Infinity).s) } : m.fl ? { s: flScoreTxt(id, m) } : {}) }));
+    else if (g.mod === "duel") rec.rank = ents(g.mt).map(([id, m]) => ({ n: pName(m.a) + " – " + pName(m.b), pos: m.w ? pName(m.w) : "", ...(m.tn ? { s: TN.finalStr(TN.replay(m, (R().md || {})[id], Infinity).s) } : m.fl ? { s: flScoreTxt(id, m) } : m.rd && AV() ? { s: AV().marcador(id, m) } : {}) }));
     else rec.rank = D.list.map((p, i) => ({ n: p.name, pos: i + 1, s: p.score || 0, c: p.cor || 0, w: p.wr || 0, ...(g.mod === "teams" && (g.tm || {})[p.uid] ? { t: teamName(g.teams[g.tm[p.uid]].i) } : {}), ...(g.mod === "boss" ? { d: p.dmg || 0 } : {}) }));
     if (g.mod === "boss") rec.boss = { name: g.boss.name, win: g.boss.res === "win" || bossHP(g) <= 0 };
     if (g.mod === "teams") rec.teams = teamRank(g).map(x => ({ n: teamName(x.i), avg: x.avg }));
@@ -2941,7 +3020,7 @@ window.VDGame = function (V) {
   /* repetir: la misma configuración y preguntas nuevas, con los mismos alumnos */
   async function replay(g) {
     const cfg = LSget("vdmGameCfg", null); if (!cfg) return openSetup();
-    SU = Object.assign(clone(DEF), cfg); SU.boss = Object.assign(clone(DEF.boss), SU.boss || {}); SU.duel = Object.assign(clone(DEF.duel), SU.duel || {}); SU.ko = Object.assign(clone(DEF.ko), SU.ko || {}); SU.tn = Object.assign(clone(DEF.tn), SU.tn || {}); SU.fl = Object.assign(clone(DEF.fl), SU.fl || {}); SU.cats = Object.assign(clone(DEF.cats), SU.cats || {});
+    SU = Object.assign(clone(DEF), cfg); SU.boss = Object.assign(clone(DEF.boss), SU.boss || {}); SU.duel = Object.assign(clone(DEF.duel), SU.duel || {}); SU.ko = Object.assign(clone(DEF.ko), SU.ko || {}); SU.tn = Object.assign(clone(DEF.tn), SU.tn || {}); SU.fl = Object.assign(clone(DEF.fl), SU.fl || {}); SU.ar = Object.assign(clone(DEF.ar), SU.ar || {}); SU.cats = Object.assign(clone(DEF.cats), SU.cats || {});
     if (g.lg) SU.league = g.lg.id;
     H.mode = "game"; const ok = await createGame(true); if (!ok) openSetup(null, cfg);
   }
@@ -2987,7 +3066,7 @@ window.VDGame = function (V) {
     const lid = g.lg.id, L = await B.get(TP("leagues/" + lid)); if (!L) return;
     const lk = g.lk || {}, res = {}, upd = {};
     if (MG(g.gm)) {                          // Tenis y Flota: 3 por victoria, 1 por derrota, 0 si pierde por incomparecencia; desempate (en la tabla) por % de aciertos
-      const st = (isFL(g) ? flStandings(g).map(x => ({ ...x, hit: x.qok, sh: x.turns })) : tnStandings(g, R().md)).filter(x => lk[x.uid] && (L.mem || {})[lk[x.uid]]);
+      const st = (g.rd ? (AV() ? AV().clasif(g, R().md) : []) : isFL(g) ? flStandings(g).map(x => ({ ...x, hit: x.qok, sh: x.turns })) : tnStandings(g, R().md)).filter(x => lk[x.uid] && (L.mem || {})[lk[x.uid]]);
       st.forEach((x, i) => { const k = lk[x.uid], m = L.mem[k];
         res[k] = { pos: i + 1, pts: x.pts, s: x.pts, w: x.w, l: x.l };
         upd["mem/" + k] = { ...m, pts: (m.pts || 0) + x.pts, j: (m.j || 0) + x.w + x.l, w: (m.w || 0) + x.w, cor: (m.cor || 0) + x.hit, tot: (m.tot || 0) + x.sh }; });
@@ -3135,7 +3214,7 @@ window.VDGame = function (V) {
     SU.cats = Object.assign(clone(DEF.cats), SU.cats || {}); SU.banks = selBanks();
     BD = { cfg: Object.assign(clone(BDEF), last), qs: [], i: 0 };
     if (preset === "boss") BD.cfg.mode = "boss"; if (preset === "ruleta") { BD.cfg.mode = "teams"; BD.cfg.wheel = true; SU.types = ["tilde"]; }
-    show("sBoard"); $("sBoard").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
+    show("sBoard"); window.scrollTo(0, 0); $("sBoard").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
     await Promise.all(SU.banks.map(loadCards)); await Promise.all(SU.banks.map(loadSetQ)); renderBoardSetup();
   }
   /* 14D·b2 (C4): la Pizarra usa el motor común para todo (Equipos, Jefe y Tenis): todas las preguntas del set con su tipo, tiempo y puntos;
@@ -3168,7 +3247,7 @@ window.VDGame = function (V) {
       <p class="msg bad" id="bdErr"></p><div class="row c"><button class="btn acc" id="bdGo" style="font-size:var(--t24)">▶ ${esc(t("start"))}</button></div></div>`;
     if (V.ariaTgl) V.ariaTgl($("sBoard"));
     const read = () => { if ($("bdN")) c.nTeams = num($("bdN").value, 2); if ($("bdWheel")) c.wheel = $("bdWheel").checked; if ($("bdQ")) c.n = clamp(num($("bdQ").value, 12), 3, 100); if ($("bdT")) c.timer = clamp(num($("bdT").value, 20), 5, 300); if ($("bdTc")) c.tc = $("bdTc").checked; };
-    const re = () => { read(); renderBoardSetup(); };
+    const re = () => { read(); renderBoardSetup(); }; BD._lee = read;
     $("bdBack").onclick = () => V.backToDash();
     $("sBoard").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { read(); c.mode = b.dataset.bm; renderBoardSetup(); });
     $("sBoard").querySelectorAll("[data-btm]").forEach(b => b.onclick = () => { read(); c.tmode = b.dataset.btm; renderBoardSetup(); });
@@ -3191,7 +3270,7 @@ window.VDGame = function (V) {
       const wheel = c.wheel && c.mode === "teams";
       Object.assign(BD, { qs, i: 0, tKey: -1, turn: 0, rev: false, st: {}, res: null, applied: null, val: wheel ? 0 : 1, spun: !wheel, rot: 0, over: false,
         teams: Array.from({ length: c.nTeams }, (_, i) => ({ i, s: 0 })), bhp: Math.max(2, Math.round(qs.length * f)), bmax: Math.max(2, Math.round(qs.length * f)), chp: { easy: 6, med: 5, hard: 4 }[c.diff] || 5 });
-      BD.cmax = BD.chp; if (c.mode === "tenis") tnBdInit(); renderBoard(); };
+      BD.cmax = BD.chp; if (c.mode === "tenis") tnBdInit(); renderBoard(); window.scrollTo(0, 0); };
   }
   function renderBoard() {
     const c = BD.cfg, q = BD.qs[BD.i];
@@ -3364,6 +3443,7 @@ window.VDGame = function (V) {
     if (g && g.st === "play" && lateOut(g, uid)) return `<div class="lgame">⏳ <b>${esc(gTitle(g))}</b><br><span class="muted">${esc(t("jgLateWait"))}</span></div>`;
     if (!g || g.st !== "lobby") return "";
     if (g.gm === "video") return window.VID ? VID.lobbyHTML(g) : "";
+    if (isAR(g)) AV();                                               // Fase 19: se va bajando mientras espera
     let h = `<div class="lgame">🎮 <b>${esc(gTitle(g))}</b><br><span class="muted">${esc(g.rit !== "duel" ? ritName(g.rit) : duelInfoTxt(g))}</span></div>`;
     if (g.mod === "teams") { const tid = (g.tm || {})[uid]; if (tid && g.teams[tid]) { const i = g.teams[tid].i; h += `<div class="tbadge big" style="background:${TEAM_COL[i][0]}">${TEAM_COL[i][1]} ${esc(t("yourTeam", { team: teamName(i) }))}</div>`; } }
     if (g.mod === "boss") h += `<div style="font-size:60px">${esc(g.boss.emo)}</div><b>${esc(g.boss.name)}</b>`;
@@ -3385,13 +3465,13 @@ window.VDGame = function (V) {
   return {
     quickPlay,
     openSetup: (p, c, a, o) => { H.mode = "setup"; return openSetup(p, c, a, o); }, setupPop, openBoard, showHost: () => { H.mode = "game"; showHost(); },
-    statCell, statKey, statsFromHw, realDiff, mode: () => H.mode, relang: () => { if (H.mode === "setup" && SU) { readSetupInputs(); renderSetup(); } }, dropCards: id => { delete CARDS[id]; delete SETQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar
+    statCell, statKey, statsFromHw, realDiff, mode: () => H.mode, relang: () => { if (H.mode === "setup" && SU) { readSetupInputs(); renderSetup(); } else if (H.mode === "board" && $("bdBack") && $("sBoard").classList.contains("on") && !BD.qs.length) { if (BD._lee) BD._lee(); renderBoardSetup(); } }, dropCards: id => { delete CARDS[id]; delete SETQ[id]; },          // 14C: el set se ha editado → se vuelve a leer al jugar
     plays: name => Object.values(HIST || {}).filter(g => (g.banks || []).includes(name)).length,
     onRoom, studentGame, stopAll, lobbyExtra, bindLobby, renderLeagues, renderHistory, teacherOn, teacherOff,
     ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS, _ms: () => MS, _chest: () => CHEST.map(x => x.slice()), _bd: () => BD, EN: g => EN(g || G()),
     _bdAt: k => { if (!BD) return; BD.i = k; BD.res = null; BD.rev = false; BD.st = {}; BD.applied = null; BD.spun = true; renderBoard(); },          // pruebas: ir a una pregunta de la Pizarra
     /* Fase 5C/5D: piezas que usan los deberes y el álbum (js/hw.js) */
-    kit: { renderQ, isRight, setTC, formChipsHTML, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
+    kit: { SND, arcade: () => V.jugador(), renderQ, isRight, setTC, formChipsHTML, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
       setImgSrc: f => { IMGS.src = f; IMGS.pin = ""; }, setAudSrc: f => { IMGS.aud = f; }, vqStudentEnv, vqRestoreEnv, wheelPick, spinWheelP, multOf, ptsFree, newDopa, dopaFor, dopaPrep, dopaAfter, powOf, dopaPick, enHTML, cromoGain, showCromo, albKey,
       statsFromHw, RAR_ICO, POW_ICO, closeChest, buildContent, loadCards, GAMES, gameName, qTypeName, stopAll: () => stopAll(),
       flGrid, flBoardCells, flPlacer, flCell, flPwIco }

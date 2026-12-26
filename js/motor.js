@@ -26,16 +26,16 @@
 
   /* qué tipos NO admite cada juego y por qué (bloque 2, D1): todos valen en todos salvo 🗣 Voz en los duelos (Tenis y Flota, también en la
      Pizarra en modo Tenis y en los deberes de esos juegos): la voz sin reconocimiento la marca a mano el propio alumno, y en un duelo no vale */
-  const JUEGOS = ["classic", "ruleta", "tenis", "flota", "board"];
-  const NOVALE = { tenis: { voz: "duelo" }, flota: { voz: "duelo" }, boardtenis: { voz: "duelo" }, free: { voz: "duelo" } };     // free = deberes de libre elección (el alumno puede elegir Tenis o Flota)
+  const JUEGOS = ["classic", "ruleta", "tenis", "flota", "futbol", "basket", "board"];
+  const NOVALE = { tenis: { voz: "duelo" }, flota: { voz: "duelo" }, futbol: { voz: "duelo" }, basket: { voz: "duelo" }, boardtenis: { voz: "duelo" }, free: { voz: "duelo" } };     // free = deberes de libre elección (el alumno puede elegir Tenis o Flota)
   const ADMITE = {}; JUEGOS.concat("boardtenis", "free").forEach(g => { ADMITE[g] = NOVALE[g] ? Object.keys(NOVALE[g]).map(t => "-" + t) : null; });   // compatibilidad: null = todos
-  const ALIAS = { pick: "classic" };                                            // b7: 🎁 Pick a Box usa las preguntas igual que Classic
+  const ALIAS = { pick: "classic", atletismo: "classic", invasion: "classic", zombies: "classic", mercado: "classic" };                                            // b7: 🎁 Pick a Box usa las preguntas igual que Classic
   const juego = g => ALIAS[g] || g;
   const porque = (game, tipo) => (NOVALE[juego(game)] || {})[tipo] || null;            // motivo («duelo»…) o null si se usa
   const admite = (game, tipo) => !porque(game, tipo);
   /* en qué juegos NO se usa una pregunta (lo marca el editor del set: «🎾🚢 ✕» y el motivo) */
   const noUsa = q => q ? JUEGOS.map(g => ({ g, why: porque(g, q.tipo) })).filter(x => x.why) : [];
-  const MOVIL = ["classic", "ruleta", "tenis", "flota", "board", "boardtenis", "free", "pick"];   // juegos con el motor común (Tenis, Flota, Pizarra y deberes de libre elección desde el bloque 2)
+  const MOVIL = ["classic", "ruleta", "tenis", "flota", "board", "boardtenis", "free", "pick", "futbol", "basket", "atletismo", "invasion", "zombies", "mercado"];   // juegos con el motor común (Tenis, Flota, Pizarra y deberes de libre elección desde el bloque 2)
   const usaMotor = game => MOVIL.includes(game);
   const mult = q => q && q.puntos === "jefe" ? 3 : q && (q.puntos === 2 || q.puntos === "2") ? 2 : 1;
   /* tiempo de una pregunta: 0 = sin límite · vacío = el del set */
@@ -71,7 +71,7 @@
       default: return au ? au + 4 : 0;
     }
   }
-  const DUELO = ["tenis", "flota", "boardtenis"];
+  const DUELO = ["tenis", "flota", "futbol", "basket", "boardtenis"];
   const esDuelo = game => DUELO.includes(game);
 
   /* ---------- azar con semilla ---------- */
@@ -263,7 +263,7 @@
   function tiempoDuelo(base, q, dtm, vt) {
     let s = dtm === "q" && q && q.tq > 0 ? q.tq : base;
     s += vt || 0;                                   // 🌬 viento (−3 s): AUD-032 · nunca por debajo del mínimo de la pregunta
-    if (q && q.tmin > s) s = q.tmin;
+    const mn = q ? q.tmin || suelo(q) : 0; if (mn > s) s = mn;      // Fase 19: atletismo, invasión, zombis, mercado y 👤 no traen tmin: se calcula aquí
     return Math.max(4, Math.min(60, s));
   }
   const api = { itemKeys, items, clavesDe, fichaDe, ADMITE, JUEGOS, NOVALE, admite, porque, noUsa, usaMotor, mult, tiempoDe, resumen, construir, W_TYPES, NIVEL, nivelTipo, nivelDe, suelo, esDuelo, tiempoDuelo, version: 2 };

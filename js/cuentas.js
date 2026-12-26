@@ -239,10 +239,11 @@ window.VDCuentas = function (V, X) {
       { sticky: true, onOpen: (m, done) => { m.querySelector("#ivGo").onclick = () => { const mail = $("ivM").value.trim().toLowerCase(), nota = $("ivN").value.trim(); if (mail && (!okMail(mail) || isStuMail(mail))) return msg($("ivMsg"), "cuMailBad", "bad"); done({ mail, nota }); }; } });
     if (!r) return; const c = code20(), now = B.now();
     try { await B.set("tinv/" + c, { exp: now + 7 * DAY, ...(r.mail ? { mail: r.mail } : {}), ...(r.nota ? { nota: r.nota } : {}), at: now }); } catch (e) { console.error(e); return toast(t("saveError"), true); }
-    linkBox(`✉️ ${r.nota || r.mail || t("cuInvite")}`, invLink(c), t(r.mail ? "cuInvMade1" : "cuInvMade", { mail: r.mail }));
+    linkBox(`✉️ ${r.nota || r.mail || t("cuInvite")}`, invLink(c), t(r.mail ? "cuInvMade1" : "cuInvMade", { mail: r.mail }), { a: r.mail || "", n: r.nota || "" });
   }
-  function linkBox(title, url, help) {
-    return openModal(`<h2>${esc(title)}</h2><p>${esc(help)}</p><input class="field w" id="lkU" readonly value="${esc(url)}"><div class="mbtns"><button class="btn small" id="lkQ">▦ QR</button><button class="btn small acc" id="lkC">🔗 ${esc(t("cuCopy"))}</button><button class="btn small" data-close>${esc(t("close"))}</button></div>`,
+  function linkBox(title, url, help, cor) {          // cor = {a: correo, n: nombre}: la app no manda correos; el botón abre el del profesor con el texto escrito
+    const ml = cor ? `mailto:${encodeURIComponent(cor.a).replace(/%40/g, "@")}?subject=${encodeURIComponent(t("cuMailSub"))}&body=${encodeURIComponent(t("cuMailBody", { n: cor.n ? " " + cor.n : "", u: url }))}` : "";
+    return openModal(`<h2>${esc(title)}</h2><p>${esc(help)}</p>${cor ? `<p><b>${esc(t("cuNoMail"))}</b></p>` : ""}<input class="field w" id="lkU" readonly value="${esc(url)}"><div class="mbtns">${ml ? `<a class="btn small" id="lkM" href="${esc(ml)}">✉ ${esc(t("cuOpenMail"))}</a>` : ""}<button class="btn small" id="lkQ">▦ QR</button><button class="btn small acc" id="lkC">🔗 ${esc(t("cuCopy"))}</button><button class="btn small" data-close>${esc(t("close"))}</button></div>`,
       { onOpen: m => { m.querySelector("#lkC").onclick = () => copyText(url); m.querySelector("#lkQ").onclick = () => V.showQR(url, title); } });
   }
 

@@ -19,10 +19,10 @@ const gxD = { v: 1, tabla: true, rit: "dir", mod: "ffa", q: [{ k: 0, l: "perro",
     u5: { n: "Eva", p: 5, s: 800, r: [R(0, "kass", false, 3000), R(1, "kass", true, 3000), NR(2), R(3, "kodu", false, 3000)] }
   } };
 const M = I.construir(gxD);
-ok("A1 resumen: % de la clase, ✔, ✘, alumnos, respuestas (sin contar la no contestada)", M.clase.c === 12 && M.clase.w === 7 && M.clase.np === 5 && M.clase.na === 19 && M.clase.pct === 63, M.clase);
+ok("A1 resumen: % de la clase (v0.45: la no contestada cuenta como fallo: 12 de 20), ✔, ✘, alumnos y respuestas", M.clase.c === 12 && M.clase.w === 7 && M.clase.np === 5 && M.clase.na === 19 && M.clase.pct === 60, M.clase);
 ok("A2 tiempo medio de la clase", M.clase.ms === Math.round((2000 + 3000 + 4000 + 5000 + 3000 + 3000 + 6000 + 4000 + 1000 + 2000 + 5000 + 2000 + 4000 + 3000 + 6000 + 3000 + 3000 + 3000 + 3000) / 19), M.clase.ms);
 const q = k => M.q.find(x => x.k === k);
-ok("A3 % por pregunta: 80 · 80 · 25 · 60", q(0).pct === 80 && q(1).pct === 80 && q(2).pct === 25 && q(3).pct === 60, M.q.map(x => x.pct));
+ok("A3 % por pregunta: 80 · 80 · 20 · 60 (la no contestada, como fallo)", q(0).pct === 80 && q(1).pct === 80 && q(2).pct === 20 && q(3).pct === 60, M.q.map(x => x.pct));
 ok("A4 colores: ≥ 80 verde · 60–79 amarillo · < 60 rojo", I.color(80) === "v" && I.color(79) === "a" && I.color(60) === "a" && I.color(59) === "r" && I.color(null) === "" && I.color(q(2).pct) === "r" && I.color(q(3).pct) === "a");
 const eva = M.a.find(a => a.n === "Eva");
 ok("A5 casillas: verde, rojo y gris (no contestó)", eva.cells[1].st === "v" && eva.cells[0].st === "r" && eva.cells[2].st === "g" && eva.nr === 1, eva.cells);
@@ -66,8 +66,8 @@ ok("E4 Eliminatorias (puesto sin ✔/✘): % vacío", I.clasificacion(null, { ra
 /* Excel */
 const tx = k => k, X1 = I.filasExcel(M, {}, tx, "Partida");
 ok("F1 Excel: tres hojas (Resumen, Tabla, Respuestas)", Object.keys(X1).join() === "Resumen,Tabla,Respuestas", Object.keys(X1));
-ok("F2 Excel · Resumen: % de la clase y una fila por alumno", X1.Resumen[2][1] === "63 %" && X1.Resumen.filter(r => r[1] === "Ana" || r[1] === "Eva").length === 2);
-ok("F3 Excel · Tabla: % por pregunta y ✔/✘ por casilla (gris vacía)", X1.Tabla[1].slice(2).join() === "80,80,25,60" && X1.Tabla.find(r => r[0] === "Eva").slice(2).join() === "✘,✔,,✘", X1.Tabla);
+ok("F2 Excel · Resumen: % de la clase y una fila por alumno", X1.Resumen[2][1] === "60 %" && X1.Resumen.filter(r => r[1] === "Ana" || r[1] === "Eva").length === 2);
+ok("F3 Excel · Tabla: % por pregunta y ✔/✘ por casilla (gris vacía)", X1.Tabla[1].slice(2).join() === "80,80,20,60" && X1.Tabla.find(r => r[0] === "Eva").slice(2).join() === "✘,✔,,✘", X1.Tabla);
 ok("F4 Excel · Respuestas: pregunta, respuesta, ✔/✘, solución, tiempo, intento y tilde", (r => r && r[3] === "ingles" && r[4] === "✘" && r[5] === "inglés" && r[6] === 6 && r[7] === 1 && r[8] === "⚠")(X1.Respuestas.find(r => r[0] === "Bea" && r[1] === 3)), X1.Respuestas.slice(0, 4));
 ok("F5 Excel · Respuestas: la no contestada sale como «sin responder»", X1.Respuestas.some(r => r[0] === "Eva" && r[1] === 3 && r[4] === "infSinResp"));
 ok("F6 Excel de una partida antigua: solo el Resumen", Object.keys(I.filasExcel(null, recOld, tx)).join() === "Resumen");

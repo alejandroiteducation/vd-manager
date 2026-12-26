@@ -125,20 +125,20 @@ button.excard{cursor:pointer}.excard.big{font-size:var(--t28);padding:20px 28px;
 .tkwrap{max-width:900px;margin:0 auto}.tktop{margin-bottom:6px}.tkq{margin-top:10px}
 /* ---------- 🗺 Historia (esqueleto) ---------- */
 .stbanner{background:var(--avS);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700;font-size:var(--t14)}
-.stmap{position:relative;height:520px;background:radial-gradient(circle at 30% 30%,var(--mapa1),var(--mapa2));border-radius:20px;overflow:hidden;margin-top:10px}
+.stmap{position:relative;flex:none;height:520px;background:radial-gradient(circle at 30% 30%,var(--mapa1),var(--mapa2));border-radius:20px;overflow:hidden;margin-top:10px}
 .stpath{position:absolute;inset:0;width:100%;height:100%}.stpath polyline{fill:none;stroke:var(--i3);stroke-width:.8;stroke-dasharray:2 2}
 .stisle{position:absolute;left:var(--x);top:var(--y);width:150px;border:0;border-radius:40% 40% 30% 30%;background:var(--c);color:var(--ink);padding:12px 8px 16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 8px 0 var(--sc);z-index:1}
 .stisle .sti{font-size:40px}.stisle i{width:80%;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--sf) var(--p),var(--hu) var(--p))}
 .stisle.lock{filter:grayscale(.9) brightness(.7);cursor:not-allowed}
 .stsubs{margin:10px 0}
 .stchar{background:var(--hu);border-radius:20px;padding:4px 12px}
-.stroad{display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px 0 30px}
+.stroad{flex:none;display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px 0 30px}
 .stnode{display:flex;flex-direction:column;align-items:center;gap:4px;transform:translateX(var(--o));position:relative}
 .stnode button{width:74px;height:74px;border-radius:50%;border:0;font-size:32px;cursor:pointer;background:var(--c);box-shadow:0 7px 0 var(--sc)}
 .stnode.lock button{background:var(--hu);filter:grayscale(1)}.stnode.now button{outline:5px solid var(--on);animation:wob 1.6s infinite}
 .stnode.boss button{width:96px;height:96px;font-size:44px}.stnode.chest button{background:var(--oro)}
 .stnode small{color:var(--i2)}.stme{position:absolute;left:-46px;top:14px;font-size:32px}
-@media (max-width:600px){.stisle{width:110px}.stmap{height:560px}.excl{grid-template-columns:1fr}.exopts{grid-template-columns:1fr}}
+@media (max-width:600px){.stisle{width:110px}.excl{grid-template-columns:1fr}.exopts{grid-template-columns:1fr}}
 .exsheet{position:fixed;inset:0;z-index:55;background:var(--velo);overflow:auto;padding:30px 10px}
 .exsheetbox{position:relative;margin:0 auto;max-width:980px;display:block;background:var(--sf);border:2px solid var(--sI);border-radius:16px;padding:18px}
 /* v0.43-b2: el juego ocupa toda la pantalla y los globos se leen */

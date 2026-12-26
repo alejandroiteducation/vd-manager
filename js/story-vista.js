@@ -9,9 +9,9 @@ window.VDStoryVista = function (V) {
   const { esc, t, toast } = V, C = window.VDStoryCore, vals = C.vals;
   const etName = (w, e) => e.name || (C.BASE_ET.includes(e.id) ? t(e.id === "final" ? "syS_final" : "stS_" + e.id) : t("syEtN", { n: vals(w && w.et).findIndex(x => x.id === e.id) + 1 || "" }).trim());
   const visibles = w => vals(w.et).filter(e => e.nodes.length);                                  // las etapas sin pasos no se enseñan (ni bloquean)
-  const icoPaso = n => n.k === "boss" ? (n.mode === "flota" ? "🚢" : n.mode === "tenis" ? "🎾" : "👹") : (C.KINDS[n.k] || {}).ico || "⭐";
+  const icoPaso = n => n.k === "boss" ? (n.mode === "flota" ? "🚢" : n.mode === "tenis" ? "🎾" : { futbol: "⚽", basket: "🏀", atletismo: "🏃", invasion: "🛸", zombies: "🧟" }[n.mode] || "👹") : (C.KINDS[n.k] || {}).ico || "⭐";
   const nomPaso = n => n.name || (n.k === "test" ? "P" + n.lv : n.k === "boss" ? n.jefe || t("stTrampas") : t("syK_" + n.k));
-  const pos = (i, n) => ({ x: [8, 52, 20, 64, 30, 72, 10, 54][i % 8], y: 4 + i * (86 / Math.max(1, n)) });
+  const PASO = 132, pos = (i, n) => ({ x: [8, 52, 20, 58, 30, 60, 10, 54][i % 8], y: 100 * (18 + i * PASO) / (n * PASO + 60) });      // fallo 49: cada burbuja con su sitio, sin pisarse ni salirse
   /* ---------- v0.44-b6 (18C): con escenario. Solo cambia el dibujo; los botones son los mismos ([data-sw], [data-ss], [data-sn]) ---------- */
   const E = window.ESC || { vale: () => false }, enE = k => !!k && E.vale(k), M0 = (a, b) => a + "%", quien = k => k === "piratas" ? t("escCap") : t("stTrampas");
   /* un sitio por mundo; W entero, para que no cambien al abrir unos u otros */
@@ -30,7 +30,7 @@ window.VDStoryVista = function (V) {
   function caminoE(w, i, o) {
     const e = w.et[i], P = o.P || {}, M = o.M || {}, k = o.esc, ab = n => o.libre || C.pasoAbierto(w, w.id, i, n, P, M), hecho = n => C.hecho(P, n.id), cam = e.nodes.filter(n => !n.fuera), fue = e.nodes.filter(n => n.fuera);
     const now = o.libre ? cam[0] : cam.find(n => ab(n) && !hecho(n) && !C.opcional(n)) || cam.find(n => ab(n) && !hecho(n)), fila = Math.min(FIL, cam.length), xs = j => Math.round((j + 0.5) / fila * 1000) / 10;
-    const pm = cam.map((n, j) => ({ x: MX[j % 4], y: 52 + j * 112 })), pd = cam.map((n, j) => { const r = Math.floor(j / FIL), c = j % FIL; return { x: xs(r % 2 ? fila - 1 - c : c), y: 66 + r * 178 }; }), hm = cam.length * 112, hd = Math.ceil(cam.length / FIL) * 178;
+    const jef = j => cam.slice(0, j + 1).filter(n => n.k === "boss").length * 34, pm = cam.map((n, j) => ({ x: MX[j % 4], y: 52 + j * 112 + jef(j) })), pd = cam.map((n, j) => { const r = Math.floor(j / FIL), c = j % FIL; return { x: xs(r % 2 ? fila - 1 - c : c), y: 66 + r * 178 }; }), hm = cam.length * 112 + jef(cam.length) + 10, hd = Math.ceil(cam.length / FIL) * 178;
     const uno = (n, j) => { const a = ab(n), d = hecho(n), st = (P[n.id] || {}).s || 0, nom = nomPaso(n), jf = n.k === "boss" && !n.nombre && !n.name && !n.jefe && k === "piratas" ? t("escCap") : nom;
       return `<div class="esn stn${n === now ? " now" : ""}${d ? " done" : ""}${a ? "" : " lock"}${n.k === "boss" ? " boss" : ""}${j >= 0 ? (pm[j].x < 50 ? " izq" : " der") : ""}"${j >= 0 ? ` style="--mx:${pm[j].x}%;--my:${pm[j].y}px;--dx:${pd[j].x}%;--dy:${pd[j].y}px"` : ""}><button data-sn="${esc(n.id)}" ${a ? "" : "disabled"} aria-label="${esc(jf)}">${E.img(E.obj(k, n), icoPaso(n), "", "")}${d ? `<i class="esel ok">✓</i>` : a ? "" : `<i class="esel">🔒</i>`}</button>${n === now ? `<span class="stme">${o.av || "🧑‍🎓"}</span>` : ""}
         <small>${esc(jf)}${d && n.k !== "chest" ? ` <span class="ssst">${"★".repeat(st)}</span>` : ""}${!n.fuera && C.opcional(n) ? ` <span class="ssopt">${esc(t("ssOpt"))}</span>` : ""}${n.fuera && !a && n.tras ? ` <span class="ssopt">${esc(t("ssAtBase", { n: nomPaso(e.nodes.find(x => x.id === n.tras) || n) }))}</span>` : ""}</small></div>`; };
@@ -64,8 +64,8 @@ window.VDStoryVista = function (V) {
   }
   function mapa(W, o) {
     if (enE(o.esc)) return mapaE(W, o);
-    return `<div class="stmap" style="height:${Math.max(420, W.length * 92 + 80)}px">${W.map((w, i) => { const p = pos(i, W.length), ab = o.abierto(w), pc = ab ? o.pct(w) : 0;
-      return `<button class="stisle${ab ? "" : " locked"}" data-sw="${w.id}" style="--c:${w.col};--x:${p.x}%;--y:${p.y}%"><span class="sti">${ab ? esc(w.ico) : "🔒"}</span><b>${esc(w.name)}</b><i style="--p:${pc}%"></i>${ab ? `<small>${pc} %${o.extra ? o.extra(w) : ""}</small>` : `<small>${esc(t("ssLockedW"))}</small>`}</button>`; }).join("") || `<p style="padding:40px;color:var(--ink)">${esc(t("syNoWorlds"))}</p>`}
+    return `<div class="stmap" style="height:${Math.max(420, W.length * PASO + 60)}px">${W.map((w, i) => { const p = pos(i, W.length), ab = o.abierto(w), pc = ab ? o.pct(w) : 0;
+      return `<button class="stisle${ab ? "" : " locked"}" data-sw="${w.id}" style="--c:${w.col};--x:${p.x}%;--y:${p.y}%"><span class="sti">${ab ? esc(w.ico) : "🔒"}</span><b title="${esc(w.name)}">${esc(w.name)}</b><i style="--p:${pc}%"></i>${ab ? `<small>${pc} %${o.extra ? o.extra(w) : ""}</small>` : `<small>${esc(t("ssLockedW"))}</small>`}</button>`; }).join("") || `<p style="padding:40px;color:var(--ink)">${esc(t("syNoWorlds"))}</p>`}
       ${W.length > 1 ? `<svg class="stpath" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${W.map((x, i) => { const p = pos(i, W.length); return (p.x + 8) + "," + (p.y + 5); }).join(" ")}" /></svg>` : ""}</div>`;
   }
   /* pantalla de las etapas de un mundo */
@@ -99,7 +99,7 @@ window.VDStoryVista = function (V) {
     if (n.k === "test") return VDLesson.play(Object.assign(base, { title: "🏁 " + base.title, items: copia(C.testItems(w, n.lv, n.n, n)), kind: "test", requeue: false }));
     if (n.k === "boss") {
       if (n.mode === "test") return VDLesson.play(Object.assign(base, { title: "👹 " + base.title, items: copia(C.bossItems(w, n)), kind: "boss", requeue: false, pass: n.pass, jefe: n.jefe || "" }));
-      return VDLesson.boss(Object.assign(base, {  title: n.name || t("syBoss_" + n.mode), mode: n.mode, lvl: n.lvl, items: copia(C.bossItems(w, n, n.mode === "tenis" ? C.JEFE.tope - C.JEFE.n : C.JEFE.n)), name: n.jefe || (o.fin && o.fin.esc ? o.fin.esc.quien : t("stTrampas")) })); }
+      return VDLesson.boss(Object.assign(base, {  title: n.name || t((["flota", "tenis"].includes(n.mode) ? "syBoss_" : "eng_") + n.mode), mode: n.mode, lvl: n.lvl, items: copia(C.bossItems(w, n, ["tenis", "atletismo", "invasion", "zombies", "basket"].includes(n.mode) ? C.JEFE.tope - C.JEFE.n : C.JEFE.n)), name: n.jefe || (o.fin && o.fin.esc ? o.fin.esc.quien : t("stTrampas")) })); }
     if (n.k === "game") return juego(o, base);
     return o[n.k === "cards" ? "cards" : n.k === "chest" ? "chest" : "video"](n, o.done, base);
   }

@@ -11,3 +11,5 @@ Banderas (f-xx): flag-icons, © Panayiotis Lipiridis, licencia MIT
   f-un (ONU): imagen aportada por el propietario; lleva marcas de agua de Dreamstime (banco de imágenes). Sustituir antes de un uso público.
   f-paz (Paz mundial): imagen encontrada en Google por el propietario (https://share.google/G5qPGS5IC85TRldCv); autor y licencia sin verificar.
   Todas encuadradas en cuadrado 160×160 con la misma lógica que «✂ Encuadre» (Rellenar; ONU: Encajar con fondo blanco).
+
+Fase 19 (25/12/2026): f-kr, f-jm, f-ke y f-gq, de flag-icons 7.10.0 (Panayiotis Lipiridis, licencia MIT).

@@ -19,7 +19,7 @@
   /* gx → modelo del informe */
   function construir(gx) {
     gx = gx || {};
-    const Q = lista(gx.q).map(q => ({ k: +q.k, l: q.l || "", s: q.s || "", x: !!q.x, c: 0, w: 0, n: 0, nr: [], ok: [], mal: {}, multi: 0 }));
+    const Q = lista(gx.q).map(q => ({ k: +q.k, l: q.l || "", s: q.s || "", x: !!q.x, c: 0, w: 0, n: 0, nc: 0, nr: [], ok: [], mal: {}, multi: 0 }));
     const QK = {}; Q.forEach(q => { QK[q.k] = q; });
     const A = Object.keys(gx.a || {}).map(uid => {
       const a = gx.a[uid] || {}, rs = lista(a.r), cells = {};
@@ -36,21 +36,21 @@
         cell.st = cell.first ? (cell.first.ok ? "v" : "r") : "g";
         cell.okLater = !!(cell.first && !cell.first.ok && ans.some(r => r.ok));
       });
-      return { uid, n: a.n || "?", p: a.p, s: a.s, c, w, nr, tot: c + w, pct: pct(c, c + w), ms: msN ? Math.round(msT / msN) : null, cells };
+      return { uid, n: a.n || "?", p: a.p, s: a.s, c, w, nr, tot: c + w, pct: pct(c, c + w + nr), ms: msN ? Math.round(msT / msN) : null, cells };
     });
     A.forEach(a => Q.forEach(q => {
       const cell = a.cells[q.k];
-      if (!cell || !cell.first) { q.nr.push(a.n); return; }
+      if (!cell || !cell.first) { q.nr.push(a.n); if (cell) q.nc++; return; }      // v0.45: quien estaba y no contestó cuenta como fallo en los % (quien no estaba, no)
       q.n++; if (cell.n > 1) q.multi++;
       if (cell.first.ok) { q.c++; q.ok.push(a.n); }
       else { q.w++; const g = cell.first.g == null || cell.first.g === "" ? "—" : String(cell.first.g), key = nkey(g);
         (q.mal[key] = q.mal[key] || { g, who: [] }).who.push(a.n); }
     }));
-    Q.forEach(q => { q.pct = pct(q.c, q.n); q.malL = Object.values(q.mal).sort((x, y) => y.who.length - x.who.length || (x.g < y.g ? -1 : 1)); });
-    const c = A.reduce((s, a) => s + a.c, 0), w = A.reduce((s, a) => s + a.w, 0);
+    Q.forEach(q => { q.pct = pct(q.c, q.n + q.nc); q.malL = Object.values(q.mal).sort((x, y) => y.who.length - x.who.length || (x.g < y.g ? -1 : 1)); });
+    const c = A.reduce((s, a) => s + a.c, 0), w = A.reduce((s, a) => s + a.w, 0), nc = A.reduce((s, a) => s + a.nr, 0);
     const msAll = A.reduce((s, a) => { Object.values(a.cells).forEach(cell => cell.all.forEach(r => { if (!r.nr && r.ms != null && isFinite(r.ms)) { s.t += +r.ms; s.n++; } })); return s; }, { t: 0, n: 0 });
     const rank = A.slice().sort((x, y) => (x.p != null && y.p != null ? x.p - y.p : 0) || (y.pct || 0) - (x.pct || 0) || y.c - x.c || (x.n < y.n ? -1 : 1));
-    return { tabla: gx.tabla !== false && Q.length > 0, rit: gx.rit || "", q: Q, a: rank, clase: { pct: pct(c, c + w), c, w, np: A.length, na: c + w, ms: msAll.n ? Math.round(msAll.t / msAll.n) : null } };
+    return { tabla: gx.tabla !== false && Q.length > 0, rit: gx.rit || "", q: Q, a: rank, clase: { pct: pct(c, c + w + nc), c, w, np: A.length, na: c + w, ms: msAll.n ? Math.round(msAll.t / msAll.n) : null } };
   }
   /* resumen de la clase desde games/{id} (también de las partidas anteriores a la b4) */
   function resumenDeRec(rec) {
@@ -76,7 +76,7 @@
     const a = M.a.find(x => x.uid === uid); if (!a) return null;
     let rows = M.q.filter(q => !q.x).map(q => ({ q, cell: a.cells[q.k] || null }));
     if (o.solo) rows = rows.filter(r => r.cell && r.cell.st === "r");
-    if (o.orden === "f") rows.sort((x, y) => (y.q.n ? 100 - (y.q.pct || 0) : -1) - (x.q.n ? 100 - (x.q.pct || 0) : -1) || x.q.k - y.q.k);
+    if (o.orden === "f") { const ord = preguntas(M, true).map(q => q.k); rows.sort((x, y) => ord.indexOf(x.q.k) - ord.indexOf(y.q.k)); }      // v0.45: el mismo orden que la tabla
     return { a, rows };
   }
   const segs = ms => ms == null || !isFinite(ms) ? "—" : (Math.round(ms / 100) / 10).toLocaleString(G.INF_LOC || "es", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
