@@ -60,7 +60,7 @@ window.VDMando = function (V, A) {
       ${!duel && !A.MG(g.gm) ? `<h3>⏱ ${esc(t("timerQ"))} <small class="muted" style="font-weight:400">${esc(t(play ? "mdFromNext" : "mdNow"))}</small></h3>
       <div class="row">${["card", "fixed", "none"].map(m => `<button class="tgl${tm === m ? " on" : ""}" data-mdt="${m}">${esc(t(m === "card" ? (motor ? "jgTmCard" : "tmo_card") : "tmo_" + m))}</button>`).join("")}
         <input class="field num" type="number" id="mdT" min="5" max="300" value="${tov > 0 ? tov : 20}" ${tm === "fixed" ? "" : "style=\"display:none\""}> ${tm === "fixed" ? "s" : ""}</div>` : ""}
-      ${!duel ? `<div class="row">${trollOK ? `<label><input type="checkbox" data-mdk="troll" ${g.troll ? "checked" : ""}> 🌀 ${esc(t("optTroll"))}</label>` : ""}
+      ${!duel ? `<div class="row">${trollOK ? `<label><input type="checkbox" data-mdk="troll" ${g.troll ? "checked" : ""}> 🌀 ${esc(t("optTroll"))}</label>` : ""}${["mercado", "atletismo", "invasion", "zombies"].includes(g.gm) ? `<label><input type="checkbox" data-mdk="rob" ${g.rob ? "checked" : ""}> 🎁 ${esc(t("arRob"))}</label>` : ""}
         <label><input type="checkbox" data-mdk="late" ${g.late !== false ? "checked" : ""}> 🚪 ${esc(t("jgLate"))}</label></div>
       ${motor ? `<div class="row">👁 ${esc(t("jgShow"))}: ${shows.map(x => `<button class="tgl${sh === x ? " on" : ""}" data-mds="${x}">${esc(t("jgShow_" + x))}</button>`).join("")}</div>` : ""}` : ""}
       ${motor ? `<div class="row"><label title="${esc(t("b5TcH"))}"><input type="checkbox" data-mdk="tc" ${g.tc === true ? "checked" : ""}> á ${esc(t("b5Tc"))}</label>${play ? ` <small class="muted">${esc(t("mdFromNext"))}</small>` : ""}</div>` : ""}
@@ -171,8 +171,9 @@ window.VDMando = function (V, A) {
       const p = target(); if (!p) { toast(t("btNobody"), true); return false; }
       lastTroll = B.now();
       if (kind === "jam") { B.push(`rooms/${pin}/fx/${p.uid}`, { t: "jam", kind: jam, from, prof: true, at: B.now() }); B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "🎭 " + t("mdFeedJam", { name: p.name, j: t("jam_" + jam) }) }); toast("🎭 " + p.name); }
-      if (kind === "steal") { const amt = Math.round((A.scOf(p.uid).score || 0) * .2); B.push(`rooms/${pin}/fx/${p.uid}`, { t: "steal", amount: amt, from, prof: true, at: B.now() });
-        B.push(`rooms/${pin}/feed`, { t: B.now(), txt: "💰 " + t("mdFeedSteal", { name: p.name, n: amt }), big: true }); toast("💰 " + p.name + " −" + amt); }
+      if (kind === "steal") { const x = A.scOf(p.uid), car = gg.gm === "atletismo", amt = car ? Math.min(x.prog || 0, Math.max(1, Math.round((x.prog || 0) * .2))) : Math.round((x.score || (gg.gm === "mercado" ? 1000 : 0)) * .2);      // fallo 54: en 🏃 se quitan zancadas y en 📰, dinero de verdad
+        B.push(`rooms/${pin}/fx/${p.uid}`, { ...(car ? { t: "prog", n: amt } : { t: "steal", amount: amt }), from, prof: true, at: B.now() });
+        B.push(`rooms/${pin}/feed`, { t: B.now(), txt: car || gg.gm === "mercado" ? t("arFRoba", { a: from, n: amt + (car ? " 👟" : " €"), b: p.name }) : "💰 " + t("mdFeedSteal", { name: p.name, n: amt }), big: true }); toast("💰 " + p.name + " −" + amt); }
       return true;
     }
   }

@@ -47,6 +47,15 @@ avs = [a["id"] for a in A.get("normal", []) + A.get("flags", [])]; amiss = [a fo
 ok(f"L2 los {len(avs)} avatares tienen su imagen", not amiss and len(avs) >= 60, amiss)
 ok("L3 ids de avatar únicos y ≤ 12 caracteres (regla de Firebase)", len(set(avs)) == len(avs) and all(len(a) <= 12 for a in avs))
 # 5. textos ES/ET
+# v0.45-b2 (fallos 55 y 57): código que se ha quedado dentro de un comentario al final de la línea: «// texto … S.t += dt; S.x *= .88;»
+tap = []
+for f in sorted(os.listdir(os.path.join(APP, "js"))):
+    if not f.endswith(".js"): continue
+    for n, l in enumerate(rd("js/" + f).splitlines(), 1):
+        m = re.search(r"[;})]\s+//\s(.*)$", l)
+        if m and re.search(r"(?:^|[\s;])[\w$.\[\]]+\s*(?:[+\-*/]?=)\s*[^=>;]+;\s*(?:[\w$.\[\]]+\s*(?:[+\-*/]?=)[^=].*|[\w$.]+\(.*\)\s*);?\s*\}?\s*$", m.group(1)): tap.append(f"{f}:{n} {m.group(1)[-60:]}")
+ok("C1 ningún código tapado por un comentario al final de la línea", not tap, tap[:4])
+
 js = r"""global.window=global; global.I18N={}; const fs=require('fs'), p=require('path'), d=process.argv[1];
 for (const f of fs.readdirSync(p.join(d,'i18n')).sort((a,b)=>(a==='es.js'?-2:a==='et.js'?-1:0)-(b==='es.js'?-2:b==='et.js'?-1:0))) eval(fs.readFileSync(p.join(d,'i18n',f),'utf8'));
 const es=Object.keys(I18N.es||{}), et=new Set(Object.keys(I18N.et||{})); console.log(JSON.stringify({n:es.length, miss:es.filter(k=>!et.has(k))}));"""

@@ -1,0 +1,18 @@
+/* VD Manager · v0.45-b2 · 📋 Tabla (js/tabla.js): tablero y editor. A demanda. Colores, solo por nombre (css/tema.css) */
+.tb-tabla{touch-action:manipulation}.tbt{position:absolute;inset:0;display:flex;flex-direction:column;font-size:var(--tbf);color:var(--ink)}
+.tbt-w{flex:1;min-height:0;overflow:auto;padding:6px;touch-action:pan-x pan-y}
+.tbt-g{display:grid;grid-auto-rows:minmax(max(40px,calc(var(--tbf)*1.85)),1fr);gap:4px;min-height:100%;box-sizing:border-box}
+.tbt-h,.tbt-f,.tbt-d,.tbt-c,.tbt-n{display:flex;align-items:center;justify-content:center;border-radius:10px;padding:2px 6px;text-align:center;line-height:1.1;min-width:0;overflow-wrap:anywhere;box-sizing:border-box}
+.tbt-h{background:var(--sel);color:var(--sI);font-weight:800}.tbt-h.esq:empty{background:transparent}.tbt-f{background:var(--p4);color:var(--p4t);font-weight:700}.tbt-d{background:var(--hu);color:var(--i2);font-weight:600}.tbt-n{background:transparent}
+.tbt-c{background:var(--sf);border:2px dashed var(--lf);padding:0;font-weight:700}.tbt-c.hov{border:3px solid var(--sI);background:var(--sel)}.tbt-sel .tbt-c:not(.ok):not(.bad){border-color:var(--sI)}
+.tbt-c.ok{background:var(--okS);border:2px solid var(--ok);color:var(--ok)}.tbt-c.vis{background:var(--avS);border:2px solid var(--av);color:var(--av)}.tbt-c.bad{border:2px solid var(--bad);background:var(--badS);animation:tbshake .35s}
+.tbt-t small{display:block;font-size:max(12px,.5em);font-weight:600}.tbt-v{width:100%;height:100%;border:0;background:transparent;cursor:pointer;border-radius:8px}
+.tbt-c input{width:100%;height:100%;min-width:0;border:0;background:transparent;text-align:center;font:700 max(16px,1em)/1.1 var(--letra);color:var(--ink);padding:0 4px;border-radius:8px;user-select:text;-webkit-user-select:text}.tbt-c.bad input{color:var(--bad)}
+.tbt-p{flex:0 1 auto;max-height:42%;overflow:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-start;padding:8px;background:var(--hu);border-top:1px solid var(--lf);touch-action:pan-y}
+.tbt-x{min-height:max(44px,calc(var(--tbf)*1.8));padding:2px 14px;border:2px solid var(--lf);border-radius:12px;background:var(--sf);color:var(--ink);font:700 1em/1.1 var(--letra);cursor:grab;box-shadow:0 2px 5px var(--sc);touch-action:none}
+.tbt-c .tbt-x{width:100%;height:100%;min-height:0;box-shadow:none;border:0;background:transparent;padding:0 4px;overflow-wrap:anywhere}.tbt-c.bad .tbt-x{color:var(--bad)}.tbt-x.sel{border-color:var(--sI);background:var(--sel);color:var(--sI);outline:3px solid var(--sI)}.tbt-x.va{opacity:.35}
+.tbt-fan{position:absolute;z-index:90;pointer-events:none;border-color:var(--sI)!important;box-shadow:0 10px 24px var(--sc)!important;cursor:grabbing;margin:0}
+/* editor */
+.tbted{overflow-x:auto;margin:8px 0}.tbted table{border-collapse:separate;border-spacing:4px;min-width:100%}.tbted th,.tbted td{padding:0;text-align:left;vertical-align:middle}.tbted th>span,.tbted td>span{display:flex;align-items:center;gap:2px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+.tbted .field{margin:0;min-width:112px;width:100%;min-height:44px}.tbted span .field{border:0;background:transparent}.tbted .tbtc{font-weight:700}.tbted td>span .btn.icon{opacity:.45;min-width:36px}.tbted td>span.dada{background:var(--hu)}.tbted td>span.dada .btn.icon{opacity:1;background:var(--sel)}
+.tbtvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px;max-height:40vh;overflow:auto}.tbtvs .clopt{min-height:40px}

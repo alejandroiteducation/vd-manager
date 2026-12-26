@@ -1,6 +1,6 @@
 /* VD Manager · Fase 19 · 📰 El mercado: cuatro puestos, precios que suben y bajan y una noticia EN ESPAÑOL que dice (a quien la entiende) hacia dónde va uno de ellos.
    Funciones puras (pruebas/test-rondas.js). Acertar la pregunta trae el periódico, que siempre dice la verdad; fallarla trae el consejo de Don Trampas, que casi siempre miente.
-   MK.nuevo(seed, d) · MK.dia(s, ok) → {p, tx, por, dir, fiable} · MK.compra(s, p, parte) · MK.vende(s, p) · MK.cierra(s) → precios nuevos · MK.total(s) · MK.gana(s) % */
+   MK.nuevo(seed, d) · MK.dia(s, ok) → {p, tx, por, dir, fiable} · MK.compra(s, p, parte) · MK.vende(s, p) · MK.cierra(s) → precios nuevos · MK.total(s) · MK.gana(s) % · MK.quita(s, €) · MK.rata(s) */
 (function (root) {
   "use strict";
   /* RD se busca al usarlo: los archivos a demanda llegan en cualquier orden (si este llegaba antes que rondas.js, el mercado no salía) */
@@ -45,7 +45,11 @@
     s.ks.forEach(k => { const v = precio(s, k), f = t && t.p === k ? t.dir * (.2 + .25 * R("f")) : (R(k) - .48) * .12, w = red(v * (1 + f)); cam[k] = Math.round(100 * (w - v) / v); s.h[k].push(w); if (s.ten[k] && w !== v) ex += s.ten[k] * (w - v) * (w > v ? RD.EF.olfato * (s.d[0] - 1) : -RD.EF.seguro * (s.d[3] - 1)); });
     s.din = Math.max(0, Math.round(s.din + ex)); s.dia++; const b = total(s); return { cam, antes: a, ahora: b, dif: b - a, hoy: t };
   }
+  /* v0.45-b2 · robos: quita paga con la caja y, si no llega, vende del puesto que más vale; siempre quedan MIN € para seguir jugando. rata: se come la mitad del puesto que más vale (sin género, un 10 % de la caja) */
+  const MIN = 200, mayor = s => s.ks.slice().sort((a, b) => s.ten[b] * precio(s, b) - s.ten[a] * precio(s, a))[0];
+  function quita(s, n) { n = Math.max(0, Math.min(Math.round(n), total(s) - MIN)); let g = 0; while (s.din < n && g++ < 20) { const k = mayor(s), v = precio(s, k), u = Math.min(s.ten[k], Math.ceil((n - s.din) / v)); if (!u) break; s.ten[k] -= u; s.din += u * v; } n = Math.min(n, s.din); s.din -= n; return n; }
+  function rata(s) { const k = mayor(s), u = Math.min(Math.ceil(s.ten[k] / 2), Math.floor((total(s) - MIN) / precio(s, k))); if (u > 0) { s.ten[k] -= u; return { k, n: u }; } return { k: null, n: quita(s, s.din * .1) }; }
   const level = s => [2, 2, 3, 2, 3, 4, 3, 4, 4, 5][s.dia % 10];
-  const MK = { P, NOT, TRAMPA, DINERO, DIAS, nuevo, dia, compra, vende, cierra, precio, total, gana, level, _pon: pon };
+  const MK = { P, NOT, TRAMPA, DINERO, DIAS, MIN, quita, rata, nuevo, dia, compra, vende, cierra, precio, total, gana, level, _pon: pon };
   root.MK = MK; if (typeof module !== "undefined" && module.exports) module.exports = MK;
 })(typeof window !== "undefined" ? window : globalThis);

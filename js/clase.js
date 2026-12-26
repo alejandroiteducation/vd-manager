@@ -12,9 +12,11 @@ window.VDClase = function (V) {
   const TB = () => window.TABLERO, LS = () => window.LEERSET;
   const P = p => `teachers/${V.user.uid}/${p}`;
   const vals = o => Array.isArray(o) ? o.filter(x => x != null) : o && typeof o === "object" ? Object.keys(o).sort((a, b) => (+a) - (+b)).map(k => o[k]).filter(x => x != null) : [];
-  const TIPOS = ["relaciona", "clasifica", "ordena", "memory", "marcas", "puzle"];
+  const TIPOS = ["relaciona", "clasifica", "ordena", "memory", "marcas", "puzle", "tabla"];
+  /* v0.45-b2 · 📋 Tabla: el tablero, el editor y sus textos se bajan al usarla (también el alumno, al abrir el enlace) */
+  const tabla = () => window.TABLA ? Promise.resolve() : V.carga("css/tabla.css", "i18n/s45t.js", "js/tabla.js"), conTabla = async k => { if (k !== "tabla") return true; try { await tabla(); return true; } catch (e) { console.error(e); toast(t("loadError"), true); return false; } };
   const IMG = k => k === "marcas" || k === "puzle";                       // 14F-2 «Imagen»: sobre una imagen de fondo
-  const nLab = (k, n) => t(k === "relaciona" || k === "memory" ? "clNPares" : k === "marcas" ? "clNMarcas" : k === "puzle" ? "clNPreg" : "clNElem", { n });
+  const nLab = (k, n) => t(k === "relaciona" || k === "memory" ? "clNPares" : k === "marcas" ? "clNMarcas" : k === "puzle" ? "clNPreg" : k === "tabla" ? "clNHuecos" : "clNElem", { n });
   const ico = k => (TB() && TB().ICO[k]) || "🧲";
   const tName = k => t("clT_" + k);
   const LANGS = ["es", "et", "en", "ru"];
@@ -69,7 +71,7 @@ window.VDClase = function (V) {
   /* ======================= EDITOR (una página) ======================= */
   const E0 = () => ({ t: "" });
   const blank = tipo => tipo === "relaciona" || tipo === "memory" ? { pares: [0, 1, 2].map(() => ({ a: E0(), b: E0() })) } : tipo === "clasifica" ? { grupos: [0, 1].map(() => ({ fondo: E0(), items: [E0(), E0()] })) }
-    : tipo === "marcas" ? { marcas: [], modo: "etiqueta" } : tipo === "puzle" ? { preguntas: [] } : { items: [E0(), E0(), E0()] };
+    : tipo === "marcas" ? { marcas: [], modo: "etiqueta" } : tipo === "puzle" ? { preguntas: [] } : tipo === "tabla" ? { esq: "", cols: ["", ""], filas: [0, 1, 2].map(() => ({ t: "", c: [E0(), E0()] })) } : { items: [E0(), E0(), E0()] };
   /* el editor guarda también las filas vacías mientras se escribe (las quita TABLERO.norm al jugar) */
   function edNorm(tipo, x) {
     const o = TB().norm(tipo, x), keep = (L, f) => vals(L).map(f);
@@ -79,11 +81,12 @@ window.VDClase = function (V) {
     if (tipo === "clasifica") o.grupos = keep(x.grupos, g => ({ fondo: C(g && g.fondo), items: keep(g && g.items, C) }));
     if (tipo === "ordena") o.items = keep(x.items, C);
     if (tipo === "marcas") o.marcas = keep(x.marcas, m => ({ x: m && m.x != null ? +m.x : null, y: m && m.y != null ? +m.y : null, col: (m && +m.col) || 0, c: C(m && m.c) }));      // también las sin colocar
+    if (tipo === "tabla") { o.cols = vals(x.cols).map(c => String(c)); if (!o.cols.length) o.cols = [""]; const en = (f, j) => (f && f.c && f.c[j]) || {}; o.filas = keep(x.filas, f => ({ t: String((f && f.t) || ""), c: o.cols.map((_, j) => Object.assign({ t: String(en(f, j).t || "") }, en(f, j).d ? { d: 1 } : {})) })); if (!o.filas.length) o.filas = [{ t: "", c: o.cols.map(E0) }]; }
     if (tipo === "puzle") o.preguntas = keep(x.preguntas, q => Object.assign({}, q));                                                                       // también las incompletas (no salen al jugar)
     return o;
   }
   async function create(tipo, pre) {
-    if (window.NUEVO && !await NUEVO.salir()) return; pre = pre || {};
+    if (!await conTabla(tipo) || window.NUEVO && !await NUEVO.salir()) return; pre = pre || {};
     ST.ed = { id: null, nid: rid(), tipo, head: { motor: "cl", creacion: "clase", tipo, titulo: pre.titulo || "", desc: "", carpeta: pre.carpeta != null ? pre.carpeta : ST.cur }, x: edNorm(tipo, pre.x || blank(tipo)), st: "", tm: null, dirty: false };
     if (pre.x) ST.ed.dirty = true;
     const E = ST.ed; await goTab(); if (ST.ed !== E) return; if (window.NUEVO) { NUEVO.nuevo("cl", E.nid); render(); } if (pre.x && pre.titulo) save(true);
@@ -92,7 +95,7 @@ window.VDClase = function (V) {
   async function edit(id, o = {}) {
     const h = SETS()[id]; if (!isCl(h)) return; if (window.NUEVO) { const a = NUEVO.abierto(); if (a && a.id !== id && !await NUEVO.salir()) return; }
     let x = null; try { x = await B.get(P("setx/" + id)); } catch (e) { console.error(e); return toast(t("loadError"), true); }
-    ST.ed = { id, tipo: h.tipo, head: Object.assign({}, h), x: edNorm(h.tipo, x || {}), st: "saved", tm: null, dirty: false };
+    if (!await conTabla(h.tipo)) return; ST.ed = { id, tipo: h.tipo, head: Object.assign({}, h), x: edNorm(h.tipo, x || {}), st: "saved", tm: null, dirty: false };
     await goTab(o.push); if (window.NUEVO && ST.ed && ST.ed.id === id) { NUEVO.abre("cl", id); render(); }
   }
   async function goTab(push) { if (V.MAIN() !== "cl") await V.setMain("cl"); else render(); window.scrollTo(0, 0); if (push === false) V.navReplace(); else V.navPush(); }
@@ -161,7 +164,7 @@ window.VDClase = function (V) {
     else if (tp === "clasifica") rows = `<div class="clgroups">${x.grupos.map((g, gi) => `<div class="clgrp c${gi % 8}"><div class="clgh"><b>${esc(t("clGroup"))} ${gi + 1}</b>${casH("grupos." + gi + ".fondo", g.fondo, t("clGroupPh"))}<button class="btn icon" data-gdel="${gi}" aria-label="${esc(t("delete"))}">🗑</button></div>
         ${g.items.map((c, i) => `<div class="clrow" data-grow="${gi}.${i}">${casH("grupos." + gi + ".items." + i, c, t("clItemPh"))}<button class="btn icon" data-gidel="${gi}.${i}" aria-label="${esc(t("delete"))}">🗑</button></div>`).join("")}
         <button class="btn small" data-giadd="${gi}">＋ ${esc(t("clAddItem"))}</button></div>`).join("")}</div><button class="btn small" id="clAddG">＋ ${esc(t("clAddGroup"))}</button>`;
-    else if (IMG(tp)) rows = imgEdHTML(E);
+    else if (IMG(tp)) rows = imgEdHTML(E); else if (tp === "tabla") rows = TABLA.html(E, { t });
     else rows = `<p class="muted" style="margin:4px 0">${esc(t("clOrdH"))}</p><div class="clrows" id="clRows">${x.items.map((c, i) => `<div class="clrow" data-row="${i}"><span class="clnum">${i + 1}</span>${casH("items." + i, c, t("clItemPh"))}
         <span class="clmv"><button class="btn icon" data-up="${i}" aria-label="↑">↑</button><button class="btn icon" data-dn="${i}" aria-label="↓">↓</button><button class="btn icon" data-del="${i}" aria-label="${esc(t("delete"))}">🗑</button></span></div>`).join("")}</div>
       <div class="row"><button class="btn small" id="clAdd">＋ ${esc(t("clAddItem"))}</button><span class="muted" style="font-size:var(--t13)">Ctrl+Enter</span></div>`;
@@ -180,8 +183,9 @@ window.VDClase = function (V) {
       opts.push(selL("fallo", "clO_fallo", x.fallo, [["repite", "clFalloRep"], ["tapada", "clFalloTap"]]));
     }
     if (tp !== "memory" && !IMG(tp) && !(tp === "ordena" && x.modo === "libre")) opts.push(sel("corr", x.corr, [["momento", "clCorrNow"], ["final", "clCorrEnd"]]));
-    if (tp !== "ordena" && !IMG(tp)) opts.push(`<label class="clopt" title="${esc(t("clHideOkH"))}"><input type="checkbox" data-opt="ocultarOk" ${x.ocultarOk ? "checked" : ""}${tp !== "memory" && x.corr === "final" ? " disabled" : ""}> ${esc(t(tp === "clasifica" ? "clHideOkC" : "clHideOk"))}</label>`);
+    if (tp !== "ordena" && tp !== "tabla" && !IMG(tp)) opts.push(`<label class="clopt" title="${esc(t("clHideOkH"))}"><input type="checkbox" data-opt="ocultarOk" ${x.ocultarOk ? "checked" : ""}${tp !== "memory" && x.corr === "final" ? " disabled" : ""}> ${esc(t(tp === "clasifica" ? "clHideOkC" : "clHideOk"))}</label>`);
     opts.push(sel("tam", x.tam, [["S", "clTamS"], ["M", "clTamM"], ["L", "clTamL"]]));
+    if (tp === "tabla") { opts.unshift(selL("modo", "tbModo", x.modo, [["arrastra", "tbArrastra"], ["escribe", "tbEscribe"]])); if (x.modo === "escribe") opts.push(opt("tildes", x.tildes, "b5Tc")); }
     if (tp === "relaciona") { opts.push(sel("orient", x.orient, [["v", "clOrV"], ["h", "clOrH"]])); opts.push(opt("colores", x.colores, "clColores")); }
     if (tp === "clasifica") { opts.push(sel("mostrar", x.mostrar, [["una", "clShowOne"], ["todas", "clShowAll"]])); opts.push(sel("orden", x.orden, [["azar", "clOrdAzar"], ["turnos", "clOrdTurn"]])); }
     if (tp === "ordena") { opts.push(sel("modo", x.modo, [["vertical", "clModeV"], ["horizontal", "clModeH"], ["libre", "clModeL"]])); opts.push(opt("numeros", x.numeros, "clNums")); }
@@ -195,7 +199,7 @@ window.VDClase = function (V) {
       <input class="field w cltitle" id="clEdT" maxlength="80" placeholder="${esc(t("clTitlePh"))}" value="${esc(E.head.titulo || "")}">
       ${miss.length ? `<p class="msg bad" id="clMiss">⚠ ${esc(missTxt(tp, miss))}</p>` : `<p class="msg ok" id="clMiss">✔ ${esc(t("clReady", { n }))}${n >= 30 ? " · " + t("clMany") : ""}</p>`}
       <div class="row cllangs">${two ? `<label>${esc(t("clSideA"))} ${langSel("clLA", x.lados[0])}</label><label>${esc(t("clSideB"))} ${langSel("clLB", x.lados[1])}</label>` : `<label>${esc(t("clLang"))} ${langSel("clLA", x.lados[0])}</label>`}
-        ${tp === "puzle" ? "" : `<button class="btn small" id="clVozA">🗣 ${esc(t(two ? "clVozA" : "clVozAll"))}</button>`}${two ? `<button class="btn small" id="clVozB">🗣 ${esc(t("clVozB"))}</button>` : ""}</div>
+        ${tp === "puzle" || tp === "tabla" ? "" : `<button class="btn small" id="clVozA">🗣 ${esc(t(two ? "clVozA" : "clVozAll"))}</button>`}${two ? `<button class="btn small" id="clVozB">🗣 ${esc(t("clVozB"))}</button>` : ""}</div>
       <details class="cltask"${x.tarea ? " open" : ""}><summary>📝 ${esc(t("clTask"))}</summary><textarea class="field w" id="clTa" maxlength="300" placeholder="${esc(t("clTaskPh"))}">${esc(x.tarea)}</textarea>
         <input class="field w" id="clTaEt" maxlength="300" placeholder="${esc(t("clTaskEtPh"))}" value="${esc(x.tarea_et)}"></details>
       <div class="row clopts">${opts.join("")}</div>
@@ -223,7 +227,7 @@ window.VDClase = function (V) {
     if ($("clVozA")) $("clVozA").onclick = () => vozSide("a"); if ($("clVozB")) $("clVozB").onclick = () => vozSide("b");
     el.querySelectorAll("[data-opt]").forEach(c => c.onchange = () => { x[c.dataset.opt] = c.checked; touch(); });
     el.querySelectorAll("[data-opts]").forEach(c => c.onchange = () => { x[c.dataset.opts] = c.value; touch(); if (["corr", "modo", "zona", "fallo"].includes(c.dataset.opts)) renderEd(); });
-    if (IMG(E.tipo)) wireImgEd(E);
+    if (IMG(E.tipo)) wireImgEd(E); if (E.tipo === "tabla") TABLA.wire(el, E, { touch, renderEd, refreshMiss, confirma: async w => !!await confirmBox(w ? t("nvDelRow", { w }) : t("nvDelRow0"), t("nvSi"), true, t("nvNoB")) && ST.ed === E });
     $("clPlay").onclick = async () => { await save(true); play(E.id ? E.id : { tipo: E.tipo, x: E.x, titulo: E.head.titulo }); };
     $("clPrev").onclick = () => play({ tipo: E.tipo, x: E.x, titulo: E.head.titulo }, { vista: true });
     const mo = $("clMore"); if (mo) mo.onclick = e => { e.stopPropagation(); V.setMenu(mo, E.id); };
@@ -509,11 +513,13 @@ window.VDClase = function (V) {
       if (!txt || !ST.ed) return; return pegarLista(txt);
     }
     if (kind === "f") { const rows = window.VL ? VL.setRows() : []; if (!rows.length) return toast(t("clNoFc"), true);
-      const id = await pickFrom(rows.map(r => ({ id: r.id, name: (r.path ? r.path + " › " : "") + r.name + " (" + r.n + ")" })), "🃏 Flashcards"); if (!id) return; S = window.PLTS ? await PLTS.srcOfFlash(id) : null; }
+      if (E.tipo === "tabla") { const r = await TABLA.elige({ t, openModal, rows }); if (!r || ST.ed !== E || !window.PLTS) return; S = await PLTS.srcOfFlash(r.ids); if (r.verbos) return ponTabla(LS().aActividad(S.src, "tabla", { pal: "es", idioma: S.idioma }), S.titulo); } else {
+      const id = await pickFrom(rows.map(r => ({ id: r.id, name: (r.path ? r.path + " › " : "") + r.name + " (" + r.n + ")" })), "🃏 Flashcards"); if (!id) return; S = window.PLTS ? await PLTS.srcOfFlash(id) : null; } }
     else { const L = Object.entries(SETS()).filter(([, h]) => h && h.motor === "q").map(([id, h]) => ({ id, name: titleOf(h) })).sort((a, b) => ORD.cmp(a.name, b.name)); if (!L.length) return toast(t("clNoSets"), true);
       const id = await pickFrom(L, "🎮 " + t("clASet")); if (!id) return; S = window.PLTS ? await PLTS.srcOfSets(id) : null; }
     if (!S) return; const lg = await langPick(S); if (!lg || !ST.ed) return;
-    const r = LS().aActividad(S.src, E.tipo, Object.assign({ imgOf: V.autoImg, hasImg: V.hasImg, idioma: S.idioma }, lg));
+    const r = LS().aActividad(S.src, E.tipo, Object.assign({ imgOf: V.autoImg, hasImg: V.hasImg, idioma: S.idioma, crear: true }, lg));
+    if (E.tipo === "tabla") return ponTabla(r, S.titulo);
     if (!r.x) return toast(t("clFalta_" + r.falta), true);
     const x = E.x, N = TB().norm(E.tipo, r.x);
     if (E.tipo === "relaciona" || E.tipo === "memory") { const have = new Set(x.pares.map(p => TB().sig(p.a) + "§" + TB().sig(p.b))); x.pares = x.pares.filter(p => !(TB().carta(p.a).t === "" && !p.a.img && !p.b.t && !p.b.img)); N.pares.forEach(p => { if (!have.has(TB().sig(p.a) + "§" + TB().sig(p.b))) x.pares.push(p); }); }
@@ -524,10 +530,15 @@ window.VDClase = function (V) {
     x.lados = N.lados; if (!E.head.titulo && S.titulo) E.head.titulo = S.titulo;
     touch(); renderEd(); toast(t("clImported", { n: TB().cuenta(E.tipo, N) }));
   }
+  /* 📋 lo importado se añade a la tabla: mismas filas, columnas nuevas */
+  function ponTabla(r, titulo) {
+    const E = ST.ed; if (!E) return; if (!r.x) return toast(t("clFalta_" + r.falta), true); TABLA.junta(E.x, r.x); if (!E.head.titulo && titulo) E.head.titulo = titulo; touch(); renderEd(); toast(t("clImported", { n: r.n }));
+  }
   function pegarLista(txt) {
     const E = ST.ed, x = E.x, L = txt.replace(/\r/g, "").split("\n").map(s => s.trim()), sp = s => s.split(/\t|\s;\s|;|\s=\s/).map(v => v.trim());
     let n = 0;
-    if (E.tipo === "relaciona" || E.tipo === "memory") { x.pares = x.pares.filter(p => p.a.t || p.a.img || p.b.t || p.b.img); L.filter(Boolean).forEach(l => { const [a, b] = sp(l); x.pares.push({ a: { t: a || "" }, b: { t: b || "" } }); n++; }); }
+    if (E.tipo === "tabla") { const y = { cols: [], filas: [] }; TABLA.pega(y, txt, -1, -1); n = cuenta("tabla", y); TABLA.junta(x, { esq: y.esq, cols: y.cols, filas: y.filas }); }      // la primera línea, los encabezados
+    else if (E.tipo === "relaciona" || E.tipo === "memory") { x.pares = x.pares.filter(p => p.a.t || p.a.img || p.b.t || p.b.img); L.filter(Boolean).forEach(l => { const [a, b] = sp(l); x.pares.push({ a: { t: a || "" }, b: { t: b || "" } }); n++; }); }
     else if (E.tipo === "clasifica") {           // «GRUPO: a, b, c» · «elemento ; grupo» · bloques «GRUPO:» + líneas
       x.grupos = x.grupos.filter(g => g.items.some(c => c.t || c.img) || g.fondo.t);
       const G = name => { let g = x.grupos.find(q => norm(q.fondo.t) === norm(name)); if (!g) { g = { fondo: { t: name }, items: [] }; x.grupos.push(g); } return g; };
@@ -571,7 +582,7 @@ window.VDClase = function (V) {
   async function play(what, o) {
     o = o || {}; let A = what;
     if (typeof what === "string") { const h = SETS()[what]; if (!isCl(h)) return; let x = null; try { x = await B.get(P("setx/" + what)); } catch (e) { console.error(e); return toast(t("loadError"), true); } A = { id: what, tipo: h.tipo, x: x || {}, titulo: titleOf(h) }; }
-    const miss = TB().valida(A.tipo, A.x); if (miss.length) return toast("⚠ " + missTxt(A.tipo, miss), true);
+    const miss = TB().valida(A.tipo, A.x); if (miss.length) return toast("⚠ " + missTxt(A.tipo, miss), true); if (!await conTabla(A.tipo)) return;
     abrirPantalla(A, Object.assign({ img: imgSrc, aud: id => V.getAud(id), clase: !o.vista && !o.individual }, o));
   }
   function abrirPantalla(A, o) {
@@ -604,7 +615,7 @@ window.VDClase = function (V) {
       onFin: r => final(r),
       tx: (k, p) => t(k, p), preguntar: (q, done, info) => preguntar(q, done, info), adivinar: done => adivinar(done), destapadas: pl.o.destapadas });
     const chk = $("clpCheck"); if (chk) chk.hidden = pl.api.momento() || pl.A.tipo === "memory";
-    $("clpMix").hidden = pl.A.tipo === "memory" || IMG(pl.A.tipo) || (pl.A.tipo === "ordena" && pl.X.modo !== "libre");
+    $("clpMix").hidden = pl.A.tipo === "memory" || IMG(pl.A.tipo) || (pl.A.tipo === "tabla" && pl.X.modo === "escribe") || (pl.A.tipo === "ordena" && pl.X.modo !== "libre");
     pintarTurno(); if (pl.turn) quienSale();
   }
   function reiniciar() { const pl = ST.pl; if (!pl) return; pl.done = false; if (pl.eq) pl.eq = TB().equipos(pl.eq.E.map(e => e.n), pl.penal); if (pl.names.length) pl.turn = TB().turnos(pl.names, Date.now() % 9999); $("clpOver").hidden = true; montarTablero(); }
@@ -688,7 +699,7 @@ window.VDClase = function (V) {
       <div class="clcfgr"><b>${esc(t("clO_tam"))}</b>${["S", "M", "L"].map(k => chip("tam", k, pl.tam, t("clTam" + k))).join("")}</div>
       <div class="clcfgr"><b>${esc(t("clSound"))}</b>${chip("sonido", "1", pl.sonido ? "1" : "0", "🔊 " + t("on"))}${chip("sonido", "0", pl.sonido ? "1" : "0", "🔇 " + t("off"))}</div>
       ${pl.A.tipo !== "memory" && pl.A.tipo !== "puzle" && !(pl.A.tipo === "ordena" && pl.X.modo === "libre") ? `<div class="clcfgr"><b>${esc(t("clO_corr"))}</b>${chip("corr", "momento", pl.eq ? "momento" : pl.corr, t("clCorrNow"))}${pl.eq ? "" : chip("corr", "final", pl.corr, t("clCorrEnd"))}<small class="muted">${esc(t(pl.eq ? "clCorrEq" : "clRestartH"))}</small></div>` : ""}
-      ${pl.A.tipo !== "ordena" && pl.A.tipo !== "puzle" ? `<div class="clcfgr"><b>${esc(t(pl.A.tipo === "clasifica" ? "clHideOkC" : pl.A.tipo === "marcas" ? "clHideOkM" : "clHideOk"))}</b>${chip("hide", "1", pl.ocultarOk ? "1" : "0", t("on"))}${chip("hide", "0", pl.ocultarOk ? "1" : "0", t("off"))}</div>` : ""}
+      ${!["ordena", "puzle", "tabla"].includes(pl.A.tipo) ? `<div class="clcfgr"><b>${esc(t(pl.A.tipo === "clasifica" ? "clHideOkC" : pl.A.tipo === "marcas" ? "clHideOkM" : "clHideOk"))}</b>${chip("hide", "1", pl.ocultarOk ? "1" : "0", t("on"))}${chip("hide", "0", pl.ocultarOk ? "1" : "0", t("off"))}</div>` : ""}
       ${pl.o.individual ? "" : `<h3>👉 ${esc(t("clWho"))}</h3><div class="row"><select class="field" id="clcG"><option value="">— ${esc(t("clWhoNone"))} —</option>${groups.map(g => `<option value="${esc(g.id)}"${pl.gid === g.id ? " selected" : ""}>${esc(g.name)} (${stu.filter(s => s.grp === g.id && !s.blk).length})</option>`).join("")}<option value="_list"${pl.gid === "_list" ? " selected" : ""}>📋 ${esc(t("clWhoList"))}</option></select></div>
       <textarea class="field w" id="clcL" placeholder="${esc(t("clWhoListPh"))}" style="min-height:70px${pl.gid === "_list" ? "" : ";display:none"}">${esc(pl.gid === "_list" ? pl.names.join("\n") : "")}</textarea>
       <h3>👥 ${esc(t("clTeams"))}</h3><div class="clcfgr">${chip("eq", "0", String(pl.eq ? pl.eq.E.length : 0), t("clTeamsNo"))}${[2, 3, 4].map(n => chip("eq", String(n), String(pl.eq ? pl.eq.E.length : 0), String(n))).join("")}</div>
@@ -721,6 +732,7 @@ window.VDClase = function (V) {
     const pl = ST.pl; if (!pl) return; pl.done = true; const X = pl.X, ov = $("clpOver"); clearTimeout(pl.nameT); $("clpName").hidden = true;
     const lab = k => { const mk = /^m(\d+)$/.exec(k); if (mk) { const c = (X.marcas || [])[+mk[1]]; return c ? "📍 " + (+mk[1] + 1) + " · " + (c.c.t || "🖼") : k; }
       const qk = /^q(\d+)$/.exec(k); if (qk) { const q = (X.preguntas || [])[+qk[1]]; return q ? "❓ " + (q.texto || (q.correcta || [])[0] || V.qName(q.tipo)) : k; }
+      const tk = /^c(\d+)\.(\d+)$/.exec(k); if (tk) { const f = X.filas[+tk[1]], c = +tk[2]; return [f.t, X.cols[c]].filter(Boolean).join(" · ") + " → " + f.c[c].t.split("|")[0]; }
       if (k === "adivina") return "💡 " + t("clGuess");
       const m = /^p(-?\d+)$/.exec(k); if (m) { const i = +m[1]; if (pl.A.tipo === "ordena") { const c = X.items[i]; return c ? (c.t || "🖼") : k; } const p = X.pares[i]; return p ? (p.a.t || "🖼") + " ↔ " + (p.b.t || "🖼") : k; }
       const g = /^g(\d+):(.*)$/.exec(k); if (g) { const G = X.grupos[+g[1]]; return (g[2] || "🖼") + " → " + (G ? G.fondo.t || "🖼" : ""); } return k; };
@@ -790,7 +802,7 @@ window.VDClase = function (V) {
     if (!d || !d.tipo || TB().valida(d.tipo, d.x || {}).length) { $("fcBox").innerHTML = `<div class="card center" style="max-width:520px;margin:40px auto"><h1>😕</h1><p style="font-size:var(--t18)">${esc(t("indClosed"))}</p></div>`; return; }
     $("fcBox").innerHTML = `<div class="card center clindst" style="max-width:560px;margin:30px auto"><h1>${ico(d.tipo)} ${esc(d.name || "")}</h1><p style="font-size:var(--t18)">${esc(t("clIndFree"))}</p><p class="muted">${esc(tName(d.tipo))} · ${esc(nLab(d.tipo, d.n || 0))}</p>
       <button class="btn acc big" id="clIndStart">▶ ${esc(t("indStart"))}</button></div>`;
-    $("clIndStart").onclick = () => abrirPantalla({ tipo: d.tipo, x: Object.assign({}, d.x, { corr: "momento" }), titulo: d.name || "" },
+    $("clIndStart").onclick = async () => await conTabla(d.tipo) && abrirPantalla({ tipo: d.tipo, x: Object.assign({}, d.x, { corr: "momento" }), titulo: d.name || "" },
       { individual: true, img: async i => (d.imgs || {})[i] || null, aud: async a => (d.auds || {})[a] || null, onExit: home });
   }
 
@@ -869,6 +881,6 @@ window.VDClase = function (V) {
 
   /* v0.39-b3: si se borra la carpeta abierta en 🧲, se vuelve a la de arriba */
   function folderGone(id, par) { if (ST.cur === id) { ST.cur = par || ""; V.LSset("vdmClFolder", ST.cur); } if (V.MAIN() === "cl" && !ST.ed) render(); }
-  return { nuevoEd, render, create, edit, play, leave, cerrar, editing, folderGone, playing: () => !!ST.pl, navState, navRestore, indModal, indPublish, indRevoke, openInd, section, fromSet, fromFlash, toSet, copyAs, menuExtra, compatibles,
+  return { nuevoEd, render, create, edit, play, leave, cerrar, editing, folderGone, playing: () => !!ST.pl, navState, navRestore, indModal, indPublish, indRevoke, openInd, section, fromSet, fromFlash, toSet, copyAs, menuExtra, compatibles, tabla,
     _ST: ST, label, isCl };
 };

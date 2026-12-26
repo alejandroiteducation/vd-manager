@@ -58,7 +58,7 @@ const es = {
   /* 14B · Sets: lista y creación */
   s14bAll: "Todos", s14bManual: "Sets", s14bTpl: "Plantillas", s14bNoKind: "Aquí no hay sets de este tipo.",
   s14bEmpty: "Todavía no tienes sets. Pulsa «+ Nuevo set» para crear el primero.",
-  s14bAssign: "Asignar", s14bIndiv: "Individual (práctica libre)", s14bCopy: "Copiar", s14bMerge: "Fusionar…", s14bInfo: "Título, descripción y portada",
+  s14bAssign: "Asignar", s14bIndiv: "Individual (práctica libre)", s14bSolo: "Solo", s14bCopy: "Copiar", s14bMerge: "Fusionar…", s14bInfo: "Título, descripción y portada",
   s14bCopied: "Copia creada: «{name}».", s14bMergeT: "Fusionar «{a}» con…", s14bMergeHelp: "Se crea un set nuevo con lo de los dos (los dos sets no cambian). Plantillas: solo del mismo tipo.",
   s14bMergeGo: "Fusionar", s14bMergeNone: "No hay otro set con el que fusionar (otro set, o una plantilla del mismo tipo).", s14bMerged: "Set nuevo «{name}» ({n}). Los dos originales no cambian.",
   s14bDelQ: "¿Borrar «{name}»? Irá a la papelera y podrás restaurarlo durante 15 días.",
@@ -147,7 +147,7 @@ const et = {
   /* 14B · Sets: loend ja loomine */
   s14bAll: "Kõik", s14bManual: "Sets", s14bTpl: "Mallid", s14bNoKind: "Siin pole seda tüüpi sette.",
   s14bEmpty: "Sul pole veel ühtegi setti. Vajuta «+ Uus set», et luua esimene.",
-  s14bAssign: "Määra", s14bIndiv: "Individuaalne (vaba harjutamine)", s14bCopy: "Kopeeri", s14bMerge: "Ühenda…", s14bInfo: "Pealkiri, kirjeldus ja kaanepilt",
+  s14bAssign: "Määra", s14bIndiv: "Individuaalne (vaba harjutamine)", s14bSolo: "Üksi", s14bCopy: "Kopeeri", s14bMerge: "Ühenda…", s14bInfo: "Pealkiri, kirjeldus ja kaanepilt",
   s14bCopied: "Koopia loodud: „{name}”.", s14bMergeT: "Ühenda „{a}” setiga…", s14bMergeHelp: "Luuakse uus set mõlema sisuga (kaks setti ei muutu). Mallid: ainult sama tüüpi.",
   s14bMergeGo: "Ühenda", s14bMergeNone: "Pole teist setti, millega ühendada (teine set või sama tüüpi mall).", s14bMerged: "Uus set „{name}” ({n}). Kaks algset ei muutu.",
   s14bDelQ: "Kas kustutada „{name}”? See läheb prügikasti ja seda saab taastada 15 päeva jooksul.",

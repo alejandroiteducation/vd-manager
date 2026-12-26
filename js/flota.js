@@ -128,10 +128,14 @@
   /* ---------- preguntas: nivel emparejado ---------- */
   /* niveles al azar D1–D5; la pregunta k de cada jugador tiene el nivel lv[k] (el mismo para los dos) */
   const mkLevels = (n, lv) => Array.from({ length: n || 200 }, () => 1 + Math.floor(Math.random() * 5));
+  const T9 = () => (typeof window !== "undefined" ? window : globalThis).TN;
   const levelAt = (m, k) => (m.fl.lv && m.fl.lv[k % m.fl.lv.length]) || 3;
   /* índice de la pregunta (en g.qs): del nivel de ese turno, sin repetir en la partida; el jugador 1 empieza en otra posición para no coincidir */
   function qIndex(m, k, who, nLevelBefore) { return qIndexL(m, levelAt(m, k), who, nLevelBefore); }
-  function qIndexL(m, L, who, nLevelBefore) { const P = (m.fl.pool && m.fl.pool["d" + L]) || []; if (!P.length) return -1; return P[(nLevelBefore * 2 + who) % P.length]; }
+  /* v0.45-b2 (fallo 56): con la palabra de cada pregunta (pool.k) no vuelve la misma palabra hasta que han salido las demás (TN.elige); sin ella, como antes */
+  function qIndexL(m, L, who, nLevelBefore, rq) {
+    if (rq && m.fl.pool && m.fl.pool.k && T9()) { const e = T9().elige(m.fl.pool, "d" + L, nLevelBefore * 2 + who, rq, []); return e ? e.qi : -1; }
+    const P = (m.fl.pool && m.fl.pool["d" + L]) || []; if (!P.length) return -1; return P[(nLevelBefore * 2 + who) % P.length]; }
 
   /* ---------- 🎭 troleadas del profesor (bloque 2, D4) ----------
      Van en el propio partido (m.tr = {id: {to: 0|1, k, n, at}}; n = nº de entradas del registro cuando se lanzó): todos reproducen lo mismo.
@@ -145,7 +149,7 @@
   /* m = {a, b, at, st, fl:{size, rep, pw, nt, dl, first, lv, pool}, bot?, tk?}; fr = lista ordenada de entradas del registro.
      Devuelve {phase, nx, avail, rec:[mapa celda→estado de lo recibido por el 0 y por el 1], sunk:[[barcos hundidos del 0],[…del 1]], st:[estadísticas], pu:[{earned, used}], win, lim, sdn, last} */
   function replay(m, fr, now) {
-    const f = m.fl, size = f.size, S = [mkSt(), mkSt()], rec = [new Map(), new Map()], sunk = [[], []], pu = [{ earned: 0, used: 0 }, { earned: 0, used: 0 }], lvN = [{}, {}];
+    const f = m.fl, size = f.size, S = [mkSt(), mkSt()], rec = [new Map(), new Map()], sunk = [[], []], pu = [{ earned: 0, used: 0 }, { earned: 0, used: 0 }], lvN = [{}, {}], rq = ((m.fl && m.fl.rq0) || []).slice();
     const kk = [0, 0]; let owner = f.first || 0, avail = m.st || 0, win = null, lim = 0, sdn = false, last = null;
     if (!m.st) return { phase: "place", nx: null, avail: 0, rec, sunk, st: S, pu, win: null, lim: 0, sdn: false, last: null, kk };
     fr = fr || [];
@@ -156,6 +160,7 @@
       averias(n);
       const e = fr[n]; if (!e) break; const w = e.by === 1 ? 1 : 0, o = 1 - w, st = S[w], L = clamp(levelAt(m, kk[w]) + mar(w, n, true), 1, 5);
       st.turns++; st.byL[L - 1].n++; if (e.ok) { st.qok++; st.byL[L - 1].ok++; }
+      { const q = qIndexL(m, L, w, lvN[w][L] || 0, rq); if (q >= 0) { rq.push(q); if (rq.length > 80) rq.shift(); } }
       kk[w]++; lvN[w][L] = (lvN[w][L] || 0) + 1;
       let hit = false, impactos = 0;
       if (e.ok && e.pw === "r") { st.pw.r++; pu[w].used++; }
@@ -177,11 +182,11 @@
       }
       owner = (f.rep && e.ok && hit && win === null) ? w : o;
     }
-    if (win !== null) return { phase: "end", nx: null, avail, rec, sunk, st: S, pu, win, lim, sdn, last, kk };
+    if (win !== null) return { phase: "end", nx: null, rq, avail, rec, sunk, st: S, pu, win, lim, sdn, last, kk };
     averias(fr.length);
     const up = mar(owner, fr.length, false), k = kk[owner], L = clamp(levelAt(m, k) + up, 1, 5), nb = lvN[owner][L] || 0;
     const fog = TR.filter(x => x.k === "niebla").map(x => ({ to: x.to === 1 ? 1 : 0, at: x.at || 0 }));
-    return { phase: "play", nx: { who: owner, k, level: L, time: TIME[L - 1], qi: qIndexL(m, L, owner, nb), n: fr.length, ...(up ? { fx: ["marejada"] } : {}) }, avail, rec, sunk, st: S, pu, win: null, lim, sdn, last, kk, fog };
+    return { phase: "play", nx: { who: owner, k, level: L, time: TIME[L - 1], qi: qIndexL(m, L, owner, nb, rq), n: fr.length, ...(up ? { fx: ["marejada"] } : {}) }, avail, rec, sunk, st: S, pu, win: null, lim, sdn, last, kk, fog };
   }
   /* quien lleva más casillas alcanzadas (null = empate) */
   const leader = S => S[0].hit === S[1].hit ? null : S[0].hit > S[1].hit ? 0 : 1;

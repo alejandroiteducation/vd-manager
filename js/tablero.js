@@ -20,10 +20,10 @@
        · siempre «al momento»; «💡 ¿Qué es?» (o.adivinar) = +3 y fin · Historia: o.destapadas (casillas ya abiertas) y res.destapadas */
 (function (root) {
   "use strict";
-  const TIPOS = ["relaciona", "clasifica", "ordena", "memory", "marcas", "puzle"];
+  const TIPOS = ["relaciona", "clasifica", "ordena", "memory", "marcas", "puzle", "tabla"];
   const IMAGEN = ["marcas", "puzle"];                                     // 14F-2: necesitan imagen de fondo
-  const ICO = { relaciona: "🔗", clasifica: "🗂", ordena: "🔢", memory: "🃏", marcas: "📍", puzle: "🖼" };
-  const MIN = { relaciona: 3, clasifica: 2, ordena: 3, memory: 3, marcas: 3, puzle: 4 };
+  const ICO = { relaciona: "🔗", clasifica: "🗂", ordena: "🔢", memory: "🃏", marcas: "📍", puzle: "🖼", tabla: "📋" };
+  const MIN = { relaciona: 3, clasifica: 2, ordena: 3, memory: 3, marcas: 3, puzle: 4, tabla: 4 };
   const ZONA = { S: 5, M: 8, L: 12 };                                     // radio de acierto de una marca, en % del lado menor de la imagen
   const PZMAX = 36;                                                       // casillas del Puzle de preguntas (6 × 6)
   const QMx = () => root.QM || (typeof require !== "undefined" ? (() => { try { return require("./preguntas.js"); } catch (e) { return null; } })() : null);
@@ -81,6 +81,11 @@
       const f = Math.round(+(x.rej && x.rej.f) || 0), c = Math.round(+(x.rej && x.rej.c) || 0); o.rej = f >= 1 && c >= 1 && f * c >= 2 && f <= 6 && c <= 6 ? { f, c } : null;
       o.preguntas = vals(x.preguntas).filter(q => q && typeof q === "object" && q.tipo);
     }
+    /* v0.45-b2 · 📋 Tabla (se juega y se edita con js/tabla.js): {esq, cols: [texto], filas: [{t, c: [{t, d}]}], modo, tildes}. Las filas y columnas vacías no salen */
+    if (tipo === "tabla") {
+      const en = (L, i) => L == null ? null : L[i], C = vals(x.cols).map(str), F = vals(x.filas).map(f => ({ t: str(f && f.t), c: C.map((_, j) => { const z = en(f && f.c, j) || {}; return z.d && str(z.t) ? { t: str(z.t), d: 1 } : { t: str(z.t) }; }) })).filter(f => f.t || f.c.some(z => z.t)), J = C.map((_, j) => j).filter(j => C[j] || F.some(f => f.c[j].t));
+      o.modo = x.modo === "escribe" ? "escribe" : "arrastra"; o.tildes = !!x.tildes; o.esq = str(x.esq); o.cols = J.map(j => C[j]); o.filas = F.map(f => ({ t: f.t, c: J.map(j => f.c[j]) }));
+    }
     return o;
   }
   const pct = v => { if (v == null || v === "" || isNaN(+v)) return null; return Math.round(Math.max(0, Math.min(100, +v)) * 10) / 10; };
@@ -92,7 +97,7 @@
     if (tipo === "clasifica") return vals(x.grupos).reduce((a, g) => a + vals(g && g.items).length, 0);
     if (tipo === "ordena") return vals(x.items).length;
     if (tipo === "marcas") return vals(x.marcas).length;
-    if (tipo === "puzle") return vals(x.preguntas).length; return 0;
+    if (tipo === "puzle") return vals(x.preguntas).length; if (tipo === "tabla") return norm("tabla", x).filas.reduce((a, f) => a + f.c.filter(z => z.t && !z.d).length, 0); return 0;
   }
   /* qué falta para jugar (fase14f.md G5): [] = se puede jugar */
   function valida(tipo, x) {
@@ -113,6 +118,7 @@
       if (!o.fondo) out.push("imagen");
       if (pzValidas(o.preguntas).length < MIN.puzle) out.push("min");                    // las incompletas no bloquean: no salen (el editor avisa)
     }
+    else if (tipo === "tabla") { if (cuenta("tabla", x) < MIN.tabla) out.push("min"); if (o.cols.length > 1 && o.cols.some(c => !c)) out.push("cols"); if (o.filas.some(f => !f.t)) out.push("filas"); }
     else out.push("tipo");
     return out;
   }
@@ -249,7 +255,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   function montar(el, act, o) {
-    if (act && IMAGEN.includes(act.tipo)) return montarImagen(el, act, o || {});
+    if (act && IMAGEN.includes(act.tipo)) return montarImagen(el, act, o || {}); if (act && act.tipo === "tabla") return root.TABLA.montar(el, act, o || {});
     o = o || {}; const tipo = act.tipo, X = norm(tipo, act.x), seed0 = o.semilla || (Date.now() % 100000) + 1;
     if (o.ocultarOk != null) X.ocultarOk = !!o.ocultarOk;
     const corr = o.corr || X.corr, tam = o.tam || X.tam, sonido = o.sonido != null ? o.sonido : X.sonido;
@@ -483,7 +489,7 @@
     }
     function ampliar(f) {
       const im = f.el.querySelector(".tb-im img"); if (!im || !im.src) return;
-      zoom.innerHTML = `<img alt="" src="${im.src}">${f.ok && f.c.t ? `<div>${esc(f.c.t)}</div>` : ""}`;      // b6 (G4): la palabra solo si ya está resuelta zoom.hidden = false; zoom.onclick = () => { zoom.hidden = true; zoom.innerHTML = ""; };
+      zoom.innerHTML = `<img alt="" src="${im.src}">${f.st === "ok" && f.c.t ? `<div>${esc(f.c.t)}</div>` : ""}`; zoom.hidden = false; zoom.onclick = () => { zoom.hidden = true; zoom.innerHTML = ""; };      // b6 (G4): la palabra solo si ya está resuelta · fallo 55: el resto de la línea había quedado dentro del comentario
     }
     area.addEventListener("pointerdown", down); area.addEventListener("pointermove", move); area.addEventListener("pointerup", up); area.addEventListener("pointercancel", up);
 

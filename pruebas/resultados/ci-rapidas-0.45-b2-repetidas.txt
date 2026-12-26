@@ -1,0 +1,81 @@
+VD Manager · pruebas (rapidas) · versión 0.45-b2 · sello d89ca32 · commit 9e95c6f · 2026-12-26 09:52 UTC
+✔ Sello de los archivos: d89ca32 · index.html: d89ca32 · sw.js: d89ca32
+✔ Chromium 159.0.8154.112
+
+════════ Estático: sintaxis, JSON, versión, enlaces, textos ════════
+PASS S1 sintaxis de todos los js/ e i18n/
+PASS S2 sintaxis del script de index.html
+PASS S3 sintaxis de sw.js
+PASS J database.rules.json es JSON válido
+PASS J manifest.webmanifest es JSON válido
+PASS J data/a-mi-burro.json es JSON válido
+PASS J js/avatars.js se lee
+PASS V1 versión de sw.js = APP_VERSION
+PASS V2 DESPLIEGUE.md habla de esta versión
+PASS V3 el pie de página sale de APP_VERSION (+ sello y «🧪 prueba»)
+PASS V4 sello de los archivos (d89ca32) = el de index.html y sw.js
+PASS V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN y sus parches -bN.N)
+PASS L1 los 127 archivos enlazados en index.html existen
+PASS L2 los 67 avatares tienen su imagen
+PASS L3 ids de avatar únicos y ≤ 12 caracteres (regla de Firebase)
+PASS C1 ningún código tapado por un comentario al final de la línea
+PASS T1 textos: las 5129 claves en español también en estonio
+PASS T2 textos: las 5129 claves en español también en inglés, con las mismas variables
+
+18/18 correctas
+
+════════ v0.45-b2 · 📋 Tabla sin pantalla (datos, corrección, listas de verbos, Excel) y robos de El mercado ════════
+PASS norm: quita la fila y la columna vacías y conserva el modelo
+PASS cuenta: las casillas con hueco (sin la ya puesta)
+PASS valida: mínimo de 4, columnas y filas sin nombre
+PASS como lo devuelve Firebase (listas como objetos)
+PASS escribir: bien, con o sin el encabezado, mayúsculas y punto
+PASS escribir: mal
+PASS escribir: la tilde avisa, y si cuentan es fallo; la ñ nunca es una tilde
+PASS escribir: varias válidas
+PASS arrastrar: lo igual vale en las dos casillas; hablo y habló, no
+PASS tres listas de verbos: una fila por persona y una columna por verbo
+PASS afirmativo y negativo: dos columnas
+PASS como gustar: gusta y gustan
+PASS listas con personas distintas: la casilla que falta queda vacía
+PASS una lista de palabras no se juega sola como tabla
+PASS pero al crear sale palabra y pareja
+PASS tabla → preguntas de un set
+PASS juntar: las filas con el mismo nombre se unen
+PASS pegar de Excel, con encabezados
+PASS pegar en una casilla: crecen filas y columnas
+PASS robar en El mercado: se lleva justo lo que dice, vende género si no hay caja y siempre quedan 200 € (400 casos)
+PASS con 200 € no se roba nada
+
+21/21 correctas
+
+════════ 13.0 · sin conexión ════════
+PASS F0 el diccionario existe y no está en SHELL (los alumnos no lo descargan); fuera de SHELL solo van, además, escenarios y letras (v0.44) y los juegos nuevos (v0.45)
+PASS F1 SHELL tiene todos los archivos de la app
+PASS F2 SHELL no tiene archivos que no existen
+PASS F3 versión del SW = APP_VERSION
+PASS F4 guardado dentro de waitUntil y sin tragarse errores en la instalación
+PASS S1 SW controla la página
+PASS S2 instalación limpia: la caché tiene TODA la app
+PASS S3 sin servidor → pantalla «Sin conexión» con qué funciona y Reintentar
+PASS S4 modo avión: la app abre desde la caché (textos e idiomas cargados)
+PASS S5 modo avión: los avatares y los js salen de la caché
+PASS S6 modo avión con un enlace ?pin=…: abre igual
+PASS S7 sin copias por parámetros en la caché
+PASS S8 al volver la red, se recarga sola
+PASS N1 con conexión no hay barra
+PASS N2 se cae la red → «Sin conexión… No cierres la app»
+PASS N3 vuelve → «Conexión recuperada» y se va sola
+PASS N4 la barra desaparece
+
+Errores de página: ninguno
+
+17/17 correctas
+
+════════ RESUMEN (rapidas) · versión 0.45-b2 · sello d89ca32 ════════
+✔ | Estático: sintaxis, JSON, versión, enlaces, textos | 18/18 correctas | 3 s
+✔ | v0.45-b2 · 📋 Tabla sin pantalla (datos, corrección, listas de verbos, Excel) y robos de El mercado | 21/21 correctas | 0 s
+✔ | 13.0 · sin conexión | 17/17 correctas | 16 s
+
+3 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN

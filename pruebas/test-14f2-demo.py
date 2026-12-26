@@ -149,7 +149,7 @@ def run_b():
         # ---------- B. imagen de fondo ----------
         go_cl(p); p.click("#clNew"); p.wait_for_selector("[data-clt]")
         ts = p.eval_on_selector_all("[data-clt]", "bs => bs.map(b => b.dataset.clt)")
-        ok("B1 «Nueva actividad»: los 6 tipos (📍 Marcas en imagen y 🖼 Puzle de preguntas al final)", ts == ["relaciona", "clasifica", "ordena", "memory", "marcas", "puzle"] and "Marcas en imagen" in p.inner_text("#mbox") and "Puzle de preguntas" in p.inner_text("#mbox"), ts)
+        ok("B1 «Nueva actividad»: los 7 tipos (📍 Marcas en imagen, 🖼 Puzle de preguntas y 📋 Tabla al final)", ts == ["relaciona", "clasifica", "ordena", "memory", "marcas", "puzle", "tabla"] and "Marcas en imagen" in p.inner_text("#mbox") and "Puzle de preguntas" in p.inner_text("#mbox"), ts)
         p.locator("[data-clt=marcas]").click(); p.wait_for_selector("#clEdT"); p.fill("#clEdT", "Ciudades de España"); p.wait_for_timeout(900)
         ok("B2 editor de 📍: sin imagen todavía, botón grande «Elegir la imagen de fondo» y ▶ desactivado", vis(p, "#clFondoB") and p.locator("#clPlay[disabled]").count() == 1 and "falta la imagen" in p.inner_text("#clMiss"))
         fondo_upload(p, "/tmp/vdm-mapa.png")

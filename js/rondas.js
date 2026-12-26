@@ -57,7 +57,7 @@
     }
     if (ev.pts) { s.g[a] += ev.pts; s.st[a].gol++; } else if (/parada|milagro|tapon/.test(ev.how)) s.st[b].par++;
     ev.g = s.g.slice(); s.i++;
-    if (s._pk) { s.ptr[nx.key] = s._pk.pos + 1; s.rq = s.rq.concat(s._pk.qi).slice(-12); s._pk = null; }
+    if (s._pk) { s.ptr[nx.key] = s._pk.pos + 1; s.rq = s.rq.concat(s._pk.qi).slice(-TN.RQ); s._pk = null; }
     if (s.i % 2 === 0) {
       const fin = s.k === "fut" ? s.i >= s.to * 2 : Math.max(...s.g) >= s.to, tope = s.i >= (s.k === "fut" ? s.to * 2 + 20 : TOPE_R);
       if (fin && s.g[0] !== s.g[1]) s.win = s.g[0] > s.g[1] ? 0 : 1; else if (tope) s.win = lider(s);

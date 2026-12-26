@@ -341,7 +341,7 @@ window.VDGame = function (V) {
     rit: "dir", n: 15, timer: 20, tmode: "card", min: 3, speed: true, combo: true, troll: false, sfx: true, voice: false, nTeams: 2,
     ord: "rand", nAll: false, show: "all", late: true, pistas: true, tc: false,      // b5: tc = «Las tildes cuentan» · 14D: orden, «todas», mostrar si acierta, unirse tarde, pistas
     dtm: "nivel",                                                                    // 14D·b2: tiempo en Tenis y Flota (nivel = el del nivel, con mínimo por tamaño · q = el de cada pregunta)
-    boss: { emo: "👹", name: "", diff: "med", ctrl: "cpu" }, duel: { n: 7, timer: 20 }, ko: { type: "A", fanTroll: true, fanInt: "med" }, tn: { f: "g1", bot: "med", mode: "pairs", xm: "auto", xb: [], lim: 4 }, fl: { size: 8, bot: "med", mode: "pairs", rep: false, pw: true, nt: false, auto: false, lim: 4, limD: 0 }, ar: { fut: 5, bas: 7, mode: "pairs", bot: "med", ig: false, lim: 4 }, league: "", title: "" };
+    boss: { emo: "👹", name: "", diff: "med", ctrl: "cpu" }, duel: { n: 7, timer: 20 }, ko: { type: "A", fanTroll: true, fanInt: "med" }, tn: { f: "g1", bot: "med", mode: "pairs", xm: "auto", xb: [], lim: 4 }, fl: { size: 8, bot: "med", mode: "pairs", rep: false, pw: true, nt: false, auto: false, lim: 4, limD: 0 }, ar: { fut: 5, bas: 7, mode: "pairs", bot: "med", ig: false, rob: true, lim: 4 }, league: "", title: "" };
   const clone = o => JSON.parse(JSON.stringify(o));
   let SU = null, SUact = null;                     // configuración en pantalla · actividad de la biblioteca que se está editando
   const CARDS = {};                                // fichas de los bancos (se cargan al marcarlos)
@@ -721,6 +721,7 @@ window.VDGame = function (V) {
   }
   /* ---------- Fase 19: Fútbol y Baloncesto (partido), y «todos iguales» en todos los juegos nuevos ---------- */
   const igBox = () => `<div class="row"><label title="${esc(t("arIgH"))}"><input type="checkbox" id="suArIg" ${SU.ar.ig ? "checked" : ""}> ⚖ ${esc(t("arIg"))}</label><span class="muted" style="font-size:var(--t14)">${esc(t("arIgH"))}</span></div>`;
+  const robBox = () => `<div class="row"><label title="${esc(t("arRobH"))}"><input type="checkbox" id="suArRob" ${SU.ar.rob !== false ? "checked" : ""}> 🎁 ${esc(t("arRob"))}</label><span class="muted" style="font-size:var(--t14)">${esc(t(["invasion", "zombies"].includes(SU.game) ? "arRobD" : "arRobH"))}</span></div>`;      // v0.45-b2: cajas y robos entre alumnos en los juegos de toda la clase
   function arOptions() {
     const A = SU.ar, m = SU.mod, k = RDK[SU.game];
     return `<div class="row">${esc(t(k === "fut" ? "arToF" : "arToB"))}: ${(k === "fut" ? [3, 5] : [7, 11, 15]).map(x => `<button class="tgl big${+A[k] === x ? " on" : ""}" data-aro="${x}">${x}<small>${esc(t(k === "fut" ? "arToFh" : "arToBh", { n: x }))}</small></button>`).join("")}</div>
@@ -779,7 +780,7 @@ window.VDGame = function (V) {
       <p class="muted" style="font-size:var(--t13);margin:2px 0">${esc(t((mo && SU.tmode === "card" ? "jgTmH_" : "tmoh_") + SU.tmode))}</p>`;
   }
   /* 7B: Rapidez, Combos y Troleo salen en el menú normal (el troleo solo donde vale: no en jefe, partido ni eliminatorias) */
-  const extraToggles = () => MG(SU.game) ? `<p class="muted" style="font-size:var(--t14)">${esc(t(RDK[SU.game] ? "arExtras" : SU.game === "flota" ? "flExtras" : "tnExtras"))}</p>` : GAMES[SU.game].ar ? `<p class="muted" style="font-size:var(--t14)">${esc(t(SU.mod === "boss" ? "arExtras" : "arReg_" + SU.game))}</p>${igBox()}` : `<div class="row">
+  const extraToggles = () => MG(SU.game) ? `<p class="muted" style="font-size:var(--t14)">${esc(t(RDK[SU.game] ? "arExtras" : SU.game === "flota" ? "flExtras" : "tnExtras"))}</p>` : GAMES[SU.game].ar ? `<p class="muted" style="font-size:var(--t14)">${esc(t(SU.mod === "boss" ? "arExtras" : "arReg_" + SU.game))}</p>${igBox()}${robBox()}` : `<div class="row">
       <label><input type="checkbox" id="suSpeed" ${SU.speed ? "checked" : ""}> ⚡ ${esc(t("optSpeed"))}</label>
       <label><input type="checkbox" id="suCombo" ${SU.combo ? "checked" : ""}> 🔥 ${esc(t("optCombo"))}</label>
       ${["ffa", "teams", "league"].includes(SU.mod) && SU.game !== "tenis" ? `<label><input type="checkbox" id="suTroll" ${SU.troll ? "checked" : ""}> 🌀 ${esc(t("optTroll"))}</label>` : ""}
@@ -797,7 +798,7 @@ window.VDGame = function (V) {
     if ($("suTl")) SU.tn.lim = clamp(num(v("suTl"), 4), 2, 10);
     if ($("suFlTl")) SU.fl.lim = clamp(num(v("suFlTl"), 4), 2, 10);
     if ($("suFlTd")) { const x = num(v("suFlTd"), 0); SU.fl.limD = x <= 0 ? 0 : clamp(x, 2, 10); }   // 10C: límite del Partido amistoso (0 = sin límite)
-    if ($("suArTl")) SU.ar.lim = clamp(num(v("suArTl"), 4), 2, 10); if ($("suArIg")) SU.ar.ig = c("suArIg");
+    if ($("suArTl")) SU.ar.lim = clamp(num(v("suArTl"), 4), 2, 10); if ($("suArIg")) SU.ar.ig = c("suArIg"); if ($("suArRob")) SU.ar.rob = c("suArRob");
     if ($("suFlRep")) SU.fl.rep = c("suFlRep"); if ($("suFlPw")) SU.fl.pw = c("suFlPw"); if ($("suFlNt")) SU.fl.nt = c("suFlNt"); if ($("suFlAuto")) SU.fl.auto = c("suFlAuto");
     if ($("suDn")) SU.duel.n = clamp(num(v("suDn"), 7), 3, 20); if ($("suDt")) SU.duel.timer = clamp(num(v("suDt"), 20), 5, 120); if ($("suDt")) SU.duel.tq = !!($("suTq") && $("suTq").checked);
     if ($("suMin")) SU.min = clamp(num(v("suMin"), 3), 1, 30); if ($("suN")) SU.n = clamp(num(v("suN"), 15), 3, 100); if ($("suT")) SU.timer = clamp(num(v("suT"), 20), 5, 300);
@@ -910,7 +911,7 @@ window.VDGame = function (V) {
     const gimg = {}, iv = {}; for (const id of ids) { const d = await V.getImg(id); if (d) gimg[id] = d; const v = V.imgV ? V.imgV(id) : 0; if (v) iv[id] = v; }   // 13.0: iv = versión (reencuadre) para la caché del alumno
     const gaud = {}; if (motor) for (const id of MC.auds) { try { const d = V.getAud ? await V.getAud(id) : null; if (d) gaud[id] = d; } catch (e) { console.error(e); } }   // 14D: audios grabados (los alumnos los oyen)
     const tnLg = (tenis || flota || rondas) && S.mod === "league";           // Liga con Tenis: es un Partido (parejas) cuyo resultado puntúa en la liga (3 victoria / 1 derrota / 0 incomparecencia)
-    const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed && !(arc && S.mod !== "boss"), combo: !!S.combo && !(arc && S.mod !== "boss"), ...(arc || tenis ? { ig: !!S.ar.ig } : {}),
+    const game = { bkIds: selBanks().slice(), id: rid(), at: now, st: "lobby", gm: gameOf(S), mod: tnLg ? "duel" : S.mod, rit: needsRit(S.mod) && !tnLg ? S.rit : "duel", n: S.n, timer: S.tmode === "fixed" ? S.timer : 0, min: S.min, speed: !!S.speed && !(arc && S.mod !== "boss"), combo: !!S.combo && !(arc && S.mod !== "boss"), ...(arc || tenis ? { ig: !!S.ar.ig } : {}), ...(arc && !rondas && S.ar.rob !== false ? { rob: 1 } : {}),
       troll: !!S.troll && ["ffa", "teams", "league"].includes(S.mod) && !tenis && !flota && !arc, bt: !!S.troll && S.mod === "boss" && S.boss.ctrl === "teacher", sfx: !!S.sfx, voice: !!S.voice, title: S.title || "", types, qs, imgs: [...ids], ...(Object.keys(iv).length ? { iv } : {}),
       banks: selBanks().map(id => V.banks()[id].name),
       ...(motor ? { motor: 1, ...(S.rit === "race" && needsRit(S.mod) && !tnLg && !MG(S.game) ? { goal: Math.min(qs.length, S.nAll ? MC.base : S.n) } : {}), ord: S.ord === "set" ? "set" : "rand", show: S.show || "all", late: S.late !== false, pistas: S.pistas !== false, tc: S.tc === true, tipos: MC.tipos, ...(GAMES[S.game].wheel ? { wheel: 1 } : {}), ...(GAMES[S.game].pick ? { pick: 1 } : {}), ...(MC.auds.length ? { auds: MC.auds } : {}),
@@ -983,7 +984,7 @@ window.VDGame = function (V) {
   let ARV = null, arWait = null; const arGo = () => { if (H.mode === "game" && G()) scheduleHost(); if (MS) duelView(); if (PS) { arAlumno(); hud(); } };
   function AV() {
     if (ARV) return ARV; if (!arWait) arWait = V.jugador().then(() => { ARC.sonido({ get on() { const g = (MS || PS || {}).g || G(); return SND.on && !(g && g.sfx === false); }, get vol() { return SND.vol; } });
-      ARV = ARJ.vivo({ MS: () => MS, PS: () => PS, R, G, H, PIN, EN, ents, pName, pNameP, setH, tnQ, showOf, solutionHTML, renderQ, say, backBtn, wireBack, isRight, givenOf, duelLog, sfx, myM, shotSec, duelView: () => duelView(), confetti, gtoast, tkBack, tkNew, curPlayers, psRank, goalOf, saveMe: () => saveMe(), hud: () => hud() }); arGo(); }).catch(e => { console.error(e); arWait = null; if (!AV._av) { AV._av = 1; gtoast("📡 " + esc(t("arNoCarga")), "bad"); } setTimeout(arGo, 8000); });
+      ARV = ARJ.vivo({ MS: () => MS, PS: () => PS, R, G, H, PIN, EN, ents, pName, pNameP, setH, tnQ, showOf, solutionHTML, renderQ, say, backBtn, wireBack, isRight, givenOf, duelLog, sfx, myM, shotSec, duelView: () => duelView(), confetti, gtoast, tkBack, tkNew, curPlayers, psRank, goalOf, saveMe: () => saveMe(), hud: () => hud(), sendFx, feed, ponProg, JAMS }); arGo(); }).catch(e => { console.error(e); arWait = null; if (!AV._av) { AV._av = 1; gtoast("📡 " + esc(t("arNoCarga")), "bad"); } setTimeout(arGo, 8000); });
     return null;
   }
   const arProfe = g => { if (!AR2(g)) return; const b = $("arProf"), A = AV(); if (b && A) A.profe(g, b); };
@@ -1063,7 +1064,7 @@ window.VDGame = function (V) {
     if (g.mod === "boss") {
       const f = { easy: .30, med: .40, hard: .50 }[g.boss.diff] || .4, n = Math.max(1, pl.length);
       const perQ = g.rit === "dir" ? 1000 : 100 * (g.speed ? 1.2 : 1), qn = g.rit === "dir" ? g.qs.length : g.min * 7;
-      upd.boss = { ...g.boss, hp: Math.max(500, Math.round(n * qn * perQ * f / 50) * 50), chp: 100, cd: 0, hl: 0, heals: 0, shU: 0, fu: 0, log: null };
+      upd.boss = { ...g.boss, hp: Math.max(500, Math.round(n * qn * perQ * f * (g.rob ? 1.1 : 1) / 50) * 50), chp: 100, cd: 0, hl: 0, heals: 0, shU: 0, fu: 0, log: null };
     }
     if (g.mod === "duel") Object.assign(upd, duelPairs(g, pl.map(p => p.uid), 1, startAt));
     if (g.mod === "ko") Object.assign(upd, koInit(g, pl.map(p => p.uid), startAt));
@@ -1293,7 +1294,7 @@ window.VDGame = function (V) {
   const isTroll = () => PS && PS.g.troll;                                        // b7: troll = 🌀 Interferencias (solo eventos; sin cofres)
   const isPick = () => PS && PS.g.pick;                                          // b7: 🎁 Pick a Box (cajas tras cada acierto)
   const pIn = () => $("sPlay").classList.contains("on");
-  function psNode() { return { score: PS.score, cor: PS.cor, wr: PS.wr, str: PS.str, best: PS.best, prog: PS.solved.size, ms: PS.ms, na: PS.na, fin: PS.fin || null, hit: PS.hit || null, dmg: PS.dmg || 0, name: PS.name }; }
+  function psNode() { return { score: PS.score, cor: PS.cor, wr: PS.wr, str: PS.str, best: PS.best, prog: PS.solved.size, ms: PS.ms, na: PS.na, fin: PS.fin || null, hit: PS.hit || null, dmg: PS.dmg || 0, ...(PS.mu != null ? { mu: PS.mu } : {}), name: PS.name }; }
   const saveMe = () => B.update(`rooms/${PS.pin}/sc/${PS.uid}`, psNode());
   /* v0.42-b1.2: el aviso lleva la clave (k) y los datos (v), y cada pantalla lo escribe en su idioma; txt se queda para una web anterior */
   const feed = (k, v, big) => B.push(`rooms/${PS.pin}/feed`, { t: B.now(), txt: t(k, v), k, v, big: !!big });
@@ -1312,12 +1313,13 @@ window.VDGame = function (V) {
     IMGS.pin = pin; IMGS.src = null; IMGS.aud = null; IMGS.iv = undefined; try { IMGS.owner = await B.get(`rooms/${pin}/owner`) || ""; } catch (e) {}
     vqStudentEnv();                                                             // 14D: imágenes y audios de la pieza común desde la sala
     try {
-      const mine = await B.get(`rooms/${pin}/sc/${uid}`); if (mine) Object.assign(PS, { score: mine.score || 0, cor: mine.cor || 0, wr: mine.wr || 0, str: mine.str || 0, best: mine.best || 0, ms: mine.ms || 0, na: mine.na || 0, fin: mine.fin || null, dmg: mine.dmg || 0 });
+      const mine = await B.get(`rooms/${pin}/sc/${uid}`); if (mine) Object.assign(PS, { score: mine.score || 0, cor: mine.cor || 0, wr: mine.wr || 0, str: mine.str || 0, best: mine.best || 0, ms: mine.ms || 0, na: mine.na || 0, fin: mine.fin || null, dmg: mine.dmg || 0, ...(mine.mu != null ? { mu: mine.mu } : {}) });
       const prev = await B.get(`rooms/${pin}/ans/${uid}`);
       if (prev) Object.keys(prev).sort().forEach(id => { const a = prev[id]; const q = a.k != null ? g.qs[a.k] : null;
         if (a.ok && a.k != null && g.rit === "race") PS.solved.add(a.k);
         if (a.k != null && g.rit === "dir") PS.applied.add(a.k);
         if (q) PS.log.push({ q, k: a.k, given: parseGv(q, a.gv), gt: a.g, ok: !!a.ok, ms: a.ms || 0 }); });
+      if (g.rob && g.rit === "race" && mine) ponProg(mine.prog || 0);            // v0.45-b2: al recargar vuelven también las zancadas robadas
     } catch (e) { console.error(e); }
     if (PS.dp && me().stu) { try { const m = await B.get("uidmap/" + uid); if (m && m.sid && PS) PS.sid = m.sid; } catch (e) {} }     // cromos de clase con perfil (Fase 5D)
     PS.pk = QG.picker(g.qs);                                     // sorteo por alumno (Fase 4); tras recargar se reconstruye con lo ya contestado
@@ -1505,7 +1507,7 @@ window.VDGame = function (V) {
     afterStreaks(ok); hud(); if (g.sfx && sh !== "none") sfx(ok ? "ok" : "bad");
     const after = async () => { if (!PS || PS.over) return;
       if (cro) { const c = await cro; if (!PS || PS.over) return; await showCromo(c, !PS.sid); if (!PS || PS.over) return; }
-      if (PS.ar) { const p = PS; await p.ar.tras(true, ms); if (PS !== p || p.over) return; return finished ? finishRace() : nextQ(); }
+      if (PS.ar) { const p = PS; await p.ar.tras(true, ms); if (PS !== p || p.over) return; if (finished) return finishRace(); return tocaCaja() ? openChest(() => nextQ(), p.ar.robos) : nextQ(); }
       if (isPick()) openChest(() => nextQ()); else if (dr.fill) { hud(); dopaPick(PS.dp, () => { hud(); nextQ(); }); } else nextQ(); };
     if (sh === "none") {                                                         // 14D · «mostrar si acierta» = nada: «respuesta guardada»
       renderQ($("qBox"), q, PS.st, { interactive: false }); $("qFeedback").className = "on"; $("qFeedback").innerHTML = sentHTML();
@@ -1615,7 +1617,7 @@ window.VDGame = function (V) {
     renderQ($("qBox"), q, PS.st, { interactive: false, reveal: sh === "all" });
     $("qFeedback").className = "on";
     if (ok) { $("qFeedback").innerHTML = verdictHTML(q, true, pend.given, pts, (wm > 1 ? "🎡 ×" + wm + " · " : "") + (pw === "x2" ? "✖️2 · " : "") + (dmg ? "💥 −" + dmg + " " + esc(g.boss.name) : (g.combo && PS.str >= 3 ? "🔥 " + esc(t("streakOf", { n: PS.str })) + " (×" + multOf(PS.str, true) + ")" : "")), sh !== "all");
-      if (PS.ar) PS.ar.tras(true, ms, true);
+      if (PS.ar) { const p = PS; p.ar.tras(true, ms, true).then(() => { if (PS === p && !p.over && tocaCaja() && p.g.cur && p.g.cur.k === k && p.g.cur.st === "closed") openChest(() => {}, p.ar.robos); }); }
       if (isPick()) setTimeout(() => { if (PS && PS.g.cur && PS.g.cur.k === k && PS.g.cur.st === "closed") openChest(() => {}); }, 900); }
     else if (pend) { if (PS.ar) PS.ar.falla(); $("qFeedback").innerHTML = verdictHTML(q, false, pend.given, pts, "", sh !== "all"); if (sh === "all") sugPon(q, pend.given, k); }
     else $("qFeedback").innerHTML = `<div class="verdict bad">⏰ ${esc(t("noAnswerYou"))}</div>${sh === "all" ? solutionHTML(q) : ""}`;
@@ -1648,7 +1650,9 @@ window.VDGame = function (V) {
   const WHO = [["elige", 60], ["azar", 10], ["lider", 30]];                       // a quién: lo elige el alumno (8 s; si no, el líder) · al azar · el líder
   const roll = L => { let r = Math.random() * 100; for (const [k, w] of L) { if ((r -= w) < 0) return k; } return L[0][0]; };
   const COOLDOWN = 10000;
-  const rollChest = () => roll(CHEST);
+  const tocaCaja = () => !!(PS.g.rob && PS.ar && PS.ar.robos && PS.cor > 0 && PS.cor % PS.ar.robos.cada === 0);      // v0.45-b2: en los juegos de toda la clase (game.rob), una caja cada 2 o 3 aciertos (js/juegos.js)
+  /* carrera: dejar el progreso en n quitando aciertos (la pregunta puede volver) o añadiendo zancadas ganadas («+1», «+2»…) */
+  function ponProg(n) { const L = [...PS.solved]; while (PS.solved.size > n) PS.solved.delete(L.pop()); for (let i = 1; PS.solved.size < n; i++) PS.solved.add("+" + i); }
   const mates = uid => PS.g.mod === "teams" && (PS.g.tm || {})[uid] && (PS.g.tm || {})[uid] === (PS.g.tm || {})[PS.uid];   // en equipos no se roba a los compañeros
   const others = () => psRank().filter(p => p.uid !== PS.uid && !mates(p.uid));
   const hittable = p => !(p.hit && B.now() - p.hit < COOLDOWN);
@@ -1656,12 +1660,12 @@ window.VDGame = function (V) {
   function closeChest() { if (dpOpen) { const f = dpOpen; dpOpen = null; f(); return; } if (PS) clearTimeout(PS.chestT); $("gChest").classList.remove("on"); }
   const timerBar = sec => `<div class="lockbar" style="background:var(--hu)"><div class="cbar" style="background:var(--sel);width:100%;transition:width ${sec}s linear"></div></div>`;
   const runBar = () => requestAnimationFrame(() => requestAnimationFrame(() => { const b = $("gChest").querySelector(".cbar"); if (b) b.style.width = "0%"; }));
-  function openChest(done) {
-    if (!PS || PS.over) { done && done(); return; }
+  function openChest(done, D) {
+    D = D || PICK; if (!PS || PS.over) { done && done(); return; }
     PS.busy = true; let picked = false;
     const finish = () => { closeChest(); hud(); if (PS && !PS.over) done && done(); };
     chestUI(`<h2>🎁 ${esc(t("chestPick"))}</h2><div class="chests">${[0, 1, 2].map(i => `<button class="ch" data-i="${i}">🎁</button>`).join("")}</div>${timerBar(5)}`); runBar();
-    const go = () => { if (picked) return; picked = true; clearTimeout(PS.chestT); revealChest(rollChest(), finish); };
+    const go = () => { if (picked) return; picked = true; clearTimeout(PS.chestT); revealChest(roll(D.tabla), finish, D); };
     $("gChest").querySelectorAll(".ch").forEach(b => b.onclick = go); PS.chestT = setTimeout(go, 5000);
   }
   const fxFrom = o => o.prof ? t("mdTeacher") : o.from;                          // 🎭 del profesor: «El profesor», en el idioma del móvil
@@ -1673,28 +1677,33 @@ window.VDGame = function (V) {
   function loseSolved(n) { const s = [...PS.solved]; for (let i = 0; i < n && s.length; i++) { const k = s.splice(Math.floor(Math.random() * s.length), 1)[0]; PS.solved.delete(k); } }
   const BOXI = { vacia: "📦", r10: "💰", r25: "💰", r50: "💰", r75: "💰", swap: "🔄", bk: "💥", x2: "✖️2", half: "💸", bkSelf: "😱" };
   const BOXP = { r10: .1, r25: .25, r50: .5, r75: .75 };
-  function revealChest(kind, finish) {
+  /* una familia de cajas: tabla [clave, %] · ico · propio(k) → {emo, tx, cls, ms} si no va contra nadie · vale(p), lider(L), val(p): a quién se le puede y qué tiene · que(k) · da(k, p) → {tx, cls} */
+  const PICK = { tabla: CHEST, ico: k => BOXI[k], vale: () => true, val: p => (p.score || 0) + " " + t("pts"), que: k => BOXP[k] ? t("b7What_r", { p: Math.round(BOXP[k] * 100) }) : t("b7What_" + k),
+    propio(kind) {
+      switch (kind) {
+        case "vacia": return { emo: "📦", tx: t("chEmpty"), ms: 1300 };
+        case "x2": PS.score *= 2; saveMe(); feed("feedDouble", { name: PS.name }, true); return { emo: "✖️2", tx: t("chDouble", { n: PS.score }), cls: "great", ms: 1900 };
+        case "half": { const lost = Math.round(PS.score / 2); PS.score -= lost; saveMe(); return { emo: "💸", tx: t("b7Half", { n: lost }), cls: "bad", ms: 1900 }; }
+        case "bkSelf": PS.score = 0; saveMe(); feed("b7FeedBkSelf", { name: PS.name }, true); return { emo: "😱", tx: t("b7BkSelf"), cls: "bad", ms: 2100 };
+      }
+      return null;
+    },
+    da(kind, tg) {
+      if (BOXP[kind]) { const amt = Math.round((tg.score || 0) * BOXP[kind]); steal(tg, amt, 0); return t("chStole", { n: amt, name: tg.name }); }
+      if (kind === "swap") { const mine = PS.score; PS.score = tg.score || 0; saveMe(); sendFx(tg.uid, { t: "set", score: mine }); feed("feedSwap", { a: PS.name, b: tg.name }); return t("chSwap", { name: tg.name }); }
+      sendFx(tg.uid, { t: "bk" }); feed("b7FeedBk", { a: PS.name, b: tg.name }, true); return t("b7Bk", { name: tg.name });
+    } };
+  function revealChest(kind, finish, D) {
     const showC = (emo, txt, cls) => chestUI(`<div class="creveal ${cls || ""}">${emo}</div><h2>${txt}</h2>`);
-    const later = (ms = 1800) => { PS.chestT = setTimeout(finish, ms); };
-    switch (kind) {
-      case "vacia": showC("📦", esc(t("chEmpty"))); return later(1300);
-      case "x2": PS.score *= 2; saveMe(); feed("feedDouble", { name: PS.name }, true); showC("✖️2", esc(t("chDouble", { n: PS.score })), "great"); return later(1900);
-      case "half": { const lost = Math.round(PS.score / 2); PS.score -= lost; saveMe(); showC("💸", esc(t("b7Half", { n: lost })), "bad"); return later(1900); }
-      case "bkSelf": PS.score = 0; saveMe(); feed("b7FeedBkSelf", { name: PS.name }, true); showC("😱", esc(t("b7BkSelf")), "bad"); return later(2100);
-    }
+    const later = (ms = 1800) => { PS.chestT = setTimeout(finish, ms); }, own = D.propio(kind);
+    if (own) { hud(); showC(own.emo, esc(own.tx), own.cls); return later(own.ms); }
     /* robos, intercambio y bancarrota: a quién (60 % elige el alumno · 10 % al azar · 30 % el líder); nunca a los de su equipo ni a quien acaban de robar (10 s) */
-    const cands = others().filter(hittable);
+    let cands = others().filter(p => hittable(p) && D.vale(p, kind)); if (D.lider) cands = D.lider(cands);
     if (!cands.length) { showC("😅", esc(t("chNobodyNow"))); return later(1300); }
-    const what = BOXP[kind] ? t("b7What_r", { p: Math.round(BOXP[kind] * 100) }) : t("b7What_" + kind);
-    const apply = (tg, how) => {
-      if (BOXP[kind]) { const amt = Math.round((tg.score || 0) * BOXP[kind]); steal(tg, amt, 0); showC(BOXI[kind], esc(t("chStole", { n: amt, name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
-      else if (kind === "swap") { const mine = PS.score; PS.score = tg.score || 0; saveMe(); sendFx(tg.uid, { t: "set", score: mine }); feed("feedSwap", { a: PS.name, b: tg.name }); showC("🔄", esc(t("chSwap", { name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
-      else if (kind === "bk") { sendFx(tg.uid, { t: "bk" }); feed("b7FeedBk", { a: PS.name, b: tg.name }, true); showC("💥", esc(t("b7Bk", { name: tg.name })) + `<small>${esc(how)}</small>`, "good"); }
-      later(2100);
-    };
+    const what = D.que(kind), ico = D.ico(kind), apply = (tg, how) => { const tx = D.da(kind, tg); hud(); showC(ico, esc(tx) + `<small>${esc(how)}</small>`, "good"); later(2100); };
     const who = roll(WHO), leader = cands[0];
-    if (who !== "elige") { const tg = who === "azar" ? pick(cands) : leader; showC(BOXI[kind], esc(what) + `<small>${esc(t("b7Who_" + who, { name: tg.name }))}</small>`); PS.chestT = setTimeout(() => apply(tg, t("b7How_" + who)), 1500); return; }
-    chestUI(`<div class="creveal">${BOXI[kind]}</div><h2>${esc(what)}</h2><p style="margin:2px 0 8px">🎯 ${esc(t("b7WhoPick"))}</p><div class="tgts">${cands.map(p => `<button class="btn" data-u="${esc(p.uid)}">${esc(p.name)} <small>${(p.score || 0) + " " + esc(t("pts"))}</small></button>`).join("")}</div>${timerBar(8)}`); runBar();
+    if (who !== "elige") { const tg = who === "azar" ? pick(cands) : leader; showC(ico, esc(what) + `<small>${esc(t("b7Who_" + who, { name: tg.name }))}</small>`); PS.chestT = setTimeout(() => apply(tg, t("b7How_" + who)), 1500); return; }
+    chestUI(`<div class="creveal">${ico}</div><h2>${esc(what)}</h2><p style="margin:2px 0 8px">🎯 ${esc(t("b7WhoPick"))}</p><div class="tgts">${cands.map(p => `<button class="btn" data-u="${esc(p.uid)}">${esc(p.name)} <small>${esc(D.val(p))}</small></button>`).join("")}</div>${timerBar(8)}`); runBar();
     let done = false;
     const choose = uid => { if (done) return; done = true; clearTimeout(PS.chestT); const tg = cands.find(p => p.uid === uid); apply(tg || leader, t(tg ? "b7How_elige" : "b7How_tarde")); };
     $("gChest").querySelectorAll("[data-u]").forEach(b => b.onclick = () => choose(b.dataset.u));
@@ -1703,6 +1712,8 @@ window.VDGame = function (V) {
   function handleFx(all) {
     if (!PS) return;
     ents(all).forEach(([id, o]) => { if (PS.fxDone.has(id)) return; PS.fxDone.add(id);
+      const ar = PS.ar && PS.ar.fx ? PS.ar.fx(o, fxFrom(o)) : null;               // v0.45-b2: los juegos nuevos dicen qué se pierde (dinero, zancadas o munición)
+      if (ar != null) { if (ar) gtoast(ar, "bad"); o = {}; }
       if (o.t === "steal") { const a = Math.min(PS.score, o.amount || 0); PS.score -= a; gtoast(`😱 ${esc(t("fxStole", { name: fxFrom(o), n: a }))}`, "bad"); }
       if (o.t === "set") { PS.score = o.score || 0; gtoast(`🔄 ${esc(t("fxSwap", { name: fxFrom(o) }))}`, "bad"); }
       if (o.t === "bk") { PS.score = 0; gtoast(`💥 ${esc(t("b7FxBk", { name: fxFrom(o) }))}`, "bad"); }
@@ -3473,7 +3484,7 @@ window.VDGame = function (V) {
     /* Fase 5C/5D: piezas que usan los deberes y el álbum (js/hw.js) */
     kit: { SND, arcade: () => V.jugador(), renderQ, isRight, setTC, formChipsHTML, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
       setImgSrc: f => { IMGS.src = f; IMGS.pin = ""; }, setAudSrc: f => { IMGS.aud = f; }, vqStudentEnv, vqRestoreEnv, wheelPick, spinWheelP, multOf, ptsFree, newDopa, dopaFor, dopaPrep, dopaAfter, powOf, dopaPick, enHTML, cromoGain, showCromo, albKey,
-      statsFromHw, RAR_ICO, POW_ICO, closeChest, buildContent, loadCards, GAMES, gameName, qTypeName, stopAll: () => stopAll(),
+      statsFromHw, RAR_ICO, POW_ICO, closeChest, buildContent, loadCards, GAMES, ficha: k => GMETA[k] || { d: 2, time: "5–15" }, dots, resumen: async (id, k) => { await loadSetQ(id); return window.MOTOR ? MOTOR.resumen(SETQ[id] || [], k) : { usa: 0, salta: {} }; }, gameName, qTypeName, stopAll: () => stopAll(),
       flGrid, flBoardCells, flPlacer, flCell, flPwIco }
   };
 };

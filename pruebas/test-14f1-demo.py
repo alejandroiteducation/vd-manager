@@ -102,7 +102,7 @@ def run():
         go_cl(p)
         ok("A2 pestaña vacía con su ayuda y «➕ Nueva actividad»", "Todavía no hay actividades" in p.inner_text("#pCl") and vis(p, "#clNew"))
         p.click("#clNew"); p.wait_for_selector("[data-clt]"); ts = p.eval_on_selector_all("[data-clt]", "bs => bs.map(b => b.dataset.clt)")
-        ok("A3 «Nueva actividad»: los 4 tipos del 14F-1 (y, desde la 14F-2, 📍 y 🖼 detrás)", ts[:4] == ["relaciona", "clasifica", "ordena", "memory"] and ts[4:] == ["marcas", "puzle"], ts)
+        ok("A3 «Nueva actividad»: los 4 tipos del 14F-1 (y, desde la 14F-2, 📍 y 🖼 detrás)", ts[:4] == ["relaciona", "clasifica", "ordena", "memory"] and ts[4:] == ["marcas", "puzle", "tabla"], ts)
         p.locator("[data-clt=relaciona]").click(); p.wait_for_selector("#clEdT"); p.wait_for_timeout(900)
         ok("A4 borrador: al abrir el editor no se escribe nada", not cls(p, u) and "Borrador" in p.inner_text("#clEdSt"))
         v_ed = axe(p, "#pCl")

@@ -6,8 +6,8 @@
    - Firebase, Google, YouTube y CDN no se tocan (van siempre directos).
    - Subir VERSION con cada versión de la app (la prueba test-pwa la compara con APP_VERSION) y mantener SHELL completa
      (test-13-0-offline lo comprueba: todo archivo de la app debe estar aquí). */
-const VERSION = "0.45-b1";
-const BUILD = "9351dfc";                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir): con cada cambio, copia sin conexión nueva
+const VERSION = "0.45-b2";
+const BUILD = "d89ca32";                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir): con cada cambio, copia sin conexión nueva
 const CACHE = "vdm-" + VERSION + (BUILD ? "-" + BUILD : "");
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./data/a-mi-burro.json", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png",
@@ -32,7 +32,7 @@ const SHELL = [
 ];
 /* 15C: archivos que solo se piden cuando hacen falta (el diccionario, solo el profesor al traducir). No se guardan al instalar; una vez pedidos, quedan en la copia. */
 /* v0.44-b6: también las imágenes de los escenarios (esc/): cada una, la primera vez que se ve. */
-const A_DEMANDA = ["./data/diccionario.json.gz", "./js/trformas.js", "./js/verbos-ui.js", "./css/verbos-ui.css", "./i18n/s44vb.js", "./css/arcade.css", "./i18n/s45.js", "./js/rondas.js", "./js/mercado.js", "./js/arcade.js", "./js/jugador.js", "./js/juegos.js", "./avatars/f-kr.webp", "./avatars/f-jm.webp", "./avatars/f-ke.webp", "./avatars/f-gq.webp", "./fonts/onest-ext.woff2", "./fonts/onest-cir.woff2", "./fonts/OFL.txt", "./esc/argentina/bariloche.webp", "./esc/argentina/buenos-aires.webp", "./esc/argentina/camino-h.webp", "./esc/argentina/camino-v.webp", "./esc/argentina/cordoba.webp", "./esc/argentina/mapa.webp",
+const A_DEMANDA = ["./data/diccionario.json.gz", "./js/trformas.js", "./js/verbos-ui.js", "./css/verbos-ui.css", "./i18n/s44vb.js", "./css/arcade.css", "./i18n/s45.js", "./js/rondas.js", "./js/mercado.js", "./js/arcade.js", "./js/jugador.js", "./js/juegos.js", "./css/tabla.css", "./i18n/s45t.js", "./js/tabla.js", "./css/solo.css", "./i18n/s45s.js", "./js/solo.js", "./avatars/f-kr.webp", "./avatars/f-jm.webp", "./avatars/f-ke.webp", "./avatars/f-gq.webp", "./fonts/onest-ext.woff2", "./fonts/onest-cir.woff2", "./fonts/OFL.txt", "./esc/argentina/bariloche.webp", "./esc/argentina/buenos-aires.webp", "./esc/argentina/camino-h.webp", "./esc/argentina/camino-v.webp", "./esc/argentina/cordoba.webp", "./esc/argentina/mapa.webp",
   "./esc/argentina/mendoza.webp", "./esc/argentina/salta.webp", "./esc/argentina/ushuaia.webp", "./esc/colombia/bogota.webp", "./esc/colombia/cali.webp", "./esc/colombia/camino-h.webp",
   "./esc/colombia/camino-v.webp", "./esc/colombia/cartagena.webp", "./esc/colombia/leticia.webp", "./esc/colombia/mapa.webp", "./esc/colombia/medellin.webp", "./esc/colombia/santa-marta.webp",
   "./esc/comun/guia-anima.webp", "./esc/comun/guia-celebra.webp", "./esc/comun/guia-neutra.webp", "./esc/comun/guia-saluda.webp", "./esc/comun/guia-vuela.webp", "./esc/comun/jefe-discurso.webp",

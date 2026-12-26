@@ -90,13 +90,13 @@ def run():
         p.goto(URL); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(900)
         sid, _ = C.set_by(p, u, "Capitales")
         find(p, "Capitales").locator("[data-smore]").click(); p.wait_for_timeout(300)
-        menu_item(p, "Individual"); p.wait_for_selector("#indGo")
-        ok("B1 ⋯ del set manual: «👤 Individual (práctica libre)» explica que no se guardan resultados", "No se guardan resultados" in p.inner_text("#modal.on"))
+        menu_item(p, "Solo"); p.wait_for_selector("#soLink", timeout=15000); p.click("#soLink"); p.wait_for_selector("#indGo")      # v0.45-b2: el enlace de práctica, dentro de ▶ Solo
+        ok("B1 ⋯ del set manual: ▶ Solo → 🔗 el enlace de práctica explica que no se guardan resultados", "No se guardan resultados" in p.inner_text("#modal.on"))
         p.click("#indGo"); p.wait_for_selector("#indCode", timeout=8000); p.wait_for_timeout(300)
         code = p.inner_text("#indCode").strip(); pub = db(p, f"pub/fc/{code}") or {}; hd = db(p, f"teachers/{u}/sets/{sid}") or {}
         ok("B2 copia publicada (pub/fc, kind «set») con las 3 preguntas; la cabecera del set guarda el código; enlace + QR", pub.get("kind") == "set" and pub.get("owner") == u and len(pub.get("qs") or []) == 3 and (hd.get("ind") or {}).get("code") == code
            and p.locator("#modal.on svg").count() == 1 and ("?fc=" + code) in p.input_value("#indUrl"), (pub.get("kind"), len(pub.get("qs") or []), hd.get("ind")))
-        p.keyboard.press("Escape"); p.wait_for_timeout(300)
+        p.keyboard.press("Escape"); p.wait_for_timeout(300); p.click("#soX"); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(400)
         snap = json.dumps({k: v for k, v in p.evaluate(T.DB).items() if k != "pub"}, sort_keys=True)
         m = ctx.new_page(); m.set_viewport_size({"width": 390, "height": 800}); m.on("pageerror", lambda e: errs.append("móvil " + str(e)))
         m.goto(URL + "?fc=" + code); m.wait_for_selector("#indStartGo", timeout=10000)
@@ -118,7 +118,7 @@ def run():
         p.bring_to_front()
         find(p, "Capitales").locator("[data-sedit]").click(); p.wait_for_selector("#pSetEd"); p.wait_for_timeout(500)
         p.locator("#seList [data-qopen]").first.click(); p.wait_for_selector("#seWin.on"); p.fill("#swTexto", "¿Capital de España? (editada)"); C.save(p); p.wait_for_timeout(400)
-        find(p, "Capitales").locator("[data-smore]").click(); p.wait_for_timeout(300); menu_item(p, "Individual"); p.wait_for_selector("#indUpd")
+        find(p, "Capitales").locator("[data-smore]").click(); p.wait_for_timeout(300); menu_item(p, "Solo"); p.wait_for_selector("#soLink", timeout=15000); p.click("#soLink"); p.wait_for_selector("#indUpd")
         ok("B7 el set ha cambiado después de publicar: lo avisa", "Actualizar" in p.inner_text("#modal.on") and "ha cambiado" in p.inner_text("#modal.on"))
         p.click("#indUpd"); p.wait_for_timeout(1500)
         pub = db(p, f"pub/fc/{code}") or {}
@@ -127,7 +127,7 @@ def run():
         ok("B9 🗑 Retirar: se borra la copia y la marca del set", db(p, f"pub/fc/{code}") is None and not (db(p, f"teachers/{u}/sets/{sid}") or {}).get("ind") and vis(p, "#indGo"))
         m.goto(URL + "?fc=" + code); m.wait_for_timeout(2500)
         ok("B10 el enlace retirado ya no funciona en el móvil", not vis(m, "#indStartGo") and vis(m, "#sFc.on"), m.inner_text("body")[:150])
-        p.click("#indGo"); p.wait_for_selector("#indCode", timeout=8000); code2 = p.inner_text("#indCode").strip(); p.keyboard.press("Escape"); p.wait_for_timeout(300)
+        p.click("#indGo"); p.wait_for_selector("#indCode", timeout=8000); code2 = p.inner_text("#indCode").strip(); p.keyboard.press("Escape"); p.wait_for_timeout(300); p.click("#soX"); p.wait_for_selector("#sDash.on"); p.wait_for_timeout(400)
         find(p, "Capitales").locator("[data-sdel]").click(); p.wait_for_selector("#mOk"); p.click("#mOk"); p.wait_for_timeout(1200)
         ok("B11 al borrar el set (papelera) su enlace 👤 se retira", db(p, f"pub/fc/{code2}") is None)
         m.close()

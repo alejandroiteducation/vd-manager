@@ -150,7 +150,7 @@
      o.pal = idioma de la palabra (la respuesta; en Traduce, la que se ve) · o.par = idioma de la pareja / el enunciado, "img" (su imagen) o "" (nada) · o.setIdioma = idioma del set.
      Relaciona: las palabras se juntan en preguntas de 3 a 6 parejas (pareja a la izquierda, palabra a la derecha). Clasifica: grupo = nombre del set
      de Flashcards (un set por grupo). 🎲 solo en español: en otro idioma pasa a ⌨ Respuesta («escribe»). Devuelve {qs, salta, cambio, aResp}. */
-  const SIN_EXTRA = w => { const c = Object.assign({}, w); delete c.L; delete c.main; delete c.setName; delete c._fc; return c; };
+  const SIN_EXTRA = w => { const c = Object.assign({}, w); delete c.L; delete c.main; delete c.setName; delete c._fc; delete c._vb; return c; };
   function desdeFlashcards(words, tipo, o) {
     const QM = QMx(); o = o || {}; const out = [], salta = []; let cambio = 0;
     const pal = o.pal || "es", par = o.par == null ? "" : o.par, setL = o.setIdioma || "es";
@@ -201,7 +201,7 @@
        relaciona / memory: las parejas (a = la palabra, b = su pareja; imagen en cada lado) · clasifica: los grupos (≥ 2) · ordena: la primera frase
        (en trozos) o, si no hay frases, las palabras en su orden. lados = [«Palabra en», «Pareja en»] (si la pareja es 🖼, el 2.º es el de la palabra).
      aPreguntas(tipo, x) → {qs, grupos}: preguntas de un set a partir de una actividad (🔗 Relaciona de 3–6 parejas · 🗂 Clasifica · 🔀 Ordena la frase). */
-  const MINA = { relaciona: 3, memory: 3, clasifica: 2, ordena: 3, marcas: 3, puzle: 4 };
+  const MINA = { relaciona: 3, memory: 3, clasifica: 2, ordena: 3, marcas: 3, puzle: 4, tabla: 4 };
   const card = (t, img) => { const c = { t: str(t) }; if (img) c.img = img; return c; };
   function aActividad(src, tipo, o) {
     o = o || {}; const R = leer(src, o), pal = o.pal || o.idioma || "es", par = o.par && o.par !== "img" ? o.par : pal === "es" ? "et" : "es";
@@ -237,6 +237,13 @@
       qs = qs.filter(q => !QM || !QM.validar(QM.normalizar(q)).filter(e => e !== "tiempo").length).map(q => { const c = JSON.parse(JSON.stringify(q)); delete c.id; delete c.pos; return c; });
       return out(Object.assign(base, { preguntas: qs, fondo: o.fondo || "", fallo: "repite" }), qs.length, "preguntas");
     }
+    /* v0.45-b2 · 📋 Tabla: de listas de verbos, una fila por persona y una columna por verbo (y por «no», y por gusta / gustan); de otras palabras (solo al crear), palabra ↔ pareja */
+    if (tipo === "tabla") {
+      const VB = root.VERBOS, L = esFuente(src), W = VB && !sonPreguntas(L) ? L.filter(w => w._vb && w.art && VB.esPron(w.art)) : [], cols = [], filas = [], cab = [], fila = n => { let f = filas.find(q => q.t === n); if (!f) filas.push(f = { t: n, c: [] }); return f; };
+      if (W.length) W.forEach(w => { const no = /^no\s/i.test(w.es), g = w._vb.tipo === "g" ? str(w.es).split(" ").pop() : "", n = (no ? "no " : "") + (g || w._vb.inf), k = w.setName + "|" + n; let j = cab.indexOf(k); if (j < 0) { j = cab.push(k) - 1; cols.push(n); } const f = fila(str(w.art)); if (!f.c[j]) f.c[j] = { t: str(w.es) }; });
+      else if (o.crear) { const NL = { es: "español", et: "eesti", en: "English", ru: "русский" }; R.parejas.forEach(p => { if (p.a && p.b) fila(p.a).c[0] = { t: p.b }; }); if (filas.length) cols.push(NL[par] || par); base.esq = NL[pal] || pal; }
+      filas.forEach(f => cols.forEach((_, j) => { if (!f.c[j]) f.c[j] = { t: "" }; })); const n = filas.reduce((a, f) => a + f.c.filter(c => c.t).length, 0); return out(Object.assign(base, { cols, filas, modo: "arrastra" }), n, o.crear ? "parejas" : "verbos");
+    }
     return { x: null, n: 0, falta: "no" };
   }
   function aPreguntas(tipo, x) {
@@ -251,7 +258,8 @@
         L(g.items).forEach(c => { if (!str(c.t) && !c.img) return; qs.push(QM.normalizar(Object.assign({ tipo: "clasifica", texto: str(c.t), grupo: name }, c.img ? { media: { img: c.img, imgM: true } } : {}))); }); });
     } else if (tipo === "ordena") {
       const T = L(x.items).map(c => str(c.t)).filter(Boolean); if (T.length >= 2) qs.push(QM.normalizar({ tipo: "ordena", texto: T.map(s => s.replace(/\s+/g, "_")).join(" ") }));
-    } else if (tipo === "puzle") L(x.preguntas).forEach(q => { if (q && q.tipo) qs.push(QM.normalizar(q)); });          // 14F-2: el Puzle → sus preguntas
+    } else if (tipo === "tabla") { const C0 = L(x.cols).map(str); L(x.filas).forEach(f => C0.forEach((c, j) => { const z = (f.c || [])[j], v = z && str(z.t); if (v) qs.push(QM.normalizar({ tipo: "escribe", texto: str(f.t) + " ___" + (c ? " (" + c + ")" : ""), correcta: v.split("|").map(str).filter(Boolean) })); })); }
+    else if (tipo === "puzle") L(x.preguntas).forEach(q => { if (q && q.tipo) qs.push(QM.normalizar(q)); });          // 14F-2: el Puzle → sus preguntas
     return { qs: qs.filter(q => !QM.validar(q).filter(e => e !== "tiempo").length), grupos };
   }
 

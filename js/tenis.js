@@ -50,10 +50,34 @@
      niveles, todos sacan de la misma lista), la misma pregunta podía salir en golpes seguidos y el punto no acababa. Ahora se salta la que ya ha salido
      en este punto (pq) o en los últimos N golpes (rq; N ≤ 12 y menor que las preguntas distintas). Determinista: lo calcula igual cada navegador.
      qIndex deja anotada la elección en s._pk para que apply avance la reserva hasta ella. */
-  const RQ = 12;
+  const RQ = 80, RQ0 = 12;
+  /* v0.45-b2 (fallo 56): la misma PALABRA salía en varias formas seguidas (o siempre la única pregunta de un nivel), y cada partida empezaba por las mismas.
+     Ahora la reserva lleva pool.k = nº de palabra de cada pregunta y se elige así: 1) del nivel que toca, una palabra que no haya salido; 2) del nivel, una que haga
+     mucho que salió; 3) de los niveles más cercanos, igual; 4) si no queda otra, la que hace más que salió. «Mucho» = 2/3 de las palabras (mínimo 12, o todas menos una). */
+  const PLAN = typeof WeakMap === "function" ? new WeakMap() : null;
+  function plan(pool, key) {
+    let x = PLAN && PLAN.get(pool); if (!x) { x = {}; if (PLAN) PLAN.set(pool, x); } if (x[key]) return x[key];
+    const lv = key === "dx" ? 6 : +key.slice(1), ks = [key].concat([1, 2, 3, 4, 5].filter(l => "d" + l !== key && pool["d" + l]).sort((a, b) => Math.abs(a - lv) - Math.abs(b - lv) || a - b).map(l => "d" + l)), S = new Set();
+    ks.forEach(k => (pool[k] || []).forEach(i => S.add(pool.k[i]))); const n = S.size;
+    return x[key] = { ks, S: n, G: Math.max(0, Math.min(n - 1, Math.max(12, Math.ceil(2 * n / 3)))) };
+  }
+  function elige(pool, key, p0, rq, pq) {
+    const L = (pool && pool[key]) || []; if (!L.length) return null;
+    const K = pool.k, { ks, G } = plan(pool, key), w = i => K[i], vP = {}, vQ = {}; (rq || []).forEach((i, n) => { vP[w(i)] = n; vQ[i] = n; });
+    const cerca = new Set((G ? (rq || []).slice(-G) : []).map(w)), punto = new Set((pq || []).map(w)), desde = (P, a) => P.map((_, d) => (a + d) % P.length);
+    const da = (k, d, q) => ({ pos: k === key ? p0 + ((d - p0 % L.length + L.length) % L.length) : p0 - 1, qi: q });
+    for (const k of ks) {
+      const P = pool[k] || [], O = desde(P, k === key ? p0 % P.length : 0).filter(d => !cerca.has(w(P[d])) && !punto.has(w(P[d]))); if (!O.length) continue;
+      let d = O.find(x => vP[w(P[x])] == null); if (d == null) d = k === key ? O[0] : O.reduce((a, x) => vP[w(P[x])] < vP[w(P[a])] ? x : a, O[0]);
+      const otra = O.filter(x => w(P[x]) === w(P[d]) && P[x] !== P[d]).find(x => (vQ[P[x]] ?? -1) < (vQ[P[d]] ?? -1)); if (otra != null) d = otra;      // la palabra vuelve: mejor en otra forma
+      return da(k, d, P[d]);
+    }
+    let m = null; ks.forEach(k => (pool[k] || []).forEach((i, d) => { const v = vP[w(i)] ?? -1; if (!m || v < m.v) m = { v, k, d, i }; })); return da(m.k, m.d, m.i);
+  }
   function qIndex(pool, s, nx) {
     const L = (pool && pool[nx.key]) || []; if (!L.length) return -1;
-    const p0 = s.ptr[nx.key] || 0, nd = new Set(L).size, w = Math.min(RQ, nd - 1), rq = (s.rq || []).slice(Math.max(0, (s.rq || []).length - w)), pq = s.pq || [];
+    const p0 = s.ptr[nx.key] || 0; if (pool.k) { const e = elige(pool, nx.key, p0, s.rq, s.pq); s._pk = { key: nx.key, p0, pos: e.pos, qi: e.qi }; return e.qi; }
+    const nd = new Set(L).size, w = Math.min(RQ0, nd - 1), rq = (s.rq || []).slice(Math.max(0, (s.rq || []).length - w)), pq = s.pq || [];      // reserva de antes de la v0.45-b2 (una partida ya empezada): como siempre
     let pos = p0;
     if (nd > 1) {
       const avoid = new Set(pq.concat(rq)), soft = new Set(pq);
@@ -191,6 +215,7 @@
       out["d" + l] = fill(src);
     }
     out.dx = by.x.length ? fill(by.x) : out.d5;
+    const W = {}; let nw = 0; out.k = qs.map((q, i) => { const p = (q && (q.ik || q.ck)) || "#" + i; return W[p] == null ? (W[p] = nw++) : W[p]; });      // v0.45-b2: palabra de cada pregunta
     return out;
   }
   function fill(src) { if (!src.length) return []; let o = []; while (o.length < POOL_N) o = o.concat(shuffle(src)); return o.slice(0, POOL_N); }
@@ -227,6 +252,6 @@
   }
   const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 
-  const TN = { tkOn, PAUSE_BAD, TROLLS, trList, FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
+  const TN = { tkOn, PAUSE_BAD, TROLLS, trList, FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, elige, RQ, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
   if (typeof module !== "undefined" && module.exports) module.exports = TN; else root.TN = TN;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -248,5 +248,19 @@ for (const f of TN.FMT_ORDER) {
   T(TN.tkOn({ from: 4, to: 7 }, 5) && !TN.tkOn({ from: 4, to: 7 }, 7) && TN.tkOn({ from: 9, prev: [[4, 7]] }, 5) && TN.tkOn({ from: 9, prev: [[4, 7]] }, 12) && !TN.tkOn({ from: 9, prev: [[4, 7]] }, 8), "b3: relevo de la máquina por tramos (from–to, prev)");
 }
 
+/* ---- v0.45-b2 (fallo 56): no vuelve la misma PALABRA, aunque cambie de forma o de nivel, ni al empezar otro partido ---- */
+{
+  const run = (S, formas, nivel) => {      // S palabras × formas; nivel(palabra, forma) = 1–5
+    const qs = []; for (let w = 0; w < S; w++) for (let f = 0; f < formas; f++) qs.push({ t: "vq", dl: nivel(w, f), ik: "i:" + w }); const pool = TN.buildPool(qs), W = []; let rq = [];
+    for (let p = 0; p < 6; p++) { const s = TN.init("g3", p % 2); s.rq = rq; for (let h = 0; h < 400 && s.win === null; h++) { const nx = TN.next(s), qi = TN.qIndex(pool, s, nx); W.push(qs[qi].ik); TN.apply(s, nx, (h * 7) % 10 < 7, 1000); } rq = s.rq; }
+    let min = 1e9; const u = {}; W.forEach((w, i) => { if (u[w] != null) min = Math.min(min, i - u[w]); u[w] = i; }); return { golpes: W.length, min, dist: Object.keys(u).length };
+  };
+  const a = run(15, 1, w => 1 + w % 5), b = run(10, 5, (w, f) => 1 + f), c = run(4, 5, (w, f) => 1 + f), d = run(40, 1, w => w < 38 ? 2 : 4);
+  T(a.min >= 13 && a.dist === 15, "56: 15 palabras de una forma, tres por nivel: ninguna vuelve antes de 13 golpes " + JSON.stringify(a));
+  T(b.min >= 10 && b.dist === 10, "56: 10 palabras × 5 formas: salen las 10 antes de repetir " + JSON.stringify(b)); T(c.min >= 4, "56: con 4 palabras, las 4 antes de repetir " + JSON.stringify(c)); T(d.min >= 27, "56: si un nivel solo tiene 2 palabras, tira de los de al lado " + JSON.stringify(d));
+  const P = TN.buildPool([{ t: "vq", dl: 2, ik: "i:a" }, { t: "vq", dl: 4, ik: "i:a" }, { t: "tf", ck: "z" }]); T(P.k.length === 3 && P.k[0] === P.k[1] && P.k[2] !== P.k[0], "56: la reserva lleva el número de palabra de cada pregunta");
+  const V = TN.buildPool(Array.from({ length: 8 }, () => ({ t: "vq", dl: 2 }))); delete V.k; const s = TN.init("g1", 0); T(TN.qIndex(V, s, TN.next(s)) >= 0, "56: una partida empezada antes (sin pool.k) sigue como estaba");
+}
+
 console.log(`\n${ok} correctas, ${bad} fallos`);
 process.exit(bad ? 1 : 0);

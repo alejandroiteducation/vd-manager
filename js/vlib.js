@@ -1961,13 +1961,13 @@ window.VDVlib = function (V) {
     return w;
   }
   /* 11C · para «Crear actividad» y «Añadir palabras de la Biblioteca» */
-  const setRows = () => Object.entries(S).map(([id, s]) => ({ id, name: s.name, path: fPath(sFol(s)).map(p => p.name).join(" › "), n: s.n || 0, langs: langsOf(s), codes: [...new Set(textCols(s).map(c => c.lang).filter(Boolean))], img: !!imgCol(s) }))
+  const setRows = () => Object.entries(S).map(([id, s]) => ({ id, name: s.name, path: fPath(sFol(s)).map(p => p.name).join(" › "), n: s.n || 0, langs: langsOf(s), codes: [...new Set(textCols(s).map(c => c.lang).filter(Boolean))], img: !!imgCol(s), vb: s.vb ? s.vb.inf : "" }))
     .sort((a, b) => ORD.cmp(a.path, b.path) || ORD.cmp(a.name, b.name));
   async function wordCards(ids) {
     if (ED && ids.includes(ED.id)) await flush();
     const out = [], seen = new Set();
     for (const id of ids) { const s = S[id]; if (!s) continue;
-      for (const c of V.cardList(await B.get(P("vlib/c/" + id)))) { const w = vlToWord(s, c); if (!w) continue; const k = norm((w.art || "") + " " + w.es); if (seen.has(k)) continue; seen.add(k); w._fc = { set: id, ficha: w.es }; if (c.tr) { const m = textCols(s).filter(x => c.tr[x.id]).map(x => lgOf(c, x)); if (m.length) w._ia = m; } out.push(w); } }      // b6 (G1): tarjeta de origen = ítem
+      for (const c of V.cardList(await B.get(P("vlib/c/" + id)))) { const w = vlToWord(s, c); if (!w) continue; const k = norm((w.art || "") + " " + w.es); if (seen.has(k)) continue; seen.add(k); w._fc = { set: id, ficha: w.es }; if (s.vb) w._vb = { inf: s.vb.inf, tipo: s.vb.tipo }; if (c.tr) { const m = textCols(s).filter(x => c.tr[x.id]).map(x => lgOf(c, x)); if (m.length) w._ia = m; } out.push(w); } }      // b6 (G1): tarjeta de origen = ítem
     return out;
   }
   async function migrate() {

@@ -743,8 +743,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.45-b1";
-const APP_BUILD = "9351dfc";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.45-b2";
+const APP_BUILD = "d89ca32";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -803,7 +803,7 @@ function setMsg(id, k, cls) { const e = $(id); e.className = "msg " + (cls || ""
 /* v0.44-b6.1: las pantallas que applyLang no repinta (antes había que recargar): 🧲 y su editor, el editor de un set, Crear set, la preparación de una partida, las pestañas de Vídeos y la Historia del alumno */
 function repintaIdioma() {
   const pon = f => { try { f(); } catch (e) { console.error(e); } };
-  if (window.GM && GM.relang) pon(GM.relang); if (window.SSTORY && SSTORY.relang) pon(SSTORY.relang);
+  if (window.GM && GM.relang) pon(GM.relang); if (window.SOLO) pon(SOLO.relang); if (window.SSTORY && SSTORY.relang) pon(SSTORY.relang);
   if (!user || user.anon) return;                                                       // también con la partida delante: al volver, el panel ya está en el otro idioma
   if (MAIN === "vid") pon(renderVidTabs); if (window.SE && SE.cur()) return pon(SE.relang);
   if (MAIN === "cl" || (MAIN === "banks" && NS.open)) pon(renderCurrent);
@@ -1482,7 +1482,7 @@ function setMenu(anchor, id) {
       ...CL.menuExtra(id), { label: "ℹ " + t("s14bInfo"), run: () => infoSet14(id) }, ...(window.COM ? COM.menu("s", id) : []), { label: "🗑 " + t("delete"), bad: true, run: () => trashSets14([id]) });
     return openMenu(anchor, items); }
   if (m !== "q") items.push({ label: "👤 " + t("s14bIndiv"), run: () => m === "ex" ? EX.publish(id, { free: true }) : PZ.qr(id) });
-  else if (window.HW && HW.indModal) items.push({ label: "👤 " + t("s14bIndiv") + (h.ind ? " ✔" : ""), run: () => HW.indModal(id) });          // 3A (E5): también los sets manuales
+  else if (window.HW && HW.solo) items.push({ label: "▶ " + t("s14bSolo"), run: () => VDM.solo(id) });      // v0.45-b2: ▶ Solo en el sitio de 👤 Individual; el enlace de práctica está dentro (js/solo.js)
   const pr = printOf(id); if (pr) items.push({ label: "🖨 " + t("bpPrint"), run: pr });
   items.push({ label: "📁 " + t("moveTo"), run: () => moveSets14([id]) });
   items.push({ label: "⧉ " + t("s14bCopy"), run: () => copySet14(id) });
@@ -1916,6 +1916,7 @@ function seVa(st) { const a = NUEVO.abierto(), v = st.vl || {}, c = st.cl || {};
 window.addEventListener("popstate", async e => {                               // botón «Atrás» del navegador / del móvil
   if (window.CL && CL.playing()) { try { history.pushState(e.state || navState(), ""); } catch (x) {} return CL.cerrar(); }      // 14F: «Atrás» cierra la actividad de clase a pantalla completa (también la del alumno)
   if (!user || user.anon) return;
+  if (window.SOLO && SOLO.on()) { SOLO.atras(); return; }      // v0.45-b2: ▶ Solo: de la partida a los juegos; de los juegos, al panel
   if ($("sVfc") && $("sVfc").classList.contains("on")) { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); show("sDash"); applyMain(); }   // 11B: «Atrás» cierra el visor de flashcards
   if (!$("sDash").classList.contains("on")) {
     const mode = window.GM && GM.mode ? GM.mode() : "";
@@ -5112,6 +5113,7 @@ const VDM = {
   getImg, conCabecera, hasImg: id => !!(imgs && imgs[id]), imgsReady: () => IMGS_OK, autoImg: es => imgsAuto(es)[0] || "",
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
   carga: cargaJs, arcade: () => window.ARJ ? Promise.resolve() : (window.VDC = VDM, cargaJs("css/arcade.css", "i18n/s45.js", "js/rondas.js", "js/mercado.js", "js/arcade.js", "js/jugador.js", "js/juegos.js")),      // Fase 19: juegos nuevos, «Mi jugador» y tienda
+  solo: async id => { try { await VDM.arcade(); await cargaJs("css/solo.css", "i18n/s45s.js", "js/solo.js"); } catch (e) { console.error(e); return toast(t("arNoCarga"), true); } return SOLO.abre(id); },      // ▶ Solo (v0.45-b2)
   jugador: async () => { await VDM.arcade(); let sid = ""; try { sid = (window.STUD && STUD.mySid && STUD.mySid()) || ""; if (!sid && user) { const m = await B.get("uidmap/" + user.uid); sid = (m && m.sid) || ""; } } catch (e) {} await JUG.carga(sid); }, vidTabs: () => { if (MAIN === "vid") renderVidTabs(); }, lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */
   AVS, avLabel, letters, banList, qrSvg, loadScript, roomLobby, lobbyOrder, lobbyNew, qrIsBig, ariaTgl, MAIN: () => MAIN, inStu: () => MAIN === "class" && LV.sub === "stu", cardList, speak, nextOrder, pathText, duplicateLib, moveLibModal, deleteLib,
