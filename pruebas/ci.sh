@@ -104,6 +104,7 @@ run "v0.43-b2 · Historia, núcleo: campos nuevos (esc, help, alt, no, pt), clav
 runb "v0.44 · interfaz: medidas de cada pantalla (360 a 1920 px), temas y animaciones, verbos, finales y escenarios (escritorio + móvil)" "$PY" test-44-demo.py todo
 runb "Fase 19 · juegos nuevos: ajustes, deberes, Mi jugador y tienda, en directo con y sin cuenta, jefes de Historia, práctica con enlace, 🔗 deberes sin cuenta y arreglos 40–51 y 53 (escritorio + móvil)" "$PY" test-45-demo.py all
 runb "v0.45-b2 · cajas y robos en El mercado, Atletismo, Invasión y Zombis, 📋 Tabla, ▶ Solo y fallos 54 a 58 (escritorio + móvil)" "$PY" test-45b2-demo.py all
+runb "v0.45-b2.2 · «← Volver» y «✕ Terminar» en todo lo que se abre con un enlace (profesor, alumno con cuenta y sin cuenta), y ninguna pregunta de tildes en los juegos (escritorio + móvil)" "$PY" test-45b22-demo.py all
 runb "v0.43-b2 · Historia: motor con las etapas de verdad, escribir, «También se dice», arrastrar, dos voces, sonido, globos, jefes jugados, datos por pregunta y 🔁 Actualizar con un alumno a medias; lo grabado, con las reglas de verdad (1366×768, 390×844 y 360×640)" "$PY" test-43b2-demo.py
 runb "v0.43-b1.2 · un toque en la Historia, «Ordenar por» en las nueve secciones, ✎ Corregir (n) en 🛡 y fallos 20–24; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-b12-demo.py
 runb "v0.43-b1.2 · importar Madrid y Granada y jugarlas enteras; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-b12-historia-demo.py

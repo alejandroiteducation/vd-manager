@@ -437,10 +437,12 @@ window.VDVideoLive = function (V, VID) {
   }
   async function openTask(d, code) {
     const box = $("fcBox"); show("sFc");
-    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:var(--t18)">⏰ ${esc(t("exClosed"))}</p></div>`; return; }
-    const go = name => runTask(box, d, { onEnd: async r => { if (!d.named) return; try { await B.set(`pub/res/${code}/${V.user.uid}`, Object.assign({ n: name, at: B.now() }, r)); toast("✔ " + t("exSent")); } catch (e) { console.error(e); toast(t("saveError"), true); } } });
+    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:var(--t18)">⏰ ${esc(t("exClosed"))}</p></div>`; V.volverEn(box); return; }
+    const go = name => { let fin = false; const T = runTask(box, d, { onEnd: async r => { fin = true; if (!d.named) return; try { await B.set(`pub/res/${code}/${V.user.uid}`, Object.assign({ n: name, at: B.now() }, r)); toast("✔ " + t("exSent")); } catch (e) { console.error(e); toast(t("saveError"), true); } } });
+      /* fallo 60: con nombre y a medias, se pregunta (el resultado solo se manda al acabar) */
+      V.volverEn(box, async () => { if (d.named && !fin && !$("tkStart") && !await confirmBox(t("exQuitQ"), t("exQuit"))) return false; T.stop(); box.innerHTML = ""; }); };
     if (!d.named) return go("");
-    box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><h2>🎬 ${esc(d.name)}</h2><p>${esc(t("exYourName"))}</p><input class="field w" id="tkN" maxlength="40" value="${esc((V.user && V.user.name) || "")}" placeholder="${esc(t("exNamePh2"))}" style="font-size:var(--t18);text-align:center"><p class="msg bad" id="tkE"></p><button class="btn acc big" id="tkGo">▶ ${esc(t("exStart"))}</button></div>`;
+    box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><h2>🎬 ${esc(d.name)}</h2><p>${esc(t("exYourName"))}</p><input class="field w" id="tkN" maxlength="40" value="${esc((V.user && V.user.name) || "")}" placeholder="${esc(t("exNamePh2"))}" style="font-size:var(--t18);text-align:center"><p class="msg bad" id="tkE"></p><button class="btn acc big" id="tkGo">▶ ${esc(t("exStart"))}</button></div>`; V.volverEn(box);
     const ok = () => { const n = $("tkN").value.trim(); if (n.length < 2) { $("tkE").textContent = t("exNameErr"); return; } go(n); };
     $("tkGo").onclick = ok; $("tkN").onkeydown = e => e.key === "Enter" && ok();
   }
@@ -448,7 +450,7 @@ window.VDVideoLive = function (V, VID) {
   function runTask(box, d, o = {}) {
     const v = X.normVid(d.vid), cfg = Object.assign({}, X.CFG0, v.cfg), imgs = d.imgs || {};
     const R = { s: 0, ok: 0, bad: 0, reps: 0, d: [], t0: Date.now(), tries: 1 }, fragReps = {};
-    let pl = null, run = null, mount = null, stopReps = 0, cur = null, timer = null, repeating = false;
+    let pl = null, run = null, mount = null, stopReps = 0, cur = null, timer = null, repeating = false, muerto = false;
     box.innerHTML = `<div class="tkwrap"><div class="row tktop"><b>🎬 ${esc(d.name || v.name)}</b><span class="sp"></span><span class="vsscore" id="tkS">⭐ 0</span></div>
       <div class="vhpl" id="tkPl"></div><div class="vhctl"><button class="btn" id="tkRep">🔁 ${esc(t("vdRepeat"))} <small id="tkRepN"></small></button><button class="btn" id="tkSlow">🐢</button><button class="btn" id="tkPP">⏯</button><span class="sp"></span><span class="vdtime" id="tkTime"></span></div>
       <div class="tkq" id="tkQ"></div></div>`;
@@ -470,7 +472,7 @@ window.VDVideoLive = function (V, VID) {
       if (tm) timer = setInterval(() => { if (!repeating) left = Math.max(0, left - 200); const b = $("tkBar"); if (b) { b.style.width = (100 * left / tm) + "%"; b.parentNode.classList.toggle("frz", repeating); $("tkLeft").textContent = (repeating ? "🧊 " : "") + Math.ceil(left / 1000); }
         if (left <= 0) { if (mount) mount.stop(); fin({ ok: false, late: true, score: 0 }); } }, 200);
     };
-    const seqList = (L, list, done, stop = null) => { let i = 0; const nx = () => { if (i >= L.length) return done(); cur = { list, stop }; repUi(); ask(L[i++], list, nx); }; nx(); };
+    const seqList = (L, list, done, stop = null) => { let i = 0; const nx = () => { if (muerto) return; if (i >= L.length) return done(); cur = { list, stop }; repUi(); ask(L[i++], list, nx); }; nx(); };
     const finish = () => { if (run) run.stop(); $("tkQ").innerHTML = `<div class="vsmsg"><div class="emo">🏁</div><div class="big">⭐ ${R.s}</div><p>✔ ${R.ok} · ✘ ${R.bad} · 🔁 ${R.reps}</p></div>`;
       o.onEnd && o.onEnd({ s: R.s, ok: R.ok, bad: R.bad, reps: R.reps, ms: Date.now() - R.t0, tries: R.tries, d: R.d.slice(0, 80) }); };
     const playVideo = () => { cur = null; $("tkQ").innerHTML = `<div class="vsmsg"><div class="emo vswatch">👀</div></div>`; repUi(); pl.play(); };
@@ -489,6 +491,7 @@ window.VDVideoLive = function (V, VID) {
     $("tkPP").onclick = () => { if (!pl) return; if (pl.paused()) { if (!cur || repeating) pl.play(); } else pl.pause(); };
     (async () => {
       try { pl = await X.makePlayer($("tkPl"), v, { controls: false }); } catch (e) { console.error(e); }
+      if (muerto) { if (pl) pl.destroy(); return; }
       if (!pl) { $("tkPl").innerHTML = `<p class="msg bad">${esc(t("vdPlErr"))}</p>`; return; }
       pl.rate((cfg.speed || 100) / 100); if (v.trim.a) pl.seek(v.trim.a);
       run = X.runner(pl, v, { onStop, onEnd: () => { cur = { list: "post" }; seqList(v.post, "post", finish); }, onTick: x => { const tm = $("tkTime"); if (tm) tm.textContent = X.fmt(x) + " / " + X.fmt(v.trim.b || pl.dur()); } });
@@ -496,7 +499,7 @@ window.VDVideoLive = function (V, VID) {
       $("tkStart").onclick = () => v.pre.length ? seqList(v.pre, "pre", playVideo) : playVideo();
       repUi();
     })();
-    return { R, get pl() { return pl; }, get run() { return run; }, repeat };
+    return { R, get pl() { return pl; }, get run() { return run; }, repeat, stop: () => { muerto = true; clearInterval(timer); if (mount) mount.stop(); if (run) run.stop(); if (pl) try { pl.destroy(); } catch (e) {} } };
   }
   /* HTML suelto del vídeo (YouTube/Vimeo): práctica sin resultados */
   async function exportTaskHtml(id) {

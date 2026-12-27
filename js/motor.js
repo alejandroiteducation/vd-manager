@@ -165,7 +165,7 @@
       if (!e.auto) return true;
       const c = byQ[e.q.id]; e.card = c;
       /* b5 (H12): las formas elegidas al crear la pregunta (q.formas) mandan sobre las casillas de la partida; en los duelos, sin las de voz */
-      const fq = (e.q.formas || []).filter(t => QG.TYPES[t] && QG.TYPES[t].g !== "q" && !((esDuelo(game) || game === "boardtenis") && QG.TYPES[t].k === "vo"));
+      const fq = (e.q.formas || []).filter(t => QG.ORDER.includes(t) && QG.TYPES[t].g !== "q" && !((esDuelo(game) || game === "boardtenis") && QG.TYPES[t].k === "vo"));
       if (fq.length) { e.propias = true; e.comp = c ? fq.filter(t => (t === "intrusa" || t === "odd") ? QG.usable(t, ctx) : QG.compat(t, c, ctx)) : []; if (!e.comp.length) { sinTipo++; return false; } return true; }
       e.comp = c ? types.filter(t => t !== "intrusa" && t !== "odd" && QG.compat(t, c, ctx)).concat(libres) : [];
       if (!e.comp.length) { sinTipo++; return false; }

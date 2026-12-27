@@ -38,7 +38,7 @@ def run():
         M.pick_game(p, "classic"); p.wait_for_timeout(300)
         p.click("#suAdv"); p.wait_for_timeout(200)
         kinds = lambda: p.evaluate("[...document.querySelectorAll('[data-ty].on')].map(b=>b.dataset.ty)")
-        G6 = ["elegir", "escribir", "ordenar", "escuchar", "hablar", "tildes"]; btn = lambda g: f"[data-am={g}]"           # b5: las casillas son los 6 grupos del catálogo
+        G6 = ["elegir", "escribir", "ordenar", "escuchar", "hablar"]; btn = lambda g: f"[data-am={g}]"           # b5: las casillas son los 6 grupos del catálogo
         ok("F1a casillas combinables (b5: los 6 grupos) y sin «Mezcla»", all(p.locator(btn(g)).count() == 1 for g in G6) and p.locator("[data-am=mix]").count() == 0)
         ok("F1b por defecto: Elegir, Escribir, Ordenar y Escuchar marcadas, con aria-pressed", all(on(p, btn(g)) for g in G6[:4]) and not any(on(p, btn(g)) for g in G6[4:]) and p.get_attribute(btn("elegir"), "aria-pressed") == "true")
         WR = ("etes", "iwrite", "gap", "qwrite")

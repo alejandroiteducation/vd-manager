@@ -799,9 +799,9 @@ window.VDClase = function (V) {
   /* alumno: ?fc=CÓDIGO con kind "cl" → la actividad en el móvil (corrección al momento), sin guardar nada */
   function openInd(d, code) {
     V.show("sFc"); const home = () => { cerrar(); try { history.replaceState(null, "", location.pathname); } catch (e) {} V.homeOrMe(); };
-    if (!d || !d.tipo || TB().valida(d.tipo, d.x || {}).length) { $("fcBox").innerHTML = `<div class="card center" style="max-width:520px;margin:40px auto"><h1>😕</h1><p style="font-size:var(--t18)">${esc(t("indClosed"))}</p></div>`; return; }
+    if (!d || !d.tipo || TB().valida(d.tipo, d.x || {}).length) { $("fcBox").innerHTML = `<div class="card center" style="max-width:520px;margin:40px auto"><h1>😕</h1><p style="font-size:var(--t18)">${esc(t("indClosed"))}</p></div>`; V.volverEn($("fcBox")); return; }
     $("fcBox").innerHTML = `<div class="card center clindst" style="max-width:560px;margin:30px auto"><h1>${ico(d.tipo)} ${esc(d.name || "")}</h1><p style="font-size:var(--t18)">${esc(t("clIndFree"))}</p><p class="muted">${esc(tName(d.tipo))} · ${esc(nLab(d.tipo, d.n || 0))}</p>
-      <button class="btn acc big" id="clIndStart">▶ ${esc(t("indStart"))}</button></div>`;
+      <button class="btn acc big" id="clIndStart">▶ ${esc(t("indStart"))}</button></div>`; V.volverEn($("fcBox"));
     $("clIndStart").onclick = async () => await conTabla(d.tipo) && abrirPantalla({ tipo: d.tipo, x: Object.assign({}, d.x, { corr: "momento" }), titulo: d.name || "" },
       { individual: true, img: async i => (d.imgs || {})[i] || null, aud: async a => (d.auds || {})[a] || null, onExit: home });
   }

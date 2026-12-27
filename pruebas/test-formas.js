@@ -10,7 +10,7 @@ const VQ = require(path.join(APP, "js/vq.js"));
 const fs = require("fs");
 const res = []; const ok = (n, c, x) => { res.push([n, !!c]); console.log((c ? "OK   " : "FAIL ") + n + (c ? "" : "  " + JSON.stringify(x === undefined ? "" : x).slice(0, 300))); };
 const ids = FORMAS.GRUPOS.map(g => g.id);
-ok("A1 seis grupos en orden: Elegir, Escribir, Ordenar y relacionar, Escuchar, Hablar, Tildes", ids.join() === "elegir,escribir,ordenar,escuchar,hablar,tildes", ids);
+ok("A1 cinco grupos en orden: Elegir, Escribir, Ordenar y relacionar, Escuchar, Hablar (v0.45-b2.2: sin Tildes)", ids.join() === "elegir,escribir,ordenar,escuchar,hablar", ids);
 const all = [].concat(...FORMAS.GRUPOS.map(g => g.formas));
 ok("A2 cada forma del 🎲 de los juegos está en un grupo, y en uno solo", QG.ORDER.every(f => all.filter(x => x === f).length === 1), QG.ORDER.filter(f => all.filter(x => x === f).length !== 1));
 const tiposE = [].concat(...FORMAS.GRUPOS.map(g => g.tipos)).map(v => FORMAS.resolver(v).tipo);
@@ -19,7 +19,8 @@ ok("A4 Ordenar y relacionar = ordena, relaciona, clasifica, intrusa, anagrama, s
   FORMAS.G("ordenar").tipos.join() === "ordena,relaciona,clasifica,intrusa,anagrama,letras" && FORMAS.G("ordenar").formas.join() === "match,odd,anagrama,serpiente");
 const def = FORMAS.porDefecto();
 ok("A5 por defecto: Elegir, Escribir, Ordenar y Escuchar; nunca Hablar ni Tildes", FORMAS.GRUPOS.every(g => g.def === ["elegir", "escribir", "ordenar", "escuchar"].includes(g.id)) && !def.includes("leer") && !["tilde", "tipo", "clasif", "intrusa", "huecos"].some(f => def.includes(f)), def);
-ok("A6 Clasifica e Intrusa por acentuación son del grupo Tildes (no el Clasifica genérico)", FORMAS.grupoDeForma("clasif") === "tildes" && FORMAS.grupoDeForma("intrusa") === "tildes" && FORMAS.grupoDeForma("odd") === "ordenar");
+ok("A6 las de tildes no son de ningún grupo y el generador no las da", FORMAS.TILDES.length === 5 && FORMAS.TILDES.every(f => FORMAS.grupoDeForma(f) === "" && FORMAS.esTilde(f)) && !FORMAS.esTilde("odd") && FORMAS.grupoDeForma("odd") === "ordenar");
+ok("A7 lo guardado antes: se quitan; si solo había de tildes, los grupos de siempre; vacío sigue vacío", FORMAS.limpia(["tilde", "leer"]).join() === "leer" && FORMAS.limpia(["tilde"]).join() === def.join() && FORMAS.limpia([]).length === 0 && FORMAS.limpia(["ipick", "huecos", "dict"]).join() === "ipick,dict");
 ok("A7 Escucha y repite = 🗣 en modo «repite» (Escuchar) · Di en voz alta = Hablar", FORMAS.resolver("voz_repite").tipo === "voz" && FORMAS.resolver("voz_repite").modo === "repite" && FORMAS.grupoDeTipo("voz", { tipo: "voz", modo: "repite" }) === "escuchar" && FORMAS.grupoDeTipo("voz", { tipo: "voz" }) === "hablar");
 ok("A8 Escucha y elige = Elección múltiple con audio · Escucha y escribe = Dictado", FORMAS.grupoDeTipo("elegir_audio") === "escuchar" && FORMAS.grupoDeTipo("dictado") === "escuchar");
 /* B · textos en ES y ET */

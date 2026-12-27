@@ -32,19 +32,18 @@ def ui(mobile):
         for m,exp in (("boss",0),("duel",0),("ko",0),("teams",1),("league",1),("ffa",1)):
             page.click(f"[data-mod={m}]"); page.wait_for_timeout(120)
             ok(tag+f" troleo solo donde vale ({m})", page.locator("#suTroll").count()==exp, page.locator("#suTroll").count())
-        G6 = ("elegir","escribir","ordenar","escuchar","hablar","tildes"); cls = lambda g: page.locator(f"[data-am={g}]").get_attribute("class") or ""
-        ok(tag+" atajos: los 6 grupos (b5: Elegir · Escribir · Ordenar y relacionar · Escuchar · Hablar · Tildes), sin Mezcla", all(page.locator(f"[data-am={g}]").count()==1 for g in G6) and page.locator("[data-am=mix]").count()==0)
-        ok(tag+" por defecto: Elegir, Escribir, Ordenar y Escuchar activos; Hablar y Tildes apagados", all("on" in cls(g) for g in G6[:4]) and not any("on" in cls(g) for g in G6[4:]))
-        page.click("[data-am=tildes]"); page.wait_for_timeout(150)
+        G6 = ("elegir","escribir","ordenar","escuchar","hablar"); cls = lambda g: page.locator(f"[data-am={g}]").get_attribute("class") or ""
+        ok(tag+" atajos: los 5 grupos (Elegir · Escribir · Ordenar y relacionar · Escuchar · Hablar), sin Mezcla ni Tildes (v0.45-b2.2)", page.locator("[data-am=tildes]").count()==0 and all(page.locator(f"[data-am={g}]").count()==1 for g in G6) and page.locator("[data-am=mix]").count()==0)
+        ok(tag+" por defecto: Elegir, Escribir, Ordenar y Escuchar activos; Hablar apagado", all("on" in cls(g) for g in G6[:4]) and not any("on" in cls(g) for g in G6[4:]))
         page.click("#suAdv"); page.wait_for_timeout(150); ts=types(page)
-        ok(tag+" Tildes añade los tipos de tildes", all(x in ts for x in ("tilde","tipo","clasif")) and "ipick" in ts, ts)
+        ok(tag+" Avanzadas: ninguna de tildes, ni sus categorías", not any(x in ts for x in ("tilde","tipo","clasif","intrusa","huecos")) and page.locator("[data-ty=tilde],[data-ty=huecos],[data-cat]").count()==0 and "ipick" in ts, ts)
         page.click("[data-am=hablar]"); page.wait_for_timeout(150); ts=types(page)
-        ok(tag+" Hablar añade leer (y Escuchar ya trae repetir), combinable con Tildes", "leer" in ts and "repetir" in ts and "tilde" in ts, ts)
+        ok(tag+" Hablar añade leer (y Escuchar ya trae repetir)", "leer" in ts and "repetir" in ts, ts)
         page.click("[data-am=elegir]"); page.wait_for_timeout(150); ts=types(page)
-        ok(tag+" sin Elegir: fuera las de elegir; siguen escritas + voz + tildes", "ipick" not in ts and "etes" in ts and "leer" in ts and "tilde" in ts, ts)
+        ok(tag+" sin Elegir: fuera las de elegir; siguen escritas + voz", "ipick" not in ts and "etes" in ts and "leer" in ts, ts)
         page.click("[data-am=escribir]"); page.wait_for_timeout(150); ts=types(page)
         ok(tag+" pulsar de nuevo Escribir lo quita", not any(x in ts for x in ("etes","ipick")) and "leer" in ts, ts)
-        for g in ("hablar","tildes","ordenar"): page.click(f"[data-am={g}]"); page.wait_for_timeout(100)
+        for g in ("hablar","ordenar"): page.click(f"[data-am={g}]"); page.wait_for_timeout(100)
         page.click("[data-am=escuchar]"); page.wait_for_timeout(150)
         ok(tag+" sin nada marcado avisa y no deja vacío", page.locator("#suErr").inner_text()!="" and len(types(page))>=1, page.locator("#suErr").inner_text())
         page.click("[data-am=elegir]"); page.wait_for_timeout(100)
@@ -61,8 +60,8 @@ def ui(mobile):
         n=page.locator("[data-ty]").count()
         # 14D·b2: los 3 tipos de preguntas (qpick, qtf, qwrite) solo salen si el set tiene preguntas; el set de prueba de 6b no las tiene (igual en la b1)
         hasq=page.locator("[data-ty=qpick]").count()==1
-        ok(tag+" Ruleta: salen todos los tipos (como en Classic: 21 + 3 si hay preguntas; b5: + anagrama, serpiente y oye → elige)", n==(24 if hasq else 21), n)
-        ok(tag+" Ruleta: leer y poner la tilde disponibles junto a imagen→palabra", all(page.locator(f"[data-ty={x}]").count()==1 for x in ("leer","repetir","tilde","ipick","etes","tf")))
+        ok(tag+" Ruleta: salen todos los tipos (como en Classic: 16 + 3 si hay preguntas; v0.45-b2.2: sin las 5 de tildes)", n==(19 if hasq else 16), n)
+        ok(tag+" Ruleta: leer disponible junto a imagen→palabra", all(page.locator(f"[data-ty={x}]").count()==1 for x in ("leer","repetir","ipick","etes","tf")))
         b.close()
 def editor(mobile):
     tag="M" if mobile else "D"
@@ -150,7 +149,7 @@ def compat():
         page.evaluate(LAST, {"ruleta": {"game": "ruleta", "mod": "ffa", "types": ["tilde", "leer"], "rit": "dir", "n": 10, "tmode": "none", "timer": 0, "speed": True, "combo": True, "troll": False}})
         page.reload(); page.wait_for_selector("#sDash.on"); page.wait_for_timeout(500); to_settings(page,1)
         ok(tag+" últimos ajustes sin límite → Sin límite", "on" in page.locator("[data-tmo=none]").get_attribute("class"))
-        ok(tag+" últimos ajustes de la Ruleta conservan sus tipos (b5: Hablar y Tildes)", page.locator("[data-am=hablar].on").count()==1 and page.locator("[data-am=tildes].on").count()==1)
+        ok(tag+" últimos ajustes de la Ruleta conservan Hablar y pierden las de tildes (v0.45-b2.2)", page.locator("[data-am].on").count()==1 and page.locator("[data-am=hablar].on").count()==1)
         b.close()
 def wheel():
     tag="rueda"

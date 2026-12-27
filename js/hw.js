@@ -170,7 +170,7 @@ window.VDHw = function (V) {
     if (window.setMainHw) await window.setMainHw();
     const now = B.now(), d = new Date(now + 7 * DAY); d.setHours(23, 59, 0, 0);
     const lastG = LSget("vdmGroup", "");
-    TH.form = Object.assign(JSON.parse(JSON.stringify(DEF)), (window.PREFS && PREFS.def("hw")) || {}, { openAt: now, dueAt: d.getTime(), gids: lastG && groupsMap()[lastG] ? [lastG] : [], ln: LSget("vdmHwLn", true) }, JSON.parse(JSON.stringify(pre || {})));
+    TH.form = Object.assign(JSON.parse(JSON.stringify(DEF)), (window.PREFS && PREFS.def("hw")) || {}, { openAt: now, dueAt: d.getTime(), gids: lastG && groupsMap()[lastG] ? [lastG] : [], ln: LSget("vdmHwLn", true) }, JSON.parse(JSON.stringify(pre || {}))); TH.form.types = FORMAS.limpia(TH.form.types, f => !!QG.TYPES[f]);
     TH.form.cats = Object.assign({}, DEF.cats, TH.form.cats || {});
     TH.form.banks = (TH.form.banks || []).filter(id => V.banks()[id]);
     TH.view = "form"; const el = $("pHw"); el.innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
@@ -186,7 +186,7 @@ window.VDHw = function (V) {
     const bq = (F._bq || "").trim();
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = F.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-fty="${ty}" ${n || on ? "" : "disabled"} title="${esc(t("qth_" + ty))}">${esc(K().qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
     const grp = (g, title) => { const L = QG.ORDER.filter(x => QG.TYPES[x].g === g); return L.length ? `<div class="tgroup"><div class="tgh">${esc(t(title))}</div>${L.map(typeChip).join("")}</div>` : ""; };
-    const anyTilde = F.types.some(x => QG.TYPES[x] && QG.TYPES[x].g === "t"), gs = V.groups();
+    const gs = V.groups();
     el.innerHTML = `<div class="row"><button class="btn small" id="hfBack">← ${esc(t("hwTitle"))}</button><h2 style="margin:0">📝 ${esc(t("hwNew"))}</h2></div>
       <label class="lbl">${esc(t("hwFTitle"))} *</label><input class="field w" id="hfTitle" maxlength="80" value="${esc(F.title)}" placeholder="${esc(t("hwFTitlePh"))}">
       <h3>1. ${esc(t("setupGame"))}</h3>
@@ -205,9 +205,8 @@ window.VDHw = function (V) {
       <div class="bpick">${banks.filter(b => !bq || norm(b.name).includes(norm(bq))).map(b => `<label class="bp${F.banks.includes(b.id) ? " on" : ""}"><input type="checkbox" data-fbank="${b.id}" ${F.banks.includes(b.id) ? "checked" : ""}>
         <span><b>${esc(b.name)}</b><small>${esc(V.catName(b.cat))} · ${esc(V.cuentaSet(b))}</small></span></label>`).join("") || `<p class="muted">${esc(t("setupNoBanks"))}</p>`}</div>
       <h3>3. ${esc(t("setupTypes"))}</h3>
-      ${K().formChipsHTML ? K().formChipsHTML(typeChip) : grp("w", "tgWords") + grp("q", "tgQs") + grp("t", "tgTildes")}
+      ${K().formChipsHTML ? K().formChipsHTML(typeChip) : grp("w", "tgWords") + grp("q", "tgQs")}
       ${F.types.some(x => (QG.TYPES[x] || {}).k === "vo") ? `<p class="muted" style="font-size:var(--t13)">🎤 ${esc(t("hwVoiceNote"))}</p>` : ""}
-      ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${F.cats[c] ? " on" : ""}" data-fcat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}
       <h3>4. ${esc(t("hwFRules"))}</h3>
       <div class="row">🎯 ${esc(t("hwGoalMode"))}: <button class="tgl${F.gp ? "" : " on"}" data-fgm="n">${esc(t("hwGmN"))}</button><button class="tgl${F.gp ? " on" : ""}" data-fgm="p">${esc(t("hwGmP"))}</button></div>
       ${F.gp ? `<div class="row"><input class="field num" type="number" id="hfGp" min="50" max="100" value="${F.gp}"> ${esc(t("hwGpIn"))} <input class="field num" type="number" id="hfGoal" min="5" max="200" value="${F.goal}"> ${esc(t("hwGpLast"))}</div><p class="muted" style="font-size:var(--t13);margin:0">${esc(t("hwGpHelp"))}</p>`
@@ -735,7 +734,7 @@ window.VDHw = function (V) {
     if (!LN || LN.code !== code) return; if (!(h.qs || []).length || d.named !== true) return msgScreen("🔒 " + esc(h.title || d.name || ""), t("hwIsClosed"));
     if (now < h.openAt) return msgScreen("⏳ " + esc(h.title), t("hwOpensAt", { d: fmtWhen(h.openAt) })); if (now > h.dueAt) return closedScreen(h, old && old.r);
     const va = name => { LN.n = name; return arranca({ id: code, hw: h, sid: "", res: old && old.r, ans: old && old.a, imgDe: async im => (d.imgs || {})[im] || null, audDe: async a => (d.auds || {})[a] || null, base: P + "/r", ansB: P + "/a", due: `pub/fc/${code}/hw/dueAt`, lk: P }); };
-    const soloEste = V.user.anon && !V.user.stu;
+    const soloEste = V.user.anon && !V.user.stu; V.volverEn($("hwTop"), () => { LN = null; });
     $("hwBody").innerHTML = `<div class="card center" style="max-width:520px;margin:30px auto;text-align:center" id="lnCard"><h1>📝 ${esc(h.title)}</h1><p style="font-size:var(--t18);margin:4px 0">${esc(gName(h.game))} · ${esc(goalTxt(h))}</p><p class="muted">${esc(t("hwDueAt", { d: fmtWhen(h.dueAt) }))}</p>
       ${old ? `<button class="btn acc big" id="lnSigue">▶ ${esc(t("hwLnSigue", { n: old.n }))}</button>${soloEste ? `<p style="margin:14px 0 0"><button class="btn small" id="lnOtro">${esc(t("hwLnOtro", { n: old.n }))}</button></p>` : ""}`
         : `<label for="lnN" style="display:block;margin:10px 0 4px">${esc(t("exYourName"))}</label><input class="field w" id="lnN" maxlength="30" autocomplete="off" placeholder="${esc(t("exNamePh2"))}" style="font-size:var(--t18);text-align:center"><p class="msg bad" id="lnE" role="alert"></p><button class="btn acc big" id="lnGo">▶ ${esc(t("exStart"))}</button>`}
@@ -956,7 +955,8 @@ window.VDHw = function (V) {
   function indStop() { if (!IP) return; clearTimeout(IP.tm); clearInterval(IP.clk); if (IP.ar) IP.ar.fin(); if (K().vqRestoreEnv) K().vqRestoreEnv(); IP = null; }
   function indHome() { indStop(); try { history.replaceState(null, "", location.pathname); } catch (e) {} V.homeOrMe(); }
   function openInd(d, code) {
-    stopPlay(); indStop(); K().stopAll(); show("sHw"); $("hwTop").innerHTML = "";
+    stopPlay(); indStop(); K().stopAll(); show("sHw"); $("hwTop").innerHTML = ""; V.volverEn($("hwTop"), indStop);
+    if (d && d.qs) { const L = d.qs.filter(q => !FORMAS.esTilde(q.t)); if (L.length) d = Object.assign({}, d, { qs: L }); }      // fallo 62: los enlaces publicados antes de la v0.45-b2.2 llevan preguntas de tildes; se quitan al abrirlos
     const qs = (d && d.qs) || []; if (!qs.length) { $("hwBody").innerHTML = `<div class="card center" style="max-width:520px;margin:40px auto"><h1>😕</h1><p style="font-size:var(--t18)">${esc(t("indClosed"))}</p></div>`; return; }
     K().setImgSrc(async im => (d.imgs || {})[im] || null);
     if (K().setAudSrc) { K().setAudSrc(async a => (d.auds || {})[a] || null); K().vqStudentEnv(); }

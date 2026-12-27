@@ -423,7 +423,7 @@ Object.assign(I18N.es, {
   backPanel: "Panel", loadingGame: "Cargando…",
   eng_classic: "Classic", engh_classic: "Responder preguntas para sumar puntos, en modo estándar o troleo, con cualquier modalidad",
   setupGame: "Juego",
-  eng_ruleta: "Ruleta", engh_ruleta: "Con cualquier set y cualquier tipo de pregunta (por defecto, los ejercicios de tildes)",
+  eng_ruleta: "Ruleta", engh_ruleta: "Con cualquier set y cualquier tipo de pregunta",
   eng_ffa: "Todos contra todos", engh_ffa: "Cada uno en su móvil; gana quien más puntos haga",
   eng_teams: "Equipos", engh_teams: "Equipos automáticos o a mano; cuenta la media del equipo",
   eng_boss: "Clase vs Jefe", engh_boss: "Toda la clase contra un jefe: cada acierto le quita vida",

@@ -2,7 +2,7 @@
    nombres nuevos (Escucha y elige / escribe / repite, Serpiente…). Mandan sobre los textos anteriores. */
 (() => {
 const es = {
-  b5Tc: "Las tildes cuentan", b5TcH: "Marcada: si falta una tilde, la respuesta es un fallo. Desmarcada: es un acierto con el aviso «¡Cuidado con la tilde!». No cambia el grupo á Tildes.",
+  b5Tc: "Las tildes cuentan", b5TcH: "Marcada: si falta una tilde, la respuesta es un fallo. Desmarcada: es un acierto con el aviso «¡Cuidado con la tilde!».",
   b5TcYes: "Las tildes contaban como error", b5TcNo: "Las tildes no contaban como error",
   b5G_elegir: "Elegir", b5G_escribir: "Escribir", b5G_ordenar: "Ordenar y relacionar", b5G_escuchar: "Escuchar", b5G_hablar: "Hablar", b5G_tildes: "Tildes",
   b5Gh_elegir: "Imagen → palabra, significado, el/la, V/F…", b5Gh_escribir: "Escribir la palabra, la traducción o el hueco", b5Gh_ordenar: "Relaciona, intrusa, anagrama, serpiente",
@@ -29,7 +29,7 @@ const es = {
   b5ArtSlip: "¡Ojo con el artículo!", b5NLet: "Respuesta de {n} letras", b5NLetOpt: "Mostrar cuántas letras", b5NLetH: "Una raya por letra bajo la casilla (los espacios se ven).",
 };
 const et = {
-  b5Tc: "Rõhumärgid loevad", b5TcH: "Märgitud: kui rõhumärk puudub, on vastus vale. Märkimata: vastus on õige hoiatusega „Ettevaatust rõhumärgiga!“. Rühma á Rõhumärgid see ei muuda.",
+  b5Tc: "Rõhumärgid loevad", b5TcH: "Märgitud: kui rõhumärk puudub, on vastus vale. Märkimata: vastus on õige hoiatusega „Ettevaatust rõhumärgiga!“.",
   b5TcYes: "Rõhumärgid loeti veaks", b5TcNo: "Rõhumärke ei loetud veaks",
   b5G_elegir: "Vali", b5G_escribir: "Kirjuta", b5G_ordenar: "Järjesta ja seo", b5G_escuchar: "Kuula", b5G_hablar: "Räägi", b5G_tildes: "Rõhumärgid",
   b5Gh_elegir: "Pilt → sõna, tähendus, el/la, õige/vale…", b5Gh_escribir: "Kirjuta sõna, tõlge või lünk", b5Gh_ordenar: "Seosta, leia võõras, anagramm, madu",

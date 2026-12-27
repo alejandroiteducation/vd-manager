@@ -743,8 +743,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.45-b2.1";
-const APP_BUILD = "a5bd5c1";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.45-b2.2";
+const APP_BUILD = "381fbde";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -5117,7 +5117,11 @@ const VDM = {
   jugador: async () => { await VDM.arcade(); let sid = ""; try { sid = (window.STUD && STUD.mySid && STUD.mySid()) || ""; if (!sid && user) { const m = await B.get("uidmap/" + user.uid); sid = (m && m.sid) || ""; } } catch (e) {} await JUG.carga(sid); }, vidTabs: () => { if (MAIN === "vid") renderVidTabs(); }, lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */
   AVS, avLabel, letters, banList, qrSvg, loadScript, roomLobby, lobbyOrder, lobbyNew, qrIsBig, ariaTgl, MAIN: () => MAIN, inStu: () => MAIN === "class" && LV.sub === "stu", cardList, speak, nextOrder, pathText, duplicateLib, moveLibModal, deleteLib,
-  homeOrMe: () => user && !user.anon ? openDash() : user && user.cand && window.CU ? CU.retry() : window.STUD ? STUD.homeOrMe() : show("sHome"),
+  /* v0.45-b2.2 (fallo 61): con ?fc= la cuenta del profesor aún no se ha comprobado (onAuth abre el enlace antes) y retry() no tenía a quién: «✕ Terminar» no hacía nada */
+  homeOrMe: () => user && !user.anon ? openDash() : user && user.cand && window.CU ? (CU.info() ? CU.retry() : CU.check(user, {})) : window.STUD ? STUD.homeOrMe() : show("sHome"),
+  /* v0.45-b2.2 (fallo 60): «← Volver» arriba en lo que se abre con ?fc=. El profesor va a su panel; el alumno con cuenta, a su perfil; sin cuenta, a la portada. antes() para lo que esté en marcha; si devuelve false, se queda */
+  volverEn: (caja, antes) => { const d = document.createElement("div"); d.className = "volv"; d.innerHTML = `<button class="btn small" data-i18n="back">${esc(t("back"))}</button>`; caja.prepend(d);
+    d.firstChild.onclick = async () => { if (antes && await antes() === false) return; try { history.replaceState(null, "", location.pathname); } catch (e) {} VDM.homeOrMe(); }; },
   /* Fase 11B · Biblioteca */
   imgs: () => imgs || {}, hydrate, uploadFlow, dropZone, filesFromDrop, imgAssoc, imgRank, imgFind, reframeImg, replaceImg, imgV: id => ((imgs || {})[id] || {}).v || 0, imgsByKey: w => imgsByKey(wordKey(w)), download, parseCSV, goTrash: () => goSub("settings", "trash"),
   newActivity: ids => newActivity(ids),

@@ -423,7 +423,7 @@ Object.assign(I18N.et, {
   backPanel: "Paneel", loadingGame: "Laadin…",
   eng_classic: "Classic", engh_classic: "Vasta küsimustele ja kogu punkte, tavalises või trollimisrežiimis, iga mänguviisiga",
   setupGame: "Mäng",
-  eng_ruleta: "Rulett", engh_ruleta: "Ükskõik millise seti ja küsimusetüübiga (vaikimisi rõhumärkide harjutused)",
+  eng_ruleta: "Rulett", engh_ruleta: "Ükskõik millise seti ja küsimusetüübiga",
   eng_ffa: "Kõik kõigi vastu", engh_ffa: "Igaüks oma telefonis; võidab, kes saab kõige rohkem punkte",
   eng_teams: "Võistkonnad", engh_teams: "Võistkonnad automaatselt või käsitsi; loeb võistkonna keskmine",
   eng_boss: "Klass vs Boss", engh_boss: "Kogu klass bossi vastu: iga õige vastus võtab tal elu",

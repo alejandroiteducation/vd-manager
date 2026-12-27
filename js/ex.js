@@ -255,18 +255,20 @@ window.VDEx = function (V) {
   /* alumno: enlace ?fc=CÓDIGO con kind "ex2" */
   async function openPublicData(d, code) {
     const box = $("fcBox"); V.show("sFc");
-    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:var(--t18)">⏰ ${esc(t("exClosed"))}</p></div>`; return; }
+    if (d.due && B.now() > d.due) { box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><p style="font-size:var(--t18)">⏰ ${esc(t("exClosed"))}</p></div>`; V.volverEn(box); return; }
     const ex = d.ex || {}; ex.imgs = d.imgs || {};
     const go = name => {
-      box.innerHTML = `<div id="exPub"></div>`; let tries = 0;
+      box.innerHTML = `<div id="exPub"></div>`; let tries = 0, fuera = false;
+      /* fallo 60: con nombre y a medias, se pregunta (el resultado solo se manda al acabar). Al salir se para el juego con su ✕, ya sin mandar nada */
+      V.volverEn(box, async () => { if (d.named && !box.querySelector(".exend") && !await confirmBox(t("exQuitQ"), t("exQuit"))) return false; fuera = true; const x = box.querySelector("[data-x]"); if (x) x.click(); box.innerHTML = ""; });
       X.play($("exPub"), ex, { lang: (/^(et|en)/.exec(V.locale ? V.locale() : "") || ["es"])[0], onEnd: async r => { tries++;
-        if (!d.named) return;
+        if (!d.named || fuera) return;
         try { await B.set(`pub/res/${code}/${V.user.uid}`, { n: name, s: r.score, ok: r.ok, bad: r.bad, tot: r.tot, ms: r.ms, at: B.now(), tries, d: r.d.slice(0, 60) }); toast("✔ " + t("exSent")); } catch (e) { console.error(e); toast(t("saveError"), true); } } });
     };
     if (!d.named) return go("");
     const known = V.user && V.user.name ? V.user.name : "";
     box.innerHTML = `<div class="card" style="max-width:460px;text-align:center"><h2>${X.T[ex.tpl] ? X.T[ex.tpl].ico : "🧩"} ${esc(d.name)}</h2><p>${esc(t("exYourName"))}</p>
-      <input class="field w" id="pnN" maxlength="40" value="${esc(known)}" placeholder="${esc(t("exNamePh2"))}" style="font-size:var(--t18);text-align:center"><p class="msg bad" id="pnE"></p><button class="btn acc big" id="pnGo">▶ ${esc(t("exStart"))}</button></div>`;
+      <input class="field w" id="pnN" maxlength="40" value="${esc(known)}" placeholder="${esc(t("exNamePh2"))}" style="font-size:var(--t18);text-align:center"><p class="msg bad" id="pnE"></p><button class="btn acc big" id="pnGo">▶ ${esc(t("exStart"))}</button></div>`; V.volverEn(box);
     const ok = () => { const n = $("pnN").value.trim(); if (n.length < 2) { $("pnE").textContent = t("exNameErr"); return; } if (V.banHit && V.banHit(n)) { $("pnE").textContent = t("exNameErr"); return; } go(n); };
     $("pnGo").onclick = ok; $("pnN").onkeydown = e => e.key === "Enter" && ok();
   }

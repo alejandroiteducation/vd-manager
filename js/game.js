@@ -387,13 +387,14 @@ window.VDGame = function (V) {
   const lastOut = c => { const o = clone(c); LAST_DROP.forEach(k => delete o[k]); Object.keys(o).forEach(k => { if (k[0] === "_") delete o[k]; }); if (o.tn) delete o.tn.xb; return o; };
   function gameDefaults(k) {
     const o = clone(DEF); o.game = GAMES[k] ? k : "classic";
-    if (o.game === "ruleta") o.types = ["tilde"];
-    if (["classic", "ruleta", "pick"].includes(o.game)) o.troll = true;                 // b7: 🌀 Interferencias, por defecto sí (§2.48)                                     // la Ruleta: las 🎲 de tildes por defecto (como siempre)
+    if (["classic", "ruleta", "pick"].includes(o.game)) o.troll = true;                 // b7: 🌀 Interferencias, por defecto sí (§2.48)
     if (!GAMES[o.game].mods.includes(o.mod)) o.mod = GAMES[o.game].mods[0];
     if (GAMES[o.game].rits) o.rit = GAMES[o.game].rits[0]; if (o.game === "mercado") o.min = 8; else if (o.rit === "time" && GAMES[o.game].ar) o.min = 6; if (o.game === "atletismo") o.n = 12;
     return o;
   }
-  function fixNested(c) { ["boss", "duel", "ko", "tn", "fl", "ar", "cats"].forEach(k => { c[k] = Object.assign(clone(DEF[k]), c[k] || {}); }); return c; }
+  function fixNested(c) { ["boss", "duel", "ko", "tn", "fl", "ar", "cats"].forEach(k => { c[k] = Object.assign(clone(DEF[k]), c[k] || {}); }); c.types = limpiaT(c.types); return c; }
+  /* v0.45-b2.2: á Tildes ya no está en ningún juego; lo guardado antes (últimos ajustes, 💾 Guardadas, «Repetir») se abre sin ellas */
+  function limpiaT(L) { return window.FORMAS ? FORMAS.limpia(L, f => !!QG.TYPES[f]) : L || []; }
   /* aplica los últimos ajustes del juego k (o sus predeterminados) sin tocar los sets ni el nombre */
   function applyLast(k) {
     const keep = { banks: SU.banks, title: SU.title }, pdef = k === "classic" && window.PREFS ? PREFS.def("game") : null;
@@ -420,7 +421,7 @@ window.VDGame = function (V) {
   const gameName = k => GAMES[k] ? GAMES[k].ico + " " + t("eng_" + k) : "";
   const PRESET = {
     classic: { game: "classic" },
-    ruleta: { game: "ruleta", mod: "ffa", types: ["tilde"], rit: "dir", title: "🎡 " + "Ruleta" },
+    ruleta: { game: "ruleta", mod: "ffa", rit: "dir", title: "🎡 " + "Ruleta" },
     tenis: { game: "tenis", mod: "duel" }, flota: { game: "flota", mod: "duel" }, futbol: { game: "futbol", mod: "duel" }, basket: { game: "basket", mod: "duel" }, atletismo: { game: "atletismo", mod: "ffa" }, invasion: { game: "invasion", mod: "boss" }, zombies: { game: "zombies", mod: "boss" }, mercado: { game: "mercado", mod: "ffa" }, ffa: { mod: "ffa" }, teams: { mod: "teams" }, boss: { mod: "boss", rit: "dir" }, duel: { mod: "duel" }, ko: { mod: "ko" }, league: { mod: "league" }
   };
   /* Abrir la configuración (6B): asistente Banco → Juego → Ajustes, con ← Atrás en cada paso.
@@ -607,7 +608,6 @@ window.VDGame = function (V) {
     const qs = selBanks().flatMap(id => SETQ[id] || []), nAuto = qs.filter(q => q.tipo === "auto").length;
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = SU.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-ty="${ty}" ${n || on ? "" : "disabled"} title="${esc(t("qth_" + ty))}">${esc(qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
     const grp = (g, title) => { const L = QG.ORDER.filter(x => QG.TYPES[x].g === g); return L.length ? `<div class="tgroup"><div class="tgh">${esc(t(title))}</div>${L.map(typeChip).join("")}</div>` : ""; };
-    const anyTilde = SU.types.some(x => QG.TYPES[x] && QG.TYPES[x].g === "t");
     const AS = ansState(), G = GAMES[SU.game], wheel = !!G.wheel;
     const chips = selBanks().map(id => `<span class="chip2">${esc(V.banks()[id].name)}</span>`).join("");
     const rits = G.rits ? G.rits : SU.mod === "boss" || wheel || G.pick ? ["dir", "time"] : RITS; if (!rits.includes(SU.rit)) SU.rit = rits[0];
@@ -640,8 +640,7 @@ window.VDGame = function (V) {
         <div class="row"><span class="muted">${esc(t("setupNamePh"))}:</span><input class="field" id="suTitle" maxlength="60" aria-label="${esc(t("setupNamePh"))}" placeholder="${esc(t("setupNamePh"))}" value="${esc(SU.title || "")}" style="flex:0 1 280px"></div>
         ${commonToggles()}
         ${nAuto ? `<h3>🎲 ${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:var(--t14)">${esc(t("setupTypesHelp"))}</span></h3>
-        ${formChipsHTML(typeChip, f => QG.TYPES[f].g !== "q")}
-        ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}` : ""}
+        ${formChipsHTML(typeChip, f => QG.TYPES[f].g !== "q")}` : ""}
         <h3>${esc(t("setupBanks"))}</h3>
         <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
         ${bankPicker(bq)}
@@ -659,7 +658,6 @@ window.VDGame = function (V) {
     const typeChip = ty => { const n = QG.countFor(ty, ctx), on = SU.types.includes(ty); return `<button class="tgl${on ? " on" : ""}${n ? "" : " off"}" data-ty="${ty}" ${n || on ? "" : "disabled"} title="${esc(t("qth_" + ty))}">${esc(qTypeName(ty))}<small>${n === Infinity ? "✓" : n}</small></button>`; };
     const grp = (g, title) => { const L = QG.ORDER.filter(x => QG.TYPES[x].g === g);
       return L.length ? `<div class="tgroup"><div class="tgh">${esc(t(title))}</div>${L.map(typeChip).join("")}</div>` : ""; };
-    const anyTilde = SU.types.some(x => QG.TYPES[x] && QG.TYPES[x].g === "t");
     const AS = ansState();
     const chips = selBanks().map(id => `<span class="chip2">${esc(V.banks()[id].name)}</span>`).join("");
     const rits = SU.mod === "boss" ? ["dir", "time"] : RITS; if (!rits.includes(SU.rit)) SU.rit = "dir";
@@ -685,7 +683,6 @@ window.VDGame = function (V) {
         ${commonToggles()}
         <h3>${esc(t("setupTypes"))} <span class="muted" style="font-weight:400;font-size:var(--t14)">${esc(t("setupTypesHelp"))}</span></h3>
         ${formChipsHTML(typeChip)}
-        ${anyTilde ? `<div class="row"><span class="muted">${esc(t("tildeCats"))}:</span>${["aguda", "llana", "esdrujula", "especial"].map(c => `<button class="tgl${SU.cats[c] ? " on" : ""}" data-cat="${c}">${esc(t("cat_" + c))}</button>`).join("")}</div>` : ""}
         <p class="muted" style="font-size:var(--t13)">${esc(t("setupTypesNote"))}</p>
         <h3>${esc(t("setupBanks"))}</h3>
         <input class="field" id="suBq" type="search" aria-label="${esc(t("searchPh"))}" placeholder="${esc(t("searchPh"))}" value="${esc(bq)}" style="width:100%;max-width:360px">
@@ -3031,7 +3028,7 @@ window.VDGame = function (V) {
   /* repetir: la misma configuración y preguntas nuevas, con los mismos alumnos */
   async function replay(g) {
     const cfg = LSget("vdmGameCfg", null); if (!cfg) return openSetup();
-    SU = Object.assign(clone(DEF), cfg); SU.boss = Object.assign(clone(DEF.boss), SU.boss || {}); SU.duel = Object.assign(clone(DEF.duel), SU.duel || {}); SU.ko = Object.assign(clone(DEF.ko), SU.ko || {}); SU.tn = Object.assign(clone(DEF.tn), SU.tn || {}); SU.fl = Object.assign(clone(DEF.fl), SU.fl || {}); SU.ar = Object.assign(clone(DEF.ar), SU.ar || {}); SU.cats = Object.assign(clone(DEF.cats), SU.cats || {});
+    SU = Object.assign(clone(DEF), cfg); SU.boss = Object.assign(clone(DEF.boss), SU.boss || {}); SU.duel = Object.assign(clone(DEF.duel), SU.duel || {}); SU.ko = Object.assign(clone(DEF.ko), SU.ko || {}); SU.tn = Object.assign(clone(DEF.tn), SU.tn || {}); SU.fl = Object.assign(clone(DEF.fl), SU.fl || {}); SU.ar = Object.assign(clone(DEF.ar), SU.ar || {}); SU.cats = Object.assign(clone(DEF.cats), SU.cats || {}); SU.types = limpiaT(SU.types);
     if (g.lg) SU.league = g.lg.id;
     H.mode = "game"; const ok = await createGame(true); if (!ok) openSetup(null, cfg);
   }
@@ -3221,10 +3218,10 @@ window.VDGame = function (V) {
   const BDEF = { mode: "teams", wheel: true, nTeams: 2, names: [], n: 12, diff: "med", emo: "👹", f: "g1", tmode: "card", timer: 20 };
   async function openBoard(preset) {
     H.mode = "board";
-    const last = LSget("vdmBoardCfg", {}); SU = Object.assign(clone(DEF), LSget("vdmGameCfg", {}) || {});
+    const last = LSget("vdmBoardCfg", {}); SU = Object.assign(clone(DEF), LSget("vdmGameCfg", {}) || {}); SU.types = limpiaT(SU.types);
     SU.cats = Object.assign(clone(DEF.cats), SU.cats || {}); SU.banks = selBanks();
     BD = { cfg: Object.assign(clone(BDEF), last), qs: [], i: 0 };
-    if (preset === "boss") BD.cfg.mode = "boss"; if (preset === "ruleta") { BD.cfg.mode = "teams"; BD.cfg.wheel = true; SU.types = ["tilde"]; }
+    if (preset === "boss") BD.cfg.mode = "boss"; if (preset === "ruleta") { BD.cfg.mode = "teams"; BD.cfg.wheel = true; }
     show("sBoard"); window.scrollTo(0, 0); $("sBoard").innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
     await Promise.all(SU.banks.map(loadCards)); await Promise.all(SU.banks.map(loadSetQ)); renderBoardSetup();
   }

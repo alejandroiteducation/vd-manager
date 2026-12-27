@@ -104,7 +104,7 @@
     if (q.grupos_q != null) { const G = (Array.isArray(q.grupos_q) ? q.grupos_q : Object.values(q.grupos_q || {})).map(g => clean({ g: str(g && g.g), img: str(g && g.img),
         items: (Array.isArray(g && g.items) ? g.items : Object.values((g && g.items) || {})).map(it => clean({ t: str(it && it.t), img: str(it && it.img) })).filter(it => it.t || it.img) })).filter(g => g.g || g.img || (g.items || []).length);
       if (G.length) o.grupos_q = G; }
-    if (q.formas != null) { const F = list(q.formas); if (F.length) o.formas = [...new Set(F)]; }
+    if (q.formas != null) { const F = list(q.formas).filter(f => !["tilde", "tipo", "clasif", "intrusa", "huecos"].includes(f)); /* v0.45-b2.2: las de tildes ya no existen */ if (F.length) o.formas = [...new Set(F)]; }
     if (isObj(q.x) && Object.keys(q.x).length) o.x = JSON.parse(JSON.stringify(q.x));
     clean(o);
     /* después de limpiar: valores que pueden ser false o 0 a propósito */

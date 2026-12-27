@@ -29,8 +29,9 @@
     anagrama: { g: "w", k: "vq", ico: "🔠" }, serpiente: { g: "w", k: "vq", ico: "🐍" }, escucha: { g: "w", k: "vq", ico: "👂" }
   };
   const ORDER = ["ipick", "iwrite", "match", "tf", "mean", "pick", "etes", "art", "odd", "gap", "dict", "anagrama", "serpiente", "escucha", "qpick", "qtf", "qwrite",
-    "tilde", "tipo", "clasif", "intrusa", "huecos", "leer", "repetir"];
-  const RULETA_TYPES = ["tilde", "tipo", "clasif", "intrusa", "dict", "huecos", "leer", "repetir"];   // los 8 de Tildes en juego
+    "leer", "repetir"];
+  /* v0.45-b2.2: las cinco de tildes ya no se generan en ningún juego (js/formas.js, TILDES). Siguen en TYPES, y se pintan y se corrigen, por los deberes y las partidas hechos antes */
+  const FUERA = ["tilde", "tipo", "clasif", "intrusa", "huecos"];
   const isTF = t => TYPES[t] && TYPES[t].k === "tf";
 
   /* ===================== Tildes (portado de Tildes en juego) ===================== */
@@ -119,11 +120,7 @@
       case "qwrite": return isQ(c);
       default: {
         if (TYPES[t] && TYPES[t].g === "t") {
-          const it = c._it; if (!it || !ctx.cats[it.cat]) return false;
-          if (t === "tilde") return true;
-          if (it.kind !== "word") return false;
-          if (t === "tipo" || t === "clasif") return typeOf(it) !== null;
-          return t !== "intrusa";
+          const it = c._it; return !FUERA.includes(t) && !!it && it.kind === "word" && ["aguda", "llana", "esdrujula"].includes(it.cat);      // leer y repetir: palabras sueltas de dos sílabas o más, como siempre
         }
         return false;
       }
@@ -209,11 +206,11 @@
     return { all, words: all.filter(isWord), qs: all.filter(isQ), tItems: all.filter(c => c._it), cats: C, bankNames: banks.map(b => b.name) };
   }
   function usable(t, ctx) {
-    if (t === "intrusa") { for (let i = 0; i < 8; i++) if (buildIntrusa(ctx)) return true; return false; }
+    if (FUERA.includes(t)) return false;
     if (t === "odd") { for (let i = 0; i < 8; i++) if (buildOdd(ctx)) return true; return false; }
     return ctx.all.some(c => compat(t, c, ctx));
   }
-  const countFor = (t, ctx) => t === "intrusa" || t === "odd" ? (usable(t, ctx) ? Infinity : 0) : ctx.all.filter(c => compat(t, c, ctx)).length;
+  const countFor = (t, ctx) => t === "odd" ? (usable(t, ctx) ? Infinity : 0) : ctx.all.filter(c => compat(t, c, ctx)).length;
   /* ===================== Sorteo (Fase 4) =====================
      Unidad = ficha (palabra o pregunta), sea cual sea el tipo: q.ck = clave de la ficha.
      · makeList: lista común (dirigido, partidos, pizarra): rota los tipos y no repite ficha antes de GAP preguntas.
@@ -369,7 +366,7 @@
     return { sent: false, type, n, ton: it.ton, has, r };
   }
 
-  const QG = { gapsOf, TYPES, ORDER, RULETA_TYPES, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, artSlip, vqForma, rightText, givenText, build, compat, mtMiss,
+  const QG = { gapsOf, TYPES, ORDER, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, artSlip, vqForma, rightText, givenText, build, compat, mtMiss,
     tildeItem, tildeRule, typeOf, tonicIdx, counterpart, stripAcute, display, catOf, sylParts, shuffle, pick, plain, normW, nfc, ACUTE, VOW, ACC, buildIntrusa, buildOdd };
   root.QG = QG;
   if (typeof module !== "undefined" && module.exports) module.exports = QG;

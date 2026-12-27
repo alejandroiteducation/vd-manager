@@ -72,7 +72,7 @@ def run():
         close_q(p)
         M.pick_game(p, "classic"); p.wait_for_timeout(300)
         am = p.evaluate("[...document.querySelectorAll('[data-am]')].map(b => [b.dataset.am, b.classList.contains('on')])")
-        ok("A5 Ajustes: 6 casillas de grupo; por defecto Elegir, Escribir, Ordenar y Escuchar (no Hablar ni Tildes)", [x[0] for x in am] == ["elegir", "escribir", "ordenar", "escuchar", "hablar", "tildes"] and dict(am) == {"elegir": True, "escribir": True, "ordenar": True, "escuchar": True, "hablar": False, "tildes": False}, am)
+        ok("A5 Ajustes: 5 casillas de grupo, sin Tildes (v0.45-b2.2); por defecto Elegir, Escribir, Ordenar y Escuchar (no Hablar)", [x[0] for x in am] == ["elegir", "escribir", "ordenar", "escuchar", "hablar"] and dict(am) == {"elegir": True, "escribir": True, "ordenar": True, "escuchar": True, "hablar": False}, am)
         p.click("#suAdv"); p.wait_for_timeout(200)
         tys = lambda: set(p.evaluate("[...document.querySelectorAll('[data-ty].on')].map(b=>b.dataset.ty)"))
         k0 = tys()
