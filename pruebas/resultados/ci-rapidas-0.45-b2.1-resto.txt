@@ -1,0 +1,529 @@
+RESTO + REPETIDAS · mismo sello a5bd5c1.
+· v0.45-b2, Tabla (2 fallos «setMain», escritorio y móvil): eran de la prueba, no de la app. Para imitar la web publicada escondía window.VDM en todo el archivo, y la parte de la Tabla lo usa para ir de un menú a otro. Ahora se esconde solo en la parte de ▶ Solo.
+· v0.45-b2, 📰 periódico cambiado (1 fallo, solo en escritorio) y 14D 3A-0 D3 (Bea, 5 respuestas de 6): bien al repetirlas, sin cambiar nada de la app. Las dos dependen de contestar a tiempo y la máquina iba cargada con otro trabajo; es lo más probable, pero no está demostrado.
+
+VD Manager · pruebas (rapidas) · versión 0.45-b2.1 · sello a5bd5c1 · commit sin git · 2026-12-27 00:33 UTC
+✔ Sello de los archivos: a5bd5c1 · index.html: a5bd5c1 · sw.js: a5bd5c1
+✔ Chromium 159.0.8154.112
+
+════════ Estático: sintaxis, JSON, versión, enlaces, textos ════════
+PASS S1 sintaxis de todos los js/ e i18n/
+PASS S2 sintaxis del script de index.html
+PASS S3 sintaxis de sw.js
+PASS J database.rules.json es JSON válido
+PASS J manifest.webmanifest es JSON válido
+PASS J data/a-mi-burro.json es JSON válido
+PASS J js/avatars.js se lee
+PASS V1 versión de sw.js = APP_VERSION
+PASS V2 DESPLIEGUE.md habla de esta versión
+PASS V3 el pie de página sale de APP_VERSION (+ sello y «🧪 prueba»)
+PASS V4 sello de los archivos (a5bd5c1) = el de index.html y sw.js
+PASS V5 «🧪 prueba» en el pie solo en las versiones de bloque (-bN y sus parches -bN.N)
+PASS L1 los 127 archivos enlazados en index.html existen
+PASS L2 los 67 avatares tienen su imagen
+PASS L3 ids de avatar únicos y ≤ 12 caracteres (regla de Firebase)
+PASS C1 ningún código tapado por un comentario al final de la línea
+PASS C2 ningún archivo usa window.VDM, que solo existe en el modo demo
+PASS T1 textos: las 5129 claves en español también en estonio
+PASS T2 textos: las 5129 claves en español también en inglés, con las mismas variables
+
+19/19 correctas
+
+════════ v0.45-b2 · 📋 Tabla sin pantalla (datos, corrección, listas de verbos, Excel) y robos de El mercado ════════
+PASS norm: quita la fila y la columna vacías y conserva el modelo
+PASS cuenta: las casillas con hueco (sin la ya puesta)
+PASS valida: mínimo de 4, columnas y filas sin nombre
+PASS como lo devuelve Firebase (listas como objetos)
+PASS escribir: bien, con o sin el encabezado, mayúsculas y punto
+PASS escribir: mal
+PASS escribir: la tilde avisa, y si cuentan es fallo; la ñ nunca es una tilde
+PASS escribir: varias válidas
+PASS arrastrar: lo igual vale en las dos casillas; hablo y habló, no
+PASS tres listas de verbos: una fila por persona y una columna por verbo
+PASS afirmativo y negativo: dos columnas
+PASS como gustar: gusta y gustan
+PASS listas con personas distintas: la casilla que falta queda vacía
+PASS una lista de palabras no se juega sola como tabla
+PASS pero al crear sale palabra y pareja
+PASS tabla → preguntas de un set
+PASS juntar: las filas con el mismo nombre se unen
+PASS pegar de Excel, con encabezados
+PASS pegar en una casilla: crecen filas y columnas
+PASS robar en El mercado: se lleva justo lo que dice, vende género si no hay caja y siempre quedan 200 € (400 casos)
+PASS con 200 € no se roba nada
+
+21/21 correctas
+
+════════ v0.45-b2 · cajas y robos en El mercado, Atletismo, Invasión y Zombis, 📋 Tabla, ▶ Solo y fallos 54 a 58 (escritorio + móvil) ════════
+PASS M tabla tres listas de verbos
+PASS M tabla Tabla está entre los tipos
+PASS M tabla editor: dos columnas y tres filas, y dice qué falta
+PASS M tabla importar: una columna por verbo y una fila por persona
+PASS M tabla lista para jugar: 12 casillas
+PASS M tabla editor: medidas y contraste
+PASS M tabla editor: la página no se sale de la pantalla
+PASS M tabla se guarda, con una casilla ya puesta
+PASS M tabla jugar: 11 casillas, 11 tarjetas y «estoy» puesto
+PASS M tabla arrastrar bien: verde y fija
+PASS M tabla tocar y tocar, mal: se queda en rojo
+PASS M tabla se corrige tocándola y poniéndola bien
+PASS M tabla cuenta aciertos y fallos
+PASS M tabla tablero: medidas y contraste
+PASS M tabla la tabla cabe entera
+PASS M tabla final: 11/11, un fallo y cuál
+PASS M tabla escribir: sale «Las tildes cuentan»
+PASS M tabla escribir: sin tarjetas ni 🔀
+PASS M tabla «yo soy» vale e Intro baja a la siguiente
+PASS M tabla «estas»: vale y avisa de la tilde, con la forma bien escrita
+PASS M tabla al 2.º fallo, la primera letra
+PASS M tabla al 3.º, la respuesta (y no cuenta como acierto)
+PASS M tabla escribir: medidas y contraste
+PASS M tabla escribir: acaba con 10 de 11
+PASS M tabla ✔ al final: marca lo escrito y deja seguir
+PASS M tabla pegar de Excel desde una casilla
+PASS M tabla quitar una columna pregunta y la quita
+PASS M tabla 👤 el alumno la acaba en el móvil y no se escribe nada
+PASS M tabla 🎮 Crear set: una pregunta por casilla
+PASS M tabla ▶ en Flashcards: la Tabla se juega directamente con las listas de verbos
+PASS M tabla ▶ y sale entera
+PASS M tabla ⧉ Copiar como…: a Relaciona se puede
+PASS M tabla textos en et, sin claves sueltas
+PASS M tabla textos en en, sin claves sueltas
+PASS M tabla 55 · tocar una imagen la amplía, sin decir la palabra, y se cierra
+   tabla: 29 s
+PASS M solo ⋯ del set: «▶ Solo» en el sitio de «👤 Individual»
+PASS M solo 59 · como en la web publicada, sin window.VDM
+PASS M solo los diez juegos con máquina, sin Pick a Box
+PASS M solo la ficha de cada juego, sin claves sueltas
+PASS M solo parrilla: tamaños, letra y contraste
+PASS M solo sin barra horizontal
+PASS M solo ruleta: se juega y acaba con el % y el repaso (10 preguntas)
+PASS M solo ruleta: ninguna palabra vuelve hasta que han salido casi todas (fallo 56)
+PASS M solo el repaso empieza por las falladas, con la correcta
+PASS M solo «Otra vez»: empieza otra partida igual, de cero
+PASS M solo futbol: se juega y acaba con el % y el repaso (6 preguntas)
+PASS M solo futbol: ninguna palabra vuelve hasta que han salido casi todas (fallo 56)
+PASS M solo zombies: se juega y acaba con el % y el repaso (22 preguntas)
+PASS M solo zombies: ninguna palabra vuelve hasta que han salido casi todas (fallo 56)
+PASS M solo no ha escrito nada en la base
+PASS M solo «Atrás»: partida → juegos → panel
+PASS M solo 🔗 el enlace de práctica, dentro de Solo
+PASS M solo en et, sin claves sueltas ni español
+PASS M solo en en, sin claves sueltas ni español
+    [('ruleta', 10, 99, 11), ('futbol', 6, 99, 11), ('zombies', 22, 11, 11)]
+   solo: 139 s
+PASS sin errores de JavaScript
+
+172/172 correctas
+
+════════ 14D · bloque 3A-0: ⌨ Respuesta, imágenes a mano, idiomas y tiempo libre ════════
+PASS A0 nombres: «🔘 Elección múltiple», «⌨ Respuesta» y (b5) «🔘🔊 Escucha y elige»
+PASS A1 ⌨ Respuesta en el desplegable: b5, la primera del grupo ⌨ Escribir (justo después de 👆 Elegir)
+PASS A2 ventana de ⌨ Escribe: sin 🔀 barajar · enunciado opcional · «Respuestas válidas» con «= Es exactamente» y ＋ Añadir otra
+PASS A3 cada respuesta con su modo: pulsar cambia a «↔ Contiene»; lo escrito se conserva al añadir otra
+PASS A4 vista previa con enunciado vacío: solo la imagen y la casilla (sin texto de la app) · «El perro.» ✔ (exacta) · «es un perro» ✔ (contiene) · «un gato» ✘
+PASS A5 se guarda: tipo escribe, sin enunciado, imagen, correcta = [el perro], contiene = [perro] (la fila vacía no cuenta)
+PASS A6 la lista del editor lo resume («= el perro · ↔ perro»)
+PASS A7 al reabrirla trae las dos respuestas con su modo
+PASS A8 cambiar ⌨ Escribe → ✍ Dictado: la respuesta pasa a ser el texto
+PASS B1 🔘 Elegir: 🖼 en cada respuesta; la respuesta solo imagen toma su nombre («cerdo»); la vista previa enseña las imágenes sin su palabra (b6) y corrige
+PASS B2 se guarda alineado: correcta [la vaca] con imgc [im_vaca]; incorrectas [el perro, cerdo] con imgi [—, im_cerdo]
+PASS B3 🕵 Intrusa con 4 imágenes (sin texto): nombres automáticos, la vista previa enseña las 4 y corrige · se guarda
+PASS B4 🔗 Relaciona 5 imágenes ↔ 5 palabras elegidas a mano (y una imagen también a la derecha): la vista previa las enseña y corrige
+PASS B5 🗂 Clasifica con el elemento solo imagen (sin texto): vista previa y se guarda
+PASS B6 todas las preguntas guardadas validan en el modelo
+PASS C1 ✏ Info: idioma del set = estonio y tiempo libre del set (4 s)
+PASS C2 «Palabra en / Pareja en»: solo los idiomas del set de Flashcards (estonio) y 🖼
+PASS C3 Relaciona 🖼 ↔ palabra EN ESTONIO desde Flashcards: una pregunta con las 4 parejas (sin idioma propio: es el del set)
+PASS C4 🎲 en estonio → ⌨ Respuesta (imagen → escribe la palabra en estonio), con aviso
+PASS C5 la pregunta se juega en estonio: teclado õ ä ö ü y voz en estonio (idioma del set); ⚙ Reglas enseña «Estonio»
+PASS C6 ⏱ casilla libre: 7 s y 4 s se guardan tal cual; vacía = el del set (se ve en gris: 4)
+PASS C7 ⏱ Tiempo para todas con un número libre (13 s)
+PASS C8 Crear set desde Flashcards con idiomas: Traduce del estonio al español (palabra en estonio: koer → perro); el set toma el estonio
+PASS D1 Elegir juego: Classic, Tenis y Flota usan las 6 preguntas nuevas (⌨ Respuesta también en duelos)
+PASS D2 la partida lleva las 6 en orden, con su tiempo (7 s, 4 s, el del set) y las imágenes de respuestas y parejas copiadas a la sala
+PASS D3 ACEPTACIÓN Classic: cada pregunta abre con su tiempo; Ana (bien) 6 aciertos, Bea (mal) 6 fallos; el móvil ve las imágenes
+PASS D4 Tenis: la partida lleva las preguntas nuevas con su nivel (⌨ Respuesta = 4) y las imágenes copiadas
+PASS D5 deberes: las preguntas nuevas con el motor común y las imágenes copiadas (hwimg)
+PASS D6 ACEPTACIÓN deberes: respuestas por valor; el profesor corrige con la clave (⌨ Respuesta, imágenes, Relaciona…) y cuadra con el móvil
+PASS sin errores de página
+
+30/30 correctas
+errores de página: ninguno
+
+════════ v0.39-b6 · Partidas a prueba de clase: Escucha y elige, repeticiones (carrera, aviso), ↩ Volver (mismo y otro móvil), apodos (trozos, palabra entera / contiene), avatares propios y ocultos (escritorio + móvil) ════════
+PASS F0a Escucha y elige (pulmones con imagen, solo 3 palabras con imagen): nunca mezcladas y siempre en palabras
+PASS G3a la lista de apodos prohibidos se limpia de duplicados una vez («pede» y «Pede »): se queda el más antiguo
+PASS G1a Ajustes: aviso «15 palabras y 20 preguntas: cada palabra sale unas 1.3 veces; al repetirse cambia de tipo»
+PASS G1b con menos preguntas que palabras no hay aviso (se actualiza al escribir)
+PASS G1c carrera: el set entero entra (las 15 palabras) y la meta son 20 aciertos
+PASS G1d carrera: Ana termina con 20 aciertos (con repeticiones) y lo ve: «✔ 20/20»
+PASS G1e las 15 primeras son las 15 palabras (salvo una fallada que vuelve); una acertada no vuelve antes de otras 10; la fallada, no antes de 4
+PASS G1f al repetirse, la palabra sale con otra forma (si le queda alguna sin acertar: js/qgen.js)
+PASS G1g cada alumno con su propio orden
+PASS G2a Ana tiene puntos y respuestas antes de irse
+PASS G2b mismo móvil: «↩ Volver como Ana» en la pantalla de entrada
+PASS G2c en un toque está otra vez en la partida, con sus puntos (mismo jugador)
+PASS G2d otro móvil: botón «↩ Volver» (sin nombre: no es su móvil)
+PASS G2e elige su nombre entre los de la sala (Ana, Luis)
+PASS G2f espera a que el profe le deje volver (ret/{uid} = {from: Ana})
+PASS G2g el profe ve «Ana quiere volver desde otro móvil» en su pantalla, con ✅ y ✕
+PASS G2h al aprobar: el móvil nuevo es Ana, con sus puntos y sus respuestas (el informe los junta)
+PASS G2i el móvil nuevo entra en la partida y sigue con sus puntos
+PASS G2j el móvil viejo: «Has entrado desde otro móvil» (sin «Volver a entrar»)
+PASS G2k el aviso del profe desaparece
+PASS G2l si el profe no le deja: «El profe no te ha dejado volver» y Luis sigue en su móvil
+PASS G3b prohibir desde la sala: el apodo en trozos (Max · Lobo · Max Lobo) y casilla editable
+PASS G3c por defecto «Palabra entera» y la ayuda lo explica
+PASS G3d «Max Lobo» queda rechazado (tiene que cambiar el apodo); «MaxLobo» (una palabra) no
+PASS G3e la sala lleva la lista con su modo (banw) y la del servidor (bs = «|lobo|pede|zorrito|»)
+PASS G3f en el móvil, «lobo» ya no entra (lo dice antes de entrar)
+PASS G3g Ajustes → Apodos prohibidos: cada uno con «Palabra entera / ↔ Contiene»
+PASS G3h «↔ Contiene» se guarda (m: c) y ahora «MaxLobo» también queda rechazado
+PASS G3i no deja añadir un duplicado («LOBO»)
+PASS G6a Ajustes → Avatares: pestañas 🖼 Todos · ➕ Añadir · 🚫 Ocultos
+PASS G6b ocultar el perro (a01): sale de «Todos» y aparece en «Ocultos»
+PASS G6c en «Ocultos» está con 👁 para volver a mostrarlo
+PASS G6d ➕ Añadir: se abre ✂ Encuadre en cuadrado
+PASS G6e se guarda pequeño (WebP ≤ 30 KB, 256 px) con su nombre
+PASS G6f aparece en «Todos» (Míos) con 🚫 y 🗑
+PASS G6g la sala lleva la copia (avs) y los ocultos (avoff)
+PASS G6h en el móvil: el perro no se ofrece y hay pestaña «Clase» con el propio
+PASS G6i Teo entra con el avatar propio (se ve la imagen de la sala)
+PASS G6j si el profe lo oculta, quien ya lo tenía ve uno neutro
+PASS Z sin errores de página
+
+40/40 correctas
+
+════════ v0.39-b6 · anti-chivato: ninguna imagen con su palabra al lado (pieza común, 🧲, plantillas, partida) ════════
+PASS A Elección múltiple con enunciado e imagen en cada respuesta: las respuestas, solo la imagen
+PASS A Elección múltiple con «Opciones: Imagen»: solo las imágenes
+PASS A 🕵 Intrusa con imágenes: solo las imágenes
+PASS A 🔗 Relaciona imagen ↔ palabra: el lado de la imagen sin la palabra
+PASS A 🗂 tablero: la ficha con imagen, sin su palabra
+PASS A 🎲 imagen → elige la palabra (vista previa): la imagen sin la palabra
+PASS A V/F con la palabra: la imagen no es un botón (la palabra es el enunciado: excepción)
+PASS B 🧲 memory imagen ↔ palabra: la tarjeta de imagen sin la palabra (ni en alt)
+PASS B 🧲 relaciona imagen ↔ palabra: la tarjeta de imagen sin la palabra (ni en alt)
+PASS C plantilla parejas palabra ↔ imagen: la tarjeta de imagen sin la palabra
+PASS C plantilla une palabra ↔ imagen: la tarjeta de imagen sin la palabra
+   (partida) Locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator("#qBox [data-vqo='1']")
+    - locator resolved to <button data-vq
+   (partida) Locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator("#qBox [data-vqo='0']")
+    - locator resolved to <button data-vq
+   (partida) Page.wait_for_selector: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator("#qBox .vqbox, #qBox .opt, #qBox #gIn, #qBox .mt") to be 
+   (partida) Page.wait_for_selector: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator("#qBox .vqbox, #qBox .opt, #qBox #gIn, #qBox .mt") to be 
+PASS D Classic en el móvil (14 preguntas: Elección múltiple, Intrusa, Relaciona y 🎲 con imagen): ninguna imagen con su palabra al lado
+PASS Z sin errores de página
+
+13/13 correctas
+
+════════ v0.39-b7 · 🎁 Pick a Box (cajas, a quién, −5 %), 🌀 Interferencias, R1–R2 relacionar, imágenes con artículo, pegar hacia abajo y completar, ‹ › en la ventana de pregunta, elegir tarjetas de Flashcards ════════
+PASS A1 ficha 🎁 Pick a Box en Elegir juego con Individual, Equipos y Liga
+PASS A2 cajas de §2.49 F3 (suman 100; doble 10; vacía 5)
+PASS A3 Ajustes: solo dirigido y contrarreloj; «🌀 Interferencias» marcada por defecto
+PASS A4 la partida es Pick a Box (gm pick, pick: 1) con las 12 preguntas
+PASS A5 al acertar: 3 cajas
+PASS A6 caja vacía: no pasa nada (Bea conserva sus puntos)
+PASS A7 «Roba el 10 %» y ¿a quién? con la lista (sin ella misma)
+PASS A8 Bea pierde el 10 % y Ana lo gana
+PASS A9 al fallar pierde el 5 % de sus puntos
+PASS A10 sin fichas de racha ni de venganza (no hay botón ⚡)
+PASS B1 Classic: «🌀 Interferencias» marcada por defecto
+PASS B2 con interferencias: barra de energía (antes se apagaba con el troleo)
+PASS B3 Classic no abre cajas al acertar
+PASS C1 (R1) la pareja nº 0 queda marcada (verde y bloqueada)
+PASS C2 (R2) tocar dos veces la misma la deselecciona
+PASS C3 (R2) empezar por la derecha también une la pareja
+PASS C4 terminada: sin fallos y las parejas probadas en orden [izq, der]
+PASS C5 (R2) pieza común: la derecha se marca y se une empezando por ella; un fallo cuenta y desmarca las dos
+PASS D1 «el_perro» y «La vaca» son las imágenes de «perro» y «vaca» (con y sin artículo)
+PASS E1 pegar 3 líneas en la casilla de estonio de la fila 1 rellena las filas 1–3 (sin filas nuevas)
+PASS E2 «Completar las que ya hay»: 2 se completan y 1 no está (aviso con la palabra)
+PASS E3 tres → kolm y cuatro → neli en su tarjeta; «cien» se añade nueva
+PASS E4 la barra de selección tiene «🎮 Crear set con estas»
+PASS G1 «Desde Flashcards»: «Todas las tarjetas (31)» por defecto
+PASS G2 rango 1–21 → «21 de 31 tarjetas»
+PASS G3 el set nuevo tiene solo las 21 tarjetas elegidas
+PASS G4 «Crear set con estas» llega con las marcadas (3 de 31)
+PASS F1 ‹ 1 / 12 › en la barra; ‹ desactivado en la primera
+PASS F2 › pasa a la pregunta 2 sin cerrar (sin cambios, sin guardar)
+PASS F3 con cambios, Alt+→ guarda y pasa a la 3
+PASS F4 ‹ vuelve a la 2 (con su tiempo guardado)
+PASS F5 en la última, › se apaga (v0.42-b1.2: antes creaba una nueva)
+
+33/33 correctas
+
+════════ PWA ════════
+PASS F1 manifiesto: nombre, standalone, inicio relativo (sirve en github.io/vd-manager/)
+PASS F2 iconos 192 y 512 (normal y maskable) y que existan con su tamaño
+PASS F3 icono de iPhone 180×180
+PASS F4 versión del service worker = versión de la app
+PASS F5 el SW no toca Firebase, Google ni YouTube (solo el mismo origen)
+PASS F6 DESPLIEGUE.md al día con la versión y con GitHub Desktop
+PASS B1 service worker registrado y controlando la página
+PASS B2 caché con la página principal
+PASS B3 manifiesto enlazado en la página
+PASS B4 sin conexión: la app abre igual (lo último guardado)
+PASS B5 sin el evento del navegador (Android) el botón «Instalar» no sale
+PASS B6 con el evento: aparece «📲 Instalar la app» en la portada
+PASS B7 tocarlo abre el diálogo de instalación del navegador
+PASS B8 iPhone: el botón sale y explica «Compartir → Añadir a pantalla de inicio»
+PASS B9 Ajustes → Preferencias: «App en el móvil o el ordenador» con el botón
+
+Errores de página: ninguno
+
+15/15 correctas
+
+════════ 13.0 · sin conexión ════════
+PASS F0 el diccionario existe y no está en SHELL (los alumnos no lo descargan); fuera de SHELL solo van, además, escenarios y letras (v0.44) y los juegos nuevos (v0.45)
+PASS F1 SHELL tiene todos los archivos de la app
+PASS F2 SHELL no tiene archivos que no existen
+PASS F3 versión del SW = APP_VERSION
+PASS F4 guardado dentro de waitUntil y sin tragarse errores en la instalación
+PASS S1 SW controla la página
+PASS S2 instalación limpia: la caché tiene TODA la app
+PASS S3 sin servidor → pantalla «Sin conexión» con qué funciona y Reintentar
+PASS S4 modo avión: la app abre desde la caché (textos e idiomas cargados)
+PASS S5 modo avión: los avatares y los js salen de la caché
+PASS S6 modo avión con un enlace ?pin=…: abre igual
+PASS S7 sin copias por parámetros en la caché
+PASS S8 al volver la red, se recarga sola
+PASS N1 con conexión no hay barra
+PASS N2 se cae la red → «Sin conexión… No cierres la app»
+PASS N3 vuelve → «Conexión recuperada» y se va sola
+PASS N4 la barra desaparece
+
+Errores de página: ninguno
+
+17/17 correctas
+
+════════ 13.0 · borrado del alumno y deberes ════════
+PASS D B1 tabla: columnas % aciertos, Tiempo, Nota (sin «✔ / ✘»)
+PASS D B2 Mari: 67 % con la clave (2 de 3) y sin ⚠
+PASS D B3 Kati: el móvil dice 3/3 pero con la clave 1/3 → 33 % y ⚠
+PASS D B4 aviso «1 no cuadran» arriba
+PASS D B5 nota a mano de Mari visible (4 ✏)
+PASS D B6 detalle de Kati: diferencias explicadas
+PASS D B7 detalle: lo que puso y la correcta
+PASS D B8 nota a mano guardada en la cuenta del profe
+PASS D B9 se ve «5− ✏» en la tabla
+PASS D B10 CSV con % aciertos, Nota, ajustada y ⚠
+PASS D B11 respuesta nueva: con «a» (lo que contestó) y SIN «ok»
+PASS D AUD-012a lectura fallida: «No se ha borrado nada… inténtalo otra vez» y sin botón de borrar
+PASS D AUD-012b la base no ha cambiado
+PASS D AUD-013a texto honesto: la app no puede borrar la cuenta de acceso; queda pendiente
+PASS D A1 «qué se borra» con recuentos
+PASS D A2 ofrece Bloquear y avisa de que no se puede deshacer
+PASS D AUD-013b aviso: «datos borrados · cuenta de acceso pendiente»
+PASS D A3 0 rastros de Mari en TODA la base (sid, cuenta, nombre real, apodo, usuario, código)
+PASS D A4 Kati intacta (ficha, deberes, informe, ranking)
+PASS D A5 resultados de enlaces de otros intactos
+PASS D A6 la lista ya no muestra a Mari
+PASS D A7 la cuenta de acceso borrada se elimina al entrar y se avisa
+PASS D A8 Kati borrada: solo queda su enlace técnico (uidmap, sin nombre)
+PASS D A9 al entrar, la cuenta limpia su uidmap → 0 rastros de Kati
+PASS D AUD-013c si borrar la cuenta de acceso falla, se dice (y se reintentará)
+PASS M B1 tabla: columnas % aciertos, Tiempo, Nota (sin «✔ / ✘»)
+PASS M B2 Mari: 67 % con la clave (2 de 3) y sin ⚠
+PASS M B3 Kati: el móvil dice 3/3 pero con la clave 1/3 → 33 % y ⚠
+PASS M B4 aviso «1 no cuadran» arriba
+PASS M B5 nota a mano de Mari visible (4 ✏)
+PASS M B6 detalle de Kati: diferencias explicadas
+PASS M B7 detalle: lo que puso y la correcta
+PASS M B8 nota a mano guardada en la cuenta del profe
+PASS M B9 se ve «5− ✏» en la tabla
+PASS M B10 CSV con % aciertos, Nota, ajustada y ⚠
+PASS M B11 respuesta nueva: con «a» (lo que contestó) y SIN «ok»
+PASS M AUD-012a lectura fallida: «No se ha borrado nada… inténtalo otra vez» y sin botón de borrar
+PASS M AUD-012b la base no ha cambiado
+PASS M AUD-013a texto honesto: la app no puede borrar la cuenta de acceso; queda pendiente
+PASS M A1 «qué se borra» con recuentos
+PASS M A2 ofrece Bloquear y avisa de que no se puede deshacer
+PASS M AUD-013b aviso: «datos borrados · cuenta de acceso pendiente»
+PASS M A3 0 rastros de Mari en TODA la base (sid, cuenta, nombre real, apodo, usuario, código)
+PASS M A4 Kati intacta (ficha, deberes, informe, ranking)
+PASS M A5 resultados de enlaces de otros intactos
+PASS M A6 la lista ya no muestra a Mari
+PASS M A7 la cuenta de acceso borrada se elimina al entrar y se avisa
+PASS M A8 Kati borrada: solo queda su enlace técnico (uidmap, sin nombre)
+PASS M A9 al entrar, la cuenta limpia su uidmap → 0 rastros de Kati
+PASS M AUD-013c si borrar la cuenta de acceso falla, se dice (y se reintentará)
+
+Errores de página: ninguno
+
+50/50 correctas
+
+════════ 13.0 · encuadre y banderas ════════
+PASS D E1 revisión: «Marco para todas» = Original (sin recorte) y ✂ Encuadre en cada imagen
+PASS D E2 editor abierto: Original (marco), ajustes apagados
+PASS D E3 Cuadrado: lienzo cuadrado y ajustes activos (Encajar por defecto)
+PASS D E4 Rellenar + arrastrar a la derecha: aparece la franja roja de la izquierda
+PASS D E5 zoom 150 %
+PASS D E6 ↺ Automático vuelve a Original
+PASS D E7 Aceptar cierra el editor y cambia la miniatura
+PASS D E8 guardada encuadrada: cuadrada, con su encuadre y su original
+PASS D E9 por defecto NO se corta: 900×450 → 640×320 (Original)
+PASS D E10 «Marco para todas» 16:9 se aplica a todas
+PASS D R1 reencuadrar desde el original: 4:3 (640×480), mismo id, con versión v
+PASS D R2 imagen antigua: avisa de que no hay copia editable (14.0, AUD-016)
+PASS D R3 imagen antigua: se encuadra y pasa a tener original
+PASS D R4 🔁 Sustituir: mismo id y nombre, imagen nueva (500 → 500×500)
+PASS D R5 visor: botones ✂ Encuadre y 🔁 Sustituir
+PASS D R6 Escape cancela sin tocar nada
+PASS D A1 37 banderas con las 7 nuevas
+PASS D A2 las 7 cargan en cuadrado 160×160
+PASS D A3 nombres en estonio (ÜRO, Maailmarahu)
+PASS M E1 revisión: «Marco para todas» = Original (sin recorte) y ✂ Encuadre en cada imagen
+PASS M E2 editor abierto: Original (marco), ajustes apagados
+PASS M E3 Cuadrado: lienzo cuadrado y ajustes activos (Encajar por defecto)
+PASS M E4 Rellenar + arrastrar a la derecha: aparece la franja roja de la izquierda
+PASS M E5 zoom 150 %
+PASS M E6 ↺ Automático vuelve a Original
+PASS M E7 Aceptar cierra el editor y cambia la miniatura
+PASS M E8 guardada encuadrada: cuadrada, con su encuadre y su original
+PASS M E9 por defecto NO se corta: 900×450 → 640×320 (Original)
+PASS M E10 «Marco para todas» 16:9 se aplica a todas
+PASS M R1 reencuadrar desde el original: 4:3 (640×480), mismo id, con versión v
+PASS M R2 imagen antigua: avisa de que no hay copia editable (14.0, AUD-016)
+PASS M R3 imagen antigua: se encuadra y pasa a tener original
+PASS M R4 🔁 Sustituir: mismo id y nombre, imagen nueva (500 → 500×500)
+PASS M R5 visor: botones ✂ Encuadre y 🔁 Sustituir
+PASS M R6 Escape cancela sin tocar nada
+PASS M A1 37 banderas con las 7 nuevas
+PASS M A2 las 7 cargan en cuadrado 160×160
+PASS M A3 nombres en estonio (ÜRO, Maailmarahu)
+
+Errores de página: ninguno
+
+38/38 correctas
+
+════════ 12.1 · consolidación ════════
+PASS D A1 ajustes: «Monedas, cofres y tienda» (encendido por defecto)
+PASS D A2 guardado rew: false
+PASS D A3 sin recompensas: la barra no enseña 🪙
+PASS D A4 avatar: la tienda no se abre (aviso)
+PASS D A5 lección ★★★: XP sí, monedas no
+PASS D A6 cofre sin recompensas: no hay elección; el paso queda hecho
+PASS D B1 las preguntas vistas hace 8 días cuentan como «vueltas a salir» y acertadas
+PASS D B2 y guardan cuándo se vieron por última vez
+PASS D C1 «coño» (con ñ) no se admite; «Conor» sí
+PASS D C2 apodo «Conor» guardado
+PASS D C3 Alumnos: «🆕 1 apodo nuevo sin revisar» y 🆕 en la fila
+PASS D C4 «Apodo revisado» quita el aviso (guardado en la cuenta del profe)
+PASS D D1 resumen: tarjeta 🧠 retención 100 %
+PASS D D2 tabla: columna 🧠 con aciertos/vueltas
+PASS D D3 ficha: «retención» con la explicación
+PASS D E1 roomPeek: trae dueño, grupo y apodos, pero no las respuestas ni la partida
+PASS D E2 roomPeek de un PIN que no existe: nada
+PASS M A1 ajustes: «Monedas, cofres y tienda» (encendido por defecto)
+PASS M A2 guardado rew: false
+PASS M A3 sin recompensas: la barra no enseña 🪙
+PASS M A4 avatar: la tienda no se abre (aviso)
+PASS M A5 lección ★★★: XP sí, monedas no
+PASS M A6 cofre sin recompensas: no hay elección; el paso queda hecho
+PASS M B1 las preguntas vistas hace 8 días cuentan como «vueltas a salir» y acertadas
+PASS M B2 y guardan cuándo se vieron por última vez
+PASS M C1 «coño» (con ñ) no se admite; «Conor» sí
+PASS M C2 apodo «Conor» guardado
+PASS M C3 Alumnos: «🆕 1 apodo nuevo sin revisar» y 🆕 en la fila
+PASS M C4 «Apodo revisado» quita el aviso (guardado en la cuenta del profe)
+PASS M D1 resumen: tarjeta 🧠 retención 100 %
+PASS M D2 tabla: columna 🧠 con aciertos/vueltas
+PASS M D3 ficha: «retención» con la explicación
+PASS M E1 roomPeek: trae dueño, grupo y apodos, pero no las respuestas ni la partida
+PASS M E2 roomPeek de un PIN que no existe: nada
+PASS Z1 DESPLIEGUE.md habla de la versión del código (0.45-b2.1)
+
+Errores de página: ninguno
+
+35/35 correctas
+
+════════ 6B · partida y menús (humo) ════════
+PASS D pizarra: marco verde/rojo del tablero
+PASS D pizarra: puntúa sola
+PASS D pizarra: ✔/✘ corrige la puntuación
+PASS D pizarra: corregir dos veces no duplica
+PASS D pizarra: Siguiente avanza y limpia
+PASS D relacionar en la pizarra se dibuja y es tocable
+PASS D relacionar: la primera queda seleccionada
+PASS D relacionar: borde grueso y ✓
+PASS D relacionar: pareja equivocada en rojo (derecha)
+PASS D relacionar: pareja equivocada en rojo (izquierda) y vibra
+PASS D relacionar: temblor
+PASS M paso 1 = bancos
+PASS M Continuar desactivado sin banco
+PASS M Continuar activo con banco
+PASS M paso 2 = juego (11 fichas: Classic, Ruleta, Pick a Box, Tenis, Flota y las seis de la Fase 19)
+PASS M ficha con dificultad/tiempo/jugadores
+PASS M botón Atrás con rótulo
+PASS M ← Atrás vuelve a bancos con el banco marcado
+PASS M paso 3 = ajustes
+PASS M Avanzadas plegado
+PASS M Avanzadas desplegado
+PASS M Elegir + Ordenar (sin Escribir ni Escuchar) = sin tipos de escribir
+PASS M Escribir = solo tipos de escribir
+PASS M Elegir + Escribir a la vez: los dos resaltados (b5: grupos combinables)
+PASS M navegador atrás: ajustes → juego
+PASS M navegador atrás: juego → bancos
+PASS M navegador adelante: bancos → juego
+PASS M navegador atrás desde el primer paso → panel
+PASS M ▶ de la tarjeta empieza en Juego (banco elegido)
+PASS M sala creada en el vestíbulo
+PASS M tipos de la partida solo de tocar
+PASS M cfg guardado sin campos de pantalla (_)
+PASS M cfg conserva sus claves
+PASS M ventana de deberes simple
+PASS M objetivo por defecto 20
+PASS M deberes creados
+PASS M deberes: Classic, objetivo 20, grupo 7A, cierre +7 días
+PASS M deberes: tipos Mezcla (tocar + escribir)
+PASS M deberes: 120 preguntas
+PASS M abre el detalle de los deberes
+PASS M pizarra: sin tipos de escribir
+PASS M pizarra: incluye Relacionar
+PASS M pizarra: pregunta con opciones tocables
+PASS M pizarra: sin botón de mostrar respuesta en tocar
+PASS M pizarra: veredicto visible
+PASS M pizarra: acierto/error marcado en opciones
+PASS M pizarra: marco verde/rojo del tablero
+PASS M pizarra: puntúa sola
+PASS M pizarra: ✔/✘ corrige la puntuación
+PASS M pizarra: corregir dos veces no duplica
+PASS M pizarra: Siguiente avanza y limpia
+PASS M relacionar en la pizarra se dibuja y es tocable
+PASS M relacionar: la primera queda seleccionada
+PASS M relacionar: borde grueso y ✓
+PASS M relacionar: pareja equivocada en rojo (derecha)
+PASS M relacionar: pareja equivocada en rojo (izquierda) y vibra
+PASS M relacionar: temblor
+
+92/92 correctas
+errores de página: ninguno
+
+════════ RESUMEN (rapidas) · versión 0.45-b2.1 · sello a5bd5c1 ════════
+✔ | Estático: sintaxis, JSON, versión, enlaces, textos | 19/19 correctas | 3 s
+✔ | v0.45-b2 · 📋 Tabla sin pantalla (datos, corrección, listas de verbos, Excel) y robos de El mercado | 21/21 correctas | 0 s
+✔ | v0.45-b2 · cajas y robos en El mercado, Atletismo, Invasión y Zombis, 📋 Tabla, ▶ Solo y fallos 54 a 58 (escritorio + móvil) | 172/172 correctas | 841 s
+✔ | 14D · bloque 3A-0: ⌨ Respuesta, imágenes a mano, idiomas y tiempo libre | 30/30 correctas | 98 s
+✔ | v0.39-b6 · Partidas a prueba de clase: Escucha y elige, repeticiones (carrera, aviso), ↩ Volver (mismo y otro móvil), apodos (trozos, palabra entera / contiene), avatares propios y ocultos (escritorio + móvil) | 40/40 correctas | 194 s
+✔ | v0.39-b6 · anti-chivato: ninguna imagen con su palabra al lado (pieza común, 🧲, plantillas, partida) | 13/13 correctas | 93 s
+✔ | v0.39-b7 · 🎁 Pick a Box (cajas, a quién, −5 %), 🌀 Interferencias, R1–R2 relacionar, imágenes con artículo, pegar hacia abajo y completar, ‹ › en la ventana de pregunta, elegir tarjetas de Flashcards | 33/33 correctas | 75 s
+✔ | PWA | 15/15 correctas | 7 s
+✔ | 13.0 · sin conexión | 17/17 correctas | 17 s
+✔ | 13.0 · borrado del alumno y deberes | 50/50 correctas | 57 s
+✔ | 13.0 · encuadre y banderas | 38/38 correctas | 33 s
+✔ | 12.1 · consolidación | 35/35 correctas | 61 s
+✔ | 6B · partida y menús (humo) | 92/92 correctas | 49 s
+
+13 ✔ · 0 ❌ · 0 ⏭
+TODO BIEN
+fin con código 0

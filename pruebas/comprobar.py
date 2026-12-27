@@ -55,6 +55,11 @@ for f in sorted(os.listdir(os.path.join(APP, "js"))):
         m = re.search(r"[;})]\s+//\s(.*)$", l)
         if m and re.search(r"(?:^|[\s;])[\w$.\[\]]+\s*(?:[+\-*/]?=)\s*[^=>;]+;\s*(?:[\w$.\[\]]+\s*(?:[+\-*/]?=)[^=].*|[\w$.]+\(.*\)\s*);?\s*\}?\s*$", m.group(1)): tap.append(f"{f}:{n} {m.group(1)[-60:]}")
 ok("C1 ningún código tapado por un comentario al final de la línea", not tap, tap[:4])
+# v0.45-b2.1 (fallo 59): window.VDM solo existe en el modo demo (index.html: «if (!FIREBASE_CONFIG) window.VDM = VDM»). Un archivo que lo use funciona en las pruebas y falla en la web: va window.VDC, V (lo que recibe el módulo) o VDM a secas
+sinc = lambda s: re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), s, flags=re.S)
+dem = [f"{f}:{n} {l.strip()[:60]}" for d in ("js", "i18n") for f in sorted(os.listdir(os.path.join(APP, d))) if f.endswith(".js") for n, l in enumerate(sinc(rd(d + "/" + f)).splitlines(), 1) if re.search(r"""\b(?:window|self|globalThis|root)\s*(?:\?\.|\.)\s*VDM\b|\[\s*["']VDM["']\s*\]""", l)]
+dem += [f"index.html:{n}" for n, l in enumerate(rd("index.html").splitlines(), 1) if re.search(r"\bwindow\s*\??\.\s*VDM\b", l) and "if (!FIREBASE_CONFIG) window.VDM = VDM;" not in l]
+ok("C2 ningún archivo usa window.VDM, que solo existe en el modo demo", not dem, dem[:4])
 
 js = r"""global.window=global; global.I18N={}; const fs=require('fs'), p=require('path'), d=process.argv[1];
 for (const f of fs.readdirSync(p.join(d,'i18n')).sort((a,b)=>(a==='es.js'?-2:a==='et.js'?-1:0)-(b==='es.js'?-2:b==='et.js'?-1:0))) eval(fs.readFileSync(p.join(d,'i18n',f),'utf8'));

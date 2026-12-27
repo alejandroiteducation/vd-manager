@@ -4,7 +4,8 @@
    SOLO.abre(idDelSet) · on() · atras() (botón «Atrás» del navegador) · sale() */
 window.SOLO = (function () {
   "use strict";
-  const V = window.VDM, { $, esc, t, toast, LSget, LSset } = V, K = () => GM.kit;
+  /* window.VDC, no window.VDM: ese solo existe en el modo demo (fallo 59, v0.45-b2.1) */
+  const V = window.VDC, { $, esc, t, toast, LSget, LSset } = V, K = () => GM.kit;
   const LISTA = ["classic", "ruleta", "futbol", "basket", "tenis", "atletismo", "flota", "invasion", "zombies", "mercado"];
   const COLOR = { classic: ["#D92D3A", "#7A1230"], ruleta: ["#7A3FD0", "#2C1463"], futbol: ["#1F9E55", "#0B3B2A"], basket: ["#F07A13", "#7C2D0A"], tenis: ["#C25B2F", "#5E2412"], atletismo: ["#D8452F", "#6A1A1A"], flota: ["#1B86C9", "#0B2C5E"], invasion: ["#4338CA", "#110C3A"], zombies: ["#4D7C2A", "#1B2B12"], mercado: ["#0F8F7E", "#0A3A3A"] };
   /* lo que se puede ajustar en cada juego: largo de la partida; el nivel de la máquina, en los que tienen rival */

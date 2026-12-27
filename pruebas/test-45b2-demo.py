@@ -5,6 +5,8 @@ import sys, os, json, time, re
 _d = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _d)
 exec(compile(open(os.path.join(_d, "test-45-demo.py"), encoding="utf8").read().split('\nif __name__ == "__main__":')[0], os.path.join(_d, "test-45-demo.py"), "exec"))
 FX = "[...document.body.classList].filter(c=>c.startsWith('fx-')).join()"
+# v0.45-b2.1 (fallo 59): en la web publicada no hay window.VDM. Con él a la vista, ▶ Solo iba bien en las pruebas y no se abría en la web: por eso en «solo» se esconde. En lo demás no, porque estas pruebas lo usan para ir de un menú a otro
+def comoweb(ctx): ctx.add_init_script("Object.defineProperty(window,'VDM',{configurable:true,get(){return undefined},set(){}})")
 def scs(page, pin): return {v["name"]: v for v in room(page, pin)["sc"].values()}
 def avisos(page, pin): return [x["txt"] for x in (room(page, pin).get("feed") or {}).values()]
 def caja(pg, quien=None):
@@ -178,9 +180,9 @@ def flota(pg):
     except Exception: pass
     return False
 def e_solo(p, mob, tag):
-    b, ctx = newctx(p, mob); page = newpage(ctx, tag); login(page); solo_abre(page); me = page.inner_text("#menu")
+    b, ctx = newctx(p, mob); comoweb(ctx); page = newpage(ctx, tag); login(page); solo_abre(page); me = page.inner_text("#menu")
     ok(tag + " ⋯ del set: «▶ Solo» en el sitio de «👤 Individual»", "Solo" in me and "Individual" not in me, me); page.locator("#menu button", has_text="Solo").first.click(); page.wait_for_selector("[data-soj]", timeout=15000); page.wait_for_timeout(500)
-    ok(tag + " los diez juegos con máquina, sin Pick a Box", page.eval_on_selector_all("[data-soj]", "e=>e.map(x=>x.dataset.soj)") == SOLOS); malas = []
+    ok(tag + " 59 · como en la web publicada, sin window.VDM", page.evaluate("typeof window.VDM") == "undefined"); ok(tag + " los diez juegos con máquina, sin Pick a Box", page.eval_on_selector_all("[data-soj]", "e=>e.map(x=>x.dataset.soj)") == SOLOS); malas = []
     antes = json.dumps(db(page), sort_keys=True)
     for g in SOLOS:
         page.click(f"[data-soj={g}]"); page.wait_for_timeout(250); tx = page.inner_text("#soFicha"); malas += re.findall(r"\b(?:so[A-Z]\w*|ar[A-Z]\w+|gm_\w+)", tx)
