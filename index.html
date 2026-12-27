@@ -319,13 +319,13 @@
   .lico{width:46px;height:46px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:var(--t28);cursor:pointer}
   .lico img{width:100%;height:100%;object-fit:contain;background:var(--pap);border-radius:10px}
   .qrov{background:var(--pap)}
-  .qrbox{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);text-align:center}
-  .qrbox h2{color:var(--ink);font-size:clamp(22px,4vw,40px);margin:0 60px 8px}
+  .qrbox{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--papT);text-align:center}      /* fallo 70: el fondo del QR es blanco en los ocho colores: el texto, siempre oscuro */
+  .qrbox h2{color:var(--papT);font-size:clamp(22px,4vw,40px);margin:0 60px 8px}
   .qrbox .qr{width:min(78vmin,92vw);height:min(78vmin,92vw);max-height:calc(100vh - 170px);max-width:calc(100vh - 170px)}
   .qrbox .qr svg{width:100%;height:100%;display:block}
-  .qrbox .qhelp{margin:6px 0 0;font-size:var(--tx);color:var(--i2)}
-  .qrbox .qurl{margin:2px 0 0;font-size:var(--t13);color:var(--i2);overflow-wrap:anywhere;max-width:92vw}
-  .qrbox .xbtn{top:14px;right:14px;width:48px;height:48px;font-size:var(--t24);background:var(--ink);color:var(--sf);border-color:var(--ink)}
+  .qrbox .qhelp{margin:6px 0 0;font-size:var(--tx);color:#3B4A6B}
+  .qrbox .qurl{margin:2px 0 0;font-size:var(--t13);color:#3B4A6B;overflow-wrap:anywhere;max-width:92vw}
+  .qrbox .xbtn{top:14px;right:14px;width:48px;height:48px;font-size:var(--t24);background:var(--papT);color:var(--pap);border-color:var(--papT)}
   /* copiar fichas */
   .cplist{max-height:38vh;overflow:auto;border:1px solid var(--ln);border-radius:10px;margin:6px 0}
   #modal .cprow{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;border-bottom:1px solid var(--ln);font-weight:400;cursor:pointer}
@@ -743,8 +743,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.45-b2.2";
-const APP_BUILD = "381fbde";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.46-b1";
+const APP_BUILD = "8ab67da";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -5113,6 +5113,7 @@ const VDM = {
   getImg, conCabecera, hasImg: id => !!(imgs && imgs[id]), imgsReady: () => IMGS_OK, autoImg: es => imgsAuto(es)[0] || "",
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
   carga: cargaJs, arcade: () => window.ARJ ? Promise.resolve() : (window.VDC = VDM, cargaJs("css/arcade.css", "i18n/s45.js", "js/rondas.js", "js/mercado.js", "js/arcade.js", "js/jugador.js", "js/juegos.js")),      // Fase 19: juegos nuevos, «Mi jugador» y tienda
+  jugadas: () => cargaJs("css/jugadas.css", "i18n/s46.js", "js/bask-cine.js", "js/bask-son.js", "js/basket.js", "js/jugadas.js"),      // v0.46: 🏀 Baloncesto (juegos con jugadas)
   solo: async id => { try { await VDM.arcade(); await cargaJs("css/solo.css", "i18n/s45s.js", "js/solo.js"); } catch (e) { console.error(e); return toast(t("arNoCarga"), true); } return SOLO.abre(id); },      // ▶ Solo (v0.45-b2)
   jugador: async () => { await VDM.arcade(); let sid = ""; try { sid = (window.STUD && STUD.mySid && STUD.mySid()) || ""; if (!sid && user) { const m = await B.get("uidmap/" + user.uid); sid = (m && m.sid) || ""; } } catch (e) {} await JUG.carga(sid); }, vidTabs: () => { if (MAIN === "vid") renderVidTabs(); }, lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */
@@ -5209,6 +5210,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
     if (params.get("prueba") === "1") { if (!$("jName").value) $("jName").value = t("prevName"); const n = document.createElement("p"); n.className = "msg ok"; n.id = "jPrev"; n.textContent = "👁 " + t("prevBanner"); $("jGo").before(n); } }
   const altaParam = params.get("alta"), fcParam = params.get("fc"), hwParam = params.get("hw");          // Fase 5: crear cuenta / flashcards publicadas / deberes
   if (hwParam) { try { sessionStorage.setItem("vdmHw", hwParam); history.replaceState(null, "", location.pathname); } catch (e) {} }
+  const ponNombre = async u => { try { const m = await B.get("uidmap/" + u.uid), s = m && m.sid ? await B.get("students/" + m.sid) : null, i = $("jName"); if (s && s.u && i && !i.value.trim() && $("sJoin").classList.contains("on")) i.value = String(s.u).slice(0, 16); } catch (e) { console.warn("nombre", e); } };
   let first = true;
   const profLink = !!(params.get("profe") || params.get("copia"));                     // 16A: enlaces para una cuenta de profesor
   const enterTeacher = u => {
@@ -5241,6 +5243,7 @@ window.addEventListener("offline", () => netState(false)); window.addEventListen
     if (u && u.stu) {                                        // alumno con perfil (Fase 5A)
       let rp = null; try { rp = sessionStorage.getItem("vdmRoom"); } catch (e) {}
       if (isFirst && rp) { stResume(rp); return; }
+      if (isFirst && pinParam) ponNombre(u);                    // fallo 73: con la sesión abierta, el nombre sale puesto
       if (STUD.busy() || (isFirst && pinParam)) return;        // alta en curso (la termina STUD) o enlace de una sala
       STUD.openMe(); return;
     }

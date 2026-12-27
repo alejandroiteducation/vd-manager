@@ -51,6 +51,13 @@ Solo se consultan cuando el profesor lo pide; se les envía el texto que se va a
 
 **Onest** · The Onest Project Authors · https://github.com/simpals/onest · **SIL Open Font License 1.1** (texto completo en `fonts/OFL.txt`). Desde la v0.44. Cambio: solo los caracteres de español, estonio, inglés y ruso. Los iconos (`fonts/iconos.woff2`) son dibujos propios de VD Manager.
 
+**Bungee** (`fonts/bungee-*.woff2`) · The Bungee Project Authors · https://github.com/djrrb/Bungee · **SIL Open Font License 1.1** (mismo texto, en `fonts/OFL.txt`). Desde la v0.46: carteles de 🏀 Baloncesto. Sin cambios (subconjuntos latín y latín extendido de Fontsource).
+
+## 🏀 Baloncesto — `img/bask/`
+
+- **Figuras, pabellones, canasta, balón y cofres** (`*.webp`): hechos con ChatGPT por encargo de Alejandro López. Cambios: recortados, ajustados y comprimidos.
+- **Público** (`vitores.mp3`, `uuuh.mp3`; provisionales): aplauso de OpenGameArt, **CC0** (paquete npm `game-sound-effects` 0.2.6), con voces sintéticas hechas con Piper y la voz **LibriTTS** (https://www.openslr.org/60/, **CC BY 4.0**). Cambios: mezcla de muchas voces, eco y compresión. Los demás sonidos se hacen con código.
+
 ## Escenarios de Historia — `esc/`
 
 Personajes, objetos, fondos y monumentos: hechos con ChatGPT por encargo de Alejandro López. Mapas, con datos de:
