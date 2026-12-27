@@ -226,3 +226,5 @@ body.clopen{overflow:hidden}
 .clqro{flex:1 1 200px;font-size:var(--tx)}
 .clqbody .opts .opt{font-size:clamp(20px,2.4vw,36px);padding:.45em 1.1em;min-width:4.5em;min-height:2.2em}
 .clqbody .vqopts{gap:14px}
+/* fallo 67: las carpetas, separadas de las actividades (en la vista de tabla van pegadas a propósito) */
+#clFolders:not(.tabla):not(:empty){margin-bottom:16px}

@@ -164,6 +164,7 @@ footer{font-size:var(--t12);color:var(--i3);white-space:nowrap;overflow:hidden;t
 #fab{position:fixed;right:20px;bottom:20px;z-index:25;display:none;flex-direction:column;gap:8px}
 #fab.on{display:flex}
 @media (max-width:899px){#fab.on{display:none}}
+@media (min-width:900px){#sDash .hwfin{padding-right:64px}}      /* fallo 71c: las flechas ⬆⬇ no tapan «Mandar deberes» */
 #fab button{width:40px;height:40px;border-radius:50%;border:1px solid var(--lf);background:var(--sf);color:var(--i2);font:var(--tx)/1 var(--ui);cursor:pointer;box-shadow:0 4px 14px var(--sc)}
 /* ---------- Ajustes → Colores ---------- */
 .tmh{margin:0 0 4px}.tmp{margin:0 0 14px;font-size:var(--t14)}

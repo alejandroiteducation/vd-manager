@@ -129,6 +129,7 @@
     if (clasN && ((q.grupos_q || []).length < 2 || (q.grupos_q || []).reduce((a, g) => a + (g.items || []).length, 0) < 2)) e.push("grupo");
     if (q.tipo === "escribe" && !(q.correcta || []).length && !(q.contiene || []).length) e.push("correcta");
     if (["elegir", "elegir_audio", "intrusa", "traduce"].includes(q.tipo) && !q.correcta) e.push("correcta");
+    if (q.tipo === "elegir" && q.texto && !q.imgc && !(q.opciones || []).length && (!q.preg || q.preg === "texto") && [].concat(q.correcta || []).some(c => plano(c) === plano(q.texto))) e.push("igual");      // fallo 64: la solución está en el enunciado
     if (["elegir", "elegir_audio"].includes(q.tipo) && !q.incorrectas && !q.auto_incorrectas) e.push("incorrectas");
     if (q.tipo === "intrusa" && (q.incorrectas || []).length < 2 && !q.auto_incorrectas) e.push("incorrectas");
     if (q.tipo === "vf" && q.vf_modo !== "palabra" && q.vf == null) e.push("vf");
@@ -165,6 +166,7 @@
     if (tipo === "auto") { o.palabra = clean({ es: q.texto ? q.texto.replace(/\[([^\]/]+)[^\]]*\]/g, "$1").replace(/_/g, " ") : "", et: q.tipo === "traduce" && q.idioma === "et" ? (q.correcta || [])[0] : "" }); if (!o.palabra.es && q.pares) o.palabra.es = q.pares[0].a; return normalizar(o); }
     const PALABRA = ["letras", "anagrama", "ahorcado", "dictado", "voz"];
     if (u.includes("texto")) o.texto = q.tipo === "escribe" && PALABRA.concat("ordena").includes(tipo) ? (q.correcta || [])[0] || (q.contiene || [])[0] || "" : txt;
+    if (tipo === "elegir" && q.tipo === "auto") o.texto = w.et || w.en || w.ru || "";      // fallo 64: el enunciado es la traducción, no la respuesta; sin traducción se queda vacío (pregunta incompleta)
     if (tipo === "escribe") {                                                 // ⌨ Escribe: lo que era la respuesta pasa a «Respuestas válidas»
       o.texto = PALABRA.includes(q.tipo) || q.tipo === "auto" ? "" : q.tipo === "hueco" ? txt.replace(/\[[^\]]*\]/g, "___") : q.texto || "";
       o.correcta = q.tipo === "auto" ? [((w.art ? w.art + " " : "") + (w.es || "")).trim()].filter(Boolean) : PALABRA.includes(q.tipo) ? [q.texto].filter(Boolean)

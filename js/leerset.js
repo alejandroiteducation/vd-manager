@@ -240,7 +240,9 @@
     /* v0.45-b2 · 📋 Tabla: de listas de verbos, una fila por persona y una columna por verbo (y por «no», y por gusta / gustan); de otras palabras (solo al crear), palabra ↔ pareja */
     if (tipo === "tabla") {
       const VB = root.VERBOS, L = esFuente(src), W = VB && !sonPreguntas(L) ? L.filter(w => w._vb && w.art && VB.esPron(w.art)) : [], cols = [], filas = [], cab = [], fila = n => { let f = filas.find(q => q.t === n); if (!f) filas.push(f = { t: n, c: [] }); return f; };
-      if (W.length) W.forEach(w => { const no = /^no\s/i.test(w.es), g = w._vb.tipo === "g" ? str(w.es).split(" ").pop() : "", n = (no ? "no " : "") + (g || w._vb.inf), k = w.setName + "|" + n; let j = cab.indexOf(k); if (j < 0) { j = cab.push(k) - 1; cols.push(n); } const f = fila(str(w.art)); if (!f.c[j]) f.c[j] = { t: str(w.es) }; });
+      /* fallo 68: listas antiguas: «él/ella» son dos filas, y la nota entre paréntesis («es (formal)») no es parte de la forma */
+      const quien = a => { const m = /^(a )?(él|ellos)\s*\/\s*(ella|ellas)$/i.exec(str(a)); return m ? [m[2], m[3]].map(p => (m[1] || "") + p) : [str(a)]; }, forma = s => str(s).replace(/\s*\([^)]*\)/g, "").trim() || str(s);
+      if (W.length) W.forEach(w => { const es = forma(w.es), no = /^no\s/i.test(es), g = w._vb.tipo === "g" ? es.split(" ").pop() : "", n = (no ? "no " : "") + (g || w._vb.inf), k = w.setName + "|" + n; let j = cab.indexOf(k); if (j < 0) { j = cab.push(k) - 1; cols.push(n); } quien(w.art).forEach(a => { const f = fila(a); if (!f.c[j]) f.c[j] = { t: es }; }); });
       else if (o.crear) { const NL = { es: "español", et: "eesti", en: "English", ru: "русский" }; R.parejas.forEach(p => { if (p.a && p.b) fila(p.a).c[0] = { t: p.b }; }); if (filas.length) cols.push(NL[par] || par); base.esq = NL[pal] || pal; }
       filas.forEach(f => cols.forEach((_, j) => { if (!f.c[j]) f.c[j] = { t: "" }; })); const n = filas.reduce((a, f) => a + f.c.filter(c => c.t).length, 0); return out(Object.assign(base, { cols, filas, modo: "arrastra" }), n, o.crear ? "parejas" : "verbos");
     }

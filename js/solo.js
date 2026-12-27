@@ -1,15 +1,15 @@
 /* VD Manager · v0.45-b2 · ▶ Solo: el profesor prueba o juega un set él solo, como en Blooket (Alejandro, 26/12). A demanda (con los juegos nuevos).
    ⋯ del set → parrilla de juegos con su ficha → ▶ Jugar. Usa el juego de los deberes (HW.solo) con el set en memoria: sin enlace, sin sala, sin cuenta,
-   y NO escribe nada (ni respuestas, ni monedas, ni cromos). 🎁 Pick a Box y los robos no están: hacen falta compañeros.
+   y NO escribe nada (ni respuestas, ni monedas, ni cromos). 🎁 Pick a Box, 🏀 Baloncesto y los robos no están: hacen falta compañeros.
    SOLO.abre(idDelSet) · on() · atras() (botón «Atrás» del navegador) · sale() */
 window.SOLO = (function () {
   "use strict";
   /* window.VDC, no window.VDM: ese solo existe en el modo demo (fallo 59, v0.45-b2.1) */
   const V = window.VDC, { $, esc, t, toast, LSget, LSset } = V, K = () => GM.kit;
-  const LISTA = ["classic", "ruleta", "futbol", "basket", "tenis", "atletismo", "flota", "invasion", "zombies", "mercado"];
-  const COLOR = { classic: ["#D92D3A", "#7A1230"], ruleta: ["#7A3FD0", "#2C1463"], futbol: ["#1F9E55", "#0B3B2A"], basket: ["#F07A13", "#7C2D0A"], tenis: ["#C25B2F", "#5E2412"], atletismo: ["#D8452F", "#6A1A1A"], flota: ["#1B86C9", "#0B2C5E"], invasion: ["#4338CA", "#110C3A"], zombies: ["#4D7C2A", "#1B2B12"], mercado: ["#0F8F7E", "#0A3A3A"] };
+  const LISTA = ["classic", "ruleta", "futbol", "tenis", "atletismo", "flota", "invasion", "zombies", "mercado"];
+  const COLOR = { classic: ["#D92D3A", "#7A1230"], ruleta: ["#7A3FD0", "#2C1463"], futbol: ["#1F9E55", "#0B3B2A"], tenis: ["#C25B2F", "#5E2412"], atletismo: ["#D8452F", "#6A1A1A"], flota: ["#1B86C9", "#0B2C5E"], invasion: ["#4338CA", "#110C3A"], zombies: ["#4D7C2A", "#1B2B12"], mercado: ["#0F8F7E", "#0A3A3A"] };
   /* lo que se puede ajustar en cada juego: largo de la partida; el nivel de la máquina, en los que tienen rival */
-  const LARGO = { classic: ["n", [10, 20, 40]], ruleta: ["n", [10, 20, 40]], futbol: ["to", [3, 5]], basket: ["to", [7, 11, 15]], tenis: ["f", ["g1", "g3", "s1"]], flota: ["size", [6, 8, 10]] }, SERIE = { classic: 20, ruleta: 20, futbol: 5, basket: 7, tenis: "g1", flota: 8 };
+  const LARGO = { classic: ["n", [10, 20, 40]], ruleta: ["n", [10, 20, 40]], futbol: ["to", [3, 5]], tenis: ["f", ["g1", "g3", "s1"]], flota: ["size", [6, 8, 10]] }, SERIE = { classic: 20, ruleta: 20, futbol: 5, tenis: "g1", flota: 8 };
   const sinRival = k => k === "classic" || k === "ruleta" || k === "mercado";
   let S = null;                                                             // {id, h, k (juego marcado), cfg, vis (dibujo), con (set preparado), fase: "elige"|"juega"|"fin", rq}
   const on = () => !!S, cfgDe = k => Object.assign({ lv: "med", largo: SERIE[k] }, (S.cfg[k] || {}));
@@ -44,7 +44,7 @@ window.SOLO = (function () {
     caja.style.setProperty("--a", COLOR[k][0]); caja.style.setProperty("--b", COLOR[k][1]);
     caja.innerHTML = `<div class="solvis" id="soVis"><span class="ico" aria-hidden="true">${K().GAMES[k].ico}</span></div><h2>${esc(t("eng_" + k))}</h2><p class="soltx">${esc(t("soD_" + k))}</p>
       <div class="soldat">${dato("gm_diff", `<span title="${G.d}/3">${K().dots(G.d)}</span>`)}${dato("gm_time", esc(G.time) + " min")}${dato("soPractica", esc(t("soP_" + k)))}${dato("soPreg", u.usa || 0)}</div>
-      ${L ? `<div class="solaj"><span>${esc(t(k === "futbol" ? "arToF" : k === "basket" ? "arToB" : k === "tenis" ? "tnFmt" : k === "flota" ? "flSize" : "soLargo"))}</span>${L[1].map(x => `<button class="tgl${String(c.largo) === String(x) ? " on" : ""}" aria-pressed="${String(c.largo) === String(x)}" data-sol="${x}">${esc(eti(x))}</button>`).join("")}</div>` : ""}
+      ${L ? `<div class="solaj"><span>${esc(t(k === "futbol" ? "arToF" : k === "tenis" ? "tnFmt" : k === "flota" ? "flSize" : "soLargo"))}</span>${L[1].map(x => `<button class="tgl${String(c.largo) === String(x) ? " on" : ""}" aria-pressed="${String(c.largo) === String(x)}" data-sol="${x}">${esc(eti(x))}</button>`).join("")}</div>` : ""}
       ${sinRival(k) ? "" : `<div class="solaj"><span>🤖 ${esc(t("tnBot"))}</span>${["easy", "med", "hard"].map(x => `<button class="tgl${c.lv === x ? " on" : ""}" aria-pressed="${c.lv === x}" data-solv="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>`}
       <button class="btn acc big" id="soGo"${valen(k) ? "" : " disabled"}>▶ ${esc(t("bpPlay"))}</button><p class="muted solno">${esc(t("soNada"))}</p><button class="btn small" id="soLink">🔗 ${esc(t("soLink"))}${S.h.ind ? " ✔" : ""}</button>`;
     const pon = q => { S.cfg[k] = Object.assign({}, S.cfg[k], q); guarda(); ficha(); };

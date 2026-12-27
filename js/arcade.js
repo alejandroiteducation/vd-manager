@@ -1,5 +1,5 @@
 /* VD Manager · Fase 19 · Dibujo y sonido de los juegos nuevos (canvas, sin librerías). No sabe nada de preguntas ni de Firebase: recibe lo que ha pasado y lo enseña.
-   ARC.persona(c, aspecto, x, y, alto, {vista, pose}) · ARC.escena(el, tipo, opciones) → {pon(datos), hace(suceso) → Promise, fin()} con tipo = futbol | basket | tenis | pista | ovnis | zombies
+   ARC.persona(c, aspecto, x, y, alto, {vista, pose}) · ARC.escena(el, tipo, opciones) → {pon(datos), hace(suceso) → Promise, fin()} con tipo = futbol | tenis | pista | ovnis | zombies
    ARC.canon(tablero, casillas, resultados, barcos) → Promise · ARC.grafica(canvas, series, colores) · ARC.son(clave) · ARC.ROPA (piezas de la tienda)
    aspecto = {pais, piel, pelo, pc (peinado), cab, cam, pan, zap, c1, c2, n (dorsal)}. Con las animaciones apagadas se pinta directamente el final. */
 window.ARC = (function () {
@@ -241,37 +241,6 @@ window.ARC = (function () {
           await Promise.all([cae(360), S.anima(620, k => { E.b.x = x1 + (ld || 1) * g.gw * .2 * k; E.b.y = lerp(y1, g.suelo + g.gh * .22, entra(k)) - Math.sin(k * Math.PI) * g.gh * .28; E.b.r = r0 * lerp(.52, .66, k); E.b.g += .25; E.b.av = 1; })]); }
         else { E.b.detras = true; E.pub = true; son("red"); son("publico"); S.sacude(fuerte ? 16 : 10); S.confeti(); S.chispas(E.b.x, E.b.y, 14, ["#fff", "#FFD15C"], { vel: 160 }); E.caraP = "mal"; E.tP = "fiesta"; S.dice(o.t(fuerte ? "arImparable" : "arGol"), "#FCA311", .17); const y0 = E.b.y, fy = g.gy + g.gh * .94 - r0 * .5; await Promise.all([cae(420), S.anima(760, k => { E.red = Math.sin(Math.min(1, k * 1.5) * Math.PI) * 1.1 + .16; E.b.y = lerp(y0, fy, k < .25 ? 0 : 1 - Math.abs(Math.cos(clamp((k - .25) / .75, 0, 1) * Math.PI * 1.5)) * (1 - clamp((k - .25) / .75, 0, 1))); E.b.g += .12; })]); }
         S.anima(500, k => { E.zoom = 1 - dos(k); }); await S.espera(1150); S.dice(null);
-      }
-    };
-  };
-  /* ===== 🏀 Canasta callejera ===== */
-  ESC.basket = (S, o) => {
-    const E = { me: aspecto(o.yo), ri: aspecto(o.rival), att: "me", z: 2, aP: "quieto", dP: "portero", ax: 0, dx: 0, sA: 0, sD: 0, b: null, red: 0, fg: false, caraD: "", pub: false, bota: true };
-    const G = () => { const w = S.w, h = S.h, rx = w / 2, ry = h * .34, u = Math.min(h * .4, w * .42, 210); return { rx, ry, u, suelo: h * .56, xA: { 2: w * .42, 3: w * .24 }[E.z], yA: { 2: h * .9, 3: h * .97 }[E.z], hA: u * (E.z === 3 ? 1.12 : 1), rr: u * .2 }; };
-    S.dib = (c, w, h, t) => {
-      const g = G(); c.fillStyle = grad(c, 0, g.suelo, "#3B2A78", "#C2527A", "#F7A65A"); c.fillRect(0, 0, w, g.suelo); for (let i = 0; i < 9; i++) { const bw = w / 8, bh = g.suelo * (.3 + ((i * 37) % 40) / 100), x = i * bw - bw * .3; c.fillStyle = i % 2 ? "#2A2157" : "#231B4A"; c.fillRect(x, g.suelo - bh, bw * .92, bh); c.fillStyle = "#F7C95A"; for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) if ((i + a * 2 + b * 3) % 3) c.fillRect(x + bw * (.16 + a * .25), g.suelo - bh + 8 + b * 13, bw * .11, 6); }
-      if (E.pub) gradas(c, w, g.suelo - 26, g.suelo, t, true); c.fillStyle = grad(c, g.suelo, h, "#B8623A", "#8C4527"); c.fillRect(0, g.suelo, w, h); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 3; c.beginPath(); c.ellipse(w / 2, g.suelo + 4, w * .43, (h - g.suelo) * .72, 0, 0, Math.PI); c.stroke(); c.beginPath(); c.moveTo(w * .38, g.suelo); c.lineTo(w * .33, g.suelo + (h - g.suelo) * .45); c.lineTo(w * .67, g.suelo + (h - g.suelo) * .45); c.lineTo(w * .62, g.suelo); c.stroke();
-      linea(c, [[g.rx, g.suelo + 4], [g.rx, g.ry - g.u * .3]], g.u * .07, "#5B6993", 2); const tw = g.u * .82, th = g.u * .54; forma(c, k => k.roundRect(g.rx - tw / 2, g.ry - th - g.u * .02, tw, th, 6), "#fff", 3); c.strokeStyle = "#D92D3A"; c.lineWidth = 4; c.strokeRect(g.rx - tw * .19, g.ry - th * .58, tw * .38, th * .42);
-      if (E.b && E.b.detras) balon(c, E.b.x, E.b.y, E.b.r, "bas", E.b.g); const rw = g.rr, rl = g.u * .27 * (1 + E.red * .25); c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = 2; for (let i = 0; i <= 6; i++) { const a = -1 + i / 3; c.beginPath(); c.moveTo(g.rx + a * rw, g.ry); c.quadraticCurveTo(g.rx + a * rw * (.75 + E.red * .5), g.ry + rl * .5, g.rx + a * rw * .55 + (i % 2 ? 4 : -4), g.ry + rl); c.stroke(); } [.35, .7].forEach(k => { c.beginPath(); c.ellipse(g.rx, g.ry + rl * k, rw * (1 - k * .45), 4, 0, 0, Math.PI); c.stroke(); });
-      c.strokeStyle = "#F07A13"; c.lineWidth = Math.max(4, g.u * .035); c.beginPath(); c.ellipse(g.rx, g.ry, rw, rw * .22, 0, 0, TAU); c.stroke();
-      const at = E.att === "me" ? E.me : E.ri, df = E.att === "me" ? E.ri : E.me; persona(c, df, lerp(g.xA, g.rx, .5) + g.u * .16 + E.dx * g.u, lerp(g.yA, g.suelo, .52), g.hA * .86, { pose: Object.assign({}, POSE[E.dP], { sube: E.sD }), cara: E.caraD, t });
-      persona(c, at, g.xA + E.ax * g.u, g.yA, g.hA, { vista: "b", pose: Object.assign({}, typeof E.aP === "string" ? POSE[E.aP] : E.aP, { sube: E.sA + (E.aP === "fiesta" ? Math.abs(Math.sin(t * 8)) * .08 : 0) }), t });
-      if (E.b) { if (!E.b.detras) balon(c, E.b.x, E.b.y, E.b.r, "bas", E.b.g); } else if (E.bota) { const k = Math.abs(Math.sin(t * 5)); balon(c, g.xA + g.hA * .26 + E.ax * g.u, g.yA - g.u * .09 - k * g.hA * .3, g.u * .1, "bas", t * 3); } if (E.fg && !quieto()) { const q = E.b || { x: g.xA + g.hA * .26, y: g.yA - g.hA * .2, r: g.u * .1 }; fuego(S, q.x, q.y, q.r); }
-    };
-    return {
-      E, pon(d) { Object.assign(E, d); if (d.yo) E.me = aspecto(d.yo); if (d.rival) E.ri = aspecto(d.rival); if (d.nuevo) Object.assign(E, { aP: "quieto", dP: "portero", ax: 0, dx: 0, sA: 0, sD: 0, b: null, red: 0, caraD: "", pub: false, bota: true }); },
-      async hace(ev) {
-        E.att = ev.att === 0 ? "me" : "ri"; E.z = ev.z; E.fg = !!ev.fuego; const g = G(), r = g.u * .1; await S.espera(300);
-        if (ev.how === "robo") { son("bote"); await S.anima(380, k => { E.dx = -.35 * k; E.dP = mezcla(POSE.portero, POSE.golpeD, k); }); E.bota = false; E.b = { x: g.xA + g.hA * .26, y: g.yA - g.hA * .2, r, g: 0 }; son("bocina"); E.caraD = "bien"; E.aP = "triste"; await S.anima(650, k => { E.dx = -.35 + 1.7 * k; E.b.x = lerp(g.xA + g.hA * .26, S.w * 1.1, k); E.b.y = g.yA - Math.abs(Math.sin(k * 9)) * g.hA * .3; E.b.g = k * 12; }); S.dice(o.t("arRobo"), "#7FD1FF", .5); await S.espera(900); return S.dice(null); }
-        for (let i = 0; i < 2; i++) { son("bote"); await S.anima(190, k => { E.ax = (i ? -.12 + .12 * k : -.12 * k); E.dx = i ? .1 * (1 - k) : .1 * k; }); }
-        E.bota = false; const ini = [g.xA + g.hA * .12, g.yA - g.hA * 1.12]; E.b = { x: ini[0], y: ini[1] + g.hA * .5, r, g: 0 }; const tap = ev.how === "tapon";
-        await S.anima(260, k => { E.aP = mezcla(POSE.quieto, POSE.tira, sale(k)); E.sA = .16 * sale(k); E.b.x = ini[0]; E.b.y = lerp(ini[1] + g.hA * .5, ini[1] - g.hA * .1, k); if (tap) { E.dP = "tapa"; E.sD = .3 * sale(k); E.dx = -.12 * k; } });
-        if (tap) { son("guante"); S.sacude(10); S.chispas(E.b.x, E.b.y, 12, ["#fff", "#F5D90A"], { vel: 190 }); const x0 = E.b.x, y0 = E.b.y; E.caraD = "bien"; await S.anima(620, k => { E.b.x = x0 + S.w * .55 * k; E.b.y = y0 - Math.sin(k * 3) * g.u * .4 + k * g.u * .7; E.b.g = k * 14; E.sD = .3 * (1 - k); E.sA = .16 * (1 - k); }); E.aP = "triste"; E.dP = "fiesta"; S.dice(o.t("arTapon"), "#7FD1FF", .5); son("publico"); await S.espera(1000); return S.dice(null); }
-        const des = [g.rx, g.ry - r * .2], alt = [lerp(ini[0], g.rx, .5), Math.min(g.ry - g.u * 1.25, r)], falla = ev.how === "aro", fin = falla ? [g.rx + g.rr * .95, g.ry - r * .7] : des; son("silba");
-        await S.anima(760, k => { const q = curva([ini[0], ini[1] - g.hA * .1], alt, fin, k); E.b.x = q[0]; E.b.y = q[1]; E.b.r = lerp(r, r * .72, k); E.b.g = -k * 9; if (E.fg) fuego(S, q[0], q[1], E.b.r); E.sA = .16 * Math.max(0, 1 - k * 2.2); if (k > .5) E.aP = "apunta"; });
-        if (falla) { son("aro"); S.sacude(5); E.caraD = "bien"; E.aP = "triste"; const x0 = E.b.x, y0 = E.b.y; await S.anima(620, k => { E.b.x = x0 + S.w * .3 * k; E.b.y = y0 - Math.sin(Math.min(1, k * 1.5) * Math.PI) * g.u * .3 + entra(k) * (g.suelo - y0); }); son("bote"); S.dice(o.t("arAro"), "#FFFFFF", .5); }
-        else { E.b.detras = true; son("swish"); son("publico"); E.pub = true; S.sacude(ev.z === 3 || ev.fuego ? 14 : 8); S.confeti(); E.caraD = "mal"; E.aP = "fiesta"; S.dice(ev.fuego ? o.t("arFuego", { n: ev.pts }) : ev.z === 3 ? o.t("arTriple") : o.t("arCanasta"), "#FCA311", .5); await S.anima(520, k => { E.red = Math.sin(k * Math.PI * 1.5) * (1 - k); E.b.y = lerp(des[1], g.suelo + 6, entra(k)); if (E.b.y > g.ry + g.u * .25) E.b.detras = false; }); son("bote"); }
-        await S.espera(950); S.dice(null);
       }
     };
   };

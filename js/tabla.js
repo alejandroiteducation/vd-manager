@@ -11,12 +11,14 @@
   /* comparar: sin mayúsculas ni espacios de más; las tildes siempre distinguen dos tarjetas (hablo / habló) y, al escribir, solo si «Las tildes cuentan». La ñ no es una tilde */
   const llano = s => str(s).toLowerCase().normalize("NFC").replace(/[¡!¿?.]+/g, "").replace(/\s+/g, " ").trim(), sinTilde = s => llano(s).replace(/[áéíóú]/g, c => "aeiou"["áéíóú".indexOf(c)]);
   const VALE = s => str(s).split("|").map(str).filter(Boolean), una = s => VALE(s)[0] || "";
+  /* fallo 68: lo que va entre paréntesis («es (formal)») es opcional, también en las tablas ya guardadas */
+  const VALEN = s => VALE(s).flatMap(v => /\(/.test(v) ? [v, str(v.replace(/\s*\([^)]*\)/g, " ")), str(v.replace(/[()]/g, ""))] : [v]).filter(Boolean);
   /* escribir: null = mal · "" = bien · "tilde" = bien, pero con la tilde mal. El encabezado de la fila («yo soy») se puede poner o no */
   function corrige(v, casilla, fila, tildes) {
-    const x = llano(v), f = llano(fila); if (!x) return null; const V = [x]; if (f && x.startsWith(f + " ")) V.push(x.slice(f.length + 1)); const T = VALE(casilla);
+    const x = llano(v), f = llano(fila); if (!x) return null; const V = [x]; if (f && x.startsWith(f + " ")) V.push(x.slice(f.length + 1)); const T = VALEN(casilla);
     if (T.some(a => V.includes(llano(a)))) return ""; return !tildes && T.some(a => V.some(y => sinTilde(y) === sinTilde(a))) ? "tilde" : null;
   }
-  const cabe = (tarjeta, casilla) => { const A = VALE(tarjeta).map(llano); return VALE(casilla).some(b => A.includes(llano(b))); };
+  const cabe = (tarjeta, casilla) => { const A = VALEN(tarjeta).map(llano); return VALEN(casilla).some(b => A.includes(llano(b))); };
 
   function montar(el, act, o) {
     o = o || {}; const X = TB().norm("tabla", act.x), corr = o.corr || X.corr, momento = corr === "momento", escribe = X.modo === "escribe", sonido = o.sonido != null ? o.sonido : X.sonido, tx = (k, p) => o.tx ? o.tx(k, p) : k, seed0 = o.semilla || (Date.now() % 100000) + 1;

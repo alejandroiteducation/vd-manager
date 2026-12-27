@@ -81,8 +81,9 @@ window.VDHw = function (V) {
   const stateOf = (h, now) => now < h.openAt ? "soon" : now > h.dueAt ? "closed" : "open";
   const gameIco = g => g === "free" ? "🎲" : (K().GAMES[g] || {}).ico || "🎯";
   const gName = g => g === "free" ? "🎲 " + t("hwFree") : K().gameName(g);
-  const TNDEF = { f: "g1", lv: "med" }, FLDEF = { size: 8, lv: "med" }, ARDEF = { fut: 5, bas: 7, lv: "med", ig: false };
-  const esAR = g => !!(K().GAMES[g] || {}).ar, arMarc = { futbol: "fut", basket: "bas" };                       // Fase 19: juegos nuevos contra la máquina (js/juegos.js, a demanda)
+  const TNDEF = { f: "g1", lv: "med" }, FLDEF = { size: 8, lv: "med" }, ARDEF = { fut: 5, lv: "med", ig: false };
+  const esAR = g => !!(K().GAMES[g] || {}).ar, arMarc = { futbol: "fut" }, sinBk = g => g === "basket" ? "futbol" : g;      // v0.46: el 🏀 1 contra 1 ya no existe; los deberes que lo pedían se juegan con ⚽
+                        // Fase 19: juegos nuevos contra la máquina (js/juegos.js, a demanda)
 
   /* ======================= PROFESOR: pestaña «Deberes» ======================= */
   const TH = { list: {}, res: {}, lk: {}, lkOffs: {}, offs: [], resOffs: {}, view: "list", cur: null, filter: LSget("vdmHwF", "open"), full: {}, perQ: null, form: null };
@@ -197,7 +198,7 @@ window.VDHw = function (V) {
       ${F.game === "flota" || F.game === "free" ? `<div class="row">🚢 ${esc(t("flSize"))}: ${[6, 8, 10].map(x => `<button class="tgl${+(F.fl || FLDEF).size === x ? " on" : ""}" data-ffls="${x}">${x}×${x}</button>`).join("")}</div>
         <div class="row">🤖 ${esc(t("tnBot"))} (🚢): ${["easy", "med", "hard"].map(x => `<button class="tgl${(F.fl || FLDEF).lv === x ? " on" : ""}" data-ffll="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>
         <p class="muted" style="font-size:var(--t13);margin:0">${esc(t(F.game === "free" ? "hwFreeFl" : "hwFlNote"))}</p>` : ""}
-      ${esAR(F.game) || F.game === "free" ? `<div id="hfAr">${arMarc[F.game] ? `<div class="row">${esc(t(F.game === "futbol" ? "arToF" : "arToB"))}: ${(F.game === "futbol" ? [3, 5] : [7, 11, 15]).map(x => `<button class="tgl${+Object.assign({}, ARDEF, F.ar)[arMarc[F.game]] === x ? " on" : ""}" data-farm="${x}">${x}</button>`).join("")}</div>` : ""}
+      ${esAR(F.game) || F.game === "free" ? `<div id="hfAr">${arMarc[F.game] ? `<div class="row">${esc(t("arToF"))}: ${[3, 5].map(x => `<button class="tgl${+Object.assign({}, ARDEF, F.ar)[arMarc[F.game]] === x ? " on" : ""}" data-farm="${x}">${x}</button>`).join("")}</div>` : ""}
         <div class="row">🤖 ${esc(t("tnBot"))}${F.game === "free" ? " (🏟)" : ""}: ${["easy", "med", "hard"].map(x => `<button class="tgl${Object.assign({}, ARDEF, F.ar).lv === x ? " on" : ""}" data-farl="${x}">${esc(t("diff_" + x))}</button>`).join("")}<label title="${esc(t("arIgH"))}"><input type="checkbox" id="hfArIg" ${(F.ar || {}).ig ? "checked" : ""}> ⚖ ${esc(t("arIg"))}</label></div>
         <p class="muted" style="font-size:var(--t13);margin:0">${esc(t("arHwNota"))}</p></div>` : ""}
       <h3>2. ${esc(t("setupBanks"))}</h3>
@@ -342,7 +343,7 @@ window.VDHw = function (V) {
   }
   async function duplicate(id) {
     const h = TH.full[id] || await B.get("hw/" + id); if (!h) return;
-    create({ title: h.title + " (2)", game: h.game, banks: (h.cfg && h.cfg.banks) || [], types: (h.cfg && h.cfg.types) || h.types || [], cats: (h.cfg && h.cfg.cats) || {}, goal: h.goal, gp: h.gp || 0, speed: h.speed, combo: h.combo, tmode: h.tmode || "none", timer: h.timer || 20, tn: h.tn || undefined, fl: h.fl || undefined, ar: h.ar || undefined, tc: h.tc === true, gids: Object.keys(h.groups || {}).filter(g => g !== LK), ln: lnOn(h) || !h.ln && LSget("vdmHwLn", true) });
+    create({ title: h.title + " (2)", game: sinBk(h.game), banks: (h.cfg && h.cfg.banks) || [], types: (h.cfg && h.cfg.types) || h.types || [], cats: (h.cfg && h.cfg.cats) || {}, goal: h.goal, gp: h.gp || 0, speed: h.speed, combo: h.combo, tmode: h.tmode || "none", timer: h.timer || 20, tn: h.tn || undefined, fl: h.fl || undefined, ar: h.ar || undefined, tc: h.tc === true, gids: Object.keys(h.groups || {}).filter(g => g !== LK), ln: lnOn(h) || !h.ln && LSget("vdmHwLn", true) });
   }
 
   /* ---- editar / reabrir (el contenido no cambia: los resultados dependen de él) ---- */
@@ -581,7 +582,7 @@ window.VDHw = function (V) {
     return new Promise(res => {
       show("sHw"); $("hwTop").innerHTML = "";
       $("hwBody").innerHTML = `<div class="card center" style="max-width:640px;margin:30px auto"><h1>🎲 ${esc(hw.title)}</h1><p style="font-size:var(--t18)">${esc(t("hwFreePick"))}</p>
-        <div class="seg2">${["classic", "ruleta", "tenis", "flota", ...Object.keys(K().GAMES).filter(k => esAR(k) && !(LN && pideCta(k)))].map(k => `<button class="tgl big" data-pg="${k}">${esc(K().gameName(k))}<small>${esc(t(k === "classic" ? "hwGameClassic" : k === "tenis" ? "hwFreeTnS" : k === "flota" ? "hwFreeFlS" : esAR(k) ? "engh_" + k : "hwFreeRuS"))}</small></button>`).join("")}</div>
+        <div class="seg2">${["classic", "ruleta", "tenis", "flota", ...Object.keys(K().GAMES).filter(k => esAR(k) && !K().GAMES[k].noHw && !(LN && pideCta(k)))].map(k => `<button class="tgl big" data-pg="${k}">${esc(K().gameName(k))}<small>${esc(t(k === "classic" ? "hwGameClassic" : k === "tenis" ? "hwFreeTnS" : k === "flota" ? "hwFreeFlS" : esAR(k) ? "engh_" + k : "hwFreeRuS"))}</small></button>`).join("")}</div>
         <button class="btn" id="hwPgBack" style="margin-top:14px">← ${esc(tBack())}</button></div>`;
       $("hwBody").querySelectorAll("[data-pg]").forEach(b => b.onclick = () => res(b.dataset.pg)); $("hwPgBack").onclick = () => res(null);
     });
@@ -751,7 +752,7 @@ window.VDHw = function (V) {
     const { id, hw, sid, res, ans } = C, now = B.now(), lk = C.lk && LN;
     K().setImgSrc(C.imgDe); if (K().setAudSrc) { K().setAudSrc(C.audDe); K().vqStudentEnv(); }
     TH._pendingHw = hw;
-    const gm = hw.game === "free" ? await chooseGame(hw) : hw.game;                  // libre elección: el alumno decide al abrir
+    const gm = hw.game === "free" ? await chooseGame(hw) : sinBk(hw.game);                  // libre elección: el alumno decide al abrir
     if (!gm) return back();
     if (esAR(gm) || gm === "tenis" || gm === "flota") { try { await V.jugador(); ARC.sonido(K().SND); } catch (e) { console.error(e); if (esAR(gm)) return msgScreen("📡", t("arNoCarga")); } if (!scr.classList.contains("on")) return; }      // 🎾 y 🚢 sin dibujos siguen funcionando
     const pk = QG.picker(hw.qs);
@@ -791,7 +792,7 @@ window.VDHw = function (V) {
     $("hwFb").className = ""; $("hwFb").innerHTML = "";
     K().renderQ($("hwBox"), HP.q, HP.st, { interactive: true, noHint: HP.hw.pistas === false, onPick: ans => { HP.st.ans = ans; submit(); } });
     qBarOff(); if (HP.q.tm && !HP.tn && !HP.fl && !HP.ar) qBarOn(HP.q.tm);
-    HP.qStart = B.now(); hud(); if (HP.tn) { tnBar(); tnClock(); } if (HP.fl) { flBar(); tnClock(dsec(HP.fl.nx)); } if (HP.ar) tnClock(dsec(HP.ar.nx()));
+    HP.qStart = B.now(); hud(); const reloj = !(HP.hw.game === "free" && HP.hw.tmode === "none"); if (HP.tn) { tnBar(); if (reloj) tnClock(); } if (HP.fl) { flBar(); if (reloj) tnClock(dsec(HP.fl.nx)); } if (HP.ar && reloj) tnClock(dsec(HP.ar.nx()));      // fallo 69: en «Libre elección» con «Sin límite», sin reloj en ningún juego
     if (HP.q.sp && (HP.q.t === "dict" || HP.q.t === "repetir")) K().say(HP.q.sp);
   }
   /* 10C: cuenta atrás por pregunta en los deberes de Classic/Ruleta (q.tm). Al agotarse = fallo con solución y «⏰» en hwans (como Tenis y Flota). */
@@ -962,7 +963,7 @@ window.VDHw = function (V) {
     if (K().setAudSrc) { K().setAudSrc(async a => (d.auds || {})[a] || null); K().vqStudentEnv(); }
     K().setTC(false); IP = { d, code, pk: QG.picker(qs), ok: 0, bad: 0, n: 0, k: null, q: null, st: null, busy: false };
     $("hwBody").innerHTML = `<div class="card center" style="max-width:560px;margin:30px auto" id="indStart"><h1>👤 ${esc(d.name || "")}</h1><p style="font-size:var(--t18)">${esc(t("indFree"))}</p><p class="muted">${esc(t("s14NQ", { n: qs.length }))}</p>
-      <button class="btn acc big" id="indStartGo">▶ ${esc(t("indStart"))}</button><p class="muted" style="margin:16px 0 4px">${esc(t("arIndO"))}</p><div class="arind">${Object.keys(K().GAMES).filter(k => esAR(k) && !K().GAMES[k].cuenta).map(k => `<button class="btn" data-ing="${k}">${esc(K().gameName(k))}</button>`).join("")}</div></div>`;
+      <button class="btn acc big" id="indStartGo">▶ ${esc(t("indStart"))}</button><p class="muted" style="margin:18px 0 0">${esc(t("arIndO"))}</p><div class="arind">${Object.keys(K().GAMES).filter(k => esAR(k) && !K().GAMES[k].cuenta && !K().GAMES[k].noHw).map(k => `<button class="btn" data-ing="${k}">${esc(K().gameName(k))}</button>`).join("")}</div></div>`;
     $("indStart").querySelectorAll("[data-ing]").forEach(b => b.onclick = () => indJuego(b.dataset.ing, b));
     $("indStartGo").onclick = () => { $("hwBody").innerHTML = `<div id="hwQ"><div id="hwBox"></div><div id="hwFb"></div></div>`; indHud(); indNext(); };
   }

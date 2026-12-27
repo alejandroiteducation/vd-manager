@@ -1,0 +1,148 @@
+/* VD Manager · v0.46 · Parte común de los juegos con jugadas (🏀 y, cuando toque, ⚽). A demanda: V.jugadas().
+   Cada alumno contesta a su ritmo. Si acierta, sale una jugada al azar con su cinemática; si falla, ve la respuesta y el fallo. Racha de 3, ataques a compañeros, última pregunta al acabar el tiempo.
+   Lo propio de cada juego (tabla, puntos, ataques, dibujo, sonidos) está en su archivo: J.basket = js/basket.js. Para otro juego: su entrada en J, con las mismas funciones, y jg: 1 en GAMES (js/game.js).
+   Las respuestas se apuntan como siempre (js/game.js, juegaQ): el informe mide aciertos y fallos, nunca los puntos del juego.
+     Marcador del alumno: rooms/{pin}/sc/{uid} = lo de siempre + pj (aspecto) + jg {p: [ataques que esperan: {k, u, n}], n (nº de jugadas), u (última jugada: {n, k, p, o, z, f, at}), tp (tapones ya puestos), at (última respuesta), fb (ha acabado)}
+     Ataques: rooms/{pin}/fx/{uid} = {t: "jg", k, n, u, from, at}. Sin reglas nuevas.
+   JUGADAS.listo(juego) · alumno(X, el, g) → lo que usa js/game.js en PS.ar · profe(X, g, el, o) y tic(X, g, ahora) → proyector · final(X, g, D) y monta → resultados · elige(el, uid) → chica o chico, en la sala */
+window.JUGADAS = (function () {
+  "use strict";
+  const V = () => window.VDC, B = () => V().B, t = (k, v) => V().t(k, v), esc = s => V().esc(s), $ = id => document.getElementById(id);
+  const J = { basket: () => window.BASKET }, de = k => J[k] && J[k]();
+  const listo = k => { const D = de(k); return !!(D && D.listo()); }, quieto = () => !!(window.ARC && ARC.quieto()), espera = ms => new Promise(f => setTimeout(f, ms)), RACHA = 3;
+  /* textos del dibujo: las claves de la cinemática con el prefijo del juego; si no están, la cinemática pone los suyos en español */
+  const tx = (D, k) => { const c = D.pre + k, v = t(c); return v === c ? "" : v; };
+  const mezcla = L => L.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+  /* ======================= ALUMNO ======================= */
+  function alumno(X, el, g) {
+    const D = de(g.gm), P = X.PS(), scr = $("sPlay"); let e = null, boc = false, vivo = true, cine = false, saltos = 0;
+    P.jg = Object.assign({ n: 0 }, P.jg || {}); P.jg.p = Object.values(P.jg.p || {});
+    const mio = D.mio(P.uid), yo = D.jugador(mio, P.name, P.uid), sigue = () => vivo && X.PS() === P && P.g.st === "play";
+    B().update(`rooms/${P.pin}/sc/${P.uid}`, { pj: JSON.parse(JSON.stringify(mio)) });
+    el.className = "jgal"; el.innerHTML = `<div class="jgesc"></div><div class="jgband"></div>`; scr.classList.add("jgj"); const sc = el.querySelector(".jgesc");
+    const sonido = D.sonidos({ activo: () => X.snd.on, vol: () => X.snd.vol }), prepara = () => sonido("prepara"); document.addEventListener("pointerdown", prepara, { once: true });
+    /* el marcador no se adelanta a la canasta: P.ve = los puntos que se ven mientras tanto */
+    const revela = () => { if (P.ve != null) { P.ve = null; X.hud(); } }, son = k => { if (D.cuenta.includes(k)) revela(); sonido(k); };
+    const abre = () => { if (!sigue() || e) return; sc.classList.remove("carga"); e = D.escena(sc, { t: k => tx(D, k), son, quieto }); e.pon({ yo }); };
+    sc.classList.add("carga"); sc.textContent = D.ico; D.carga().then(ok => { if (ok) { sc.textContent = ""; abre(); } }).catch(x => console.warn("jugadas", x));
+    /* los que juegan de verdad: quien no ha contestado nada (o no ha llegado) no recibe ataques ni asistencias, mientras haya otros */
+    const otros = () => { const L = X.psRank().filter(p => p.uid !== P.uid), M = L.filter(p => p.jg); return M.length ? M : L; }, look = o => o ? D.distinto(yo, D.jugador((((P.S || {})[o.uid]) || {}).pj, o.name || ((P.players || {})[o.uid] || {}).name, o.uid)) : undefined;
+
+    function banda() {
+      const b = el.querySelector(".jgband"); if (!b) return; const f = P.str >= RACHA, k = boc ? "boc" : f ? "fuego" : "";
+      const h = boc ? `<b>${esc(t("jdBocina"))}</b><span>${esc(t("jdBocinaH"))}</span>` : f ? `<b>${esc(tx(D, "fuego"))}</b><span>${esc(tx(D, "fuegoH"))}</span>` : `<span>${esc(t("jdRacha"))}</span><span class="jgbol" role="img" aria-label="${Math.min(P.str, RACHA)} / ${RACHA}">${[1, 2, 3].map(i => `<i class="${P.str >= i ? "on" : ""}"></i>`).join("")}</span>`;
+      if (b._h !== h) { b._h = h; b.innerHTML = h; b.className = "jgband " + k; }
+    }
+    /* la cinemática ocupa toda la pantalla, debajo del marcador */
+    const grande = () => { if (scrollY > 0) window.scrollTo(0, 0); scr.style.setProperty("--jgtop", Math.max(60, Math.round($("pTop").getBoundingClientRect().bottom)) + "px"); cine = true; scr.classList.add("cine"); };
+    async function cinema(j) {
+      if (!sigue()) return; grande();
+      try { if (e) { if (j.tipo !== "fallo" && saltos++ < 3) sc.insertAdjacentHTML("beforeend", `<div class="jgsal">${esc(t("jdSalta"))}</div>`); await e.hace(j); } else await escrita(j); } catch (x) { console.error(x); }
+      revela(); cine = false; scr.classList.remove("cine"); sc.querySelectorAll(".jgsal").forEach(x => x.remove()); if (sigue() && e) e.pon({ yo });
+    }
+    /* sin imágenes todavía (o si no se han podido bajar): la jugada, escrita */
+    async function escrita(j) {
+      const mal = j.tipo === "fallo"; sc.innerHTML = `<div class="jgtx"><span>${D.ico}</span><b>${esc(tx(D, j.tipo))}</b>${j.pts && !j.recibo ? `<i>+${j.pts}</i>` : ""}${j.recibo ? `<small>${esc(tx(D, j.tipo + "_a").split("{n}").join((j.otro || {}).nombre || ""))}</small>` : ""}</div>`; revela(); await espera(mal ? D.MAL : 1200); if (!e) sc.textContent = D.ico;
+    }
+    async function cofre(L, k) {
+      if (!L.length || !sigue()) return null; const M = mezcla(L), Q = [0, 1, 2].map(i => M[i % M.length]); let i = Math.floor(Math.random() * 3); if (!e) return Q[i];
+      grande(); await new Promise(f => requestAnimationFrame(f));
+      i = await D.cofres(sc, { nombres: Q.map(o => o.name), t: q => q === "cofre" ? tx(D, "cofre_" + k) : tx(D, q), nota: tx(D, "nota_" + k), son, quieto, limite: 7000 }); cine = false; return sigue() ? Q[i] : null;
+    }
+    const A = { nombre: P.name, otros, cofre, suma: n => { if (P.ve == null) P.ve = P.score; P.score += n; }, manda: (o, q) => X.sendFx(o.uid, Object.assign({ t: "jg", u: P.uid }, q)), aviso: (k, v, big) => X.feed(k, v, big) };
+    const tocaTapon = () => { const T = g0().endAt - g0().startAt, L = D.franjas(g0().id, T / 60000), van = L.filter(x => B().now() >= g0().startAt + x * T).length, ya = Math.max(P.jg.tp || 0, ...Object.values(P.S || {}).map(x => (x && x.jg && x.jg.tp) || 0)); return van > ya && otros().length > 1 ? van : 0; }, g0 = () => P.g;
+
+    async function acierta(ult, racha) {
+      const at = P.jg.p.shift(), c = { azar: Math.random(), yo, fuego: racha >= RACHA }; P.jg.at = B().now();
+      if (at) { D.sufre(at, A); X.saveMe(); return cinema(Object.assign(c, { tipo: at.k, recibo: true, pts: 0, otro: look({ uid: at.u, name: at.n }) })); }
+      const L = otros(), tp = ult ? 0 : tocaTapon(), k = ult ? "bocina" : tp ? "tapon" : D.sortea({ fuego: c.fuego, otros: L.length, max: L.length ? L[0].score || 0 : 0, antes: (P.jg.u || {}).k }); if (tp) P.jg.tp = tp;
+      let r = await D.juega(k, A); if (!sigue()) return; if (!r) r = { pts: 0 };
+      P.jg.u = { n: ++P.jg.n, k, p: r.pts || 0, o: r.otro ? r.otro.uid : null, z: c.azar, f: c.fuego ? 1 : 0, at: B().now() }; X.saveMe(); X.hud();
+      return cinema(Object.assign(c, { tipo: k, pts: r.pts || 0, otro: look(r.otro) }));
+    }
+    async function falla(q, racha) {
+      P.jg.at = B().now(); X.saveMe(); const capa = document.createElement("div"), ve = X.showOf(P.g) === "all"; capa.className = "jgsol"; capa.setAttribute("role", "status");
+      capa.innerHTML = (ve ? `<span>${esc(t("jdEra"))}</span><b>${esc(X.rText(q))}</b>` : `<b>✘ ${esc(t("wrong"))}</b>`) + (racha ? `<small>${esc(t("jdPierdes"))}</small>` : ""); el.append(capa); banda();
+      await espera(D.VER); capa.remove(); return cinema({ tipo: "fallo", pts: 0, yo, azar: Math.random() });
+    }
+    const acaba = () => { P.jg.fb = 1; P.jg.at = B().now(); P.over = true; X.saveMe(); X.waitMsg(D.ico + " " + t("jdFin"), t("waitResults")); };
+
+    return {
+      juega: async (ok, q, racha) => { const ult = boc; if (ok) await acierta(ult, racha); else await falla(q, racha); if (!sigue()) return; banda(); if (ult) acaba(); },
+      /* se ha acabado el tiempo: vale una última pregunta, la que está delante (o la siguiente, si está viendo una jugada) */
+      bocina() { if (boc || !sigue()) return; if (P.jg.fb) { P.over = true; return X.waitMsg(D.ico + " " + t("jdFin"), t("waitResults")); } boc = true; scr.classList.add("jgboc"); banda(); if (!cine) sonido("bocina"); if (P.q && !P.busy && !P.qT) X.qTimerStart(P.q); },
+      limite: () => boc ? 20 : 0, acaba: () => boc && !P.over ? (acaba(), true) : false,                                                  // la última pregunta siempre tiene tiempo: el suyo o 20 s
+      fx(o, quien) {
+        if (o.t !== "jg") return null; const r = D.recibe(o, quien, P.score); if (r.espera) { P.jg.p.push({ k: r.espera, u: o.u || "", n: quien }); return ""; }
+        if (r.suma) { const v = P.ve; P.score = Math.max(0, P.score + r.suma); if (v != null) P.ve = Math.max(0, v + r.suma); } if (r.tx && r.suma) X.gtoast(`${D.ico} ${esc(r.tx)}`, r.bien ? "good" : "bad"); return "";
+      },
+      estado() { banda(); }, barra: () => "", tras: async () => {}, falla() {},
+      /* pantalla final: quién gana lo celebra */
+      final(caja, gana) { P.ve = null; scr.classList.remove("jgj", "cine", "jgboc"); el.style.display = "none"; if (e) e.fin(); e = null; if (!caja || !D.imagenes()) { if (caja) caja.remove(); return; } e = D.escena(caja, { t: k => tx(D, k), quieto }); e.celebra({ yo, gana }); },
+      fin() { vivo = false; if (e) e.fin(); e = null; scr.classList.remove("jgj", "cine", "jgboc"); document.removeEventListener("pointerdown", prepara); }
+    };
+  }
+
+  /* ======================= PROYECTOR ======================= */
+  const PR = {}, FILAS = 9;
+  const cierra = () => { if (PR.e) PR.e.fin(); PR.e = null; PR.gid = ""; };
+  const jugadorDe = (X, D, uid) => { const s = (X.R().sc || {})[uid] || {}; return D.jugador(s.pj, X.pName(uid), uid); };
+  const terminado = (X, uid) => !!(((X.R().sc || {})[uid] || {}).jg || {}).fb;
+  /* a quién se espera al final: a quien ha contestado algo en el último minuto (los demás han cerrado o no están) */
+  const faltan = (X, g) => X.curPlayers().filter(p => { const j = ((X.R().sc || {})[p.uid] || {}).jg; return j && !j.fb && (j.at || 0) > g.endAt - 60000 - (g.pzT || 0); }).length;
+  function tope(g) { const m = g.tov != null ? g.tov : Math.max(0, ...(g.qs || []).map(q => +(q && q.tm) || 0)) || g.timer || 0; return Math.min(90, m || 20) * 1000 + 17000; }      // la pregunta más larga, con lo que tarda la jugada
+  function profe(X, g, el, o) {
+    const D = de(g.gm); let R = el.querySelector(".jgpr");
+    if (!R || PR.gid !== g.id) {
+      cierra(); Object.assign(PR, { gid: g.id, e: null, vis: {}, cola: [], an: false, u: null, pos: {}, antes: {}, posT: 0 }); const son = D.sonidos({ activo: () => X.snd.on, vol: () => X.snd.vol }); son("prepara");
+      el.innerHTML = `<div class="jgpr"><div class="jgcab"><b>${D.ico} ${esc(t("eng_" + g.gm))}</b><span id="bigClock"></span><span class="jgn"></span></div><div class="jgcue"><ol class="jgrk"></ol><div class="jgmar"><div class="jgesc carga">${D.ico}</div><div class="jgavi"></div></div></div><div class="jgtic" aria-live="off"></div></div>
+        <div class="row jgbt"><details class="jgtod"><summary>👥 ${esc(t("jdTodos"))}</summary><div class="jgtl"></div></details><span class="sp"></span><button class="btn bad" id="jgEnd">🏁 ${esc(t("endNow"))}</button></div>`;
+      R = el.querySelector(".jgpr"); el.querySelector("#jgEnd").onclick = o.termina;
+      const esce = R.querySelector(".jgesc"), id = g.id; D.carga().then(ok => { if (!ok || PR.gid !== id || !esce.isConnected) return; esce.classList.remove("carga"); esce.textContent = "";
+        /* en el proyector las frases van con los dos nombres: «LEO le roba el balón a MARI» */
+        PR.e = D.escena(esce, { son, quieto, t: k => { const u = PR.u, a = u ? X.pName(u.uid) : ""; if (u && k === "tu") return a; if (u && /_h$/.test(k)) { const c = D.pre + k.slice(0, -2) + "_p", v = t(c, { a }); if (v !== c) return v; } return tx(D, k); } }); reposo(X, D); saca(X, g, D); });
+    }
+    const L = X.rankOf(g, X.curPlayers()), now = B().now(); R.querySelector(".jgn").textContent = t(L.length === 1 ? "jdJug1" : "jdJug", { n: L.length });
+    if (now - PR.posT > 9000) { PR.posT = now; PR.antes = PR.pos; PR.pos = {}; L.forEach((p, i) => { PR.pos[p.uid] = i; }); }
+    const flecha = (p, i) => { const a = PR.antes[p.uid]; return a == null || a === i ? `<i class="ig">–</i>` : a > i ? `<i class="up">▲</i>` : `<i class="dn">▼</i>`; }, fila = (p, i) => `<li class="p${i + 1}"><b>${i + 1}</b><span>${esc(p.name)}</span>${(p.str || 0) >= RACHA ? `<em title="${esc(tx(D, "fuego"))}">🔥</em>` : ""}${flecha(p, i)}<strong>${p.score || 0}</strong></li>`;
+    const h = L.slice(0, FILAS).map(fila).join("") || `<li class="vac">${esc(t("roomWaiting"))}</li>`, rk = R.querySelector(".jgrk"); if (rk._h !== h) { rk._h = h; rk.innerHTML = h; }
+    const h2 = L.map((p, i) => `<span class="jgch"><b>${i + 1}.º</b> ${esc(p.name)} · ${p.score || 0}<button class="btn icon small" data-pm="${esc(p.uid)}" aria-label="${esc(t("actionsFor", { name: p.name }))}">⋯</button></span>`).join(""), tl = el.querySelector(".jgtl"); if (tl._h !== h2) { tl._h = h2; tl.innerHTML = h2; }
+    const T = Object.values(X.R().feed || {}).filter(x => x && x.t > now - 45000).sort((a, b) => b.t - a.t).slice(0, 3).map(x => X.feedTxt(x)).join("  •  "), tk = R.querySelector(".jgtic"); if (tk.textContent !== T) tk.textContent = T;
+    /* jugadas nuevas: entran en la cola y se enseña la más vistosa de los últimos segundos */
+    L.forEach((p, i) => { const u = (((X.R().sc || {})[p.uid] || {}).jg || {}).u; if (!u) return; const v = PR.vis[p.uid]; PR.vis[p.uid] = u.n; if (v === u.n || now - u.at > 5000) return; PR.cola.push(Object.assign({ uid: p.uid, w: (D.peso[u.k] || 0) + (i < 3 ? 1 : 0) + (u.f ? 1 : 0) }, u)); });
+    saca(X, g, D);
+  }
+  const reposo = (X, D) => { if (!PR.e) return; const L = X.rankOf(X.G(), X.curPlayers()); if (L.length) PR.e.pon({ yo: jugadorDe(X, D, L[0].uid) }); };
+  function saca(X, g, D) {
+    if (PR.an || !PR.e || PR.gid !== g.id) return; const now = B().now(); PR.cola = PR.cola.filter(u => now - u.at < 5000).sort((a, b) => b.w - a.w || b.at - a.at); const u = PR.cola.shift(); if (!u) return;
+    const yo = jugadorDe(X, D, u.uid), otro = u.o ? D.distinto(yo, jugadorDe(X, D, u.o)) : undefined, R = document.querySelector(".jgpr"); PR.an = true; PR.u = u; if (R) R.classList.toggle("grande", u.k === "tapon");      // el tapón, a toda la clase: ocupa todo el proyector
+    const fin = () => { if (PR.gid !== g.id) return; PR.u = null; if (R) R.classList.remove("grande"); reposo(X, D); setTimeout(() => { PR.an = false; if (PR.gid === g.id) saca(X, g, D); }, 500); };
+    PR.e.hace({ tipo: u.k, pts: u.p, yo, otro, azar: u.z, fuego: !!u.f }).then(fin, x => { console.error(x); fin(); });
+  }
+  /* cada 250 ms → true cuando el partido ha terminado de verdad: todos han contestado la última, o no se espera más */
+  function tic(X, g, now) {
+    const R = document.querySelector(".jgpr"), q = g.endAt - now, ck = $("bigClock"), n = q > 0 ? 0 : faltan(X, g); if (ck) { ck.textContent = X.fmt(q); ck.classList.toggle("ult", q <= 10000); }
+    if (q > 0) return false; const a = R && R.querySelector(".jgavi"); if (a) { const h = `<b>${esc(t("jdBocina"))}</b>${n ? `<span>${esc(t(n === 1 ? "jdFaltan1" : "jdFaltan", { n }))}</span>` : ""}`; if (a._h !== h) { a._h = h; a.innerHTML = h; a.classList.add("on"); } }
+    return -q >= 1500 && (n === 0 || -q >= tope(g));
+  }
+
+  /* ---------- resultados: podio, los demás, % de la clase y lo más fallado. Los puntos, por un lado; los aciertos, por otro ---------- */
+  function final(X, g, D0) {
+    const L = D0.list, c = L.reduce((a, p) => a + (p.cor || 0), 0), n = L.reduce((a, p) => a + (p.cor || 0) + (p.wr || 0), 0);
+    return `<div class="jgpr jgres"><div class="jgcue"><div class="jgmar"><div class="jgesc" id="jgPod"></div>${L.length ? `<div class="jggana">${esc(t("jdGana", { name: L[0].name }))}</div>` : ""}</div><div class="jgfd">${L.length > 3 ? `<ol class="jgrk" start="4">${L.slice(3, 9).map((p, i) => `<li><b>${i + 4}</b><span>${esc(p.name)}</span><strong>${p.score || 0}</strong></li>`).join("")}</ol>` : ""}
+      <div class="jgcla"><p><b>${n ? Math.round(100 * c / n) : 0} %</b> ${esc(t("jdClase"))}</p>${D0.hard.length ? `<h4>${esc(t("jdFalladas"))}</h4><ul>${D0.hard.slice(0, 3).map(x => `<li>${esc(x.w)}</li>`).join("")}</ul>` : `<p>${esc(t("noFailsAll"))}</p>`}</div></div></div></div>`;
+  }
+  function monta(X, g, D0) {
+    cierra(); const D = de(g.gm), c = $("jgPod"), L = D0.list.slice(0, 3); if (!c || !L.length) return; c.classList.add("carga"); c.textContent = D.ico;
+    D.carga().then(ok => { if (!ok || !c.isConnected) return; c.classList.remove("carga"); c.textContent = ""; PR.e = D.escena(c, { quieto, t: k => tx(D, k) }); PR.e.podio(L.map(p => ({ jugador: jugadorDe(X, D, p.uid), pts: p.score || 0 }))); });
+  }
+
+  /* ---------- en la sala, mientras se espera: con quién juega ---------- */
+  function elige(c, k, uid, nombre) {
+    const D = de(k); if (!c || !D) return; const pinta = () => { const s = D.miSexo(uid); c.className = "jgsx"; c.innerHTML = `<p>${esc(t("jdCon"))}</p><div role="group" aria-label="${esc(t("jdCon"))}">${["chica", "chico"].map(x => `<button type="button" data-jgsx="${x}" aria-pressed="${s === x}" class="${s === x ? "on" : ""}"><canvas width="150" height="250" aria-hidden="true"></canvas><b>${esc(t("jd_" + x))}</b></button>`).join("")}</div>`;
+      c.querySelectorAll("[data-jgsx]").forEach(b => { b.onclick = () => { D.eligeSexo(b.dataset.jgsx); pinta(); const n = c.querySelector(`[data-jgsx=${b.dataset.jgsx}]`); if (n) n.focus({ preventScroll: true }); }; if (D.imagenes()) D.retrato(b.querySelector("canvas"), D.jugador(Object.assign(D.mio(uid), { sx: b.dataset.jgsx }), nombre, uid)); }); };
+    pinta(); if (!D.imagenes()) D.carga().then(ok => { if (ok && c.isConnected) pinta(); });
+  }
+  return { listo, alumno, profe, tic, final, monta, elige, cierra, terminado, J };
+})();

@@ -66,14 +66,14 @@ Object.assign(I18N.et, { boardTenisH: "2 meeskonda, tennise seis, üks löök k�
 
 /* ---- Fase 8C: deberes de Tenis, libre elección y tiempo por ficha en Partido/Eliminatorias ---- */
 Object.assign(I18N.es, {
-  hwFree: "Libre elección", hwFreeH: "El alumno elige al abrir: Classic, Ruleta o Tenis", hwFreeTn: "Si el alumno elige Tenis, juega contra la máquina con este formato y nivel.",
+  hwFree: "Libre elección", hwFreeH: "El alumno elige el juego al abrir", hwFreeTn: "Si el alumno elige Tenis, juega contra la máquina con este formato y nivel.",
   hwTnNote: "El alumno juega partidos contra la máquina; cada respuesta suya cuenta para el objetivo. Los golpes tienen el tiempo de su nivel.",
   hwFreePick: "¿A qué quieres jugar?", hwFreeTnS: "Partido contra la máquina", hwFreeRuS: "Responde y gira la ruleta",
   hwTnPtYou: "Punto tuyo", hwTnPtBot: "Punto de la máquina", hwTnBot: "Máquina", hwTnRec: "Partidos: {w} ganados · {l} perdidos", hwTnNew: "Otro partido",
   duelTq: "Usar el tiempo de cada ficha", duelTqH: "Si no, todas las preguntas llevan el tiempo general. Las fichas sin tiempo propio usan el general.", duelTqShort: "tiempo por ficha"
 });
 Object.assign(I18N.et, {
-  hwFree: "Vaba valik", hwFreeH: "Õpilane valib avamisel: Classic, Ruleta või Tennis", hwFreeTn: "Kui õpilane valib Tennise, mängib ta masina vastu selle formaadi ja tasemega.",
+  hwFree: "Vaba valik", hwFreeH: "Õpilane valib mängu avamisel", hwFreeTn: "Kui õpilane valib Tennise, mängib ta masina vastu selle formaadi ja tasemega.",
   hwTnNote: "Õpilane mängib masina vastu; iga tema vastus loeb eesmärki. Löökidel on oma taseme aeg.",
   hwFreePick: "Mida tahad mängida?", hwFreeTnS: "Mäng masina vastu", hwFreeRuS: "Vasta ja keera ratast",
   hwTnPtYou: "Punkt sinule", hwTnPtBot: "Punkt masinale", hwTnBot: "Masin", hwTnRec: "Mänge: {w} võidetud · {l} kaotatud", hwTnNew: "Uus mäng",

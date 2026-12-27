@@ -53,7 +53,7 @@ window.VDMando = function (V, A) {
     const g = A.G(); if (!g) return "";
     const play = g.st === "play", duel = g.mod === "duel" || g.mod === "ko", motor = !!g.motor;
     const tov = g.tov, tm = tov == null ? "card" : tov === 0 ? "none" : "fixed";
-    const shows = g.wheel ? ["all", "ok"] : ["all", "ok", "none"], sh = g.show || "all";
+    const shows = g.wheel || g.gm === "basket" ? ["all", "ok"] : ["all", "ok", "none"], sh = g.show || "all";
     const trollOK = ["ffa", "teams", "league"].includes(g.mod) && !A.MG(g.gm);
     return `<h2>⚙ ${esc(t(play ? "mdGearT" : "mdGearLobby"))}</h2>
       ${canPause(g) ? `<div class="row"><button class="btn ${g.pz ? "acc" : ""}" data-md="pz">${g.pz ? "▶ " + esc(t("mdResume")) : "⏸ " + esc(t("mdPause"))}</button></div>` : ""}

@@ -27,7 +27,7 @@
   /* qué tipos NO admite cada juego y por qué (bloque 2, D1): todos valen en todos salvo 🗣 Voz en los duelos (Tenis y Flota, también en la
      Pizarra en modo Tenis y en los deberes de esos juegos): la voz sin reconocimiento la marca a mano el propio alumno, y en un duelo no vale */
   const JUEGOS = ["classic", "ruleta", "tenis", "flota", "futbol", "basket", "board"];
-  const NOVALE = { tenis: { voz: "duelo" }, flota: { voz: "duelo" }, futbol: { voz: "duelo" }, basket: { voz: "duelo" }, boardtenis: { voz: "duelo" }, free: { voz: "duelo" } };     // free = deberes de libre elección (el alumno puede elegir Tenis o Flota)
+  const NOVALE = { tenis: { voz: "duelo" }, flota: { voz: "duelo" }, futbol: { voz: "duelo" }, boardtenis: { voz: "duelo" }, free: { voz: "duelo" } };     // free = deberes de libre elección (el alumno puede elegir Tenis o Flota)
   const ADMITE = {}; JUEGOS.concat("boardtenis", "free").forEach(g => { ADMITE[g] = NOVALE[g] ? Object.keys(NOVALE[g]).map(t => "-" + t) : null; });   // compatibilidad: null = todos
   const ALIAS = { pick: "classic", atletismo: "classic", invasion: "classic", zombies: "classic", mercado: "classic" };                                            // b7: 🎁 Pick a Box usa las preguntas igual que Classic
   const juego = g => ALIAS[g] || g;
@@ -71,7 +71,7 @@
       default: return au ? au + 4 : 0;
     }
   }
-  const DUELO = ["tenis", "flota", "futbol", "basket", "boardtenis"];
+  const DUELO = ["tenis", "flota", "futbol", "boardtenis"];
   const esDuelo = game => DUELO.includes(game);
 
   /* ---------- azar con semilla ---------- */

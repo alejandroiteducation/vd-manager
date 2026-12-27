@@ -86,7 +86,7 @@ const es = {
   s14bCreated: "Set creado con {n} preguntas.", s14bCreatedTpl: "Plantilla «{name}» creada.", s14bFlashConv: "{n} palabras no se pueden convertir en «{t}» y se quedan como 🎲 automático.",
   qt_auto: "Automático (ficha de palabra)", qt_elegir: "Elegir", qt_vf: "Verdadero o falso", qt_intrusa: "Intrusa", qt_hueco: "Rellena el hueco", qt_ordena: "Ordena la frase", qt_letras: "Ordena las letras",
   qt_anagrama: "Anagrama", qt_traduce: "Traduce", qt_dictado: "Dictado", qt_ahorcado: "Ahorcado", qt_clasifica: "Clasifica", qt_relaciona: "Relaciona", qt_voz: "Di en voz alta", qt_elegir_audio: "Elegir con audio",
-  qmF_texto: "el texto", qmF_correcta: "la respuesta correcta", qmF_incorrectas: "las incorrectas", qmF_vf: "V o F", qmF_hueco: "el hueco entre [ ]", qmF_ordena: "al menos 2 palabras", qmF_grupo: "el grupo",
+  qmF_texto: "el texto", qmF_igual: "un enunciado que no sea la respuesta", qmF_correcta: "la respuesta correcta", qmF_incorrectas: "las incorrectas", qmF_vf: "V o F", qmF_hueco: "el hueco entre [ ]", qmF_ordena: "al menos 2 palabras", qmF_grupo: "el grupo",
   qmF_pares: "de 3 a 6 parejas (a = b)", qmF_audio: "el audio", qmF_tiempo: "un tiempo válido (5–120 s)", qmF_palabra: "la palabra",
   impCard_sinPreguntas: "No hay preguntas: el JSON necesita una lista «preguntas».", impCard_plantilla: "Plantilla desconocida", impCard_tipo: "Tipo desconocido"
 };
@@ -175,7 +175,7 @@ const et = {
   s14bCreated: "Set loodud, {n} küsimust.", s14bCreatedTpl: "Mall „{name}” loodud.", s14bFlashConv: "{n} sõna ei saa muuta tüübiks „{t}” ja jäävad 🎲 automaatseks.",
   qt_auto: "Automaatne (sõnakaart)", qt_elegir: "Vali", qt_vf: "Õige või vale", qt_intrusa: "Mittesobiv", qt_hueco: "Täida lünk", qt_ordena: "Järjesta lause", qt_letras: "Järjesta tähed",
   qt_anagrama: "Anagramm", qt_traduce: "Tõlgi", qt_dictado: "Etteütlus", qt_ahorcado: "Poomismäng", qt_clasifica: "Rühmita", qt_relaciona: "Ühenda", qt_voz: "Ütle valjusti", qt_elegir_audio: "Vali heli järgi",
-  qmF_texto: "tekst", qmF_correcta: "õige vastus", qmF_incorrectas: "valed vastused", qmF_vf: "Õ või V", qmF_hueco: "lünk [ ] sees", qmF_ordena: "vähemalt 2 sõna", qmF_grupo: "rühm",
+  qmF_texto: "tekst", qmF_igual: "küsimus, mis ei ole ise vastus", qmF_correcta: "õige vastus", qmF_incorrectas: "valed vastused", qmF_vf: "Õ või V", qmF_hueco: "lünk [ ] sees", qmF_ordena: "vähemalt 2 sõna", qmF_grupo: "rühm",
   qmF_pares: "3–6 paari (a = b)", qmF_audio: "heli", qmF_tiempo: "sobiv aeg (5–120 s)", qmF_palabra: "sõna",
   impCard_sinPreguntas: "Küsimusi pole: JSON vajab loendit „preguntas”.", impCard_plantilla: "Tundmatu mall", impCard_tipo: "Tundmatu tüüp"
 };

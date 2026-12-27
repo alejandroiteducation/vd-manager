@@ -460,7 +460,7 @@ window.VDLesson = (function () {
 
   /* ======================= JEFE: TENIS O HUNDIR LA FLOTA (motores TN / FL) ======================= */
   function boss(o) {
-    o = Object.assign({ tildeFrom: 3, mode: "tenis", lvl: "easy" }, o || {});
+    o = Object.assign({ tildeFrom: 3, mode: "tenis", lvl: "easy" }, o || {}); if (o.mode === "basket") o.mode = "futbol";      // v0.46: el jefe 🏀 ya no existe
     const items = vals(o.items).filter(q => C().QT[q.t] && !C().need(q) && q.t !== "pairs");
     const W = wordsOf([...items, ...vals(o.pool)]), imgs = {};
     const ov = document.createElement("div"); ov.className = "slwrap"; document.body.append(ov); document.body.classList.add("slopen");
@@ -515,7 +515,7 @@ window.VDLesson = (function () {
     }
     /* Fase 19: los juegos nuevos contra el jefe; cada pregunta de la Historia es una ronda. Sin ayudas ni tiempo: la nota es la de la Historia */
     async function arcade() {
-      try { await kit().arcade(); } catch (e) { console.error(e); return tenis(); } if (!alive) return; ARC.sonido(kit().SND); const ico = ARJ.ICO[o.mode], A = ARJ.sesion(o.mode, { qs: [], lv: { mid: "med", hard: "hard" }[o.lvl] || "easy", to: o.mode === "basket" ? 7 : 3, rival: o.name || tr("stTrampas"), ayudas: false }), caja = document.createElement("div");
+      try { await kit().arcade(); } catch (e) { console.error(e); return tenis(); } if (!alive) return; ARC.sonido(kit().SND); const ico = ARJ.ICO[o.mode], A = ARJ.sesion(o.mode, { qs: [], lv: { mid: "med", hard: "hard" }[o.lvl] || "easy", to: 3, rival: o.name || tr("stTrampas"), ayudas: false }), caja = document.createElement("div");
       esc19 = { caja, fin: A.fin }; shell(ico, "", ""); A.monta(caja);
       for (let k = 0; k < 60 && alive; k++) { A.siguiente(); if (A.over) break; const ok = await askOne(`${ico} <b>${esc(A.linea())}</b> <span class="muted">${quien}</span>`, k); if (!alive) return; shell(`${ico} <b>${esc(A.linea())}</b>`, `<div id="slElige"></div>`, ""); ov.classList.add("ar19"); await A.tras(ok, msQ, ov.querySelector("#slElige")); ov.classList.remove("ar19"); }
       if (!alive) return; const g = A.gana(); if (g) JUG.premia(10); o.final = A.linea(); A.fin(); esc19 = null; end(g);
@@ -523,7 +523,7 @@ window.VDLesson = (function () {
     (async () => {
       if (!items.length || !window.TN || !window.FL) { close(); o.onEnd && o.onEnd({ out: "empty", passed: false, stars: 0, pct: 0, ok: 0, bad: 0, tot: 0, d: [] }); return; }
       const ks = new Set(items.map(q => q.img).filter(Boolean)); if (o.getImg) await Promise.all([...ks].map(async k => { try { const s = await o.getImg(k); if (s) imgs[k] = s; } catch (e) {} }));
-      shell("", `<div class="slend">${o.fin && o.fin.esc && window.FINAL ? FINAL.figura(o.fin.esc.jefe("reta"), "") : `<div class="slbig">${{ flota: "🚢", tenis: "🎾", futbol: "⚽", basket: "🏀", atletismo: "🏃", invasion: "🛸", zombies: "🧟" }[o.mode]}</div>`}<h2>${esc(o.title || quien)}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH2" : o.mode === "tenis" ? "slBossTnH2" : "engh_" + o.mode))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
+      shell("", `<div class="slend">${o.fin && o.fin.esc && window.FINAL ? FINAL.figura(o.fin.esc.jefe("reta"), "") : `<div class="slbig">${{ flota: "🚢", tenis: "🎾", futbol: "⚽", atletismo: "🏃", invasion: "🛸", zombies: "🧟" }[o.mode]}</div>`}<h2>${esc(o.title || quien)}</h2><p>${esc(tr(o.mode === "flota" ? "slBossFlH2" : o.mode === "tenis" ? "slBossTnH2" : "engh_" + o.mode))}</p></div>`, `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
       ov.querySelector("#slNext").onclick = () => (o.mode === "flota" ? flota() : o.mode === "tenis" ? tenis() : arcade());
     })();
     return { stop: close };

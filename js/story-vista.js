@@ -9,7 +9,7 @@ window.VDStoryVista = function (V) {
   const { esc, t, toast } = V, C = window.VDStoryCore, vals = C.vals;
   const etName = (w, e) => e.name || (C.BASE_ET.includes(e.id) ? t(e.id === "final" ? "syS_final" : "stS_" + e.id) : t("syEtN", { n: vals(w && w.et).findIndex(x => x.id === e.id) + 1 || "" }).trim());
   const visibles = w => vals(w.et).filter(e => e.nodes.length);                                  // las etapas sin pasos no se enseñan (ni bloquean)
-  const icoPaso = n => n.k === "boss" ? (n.mode === "flota" ? "🚢" : n.mode === "tenis" ? "🎾" : { futbol: "⚽", basket: "🏀", atletismo: "🏃", invasion: "🛸", zombies: "🧟" }[n.mode] || "👹") : (C.KINDS[n.k] || {}).ico || "⭐";
+  const icoPaso = n => n.k === "boss" ? (n.mode === "flota" ? "🚢" : n.mode === "tenis" ? "🎾" : { futbol: "⚽", atletismo: "🏃", invasion: "🛸", zombies: "🧟" }[n.mode] || "👹") : (C.KINDS[n.k] || {}).ico || "⭐";
   const nomPaso = n => n.name || (n.k === "test" ? "P" + n.lv : n.k === "boss" ? n.jefe || t("stTrampas") : t("syK_" + n.k));
   const PASO = 132, pos = (i, n) => ({ x: [8, 52, 20, 58, 30, 60, 10, 54][i % 8], y: 100 * (18 + i * PASO) / (n * PASO + 60) });      // fallo 49: cada burbuja con su sitio, sin pisarse ni salirse
   /* ---------- v0.44-b6 (18C): con escenario. Solo cambia el dibujo; los botones son los mismos ([data-sw], [data-ss], [data-sn]) ---------- */
@@ -99,7 +99,7 @@ window.VDStoryVista = function (V) {
     if (n.k === "test") return VDLesson.play(Object.assign(base, { title: "🏁 " + base.title, items: copia(C.testItems(w, n.lv, n.n, n)), kind: "test", requeue: false }));
     if (n.k === "boss") {
       if (n.mode === "test") return VDLesson.play(Object.assign(base, { title: "👹 " + base.title, items: copia(C.bossItems(w, n)), kind: "boss", requeue: false, pass: n.pass, jefe: n.jefe || "" }));
-      return VDLesson.boss(Object.assign(base, {  title: n.name || t((["flota", "tenis"].includes(n.mode) ? "syBoss_" : "eng_") + n.mode), mode: n.mode, lvl: n.lvl, items: copia(C.bossItems(w, n, ["tenis", "atletismo", "invasion", "zombies", "basket"].includes(n.mode) ? C.JEFE.tope - C.JEFE.n : C.JEFE.n)), name: n.jefe || (o.fin && o.fin.esc ? o.fin.esc.quien : t("stTrampas")) })); }
+      return VDLesson.boss(Object.assign(base, {  title: n.name || t((["flota", "tenis"].includes(n.mode) ? "syBoss_" : "eng_") + n.mode), mode: n.mode, lvl: n.lvl, items: copia(C.bossItems(w, n, ["tenis", "atletismo", "invasion", "zombies"].includes(n.mode) ? C.JEFE.tope - C.JEFE.n : C.JEFE.n)), name: n.jefe || (o.fin && o.fin.esc ? o.fin.esc.quien : t("stTrampas")) })); }
     if (n.k === "game") return juego(o, base);
     return o[n.k === "cards" ? "cards" : n.k === "chest" ? "chest" : "video"](n, o.done, base);
   }

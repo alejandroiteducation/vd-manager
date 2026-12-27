@@ -8,7 +8,8 @@ window.JUG = (function () {
   "use strict";
   const V = () => window.VDC || {}, B = () => V().B, t = (k, v) => V().t(k, v), esc = s => V().esc(s), toast = (m, b) => V().toast(m, b);
   const ARQ = { canonero: [4, 2, 1, 2], velocista: [2, 4, 2, 1], estratega: [1, 2, 4, 2], muro: [2, 1, 2, 4], equilibrado: [3, 2, 2, 2], audaz: [4, 1, 3, 1] };
-  const PRE = { 2: 30, 3: 50, 4: 80, 5: 120 }, TOPE = 40, PUNTOS = 9, ICO = ["⚔️", "⏱", "💡", "🛡"], CAPAS = ["cab", "cam", "pan", "zap", "ext"];
+  /* fallo 72: el precio depende de cuántos puntos se han comprado ya, no del nivel: 3 a 50, 4 a 80 y 4 a 120 (950 en total, se repartan como se repartan) */
+  const precio = j => { const n = j.x.reduce((a, b) => a + b, 0); return n < 3 ? 50 : n < 7 ? 80 : 120; }, TOPE = 40, PUNTOS = 9, ICO = ["⚔️", "⏱", "💡", "🛡"], CAPAS = ["cab", "cam", "pan", "zap", "ext"];
   const PAISES = ["es", "ee", "fr", "de", "it", "gb", "us", "br", "ar", "mx", "co", "jp", "kr", "ma", "jm", "ke", "gq", "cl", "cu", "pe", "pt", "fi", "lv", "lt", "se", "no", "dk", "pl", "ua", "ru", "ca", "au", "cn", "in", "eg", "il", "za", "paz"];
   const S = { sid: "", me: {}, off: null, jg: null };
   const LS = { get: () => { try { return JSON.parse(localStorage.getItem("vdmJug") || "null"); } catch (e) { return null; } }, set: x => { try { localStorage.setItem("vdmJug", JSON.stringify(x)); } catch (e) {} } };
@@ -53,7 +54,7 @@ window.JUG = (function () {
       <h3>2. ${esc(t("arElige"))}</h3><div class="arqs">${Object.keys(ARQ).map(q => `<button class="${j.q === q ? "on" : ""}" data-arq="${q}" aria-pressed="${j.q === q}"><b>${esc(t("arQ_" + q))}</b><small>${esc(t("arQH_" + q))}</small>${barras(ARQ[q])}</button>`).join("")}<button class="mio${j.q === "yo" ? " on" : ""}" data-arq="yo" aria-pressed="${j.q === "yo"}"${S.sid ? "" : " disabled"}><b>⭐ ${esc(t("arMio"))}</b><small>${esc(t("arMioH"))}</small>${barras(total(j))}</button></div>`;
   function tEnt(j, con) {
     const T = total(j), libres = PUNTOS - j.b.reduce((a, b) => a + b, 0);
-    return `<h3>${esc(t("arReparte"))}</h3><p class="muted">${esc(t(libres ? "arLibres" : "arReparteH", { n: libres }))}</p>${ICO.map((ic, i) => { const sig = T[i] + 1, pr = PRE[sig], ya = T[i] >= 5, pide = UI.pide === "x" + i;
+    return `<h3>${esc(t("arReparte"))}</h3><p class="muted">${esc(t(libres ? "arLibres" : "arReparteH", { n: libres }))}</p>${ICO.map((ic, i) => { const pr = precio(j), ya = T[i] >= 5, pide = UI.pide === "x" + i;
       return `<div class="arsk"><div class="arskt"><b>${ic} ${esc(t("arD" + i))}</b><small>${esc(t("arDH" + i))}</small></div><div class="arskb"><button class="btn small" data-arb="${i},-1" aria-label="${esc(t("arMenos", { d: t("arD" + i) }))}"${con && j.b[i] > 1 ? "" : " disabled"}>−</button>${puntos(T[i])}<button class="btn small" data-arb="${i},1" aria-label="${esc(t("arMas", { d: t("arD" + i) }))}"${con && libres > 0 && !ya ? "" : " disabled"}>+</button></div>
         <button class="btn${pide ? " acc" : ""} arcompra" data-arc="${i}"${con && !ya ? "" : " disabled"}>${ya ? "✔ " + esc(t("arTope")) : pide ? esc(t("arSeguro", { n: pr })) : `+1 · 🪙 ${pr}`}</button></div>`; }).join("")}<p class="muted">${esc(t("arGanas", { n: TOPE }))}</p>`;
   }
@@ -69,8 +70,8 @@ window.JUG = (function () {
     if ("arx" in x) return cierra(); if (x.art) { UI.tab = x.art; UI.pide = null; return pinta(); } if (x.arp) return rep({ pais: x.arp }); if (x.arq) return rep({ q: x.arq }); if (x.ark) { UI.capa = x.ark; UI.pide = null; return pinta(); }
     if (x.arb) { const [i, k] = x.arb.split(",").map(Number), b2 = j.b.slice(); b2[i] += k; if (b2[i] < 1 || b2[i] + j.x[i] > 5 || b2.reduce((a, c) => a + c, 0) > PUNTOS) return; return rep({ b: b2, q: "yo" }); }
     if (x.arw) { const [c, i] = x.arw.split(","); return rep({ [c]: +i }); }
-    if (x.arc) { const i = +x.arc, T = total(j), pr = PRE[T[i] + 1]; if (monedas() < pr) return toast(t("arFaltan", { n: pr - monedas() }), true); if (UI.pide !== "x" + i) { UI.pide = "x" + i; return pinta(); } const x2 = j.x.slice(); x2[i]++; const nj = norma(Object.assign({}, j, { x: x2, q: "yo" })); b.disabled = true; if (await paga(pr, { jg: nj })) { S.jg = nj; ARC.son("sube"); toast(t("arSubida", { d: t("arD" + i), n: T[i] + 1 })); } UI.pide = null; return pinta(); }
+    if (x.arc) { const i = +x.arc, T = total(j), pr = precio(j); if (monedas() < pr) return toast(t("arFaltan", { n: pr - monedas() }), true); if (UI.pide !== "x" + i) { UI.pide = "x" + i; return pinta(); } const x2 = j.x.slice(); x2[i]++; const nj = norma(Object.assign({}, j, { x: x2, q: "yo" })); b.disabled = true; if (await paga(pr, { jg: nj })) { S.jg = nj; ARC.son("sube"); toast(t("arSubida", { d: t("arD" + i), n: T[i] + 1 })); } UI.pide = null; return pinta(); }
     if (x.arr) { const [c, k] = x.arr.split("|"), pr = ARC.ROPA[c].find(q => q[0] === k)[1]; if (tengo(c, k)) return rep({ [c]: k }); if (monedas() < pr) return toast(t("arFaltan", { n: pr - monedas() }), true); if (UI.pide !== x.arr) { UI.pide = x.arr; return pinta(); } const nj = norma(Object.assign({}, j, { [c]: k })); b.disabled = true; if (await paga(pr, { jg: nj, [`inv/j_${c}_${k}`]: true })) { S.jg = nj; S.me = Object.assign({}, S.me, { inv: Object.assign({}, S.me.inv, { [`j_${c}_${k}`]: true }) }); } UI.pide = null; return pinta(); }
   }
-  return { ARQ, PRE, TOPE, PAISES, ICO, carga, yo, mio, d, total, abre, cierra, premia, monedas, bandera, banImg, nomPais, relang: () => pinta(), suelta: () => { if (S.off) try { S.off(); } catch (e) {} S.off = null; S.sid = ""; S.me = {}; S.jg = null; }, _: S };
+  return { ARQ, precio, TOPE, PAISES, ICO, carga, yo, mio, d, total, abre, cierra, premia, monedas, nuevo: () => !(S.me && S.me.jg) && !LS.get(), bandera, banImg, nomPais, relang: () => pinta(), suelta: () => { if (S.off) try { S.off(); } catch (e) {} S.off = null; S.sid = ""; S.me = {}; S.jg = null; }, _: S };
 })();

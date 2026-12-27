@@ -71,3 +71,17 @@
   .arpt{font-size:var(--t24)}.arpan h2{font-size:var(--t18);margin:2px 0 8px}.ar3 .btn,.ar2 .btn{min-height:72px}
 }
 @media (max-height:520px) and (min-width:600px){.arsc{height:150px}.arcaja.grande .arsc{height:60vh}}
+/* fallo 65: en ordenador, la escena, la imagen y las opciones caben sin bajar (1366×768, 1512×786, 1600×789) */
+@media (min-width:900px) and (max-height:900px){
+  .arcaja:not(.arprof):not(.elige):not(.grande):not(.armercado) .arsc{height:20vh}.artenis{height:21vh}
+  .armercado .arpu{min-height:86px;padding:5px 4px}.armercado .argraf{height:48px;margin-top:4px}.arcaja:not(.arprof){margin-bottom:8px}
+  #sPlay:has(.arcaja) #qBox,#sHw:has(.arcaja) #hwBox{padding:10px 16px 12px;min-height:0}
+  #sPlay:has(.arcaja) :is(#qBox,.vqbox) img.qimg:not(.small):not(.tiny),#sHw:has(.arcaja) #hwBox img.qimg:not(.small):not(.tiny){width:min(28vw,16vh);height:16vh;margin:2px auto 4px}
+  #sPlay:has(.arcaja) #qBox .qText,#sHw:has(.arcaja) #hwBox .qText{font-size:clamp(20px,2.1vw,30px);margin:2px 0}#sPlay:has(.arcaja) #qBox .qText.long,#sHw:has(.arcaja) #hwBox .qText.long{font-size:clamp(17px,1.7vw,24px)}
+  #sPlay:has(.arcaja) #qBox .opts,#sHw:has(.arcaja) #hwBox .opts{margin-top:8px;gap:8px}#sPlay:has(.arcaja) #qBox .opt,#sHw:has(.arcaja) #hwBox .opt{padding:7px 14px;font-size:clamp(17px,1.7vw,24px)}
+  #sPlay:has(.arcaja) #hud{margin-bottom:6px}#sPlay:has(.arcaja) #qTimeBar{margin:6px auto}
+}
+/* fallo 67 */
+.arind{margin:14px 0 16px}
+/* fallo 71a: a quién le ha tocado, en su línea */
+#gChest h2 small{display:block;margin-top:8px;font-size:var(--tx);font-weight:600;color:var(--i2)}

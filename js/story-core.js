@@ -38,7 +38,8 @@ window.VDStoryCore = (function () {
   const MAX_ET = 20, BASE_ET = ["voc", "gram", "read", "listen", "final"];
   /* juegos que valen como «pausa de juego» (plantillas de Ejercicios que se juegan con palabra + traducción) */
   const GAMES = ["globos", "fruta", "topos", "avion", "laberinto", "cuestionario", "concurso", "une", "parejas", "anagrama", "ahorcado", "sopa", "crucigrama", "escribe", "vf", "reordenar", "flash", "giratorias"];
-  const BOSS = ["test", "flota", "tenis", "futbol", "basket", "atletismo", "invasion", "zombies"];      // Fase 19: jefes con los juegos nuevos (js/juegos.js)
+  const BOSS = ["test", "flota", "tenis", "futbol", "atletismo", "invasion", "zombies"], jefeDe = m => m === "basket" ? "futbol" : BOSS.includes(m) ? m : "test";      // v0.46: el jefe 🏀 (1 contra 1) ya no existe; los mundos que lo tenían, con ⚽
+       // Fase 19: jefes con los juegos nuevos (js/juegos.js)
 
   /* ---------- colores (para «Colorea») ---------- */
   const COLORS = { rojo: "#e63946", azul: "#1d6fe0", verde: "#2a9d3f", amarillo: "#ffd60a", negro: "#111111", blanco: "#ffffff", naranja: "#f77f00",
@@ -139,7 +140,7 @@ window.VDStoryCore = (function () {
     if (n.fuera === true || n.fuera === "true" || +n.fuera === 1) { o.fuera = true; if (str(n.tras)) o.tras = str(n.tras); } else if (no(n.ob)) o.ob = 0;                    // §19.2: fuera del camino · «Hay que superarla para seguir»
     return o;
   }
-  const normBoss = b => ({ mode: BOSS.includes(b.mode) ? b.mode : "test", n: num(b.n, 5, 40, 15), pass: num(b.pass, 30, 100, 70), lvl: ["easy", "mid", "hard"].includes(b.lvl) ? b.lvl : "mid" });
+  const normBoss = b => ({ mode: jefeDe(b.mode), n: num(b.n, 5, 40, 15), pass: num(b.pass, 30, 100, 70), lvl: ["easy", "mid", "hard"].includes(b.lvl) ? b.lvl : "mid" });
   const FINAL0 = () => ({ tests: [8, 10, 10, 12], boss: { mode: "test", n: 15, pass: 70, lvl: "mid" } });
   /* formato de la Fase 12, tal como lo dejaba la web anterior */
   function normOld(w) {
@@ -203,7 +204,7 @@ window.VDStoryCore = (function () {
   const extra = n => [n.name, n.text, n.lang, n.yt, n.a, n.b, n.vid, n.tpl, n.set].map(x => str(x == null || +x === 0 ? "" : x)).join("·");
   function fotoOld(w, wid) {
     const f = w.final || {}, t = vals(f.tests), b = f.boss || {}, out = subOrder(w, wid).slice(0, 4).map(s => s + ":" + vals(w.subs && w.subs[s] && (w.subs[s].nodes || w.subs[s])).filter(n => n && KINDS[n.k]).map(n => [str(n.id), n.k, n.k === "game" ? vals(n.items).filter(x => str(x.a)).length : claves(n.items), extra(normNode(n))].join("/")).join(";"));
-    return JSON.stringify([str(w.name).slice(0, 80) || "Mundo", out, [0, 1, 2, 3].map(i => Math.max(3, Math.min(30, +t[i] || [8, 10, 10, 12][i]))), BOSS.includes(b.mode) ? b.mode : "test", Math.max(5, Math.min(40, +b.n || 15)), Math.max(30, Math.min(100, +b.pass || 70)), (w.lives || {}).mode || ""]);
+    return JSON.stringify([str(w.name).slice(0, 80) || "Mundo", out, [0, 1, 2, 3].map(i => Math.max(3, Math.min(30, +t[i] || [8, 10, 10, 12][i]))), jefeDe(b.mode), Math.max(5, Math.min(40, +b.n || 15)), Math.max(30, Math.min(100, +b.pass || 70)), (w.lives || {}).mode || ""]);
   }
   function fotoW2(w) {
     const F = w.et[4].nodes, b = F[4];
