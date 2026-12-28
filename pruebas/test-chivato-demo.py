@@ -97,7 +97,7 @@ def run():
                 bd = s.evaluate(CHK, ["#qBox", W]); seen += 1
                 if bd: badD.append((kinds, bd))
                 answer(s, q, True); s.wait_for_timeout(500)
-                if vis(s, "#qNext"): s.wait_for_timeout(1600); s.click("#qNext")
+                if vis(s, "#qNext"): s.click("#qNext")
                 for _ in range(40):
                     if s.evaluate("GM._ps().k") != k and not vis(s, "#qNext"): break
                     s.wait_for_timeout(150)

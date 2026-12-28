@@ -151,7 +151,7 @@ img.qimg.tiny{width:34px;height:34px;display:inline-block;vertical-align:middle;
 #gChest.on{display:flex}
 #gChest .cbox{background:var(--sf);border:1px solid var(--lf);border-radius:20px;padding:20px;max-width:520px;width:100%;text-align:center;animation:pop .25s}
 .chests{display:flex;gap:14px;justify-content:center;margin:14px 0}
-.ch{font-size:64px;background:var(--bg);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;cursor:pointer;animation:wob 1s infinite}
+.ch{font-size:min(64px,12vw);background:var(--bg);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;cursor:pointer;animation:wob 1s infinite}
 .ch:nth-child(2){animation-delay:.2s}.ch:nth-child(3){animation-delay:.4s}
 @keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .creveal{font-size:90px;animation:pop .35s}
@@ -450,8 +450,8 @@ body.infopen{overflow:hidden}
 .inftools{gap:10px;align-items:center;margin:4px 0 8px}
 .infleg{font-size:var(--t13);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.infleg i{display:inline-block;width:14px;height:14px;border-radius:4px}
 .infleg .v{background:var(--okF)}.infleg .a{background:var(--oro)}.infleg .r{background:var(--badF)}.infleg .g{background:var(--hu)}
-.inftab .infqh{cursor:pointer;min-width:52px;line-height:1.1;padding:4px}.inftab .infqh span{display:block;font-size:var(--t12);opacity:.8}.inftab .infqh b{font-size:var(--t13)}
-.inftab .infqh.v{background:var(--okF)}.inftab .infqh.a{background:var(--avF)}.inftab .infqh.r{background:var(--badF)}
+.inftab .infqh{cursor:pointer;min-width:52px;line-height:1.1;padding:4px}.inftab .infqh span{display:block;font-size:var(--t12)}.inftab .infqh b{font-size:var(--t13)}
+.inftab .infqh.v,.inftab .infqh.a,.inftab .infqh.r{color:var(--on)}.inftab .infqh.v{background:var(--okF)}.inftab .infqh.a{background:var(--avF)}.inftab .infqh.r{background:var(--badF)}
 .inftab .infc{cursor:pointer;font-weight:800;color:var(--on);position:relative}.inftab .infc small{font-size:var(--t12);margin-left:2px;font-weight:700}
 .inftab .infc.v{background:var(--okF);color:var(--on)}.inftab .infc.r{background:var(--badF)}.inftab .infc.g{background:var(--casco)}
 .inftab .infc:focus,.inftab .infqh:focus{outline:3px solid var(--sI);outline-offset:-3px}

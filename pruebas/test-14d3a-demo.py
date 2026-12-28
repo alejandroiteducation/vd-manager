@@ -111,7 +111,8 @@ def run():
             if vis(m, "#indNx"): m.click("#indNx")
             m.wait_for_timeout(900)
         m.wait_for_selector("#indRound", timeout=8000)
-        ok("B4 se practica con el motor común: 2 bien y 1 mal → fin de ronda «✔ 2 · ✘ 1» con ↻ Otra vez", "✔ 2 · ✘ 1" in m.inner_text("#indRound") and vis(m, "#indR1"), m.inner_text("#hwBody")[:200])
+        movil44.aciertos(m); x = m.locator(".sqdat").inner_text().split()      # v0.46-b3: primero «Ronda terminada» y luego los aciertos
+        ok("B4 se practica con el motor común: 2 bien y 1 mal → fin de ronda con 2 aciertos y 1 fallo, y ↻ Otra vez", x[:1] == ["2"] and "1" in x[2:3] and vis(m, "#indR1"), m.inner_text("#hwBody")[:200])
         after = json.dumps({k: v for k, v in m.evaluate(T.DB).items() if k != "pub"}, sort_keys=True)
         ok("B5 práctica libre: no se ha guardado nada en la base (fuera de pub, igual byte a byte)", after == snap)
         ok("B6 sin desbordamiento en el móvil", m.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"))

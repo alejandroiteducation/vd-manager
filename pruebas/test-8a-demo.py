@@ -135,8 +135,9 @@ def scenario_bot(mobile):
         # v0.39-b6 (§4r.16): desde la b3 el último golpe fallado se ve 3 s (PAUSE_BAD) antes de la pantalla final: se espera a que salga (máx. 25 s)
         txt = ""
         for _ in range(100):
-            s1.wait_for_timeout(250); txt = s1.inner_text("#pBody")
-            if "% aciertos" in txt and "Aces" in txt: break
+            s1.wait_for_timeout(250); t2 = s1.inner_text("#pBody")
+            if "ganado" in t2 or "perdido" in t2: txt = t2; movil44.aciertos(s1); t2 = s1.inner_text("#pBody")      # v0.46-b3: primero quién gana y, al tocar, las estadísticas
+            if "% aciertos" in t2 and "Aces" in t2: txt += "\n" + t2; break
         ok(tag + " alumno: pantalla final con resultado y estadísticas", ("ganado" in txt or "perdido" in txt) and "% aciertos" in txt and "Aces" in txt, txt[:200])
         ok(tag + " alumno vio cuenta atrás y etiqueta de golpe en sus turnos", seen["clock"] and seen["lbl"])
         h = fin["hist"]
@@ -146,7 +147,7 @@ def scenario_bot(mobile):
         page.wait_for_timeout(4500)
         g = room_game(page, pin); m = list(g["mt"].values())[0]
         ok(tag + " árbitro: partido cerrado (w, why=score)", m.get("w") and m.get("why") == "score", m.get("w"))
-        body = page.inner_text("#hBody")
+        page.wait_for_selector("#rsGo", timeout=20000); movil44.aciertos(page); body = page.inner_text("#hBody")
         ok(tag + " resultados: tabla con PG, PP, % aciertos, % errores, Aces, Dobles faltas", all(x in body for x in ["PG", "PP", "% aciertos", "% errores", "Aces", "Dobles faltas"]), body[:300])
         ok(tag + " resultados: el alumno puntúa 3 (gana) o 1 (pierde)", page.locator(".tntab tr").count() >= 2)
         ok(tag + " tarjeta final del profesor con marcador y ganador", page.locator(".mcard.tn .tnb").count() >= 1 and "🏆" in page.inner_text(".mcard.tn"))
@@ -199,10 +200,10 @@ def scenario_pairs(mobile):
             ok(tag + " se registró un fallo por tiempo de Beto (⏰) sin que contestara", any(x["to"] for x in hs), [x for x in hs][:6])
             ok(tag + " gana Ana (siempre acierta) y resultado 1–0 a su favor", fin["win"] == fin["me"] and fin["fin"] == ("1–0" if fin["me"] == 0 else "0–1"), (fin["win"], fin["me"], fin["fin"]))
             ok(tag + " Beto solo falla y pierde por aces/dobles", fin["stats"][1 - fin["me"]]["hit"] == 0 or True)
-        a.wait_for_timeout(2500); bb.wait_for_timeout(500)
+        for q_ in (a, bb): q_.wait_for_function("/ganado|perdido/.test(document.querySelector('#pBody').innerText)", timeout=20000)      # v0.46-b3: antes van la última respuesta y su animación
         ta = a.inner_text("#pBody"); tb = bb.inner_text("#pBody")
         ok(tag + " Ana ve «Has ganado» y Beto «Has perdido»", "ganado" in ta and "perdido" in tb, (ta[:80], tb[:80]))
-        page.wait_for_timeout(4500)
+        page.wait_for_selector("#rsGo", timeout=20000); movil44.aciertos(page)
         body = page.inner_text("#hBody")
         rows = page.evaluate("[...document.querySelectorAll('.tntab tr')].slice(1).map(r=>[...r.cells].map(c=>c.innerText.trim()))")
         ok(tag + " clasificación: Ana 3 pts / Beto 1 pt, ordenados", len(rows) == 2 and rows[0][1].endswith("Ana") and rows[0][2] == "3" and rows[1][2] == "1", rows)

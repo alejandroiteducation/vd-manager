@@ -353,9 +353,11 @@ def run():
            all(hids[g] and hw[hids[g]].get("motor") == 1 and "voz" not in info(hw[hids[g]])[1] and {"relaciona", "ordena", "hueco"} <= set(info(hw[hids[g]])[1]) and all(q.get("dl") for q in hw[hids[g]]["qs"]) for g in hids), {g: info(hw.get(hids[g]) or {}) for g in hids})
         p.evaluate("(u) => sessionStorage.setItem('vdmDemoUser', JSON.stringify(u))", {"uid": "acc-mari", "name": "", "anon": True, "stu": True}); p.reload(); p.wait_for_timeout(1600)
         h0 = p.evaluate("(() => { window.__h0 = VQ.ENV.hydrate; return typeof VQ.ENV.hydrate; })()")
-        p.evaluate("(id) => { HW.openPlay(id); return 1; }", hids["tenis"]); p.wait_for_selector("#hwBox .vqbox, #hwBox .opt, #hwBox #gIn, #hwBox .qWord", timeout=10000)
+        p.evaluate("(id) => { HW.openPlay(id); return 1; }", hids["tenis"]); p.wait_for_selector("#tnGo", timeout=15000); p.click("#tnGo"); p.wait_for_selector("#hwBox .vqbox, #hwBox .opt, #hwBox #gIn, #hwBox .qWord", timeout=10000)
         n_ans = 0
         for i in range(10):
+            try: p.wait_for_function("(()=>{const h=HW._test.play();return h&&h.q&&!h.busy})()", timeout=15000)      # v0.46-b3: respuesta y golpe, y luego la pregunta
+            except Exception: break
             q = p.evaluate("HW._test.play() && HW._test.play().q")
             if not q: break
             try:

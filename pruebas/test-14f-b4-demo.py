@@ -90,8 +90,8 @@ def run():
             ana.wait_for_timeout(900)
             if k < len(qs) - 1: p.locator("#dBtns button.acc").first.click(); ana.wait_for_timeout(800)
         ok("A1 los tres móviles contestan las 4 preguntas (Cris deja la 3.ª sin contestar)", not errA, errA)
-        p.locator("#dBtns button.acc").first.click(); p.wait_for_timeout(2500)
-        ok("A2 pantalla final con «📊 Ver informe»", vis(p, "#rInf") and "Ver informe" in p.inner_text("#rInf"))
+        p.locator("#dBtns button.acc").first.click(); p.wait_for_timeout(2500); solo = vis(p, "#rsPod") and not vis(p, "#rInf"); movil44.aciertos(p)      # v0.46-b3: primero, solo el podio
+        ok("A2 pantalla final: primero el podio y, en la segunda, «📊 Ver informe»", solo and vis(p, "#rInf") and "Ver informe" in p.inner_text("#rInf"))
         gx = gdb(p, f"teachers/{u}/gamesx/{gid}") or {}; rec = gdb(p, f"teachers/{u}/games/{gid}") or {}
         # ---------- B. datos ----------
         rr = {uid: (gx.get("a") or {}).get(uid, {}) for uid in (ua, ub, uc)}

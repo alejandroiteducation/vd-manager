@@ -62,7 +62,7 @@ def run():
         for _ in range(6):                                                                    # hasta fallar una falsa: la solución se escribe en el móvil
             sigue(); q = cur(); falsa = q["I"]["clave"] is False; answer(s, q, not falsa); s.wait_for_timeout(500)
             if falsa: break
-        fb = s.inner_text("#qFeedback"); ok("3e la solución de un V/F, en el idioma del alumno («False»)", "False" in fb and "Falso" not in fb, fb)
+        fb = s.inner_text(".sqfr") + " / " + " ".join(s.locator("#qBox .good").all_inner_texts()) + " / " + s.inner_text("#qFeedback"); ok("3e la solución de un V/F, en verde y en el idioma del alumno («False»)", "False" in fb and "Falso" not in fb, fb)
         if CAP: s.screenshot(path=os.path.join(CAP, "menores-vf-en.png")); p.screenshot(path=os.path.join(CAP, "menores-feed.png"))
         p.locator("#sHost button", has_text=p.evaluate("VDM.t('endNow')")).first.click(); p.wait_for_timeout(500)
         if p.locator("#mOk:visible").count(): p.click("#mOk")

@@ -1347,52 +1347,6 @@
     return { pon: pon, hace: hace, celebra: celebra, podio: podio, fin: fin };
   }
 
-  // ====== COFRES ======
-  // Tres cofres encima de la escena. op: { nombres: [a, b, c], t, son, quieto, limite (ms; si no elige, uno al azar), nota (frase debajo del título) }. Devuelve una promesa con el que se abre (0, 1 o 2).
-  function cofres(el, op) {
-    op = op || {};
-    const txt = function (k, def) { const v = op.t ? op.t(k) : ""; return v && v !== k ? String(v) : def; }, son = function (k) { if (op.son) op.son(k); };
-    const quieto = !!(op.quieto && op.quieto()), w = el.clientWidth || 390, h = el.clientHeight || 844, ancha = w > h * 1.05, letra = Math.min(w * 0.1, h * 0.1);
-    const capa = document.createElement("div"), titulo = document.createElement("div"), fila = document.createElement("div"), im = imgs.cofres;
-    capa.style.cssText = "position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:" + letra * 0.9 + "px;background:rgba(8,10,24,.8);font-family:" + LETRA;
-    titulo.style.cssText = "color:#fff;text-align:center;line-height:1.05;text-shadow:0 .08em 0 #C8202F;font-size:" + letra + "px"; titulo.textContent = txt("cofre", "¡Elige un cofre!");
-    fila.style.cssText = "display:flex;justify-content:center;align-items:flex-end;gap:" + (ancha ? 4 : 2) + "%;width:100%;padding:0 2%";
-    const mueve = function (e, pasos, ms, mas) { if (!quieto && e.animate) e.animate(pasos, Object.assign({ duration: ms, easing: "ease-out" }, mas)); };
-    const espera = function (ms) { return new Promise(function (ok) { setTimeout(ok, quieto ? ms * 0.5 : ms); }); };
-    return new Promise(function (ok) {
-      const L = [0, 1, 2].map(function (i) {
-        const b = document.createElement("button"), c = lienzo(352, 400), n = document.createElement("span"), x = c.getContext("2d");
-        const pinta = function (abierto) {
-          x.clearRect(0, 0, 352, 400); if (!im) { x.fillStyle = "#C8202F"; x.fillRect(20, abierto ? 60 : 160, 312, 230); return; }
-          const q = im.naturalWidth / 1536, R = abierto ? [798, 126, 670, 766] : [54, 324, 676, 568];
-          x.drawImage(im, R[0] * q, R[1] * q, R[2] * q, R[3] * q, 176 - R[2] / 4, 392 - R[3] / 2, R[2] / 2, R[3] / 2);
-        };
-        b.type = "button"; b.setAttribute("aria-label", txt("cofre_n", "Cofre {n}").split("{n}").join(i + 1));
-        b.style.cssText = "all:unset;box-sizing:border-box;cursor:pointer;width:" + (ancha ? "min(22%," + h * 0.42 + "px)" : "31%") + ";display:flex;flex-direction:column;align-items:center;border-radius:12px";
-        b.addEventListener("focus", function () { if (b.matches(":focus-visible")) b.style.outline = "4px solid #FFD23F"; }); b.addEventListener("blur", function () { b.style.outline = ""; });
-        c.style.cssText = "display:block;width:100%"; c.setAttribute("aria-hidden", "true");
-        n.style.cssText = "min-height:1.3em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;color:#fff;text-shadow:0 2px 0 #0A1020;font-size:" + letra * 0.46 + "px";
-        n.textContent = String((op.nombres || [])[i] || ""); b.append(c, n); pinta(false); fila.append(b);
-        if (!quieto && c.animate) c.animate([{ transform: "translateY(0)" }, { transform: "translateY(-5%)" }, { transform: "translateY(0)" }], { duration: 1100, delay: i * 160, iterations: Infinity, easing: "ease-in-out" });
-        b.addEventListener("click", function () { abre(i); });
-        return { b: b, c: c, n: n, pinta: pinta };
-      });
-      let hecho = false;
-      const abre = async function (i) {
-        if (hecho) return; hecho = true;
-        L.forEach(function (q) { q.b.style.cursor = "default"; q.b.setAttribute("aria-disabled", "true"); if (q.c.getAnimations) q.c.getAnimations().forEach(function (a) { a.cancel(); }); });
-        const m = L[i];
-        mueve(m.c, [{ transform: "rotate(0)" }, { transform: "rotate(-7deg)" }, { transform: "rotate(7deg)" }, { transform: "rotate(-7deg)" }, { transform: "rotate(0)" }], 260); await espera(260);
-        son("cofre"); m.pinta(true); m.n.style.opacity = 1; m.n.style.color = "#FFD23F"; m.n.setAttribute("role", "status");
-        mueve(m.c, [{ transform: "scale(1.3)" }, { transform: "scale(1)" }], 260); mueve(m.n, [{ transform: "scale(0)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], 300); await espera(700);
-        L.forEach(function (q, k) { if (k === i) return; q.pinta(true); q.n.style.opacity = 0.75; q.c.style.filter = "brightness(.45) saturate(.7)"; });   // se ve quién había en los otros dos
-        await espera(1100); capa.remove(); ok(i);
-      };
-      if (op.nota) { const n = document.createElement("div"); n.style.cssText = "color:#fff;text-align:center;max-width:92%;line-height:1.3;margin-top:-" + letra * 0.6 + "px;font:600 " + Math.max(15, letra * 0.44) + "px/1.3 var(--letra,sans-serif)"; n.textContent = op.nota; capa.append(titulo, n, fila); } else capa.append(titulo, fila); capa.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); el.append(capa);
-      if (op.limite) setTimeout(function () { if (capa.isConnected) abre(Math.floor(Math.random() * 3)); }, op.limite);   // quien no elige: uno al azar
-    });
-  }
-
   // Un jugador quieto en un lienzo suelto (para elegir figura). Devuelve false si aún no están las imágenes.
   function retrato(cv, j, cual) {
     const f = F[cual || "frente"], c = viste(j, f.hoja); if (!c) return false;
@@ -1401,5 +1355,5 @@
     x.drawImage(c, f.x0 * q, sy * q, sw * q, sh * q, (cv.width - sw * e) / 2, (cv.height - sh * e) / 2, sw * e, sh * e); return true;
   }
 
-  window.BASK = { retrato: retrato, carga: carga, escena: escena, cofres: cofres, lista: function () { return !!(imgs.canasta && imgs["modelo-chica"] && imgs["chica-1-tiro"]); } };
+  window.BASK = { retrato: retrato, carga: carga, escena: escena, imagen: function (n) { return imgs[n]; }, lista: function () { return !!(imgs.canasta && imgs["modelo-chica"] && imgs["chica-1-tiro"]); } };
 })();

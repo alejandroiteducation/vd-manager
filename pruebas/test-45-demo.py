@@ -4,6 +4,7 @@ Necesita las otras pruebas en la misma carpeta y la copia DEMO en http://localho
 import sys, os, json, time, re
 _d = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _d)
 _a = open(os.path.join(_d, "test-9-demo.py"), encoding="utf8").read().split("\ndef scen_setup(")[0]; exec(compile(_a, os.path.join(_d, "test-9-demo.py"), "exec"))
+from movil44 import aciertos      # v0.46-b3: el final va en dos pantallas
 _ok9 = ok; login, seed = T.login, T.seed
 AR = ["futbol", "atletismo", "invasion", "zombies", "mercado"]
 DB = "JSON.parse(localStorage.getItem('vdmDemoDB'))"
@@ -54,7 +55,7 @@ def elige(pg, i):
     except Exception: pass
     return True
 def sigue(pg):
-    for s in ("#hwNext", "#hdGo", "#indNx", "#qNext"):
+    for s in ("#hwNext", "#hdGo", "#indNx", "#qNext", "#sqGo", "[data-jq='2']"):
         if pg.locator(s + ":visible").count():
             try: pg.click(s, timeout=800)
             except Exception: pass
@@ -68,7 +69,7 @@ def alumno_demo(page, coins=0):
 # ------------------------------------------------------------------ ajustes
 def e_ajustes(p, mob, tag):
     b, ctx = newctx(p, mob); page = newpage(ctx, tag); login(page); nueva(page)
-    ok(tag + " paso Juego: 11 juegos, seis en «Deportes y aventuras»", page.locator("[data-game]").count() == 11 and "Deportes y aventuras" in page.inner_text("#hBody"), page.locator("[data-game]").count())
+    ok(tag + " paso Juego: 12 juegos, siete en «Deportes y aventuras»", page.locator("[data-game]").count() == 12 and "Deportes y aventuras" in page.inner_text("#hBody"), page.locator("[data-game]").count())
     for g in AR:
         page.click(f"[data-game={g}]"); page.wait_for_timeout(700); tx = page.inner_text("#hBody")
         falta = re.findall(r"\bar[A-Z]\w+", tx); m = page.locator("[data-mod]").count()
@@ -83,12 +84,12 @@ def e_deberes(p, mob, tag, juegos=None):
     for g in juegos or (AR if not mob else ["futbol", "invasion", "mercado"]):
         b, ctx = newctx(p, mob); page = newpage(ctx, tag + g); login(page)
         page.evaluate("(g)=>HW.create({banks:['b1'], game:g})", g); page.wait_for_selector("#hfGo"); page.wait_for_timeout(500)
-        if g == "futbol": ok(tag + " formulario de deberes: 11 juegos (los 10 y «Libre elección»), sin Pick a Box", page.locator("[data-fgame]").count() == 11, page.locator("[data-fgame]").count()); page.click("[data-farm='3']"); page.wait_for_timeout(200)
+        if g == "futbol": ok(tag + " formulario de deberes: 12 juegos (los 11 y «Libre elección»), sin Pick a Box", page.locator("[data-fgame]").count() == 12, page.locator("[data-fgame]").count()); page.click("[data-farm='3']"); page.wait_for_timeout(200)
         page.click("[data-farl=easy]"); page.wait_for_timeout(200)
         if not page.locator("#pHw .chip.on").count(): page.locator("#pHw .chip").first.click(); page.wait_for_timeout(100)
         page.fill("#hfTitle", "D " + g); page.click("#hfGo"); page.wait_for_timeout(1300); hid, h = [(k, x) for k, x in db(page)["hw"].items() if x["title"] == "D " + g][-1]
         ok(f"{tag} {g}: el deber guarda juego, nivel y preguntas con dificultad", h["game"] == g and h["ar"]["lv"] == "easy" and len(h["qs"]) == 120 and all(q.get("dl") for q in h["qs"]) and all("tm" not in q for q in h["qs"]), h.get("ar"))
-        alumno_demo(page); page.evaluate("(id)=>HW.openPlay(id)", hid); page.wait_for_selector("#hwAr canvas, #hwAr .arpu", timeout=9000); page.wait_for_timeout(500)
+        alumno_demo(page); page.evaluate("(id)=>HW.openPlay(id)", hid); page.wait_for_selector("#hwAr canvas, #hwAr .arpu", timeout=9000, state="attached"); page.wait_for_timeout(500); ok(f"{tag} {g}: durante la pregunta no se ve la escena (v0.46-b3)", not page.locator("#hwAr .arsc:visible").count())
         ok(f"{tag} {g}: escena, marcador y reloj del nivel", page.locator("#hwAr .arbar").inner_text().strip() != "" and "⏱" in page.inner_text("#hwClk"), page.inner_text("#hwTop"))
         n = 0; t0 = time.time(); med = []; ay = 0; peque = []
         while time.time() - t0 < 170 and not page.locator("#hwTnNew:visible").count():
@@ -174,14 +175,15 @@ def e_directo(p, mob, tag):
             if pg.locator("#arVivo canvas").count(): vis[i] = 1
         if page.locator("#arGrande canvas").count(): vis["T"] = 1
         return False
-    juega(page, pin, S, [lambda k: k % 5 != 3, lambda k: k % 3 != 1], 100, mira); gm = room_game(page, pin); m = list(gm["mt"].values())[0]; R = room(page, pin); md = list(R["md"].values())[0]
+    juega(page, pin, S, [lambda k: k % 5 != 3, lambda k: k % 3 != 1], 240, mira);      # v0.46-b3: cada penalti dura más y puede haber muerte súbita
+    gm = room_game(page, pin); m = list(gm["mt"].values())[0]; R = room(page, pin); md = list(R["md"].values())[0]
     ok(tag + " fútbol: el partido acaba con ganador", gm["st"] == "end" and m.get("w") and m["why"] == "score", (gm["st"], m.get("w"))); ok(tag + " fútbol: escena en los dos móviles y en el proyector", vis == {0: 1, 1: 1, "T": 1}, vis); ok(tag + " fútbol: se elige diana y lado", VISTO.get("z") and VISTO.get("l"), VISTO)
     ok(tag + " fútbol: cada uno publica su aspecto (el país elegido) y sus destrezas", sorted(v["p"]["pais"] for v in md.values()) == ["es", "jm"] and all(len(v["p"]["d"]) == 4 for v in md.values()), {k: v.get("p") for k, v in md.items()})
-    page.wait_for_timeout(1200); tx = page.inner_text("#hBody"); ok(tag + " fútbol: resultados con partido y clasificación", "Clasificación" in tx and "Ana" in tx and "Berta" in tx); D = db(page)["stp"]; ok(tag + " fútbol: monedas solo para quien tiene cuenta", D["s0"]["me"]["coins"] in (4, 10) and len(D) == 1, D)
-    page.locator("[data-rdd]").first.click(); page.wait_for_timeout(300); ok(tag + " fútbol: detalle jugada a jugada", page.locator("#mbox table tr").count() >= 7 and not re.findall(r"\bar[A-Z]\w+", page.inner_text("#mbox"))); page.click("#mbox [data-close]"); page.wait_for_timeout(200)
+    page.wait_for_timeout(1200); ok(tag + " fútbol: primero, quién ha ganado; los botones, después", page.locator("[data-jq='2']:visible").count() == 1 and not page.locator("#rInf:visible").count()); aciertos(page); tx = page.inner_text("#hBody"); ok(tag + " fútbol: resultados con partido y clasificación", "Clasificación" in tx and "Ana" in tx and "Berta" in tx); D = db(page)["stp"]; ok(tag + " fútbol: monedas solo para quien tiene cuenta", D["s0"]["me"]["coins"] in (4, 10) and len(D) == 1, D)
+    page.click("[data-jq='1']"); page.wait_for_timeout(200); page.locator("[data-rdd]:visible").first.click(); page.wait_for_timeout(300); ok(tag + " fútbol: detalle jugada a jugada", page.locator("#mbox table tr").count() >= 7 and not re.findall(r"\bar[A-Z]\w+", page.inner_text("#mbox"))); page.click("#mbox [data-close]"); page.wait_for_timeout(200)
     page.click("#rInf"); page.wait_for_timeout(500); ok(tag + " fútbol: informe con el % de la clase", "%" in page.inner_text("#infBox")); page.keyboard.press("Escape"); page.wait_for_timeout(300); hist = db(page); rec = list(list(hist["teachers"].values())[0]["games"].values())[0]; ok(tag + " fútbol: historial con marcador y % de la clase", re.match(r"\d+–\d+", rec["rank"][0].get("s", "")) and rec["sum"]["na"] >= 12, (rec["rank"], rec.get("sum")))
     # (c) nueva partida desde los resultados: elegir otro juego sin sacar a nadie
-    page.click("#rNew"); page.wait_for_timeout(900); ok(tag + " arreglo: «Nueva partida» en los resultados abre los juegos con el set puesto", page.locator("[data-game]").count() == 11 and "Banco prueba" in page.inner_text("#hBody")); page.go_back(); page.wait_for_timeout(500); ok(tag + " arreglo: ← Atrás deja cambiar de set", page.locator(".bp.on").count() == 1); page.click("#wzNext"); page.wait_for_timeout(400)
+    page.click("#rNew"); page.wait_for_timeout(900); ok(tag + " arreglo: «Nueva partida» en los resultados abre los juegos con el set puesto", page.locator("[data-game]").count() == 12 and "Banco prueba" in page.inner_text("#hBody")); page.go_back(); page.wait_for_timeout(500); ok(tag + " arreglo: ← Atrás deja cambiar de set", page.locator(".bp.on").count() == 1); page.click("#wzNext"); page.wait_for_timeout(400)
     page.click("[data-game=atletismo]"); page.wait_for_timeout(500); page.fill("#suN", "5"); only_types(page, TYPES); page.click("#suGo"); page.wait_for_timeout(1200); ok(tag + " arreglo: misma sala y los mismos alumnos", pin_of(page) == pin and len(room(page, pin)["players"]) == 2 and room_game(page, pin)["gm"] == "atletismo")
     # atletismo, con los mismos
     page.click("#hStart"); vis2 = {}
@@ -199,11 +201,11 @@ def e_directo(p, mob, tag):
         if len(vi) == 2 and "f" not in vi and page.locator("#arProf canvas").count(): vi["f"] = 1; page.screenshot(path=f"/tmp/t45_{tag}_invasion.png")
         return False
     juega(page, pin, S, [lambda k: True, lambda k: k % 3 != 0], 30, mira3); g = room_game(page, pin); ok(tag + " invasión: la nave pierde vida con los aciertos y golpea con los fallos", g["boss"]["emo"] == "🛸" and sum(v.get("dmg", 0) for v in room(page, pin)["sc"].values()) > 0 and g["boss"].get("cd", 0) > 0, g["boss"])
-    ok(tag + " invasión: escena en el proyector y barra en el móvil", vi.get("T") and vi.get("A"), vi); acaba(page); ok(tag + " invasión: resultados", "%" in page.inner_text("#hBody")); b.close()
+    ok(tag + " invasión: escena en el proyector y barra en el móvil", vi.get("T") and vi.get("A"), vi); acaba(page); aciertos(page); ok(tag + " invasión: resultados", "%" in page.inner_text("#hBody")); b.close()
     # el mercado: solo con cuenta
     b, page, pin, S = abre(p, mob, tag, "mercado", "ffa", 2, 1); page.click("#hStart"); juega(page, pin, S, [lambda k: True, lambda k: True], 32); R = room(page, pin)["sc"]; con = [v for v in R.values() if v.get("pj")]; sin = [v for v in R.values() if not v.get("pj")]
     ok(tag + " mercado: con cuenta, puestos y dinero", S[0].locator("#arAl .arpu").count() == 4 and "€" in S[0].inner_text("#hScore") and len(con) == 1 and con[0].get("score", 0) > 0, con); ok(tag + " mercado: sin cuenta, contesta sin puestos y se le explica", S[1].locator(".arpu").count() == 0 and "solo para alumnos con cuenta" in S[1].inner_text("#arAl") and "€" not in S[1].inner_text("#hScore") and len(sin) == 1 and sin[0].get("cor", 0) > 0 and sin[0].get("score", 0) == 0, sin)
-    ok(tag + " mercado: en la tabla del profesor, € y «sin cuenta»", "€" in page.inner_text("#fRank") and "sin cuenta" in page.inner_text("#fRank"), page.inner_text("#fRank")); acaba(page); ok(tag + " mercado: resultados sin inventar dinero a quien no tiene cuenta", "sin cuenta" in page.inner_text("#hBody")); b.close()
+    ok(tag + " mercado: en la tabla del profesor, € y «sin cuenta»", "€" in page.inner_text("#fRank") and "sin cuenta" in page.inner_text("#fRank"), page.inner_text("#fRank")); acaba(page); aciertos(page); ok(tag + " mercado: resultados sin inventar dinero a quien no tiene cuenta", "sin cuenta" in page.inner_text("#hBody")); b.close()
     # penaltis en eliminatorias con tres (uno descansa). El 🏀 nuevo, en test-46-demo.py
     b, page, pin, S = abre(p, mob, tag, "futbol", "ko", 3, 0); page.click("#hStart"); VISTO.clear(); des = []
     def mira4():
@@ -211,8 +213,8 @@ def e_directo(p, mob, tag):
         return False
     juega(page, pin, S, [lambda k: True, lambda k: k % 3 != 2, lambda k: True], 60, mira4); r = page.evaluate("(pin)=>{const g=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[pin],e=Object.entries(g.game.mt).find(([,m])=>m.rd);const R=RD.replay(e[1],(g.md||{})[e[0]],1e15);return {i:R.i,g:R.s.g}}", pin)
     ok(tag + " penaltis en eliminatorias: rondas jugadas", r["i"] >= 3, (r, VISTO)); ok(tag + " eliminatorias: quien descansa practica y se lee (fallo 53)", des == [["bien"]], des); page.screenshot(path=f"/tmp/t45_{tag}_ko.png"); b.close()
-    # tenis: la pista encima de cada golpe
-    b, page, pin, S = abre(p, mob, tag, "tenis", "duel", 2, 2); page.click("#hStart"); juega(page, pin, S, [lambda k: True, lambda k: k % 2 == 0], 25); ok(tag + " tenis: pista en los dos móviles", all(pg.locator("#tnPista canvas").count() == 1 for pg in S)); ok(tag + " tenis: el partido avanza igual que siempre", page.evaluate("(pin)=>{const g=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[pin],e=Object.entries(g.game.mt)[0];return TN.replay(e[1],(g.md||{})[e[0]],1e15).i}", pin) >= 3); S[0].screenshot(path=f"/tmp/t45_{tag}_tenis.png"); b.close()
+    # tenis: el golpe, solo y a pantalla entera (v0.46-b3); el detalle, en test-47-demo.py
+    b, page, pin, S = abre(p, mob, tag, "tenis", "duel", 2, 2); page.click("#hStart"); juega(page, pin, S, [lambda k: True, lambda k: k % 2 == 0], 25); ok(tag + " tenis: pista en los dos móviles", all(pg.locator(".tncine canvas").count() == 1 for pg in S)); ok(tag + " tenis: el partido avanza igual que siempre", page.evaluate("(pin)=>{const g=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[pin],e=Object.entries(g.game.mt)[0];return TN.replay(e[1],(g.md||{})[e[0]],1e15).i}", pin) >= 3); S[0].screenshot(path=f"/tmp/t45_{tag}_tenis.png"); b.close()
 
 # ------------------------------------------------------------------ jefes de Historia y práctica 👤
 def e_jefe(p, mob, tag):
@@ -232,13 +234,14 @@ def e_jefe(p, mob, tag):
         r = page.evaluate("window._fin"); ok(f"{tag} jefe de Historia con {g}: se juega entero y devuelve estrellas y fallos", r and r["out"] == "done" and r["mode"] == g and r["tot"] == n and paneles >= 2, (r and {k: r[k] for k in ("out", "tot", "passed", "stars")}, n, paneles)); ok(f"{tag} jefe {g}: al salir no queda nada", page.locator("canvas.arcv, .slwrap").count() == 0)
     ok(tag + " editor de Historia: los jefes nuevos están en la lista", page.evaluate("VDStoryCore.BOSS.join()") == "test,flota,tenis,futbol,atletismo,invasion,zombies"); b.close()
     b, ctx = newctx(p, mob); page = newpage(ctx, tag + "i"); login(page); d = page.evaluate("(async()=>{const c=await HW.indPublish('b1');return c})()"); ok(tag + " 👤 se publica", bool(d), d)
-    pg = newpage(ctx, tag + "i2"); pg.goto(URL + "?fc=" + str(d)); pg.wait_for_selector("#indStart", timeout=9000); L = pg.evaluate("[...document.querySelectorAll('[data-ing]')].map(b=>b.dataset.ing)"); ok(tag + " 👤 práctica con enlace: cinco juegos, sin El mercado (es solo con cuenta)", L == ["futbol", "basket", "atletismo", "invasion", "zombies"], L)
-    pg.click("[data-ing=invasion]"); pg.wait_for_selector("#hwAr canvas", timeout=9000); t0 = time.time(); n = 0
+    pg = newpage(ctx, tag + "i2"); pg.goto(URL + "?fc=" + str(d)); pg.wait_for_selector("#indStart", timeout=9000); L = pg.evaluate("[...document.querySelectorAll('[data-ing]')].map(b=>b.dataset.ing)"); ok(tag + " 👤 práctica con enlace: seis juegos, sin El mercado (es solo con cuenta)", L == ["futbol", "basket", "gol", "atletismo", "invasion", "zombies"], L)
+    pg.click("[data-ing=invasion]"); pg.wait_for_selector("#hwAr canvas", timeout=9000, state="attached"); t0 = time.time(); n = 0; gana = ""
     while time.time() - t0 < 240 and not pg.locator("#hwTnNew:visible").count():      # con todos los tipos: los que el robot no sabe contestar se van por tiempo
+        if pg.locator(".sqfin:visible").count(): gana = pg.inner_text(".sqfin")
         if elige(pg, n) or sigue(pg): pass
         elif contesta(pg, True, "#hwBox"): n += 1
         pg.wait_for_timeout(150)
-    ok(tag + " 👤 invasión: se gana acertando y sin cuenta no hay monedas", pg.locator("#hwTnNew").count() == 1 and "salvado" in pg.inner_text("#hwBox") and "🪙" not in pg.inner_text("#hwBox"), pg.inner_text("#hwBox")[:120]); b.close()
+    ok(tag + " 👤 invasión: se gana acertando y sin cuenta no hay monedas", pg.locator("#hwTnNew").count() == 1 and "salvado" in gana and "🪙" not in pg.inner_text("#hwBox"), pg.inner_text("#hwBox")[:120]); b.close()
 
 # ------------------------------------------------------------------ arreglos 40–47, 53 y los cuatro
 def e_arreglos(p, mob, tag):
@@ -313,8 +316,8 @@ def e_enlace(p, mob, tag):
     codes = {}
     for g in ("invasion", "free"):
         page.evaluate("(g)=>HW.create({banks:['b1'], types:['ipick','etes','qpick'], game:g, gids:[], title:g})", g); page.wait_for_selector("#hfGo"); page.wait_for_timeout(500); page.click("#hfGo"); page.wait_for_selector("#hdLn", timeout=9000); page.wait_for_timeout(300); codes[g] = [x["ln"] for x in db(page)["hw"].values() if x["title"] == g][0]
-    v = alumno(codes["free"], "Eva", "d") if False else newpage(ctx, tag + "d"); v.goto(fc(codes["free"])); v.wait_for_selector("#lnN", timeout=9000); v.fill("#lnN", "Eva"); v.click("#lnGo"); v.wait_for_selector("[data-pg]"); L = v.evaluate("[...document.querySelectorAll('[data-pg]')].map(b=>b.dataset.pg)"); ok(tag + " libre elección con enlace: nueve juegos, sin El mercado", len(L) == 9 and "mercado" not in L, L); v.click("#hwPgBack"); v.wait_for_timeout(400); ok(tag + " volver desde la elección lleva al inicio", v.locator("#sHome.on").count() == 1)
-    v = alumno(codes["invasion"], "Iker", "e"); v.wait_for_selector("#hwAr canvas", timeout=9000); juega_hw(v, [True] * 6); R = db(v)["pub"]["res"][codes["invasion"]][uid(v)]; ok(tag + " 🛸 con el enlace: escena y respuestas guardadas", v.locator("#hwAr canvas").count() == 1 and R["r"]["n"] >= 6 and "🪙" not in v.inner_text("#hwBody"), R["r"])
+    v = alumno(codes["free"], "Eva", "d") if False else newpage(ctx, tag + "d"); v.goto(fc(codes["free"])); v.wait_for_selector("#lnN", timeout=9000); v.fill("#lnN", "Eva"); v.click("#lnGo"); v.wait_for_selector("[data-pg]"); L = v.evaluate("[...document.querySelectorAll('[data-pg]')].map(b=>b.dataset.pg)"); ok(tag + " libre elección con enlace: diez juegos, sin El mercado", len(L) == 10 and "mercado" not in L, L); v.click("#hwPgBack"); v.wait_for_timeout(400); ok(tag + " volver desde la elección lleva al inicio", v.locator("#sHome.on").count() == 1)
+    v = alumno(codes["invasion"], "Iker", "e"); v.wait_for_selector("#hwAr canvas", timeout=9000, state="attached"); juega_hw(v, [True] * 6); R = db(v)["pub"]["res"][codes["invasion"]][uid(v)]; ok(tag + " 🛸 con el enlace: escena y respuestas guardadas", v.locator("#hwAr canvas").count() == 1 and R["r"]["n"] >= 6 and "🪙" not in v.inner_text("#hwBody"), R["r"])
     # (h) rápido, desde un set · borrar
     page.evaluate("()=>{HW.quick({banks:['b1']})}"); page.wait_for_selector("#qhOk"); page.wait_for_timeout(200); q = page.inner_text("#mbox")
     for c in page.locator("#mbox [data-qg]:checked").all(): c.dispatch_event("click")

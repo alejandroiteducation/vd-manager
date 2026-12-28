@@ -3,8 +3,8 @@
 (function () {
   "use strict";
   Object.assign(I18N.es, {
-    jdBocina: "Sobre la bocina", jdBocinaH: "Tu última pregunta", jdRacha: "Racha", jdSalta: "Toca para saltar", jdEra: "La respuesta correcta es", jdPierdes: "Pierdes la racha", jdFin: "¡Final del partido!",
-    jdTodos: "Todos los jugadores", jdJug: "{n} jugadores", jdJug1: "1 jugador", jdFaltan: "Faltan {n} por contestar", jdFaltan1: "Falta 1 por contestar", jdGana: "¡Gana {name}!", jdClase: "de aciertos en clase", jdFalladas: "Las más falladas", jdCon: "¿Con quién juegas?", jdLuz: "Efectos de luz", jdPrevia: "Juegas contra 4 rivales. Cada acierto es una jugada.", jdEmpieza: "Empezar", jd_chica: "Chica", jd_chico: "Chico", jdPuntos: "puntos en el partido", jdHas: "Lo que has contestado",
+    jdBocina: "Sobre la bocina", jdBocinaH: "Tu última pregunta", jdRacha: "Racha", jdSalta: "Toca para saltar", jdFin: "¡Final del partido!",
+    jdTodos: "Todos los jugadores", jdJug: "{n} jugadores", jdJug1: "1 jugador", jdFaltan: "Faltan {n} por contestar", jdFaltan1: "Falta 1 por contestar", jdGana: "¡Gana {name}!", jdLuz: "Efectos de luz", jdPrevia: "Juegas contra 4 rivales. Cada acierto es una jugada.", jdEmpieza: "Empezar", jdPuntos: "puntos en el partido", 
     bk_tiro: "¡CANASTA!", bk_canasta: "¡CANASTA!", bk_bandeja: "¡BANDEJA!", bk_entrada: "¡ENTRADA!", bk_mate: "¡MATE!", bk_alley: "¡ALLEY-OOP!", bk_triple: "¡TRIPLE!", bk_libre: "¡TIRO LIBRE!", bk_asistencia: "¡ASISTENCIA!", bk_rebote: "¡REBOTE!", bk_robo: "¡ROBO!", bk_tapon: "¡TAPÓN!", bk_falta: "¡FALTA!", bk_bocina: "¡BOCINA!", bk_fallo: "¡FALLO!",
     bk_tu: "TÚ", bk_rival: "un rival", bk_fuego: "Mano caliente", bk_fuegoH: "Más triples y mates",
     bk_robo_a: "{n} te roba el balón", bk_robo_h: "¡Le robas el balón a {n}!", bk_robo_p: "{a} le roba el balón a {n}", bk_tapon_a: "{n} te ha hecho un tapón", bk_tapon_h: "¡Tapón a toda la clase!", bk_tapon_p: "{a} tapona a toda la clase",
@@ -14,8 +14,8 @@
     bkTe_quita: "{b} caza el rebote: pierdes {n} puntos", bkTe_quita_1: "{b} caza el rebote: pierdes 1 punto", bkTe_da: "{b} te da una asistencia: +{n}", bkTe_cobra: "Tu robo a {b}: +{n}"
   });
   Object.assign(I18N.et, {
-    jdBocina: "Sireeni ajal", jdBocinaH: "Sinu viimane küsimus", jdRacha: "Seeria", jdSalta: "Vahelejätmiseks puuduta", jdEra: "Õige vastus on", jdPierdes: "Seeria katkes", jdFin: "Mäng on läbi!",
-    jdTodos: "Kõik mängijad", jdJug: "{n} mängijat", jdJug1: "1 mängija", jdFaltan: "Vastamata on veel {n} mängijal", jdFaltan1: "Vastamata on veel 1 mängijal", jdGana: "Võitis {name}!", jdClase: "klassi õigeid vastuseid", jdFalladas: "Kõige rohkem eksiti", jdCon: "Kellega mängid?", jdLuz: "Valgusefektid", jdPrevia: "Mängid nelja vastase vastu. Iga õige vastus toob mänguolukorra.", jdEmpieza: "Alusta", jd_chica: "Tüdruk", jd_chico: "Poiss", jdPuntos: "punkti mängus", jdHas: "Sinu vastused",
+    jdBocina: "Sireeni ajal", jdBocinaH: "Sinu viimane küsimus", jdRacha: "Seeria", jdSalta: "Vahelejätmiseks puuduta", jdFin: "Mäng on läbi!",
+    jdTodos: "Kõik mängijad", jdJug: "{n} mängijat", jdJug1: "1 mängija", jdFaltan: "Vastamata on veel {n} mängijal", jdFaltan1: "Vastamata on veel 1 mängijal", jdGana: "Võitis {name}!", jdLuz: "Valgusefektid", jdPrevia: "Mängid nelja vastase vastu. Iga õige vastus toob mänguolukorra.", jdEmpieza: "Alusta", jdPuntos: "punkti mängus", 
     bk_tiro: "KORV!", bk_canasta: "KORV!", bk_bandeja: "SAMMUDELT!", bk_entrada: "LÄBIMURRE!", bk_mate: "PEALTPANEK!", bk_alley: "ALLEY-OOP!", bk_triple: "KOLMENE!", bk_libre: "VABAVISE!", bk_asistencia: "SÖÖT!", bk_rebote: "LAUAPALL!", bk_robo: "VAHELTLÕIGE!", bk_tapon: "BLOKK!", bk_falta: "VIGA!", bk_bocina: "SIREEN!", bk_fallo: "MÖÖDA!",
     bk_tu: "SINA", bk_rival: "vastane", bk_fuego: "Kuum käsi", bk_fuegoH: "Rohkem kolmeseid ja pealtpanekuid",
     bk_robo_a: "{n} võtab sinult palli", bk_robo_h: "Võtsid palli mängijalt {n}!", bk_robo_p: "{a} võtab palli mängijalt {n}", bk_tapon_a: "{n} blokeeris sind", bk_tapon_h: "Blokk kogu klassile!", bk_tapon_p: "{a} blokeerib kogu klassi",
@@ -25,8 +25,8 @@
     bkTe_quita: "{b} sai lauapalli: kaotad {n} punkti", bkTe_quita_1: "{b} sai lauapalli: kaotad 1 punkti", bkTe_da: "{b} söötis sulle: +{n}", bkTe_cobra: "Võtsid palli ({b}): +{n}"
   });
   Object.assign(I18N.en, {
-    jdBocina: "At the buzzer", jdBocinaH: "Your last question", jdRacha: "Streak", jdSalta: "Tap to skip", jdEra: "The right answer is", jdPierdes: "You lose your streak", jdFin: "Full time!",
-    jdTodos: "All players", jdJug: "{n} players", jdJug1: "1 player", jdFaltan: "{n} still to answer", jdFaltan1: "1 still to answer", jdGana: "{name} wins!", jdClase: "right answers in class", jdFalladas: "Most missed", jdCon: "Who do you play with?", jdLuz: "Light effects", jdPrevia: "You play against 4 rivals. Every right answer is a play.", jdEmpieza: "Start", jd_chica: "Girl", jd_chico: "Boy", jdPuntos: "points in the match", jdHas: "Your answers",
+    jdBocina: "At the buzzer", jdBocinaH: "Your last question", jdRacha: "Streak", jdSalta: "Tap to skip", jdFin: "Full time!",
+    jdTodos: "All players", jdJug: "{n} players", jdJug1: "1 player", jdFaltan: "{n} still to answer", jdFaltan1: "1 still to answer", jdGana: "{name} wins!", jdLuz: "Light effects", jdPrevia: "You play against 4 rivals. Every right answer is a play.", jdEmpieza: "Start", jdPuntos: "points in the match", 
     bk_tiro: "BASKET!", bk_canasta: "BASKET!", bk_bandeja: "LAY-UP!", bk_entrada: "DRIVE!", bk_mate: "DUNK!", bk_alley: "ALLEY-OOP!", bk_triple: "THREE!", bk_libre: "FREE THROW!", bk_asistencia: "ASSIST!", bk_rebote: "REBOUND!", bk_robo: "STEAL!", bk_tapon: "BLOCK!", bk_falta: "FOUL!", bk_bocina: "BUZZER!", bk_fallo: "MISS!",
     bk_tu: "YOU", bk_rival: "a rival", bk_fuego: "Hot hand", bk_fuegoH: "More threes and dunks",
     bk_robo_a: "{n} steals the ball from you", bk_robo_h: "You steal the ball from {n}!", bk_robo_p: "{a} steals the ball from {n}", bk_tapon_a: "{n} blocked your shot", bk_tapon_h: "You block the whole class!", bk_tapon_p: "{a} blocks the whole class",

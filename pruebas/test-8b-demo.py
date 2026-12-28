@@ -60,7 +60,7 @@ def scenario_setup(mobile):
         page.click("[data-mod=ko]"); page.wait_for_timeout(300)
         ok(tag + " Eliminatorias: formato, límite por partido y variante (A/C)", page.locator("[data-tnf]").count() == 5 and page.locator("#suTl").count() == 1 and page.locator("[data-kot]").count() == 2)
         ok(tag + " Eliminatorias: sin rival ni nivel de máquina, sin nº de preguntas", page.locator("[data-tnm]").count() == 0 and page.locator("[data-tnb]").count() == 0 and page.locator("#suDn").count() == 0)
-        ok(tag + " límite por defecto 4 min", page.input_value("#suTl") == "4")
+        ok(tag + " límite por defecto 5 min (v0.46-b3, Alejandro)", page.input_value("#suTl") == "5")
         page.fill("#suTl", "3"); page.click("[data-kot=C]"); page.wait_for_timeout(200)
         ok(tag + " el límite se conserva al cambiar de variante", page.input_value("#suTl") == "3")
         page.click("[data-mod=league]"); page.wait_for_timeout(300)
@@ -105,7 +105,7 @@ def scenario_ko3(mobile):
         ok(tag + " el torneo termina", g["st"] == "end", g["st"])
         rk = g["ko"]["rank"]; uid = {n: pg[n].evaluate("()=>JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid") for n in pg}
         ok(tag + " Ana (siempre acierta) es 1.ª y hay 3 posiciones", rk.get(uid["Ana"]) == 1 and len(rk) == 3, rk)
-        page.wait_for_timeout(2500); body = page.inner_text("#hBody")
+        page.wait_for_selector("#rsGo", timeout=20000); movil44.aciertos(page); body = page.inner_text("#hBody")      # v0.46-b3: primero el podio y después las tablas
         ok(tag + " resultados: podio, partidos del Tenis y tabla de estadísticas", page.locator(".mcard.tn").count() >= 2 and page.locator(".tntab").count() == 1, body[:120])
         page.locator(".mcard.tn").first.click(); page.wait_for_timeout(500)
         ok(tag + " clic en un partido: ventana con estadísticas y golpe a golpe", page.locator(".tnshots tr").count() >= 5 and page.locator(".tnpair").count() >= 1)
@@ -129,7 +129,7 @@ def scenario_dc(mobile, tourney):
             ok(tag + " el torneo acaba: pierde por no contestar (dc) y gana Ana", g["st"] == "end" and m.get("why") == "dc", (g["st"], m.get("why")))
             uid = pg["Ana"].evaluate("()=>JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid"); ok(tag + " gana Ana", m.get("w") == uid)
             page.wait_for_timeout(2500)
-            ok(tag + " resultados: «por no contestar»", "no contestar" in page.inner_text("#hBody") or page.locator(".mcard.tn").count() >= 1)
+            movil44.aciertos(page); ok(tag + " resultados: «por no contestar»", "no contestar" in page.inner_text("#hBody") or page.locator(".mcard.tn").count() >= 1)
         else:
             drive(gone, pin, pol, lambda: any("tk" in x for x in game(page, pin)["mt"].values()) or game(page, pin)["st"] == "end", maxsec=200)
             g = game(page, pin); m = [x for x in g["mt"].values() if x.get("tn")][0]

@@ -570,7 +570,7 @@ window.VDHw = function (V) {
   document.body.append(scr, alb);
   let HP = null, LN = null;      // LN: deberes abiertos con el enlace, sin cuenta
   const back = () => { const S = HP && HP.solo; stopPlay(); if (S) return S.sale(); if (LN) { LN = null; return indHome(); } if (window.STUD) STUD.openMe(); }, tBack = () => t(LN ? "lbHome" : "meBack");
-  function stopPlay() { if (!HP) return; clearTimeout(HP.tm); clearInterval(HP.clk); if (HP.off) { try { HP.off(); } catch (e) {} } if (HP.ar) HP.ar.fin(); if (HP.pista) HP.pista.fin(); K().closeChest(); $("gFlash").classList.remove("on"); if (K().vqRestoreEnv) K().vqRestoreEnv(); HP = null; }
+  function stopPlay() { if (!HP) return; clearTimeout(HP.tm); clearInterval(HP.clk); if (HP.off) { try { HP.off(); } catch (e) {} } if (HP.ar) HP.ar.fin(); if (HP.pista) HP.pista.fin(); SEQ.quita(); { const w = $("gWheel"); if (w) w.classList.remove("on"); } K().closeChest(); if (K().vqRestoreEnv) K().vqRestoreEnv(); HP = null; }
   async function mySid() { if (SM.sid) return SM.sid; if (window.STUD && STUD.mySid()) return STUD.mySid(); const m = await B.get("uidmap/" + me().uid); return m && m.sid; }
   function msgScreen(title, msg, extra) {
     show("sHw"); $("hwTop").innerHTML = "";
@@ -589,24 +589,31 @@ window.VDHw = function (V) {
       $("hwBody").querySelectorAll("[data-pg]").forEach(b => b.onclick = () => res(b.dataset.pg)); $("hwPgBack").onclick = () => res(null);
     });
   }
+  /* fallo 75: 🎾 y 🚢 contra la máquina van sin preguntas de voz, como en directo («🙈 No me reconoce · saltar» daba otra vez la misma) */
+  function saco() {
+    const qs = (HPhw() || {}).qs || [], voz = q => K().KIND(q) === "vo" || (q.t === "vq" && q.I && q.I.tipo === "voz"), hay = qs.some(q => !voz(q)), p = TN.buildPool(hay ? qs.map(q => voz(q) ? { xo: 1 } : q) : qs); if (hay) p.dx = p.d5; return p;
+  }
   function tnNew(old) {
     const c = Object.assign({}, TNDEF, (HPhw() || {}).tn || {});
     const s = TN.init(c.f, Math.random() < .5 ? 1 : 0); if (old && old.s) s.rq = (old.s.rq || []).slice();      // v0.45-b2: otro partido, otras preguntas
-    return { s, pool: TN.buildPool((HPhw() || {}).qs || []), bot: TN.mkBot(c.lv), i: 0, nx: null, over: false, note: "", np: 0, W: old ? old.W : 0, L: old ? old.L : 0, sal: rid(), menos: window.JUG && JUG._.jg && !((HPhw() || {}).ar || {}).ig ? .01 * (JUG.yo().d[0] + JUG.yo().d[3] - 2) : 0 };
+    return { s, pool: saco(), bot: TN.mkBot(c.lv), i: 0, nx: null, over: false, note: "", np: 0, W: old ? old.W : 0, L: old ? old.L : 0, sal: rid(), listo: false, v: { np: 0, g: 0, st: 0 }, menos: window.JUG && JUG._.jg && !((HPhw() || {}).ar || {}).ig ? .01 * (JUG.yo().d[0] + JUG.yo().d[3] - 2) : 0 };
   }
   const HPhw = () => (HP && HP.hw) || TH._pendingHw || null;
-  /* avanza el partido: la máquina golpea sola hasta que le toca al alumno o termina el partido */
-  function tnRun() {
-    const T = HP.tn, np0 = T.np; T.nx = null;
+  /* avanza el partido: la máquina golpea sola hasta que le toca al alumno o termina. v0.46: cada golpe se ve entero antes de seguir, y el marcador cambia al acabar */
+  async function tnRun() {
+    const P = HP, T = P.tn; T.nx = null;
     for (let g = 0; g < 500 && T.s.win === null; g++) {
       const nx = TN.next(T.s); if (nx.who === 0) { T.nx = nx; break; }
-      const bk = TN.botOk(T.bot, T.i, nx.level) && !(T.menos && RD.azar("t", T.i, T.s.np, T.sal) < T.menos); TN.apply(T.s, nx, bk, TN.botMs(T.bot, T.i)); T.i++; tnGolpe(1, nx, bk);
+      const bk = TN.botOk(T.bot, T.i, nx.level) && !(T.menos && RD.azar("t", T.i, T.s.np, T.sal) < T.menos); TN.apply(T.s, nx, bk, TN.botMs(T.bot, T.i)); T.i++; await tnVe(P, 1, nx, bk); if (HP !== P) return;
     }
-    if (T.s.np > np0 && T.s.last) T.note = T.s.last.w === 0 ? "✔ " + t("hwTnPtYou") : "✘ " + t("hwTnPtBot"); else T.note = "";
-    T.np = T.s.np; T.over = T.s.win !== null;
+    T.over = T.s.win !== null; T.listo = true;
   }
-  /* Fase 19: el golpe, en la pista. Fuerza y Resistencia: la máquina falla un poco más (1 punto por nivel) */
-  function tnGolpe(quien, nx, ok) { if (!HP || !HP.pista) return; const T = HP.tn, s = T.s, fin = s.np > (T.vp || 0) && s.last ? s.last.w : null; T.vp = s.np; HP.pista.golpe({ quien, ok, fin, ace: fin === quien && nx.j === 1, df: fin != null && fin !== quien && nx.j === 1 && nx.serve === 2, gana: fin === 0, fuerte: nx.level >= 4 }); if (fin != null) HP.pista.saca(s.srv === 0 ? 0 : 1); }
+  /* el golpe, solo y a pantalla entera (js/tenis-vista.js). Fuerza y Resistencia: la máquina falla un poco más (1 punto por nivel). Si falla quien resta (2.º golpe), es saque directo */
+  async function tnVe(P, quien, nx, ok) {
+    const T = P.tn, s = T.s, v = T.v, fin = s.np > v.np && s.last ? s.last.w : null, st = s.sets[0] + s.sets[1], ev = { quien, ok, fin, ace: fin != null && nx.j === 2, df: fin != null && nx.j === 1, fuerte: nx.level >= 4, ev: s.win !== null ? "match" : st !== v.st ? "set" : s.gameNo !== v.g ? "game" : "" };
+    v.np = s.np; v.g = s.gameNo; v.st = st; if (fin != null) T.note = fin === 0 ? "✔ " + t("hwTnPtYou") : "✘ " + t("hwTnPtBot"); else if (ok) T.note = "";
+    if (P.pista) { const p = P.pista.golpe(ev); if (fin != null) P.pista.saca(s.srv === 0 ? 0 : 1); await p; } if (HP === P) tnBar();
+  }
   function tnScore() {
     const T = HP.tn, s = T.s, k = TN.FMT[s.f].k;
     return `${esc(t("you"))} <b>${TN.ptsStr(s, 0)}–${TN.ptsStr(s, 1)}</b> ${esc(t("hwTnBot"))}${k === "s" ? ` · <b>${s.sets[0]}–${s.sets[1]}</b>` : ""} · <b>${s.g[0]}–${s.g[1]}</b>`;
@@ -614,7 +621,7 @@ window.VDHw = function (V) {
   function tnBar() {
     const T = HP.tn, el = $("hwTn"); if (!el) return; const nx = T.nx;
     const lbl = nx ? (nx.j === 1 ? t(nx.serve === 2 ? "tnServe2" : "tnServe") : nx.j === 2 ? t("tnReturn") : t("tnShotN", { n: nx.j })) + " · " + (nx.x ? "🌍" : "D" + nx.level) : "";
-    el.innerHTML = `<div class="tnbar">🎾 ${tnScore()}<span class="muted"> · ${esc(lbl)}${T.note ? " · " + esc(T.note) : ""}</span><span class="sp"></span><b id="hwClk" style="font-size:var(--t18)"></b></div>`;
+    el.innerHTML = `<div class="tnbar">🎾 ${tnScore()}<span class="muted">${lbl ? " · " + esc(lbl) : ""}${T.note ? " · " + esc(T.note) : ""}</span><span class="sp"></span><b id="hwClk" style="font-size:var(--t18)"></b></div>`;
   }
   /* 14D·b2 (D2): segundos del golpe o la pregunta contra la máquina: el de su nivel, nunca menos que el mínimo de la pregunta (motor común) */
   const dsec = nx => window.MOTOR ? MOTOR.tiempoDuelo(nx.time, HP && HP.q, HP && HP.hw && HP.hw.dtm, nx.vt) : nx.time;
@@ -626,19 +633,21 @@ window.VDHw = function (V) {
       if (left <= 0) { clearInterval(HP.clk); HP.timeout = true; HP.st.ans = null; submit(); }
     }, 250);
   }
-  function tnOver() {
+  async function tnOver() {
     const T = HP.tn, s = T.s, won = s.win === 0; if (won) T.W++; else T.L++;
-    tnBar(); $("hwFb").className = ""; $("hwFb").innerHTML = ""; if (HP.solo) return HP.solo.fin({ gana: won, linea: TN.finalStr(s) });
-    if (won) { K().confetti(); K().sfx("win"); } else K().sfx("bad");
-    $("hwBox").innerHTML = `<div class="center" style="min-height:30vh"><h1>${won ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1><p style="font-size:var(--t24)"><b>${esc(TN.finalStr(s))}</b></p>
+    tnBar(); if (HP.pista) HP.pista.ver(false); $("hwFb").className = ""; $("hwFb").innerHTML = ""; const vis = window.TNV && T.jug ? { html: `<div class="tnfin" id="tnFin"></div>`, monta: () => TNV.final($("tnFin"), T.jug, T.rival, won) } : {};
+    if (HP.solo) return HP.solo.fin(Object.assign({ gana: won, linea: TN.finalStr(s) }, vis));
+    if (won) { K().confetti(); K().sfx("win"); } else K().sfx("bad"); const P = HP;
+    if (!await SEQ.previo($("hwBox"), Object.assign({ tit: won ? "🏆 " + t("youWon") : "😔 " + t("youLost"), sub: esc(TN.finalStr(s)) }, vis)) || HP !== P) return;
+    $("hwBox").innerHTML = `<div class="center" style="min-height:30vh">${SEQ.anillo({ ok: s.st[0].hit, mal: s.st[0].sh - s.st[0].hit, tit: t("sqTuyo") })}${K().misc.tnPairStats(s, 0)}
       <p class="muted">${esc(t("hwTnRec", { w: T.W, l: T.L }))}</p><button class="btn acc" id="hwTnNew" style="font-size:var(--t18)">🎾 ${esc(t("hwTnNew"))} ➜</button></div>`;
-    $("hwTnNew").onclick = () => { if (!HP) return; HP.tn = tnNew(T); nextQ(); }; paga(won, "hwTnNew");
+    $("hwTnNew").onclick = () => { if (!HP) return; HP.tn = Object.assign(tnNew(T), { jug: T.jug, rival: T.rival }); if (HP.pista) HP.pista.saca(HP.tn.s.srv === 0 ? 0 : 1); nextQ(); }; paga(won, "hwTnNew");
   }
   /* ---- Fase 9 · Hundir la flota contra la máquina (todo en el navegador del alumno; solo se guardan sus respuestas) ----
      Se usa el mismo motor que en vivo (FL.replay) con un registro local: jugador 0 = alumno, 1 = máquina. */
   function flNew(old) {
     const c = Object.assign({}, FLDEF, (HPhw() || {}).fl || {}), size = [6, 8, 10].includes(+c.size) ? +c.size : 8;
-    const m = { a: "me", b: "bot", at: 1, st: 1, fl: { size, rep: false, pw: true, nt: false, first: Math.random() < .5 ? 1 : 0, lv: FL.mkLevels(300), pool: TN.buildPool((HPhw() || {}).qs || []), ...(old && old.r && old.r.rq ? { rq0: old.r.rq } : {}) }, bot: FL.mkBot(c.lv) };
+    const m = { a: "me", b: "bot", at: 1, st: 1, fl: { size, rep: false, pw: true, nt: false, first: Math.random() < .5 ? 1 : 0, lv: FL.mkLevels(300), pool: saco(), ...(old && old.r && old.r.rq ? { rq0: old.r.rq } : {}) }, bot: FL.mkBot(c.lv) };
     return { m, fr: [], mine: null, botF: FL.randomFleet(size, false), phase: "place", lv: c.lv, nx: null, r: null, over: false, notes: [], W: old ? old.W : 0, L: old ? old.L : 0, choice: null };
   }
   const flR = () => { const F = HP.fl; F.r = FL.replay(F.m, F.fr, Infinity); return F.r; };
@@ -649,16 +658,17 @@ window.VDHw = function (V) {
     K().flPlacer($("hwFlPl"), F.m.fl.size, false, [], ships => { if (!HP || HP.fl !== F) return; F.mine = ships; F.phase = "play"; nextQ(); });
   }
   /* la máquina juega sus turnos hasta que le toca al alumno o se acaba el partido */
-  function flRun() {
-    const F = HP.fl, size = F.m.fl.size; F.notes = [];
+  async function flRun() {      // v0.46: cada disparo de la máquina se ve en tu tablero, sin la pregunta delante
+    const P = HP, F = P.fl, size = F.m.fl.size; F.notes = []; const ve = async (tx, e) => { if (!$("hwBox")) return; $("hwBox").classList.remove("flsolo"); $("hwFb").className = ""; $("hwFb").innerHTML = ""; flBar(); $("hwBox").innerHTML = `<div class="verdict wait">🤖 ${esc(t("tnBotThinks").replace(/^🤖\s*/, ""))}</div>`;
+      const tb = e && window.ARC && $("hwFlB").querySelector(".flg.mine"); if (tb) { const L = [...tb.querySelectorAll(".flc")]; await new Promise(f => setTimeout(f, 500)); if (HP !== P) return; await ARC.canon(tb, e.c.map(c => L[c]), e.r, ""); if (HP !== P) return; } if (e) { F.fr.push(e); flR(); } flBar(); $("hwBox").innerHTML = `<div class="verdict ${e && Math.max(0, ...e.r) ? "bad" : "wait"}">${esc(tx)}</div>`; await new Promise(f => setTimeout(f, 1300)); };
     for (let g = 0; g < 400; g++) {
       const r = flR(); if (r.win !== null) break; const nx = r.nx; if (nx.who === 0) { F.nx = nx; break; }
-      if (!FL.botOk(F.m.bot, nx.k, nx.level)) { F.fr.push({ by: 1, k: nx.k, ok: 0, at: B.now() }); F.notes.push("🤖 " + t("hwFlBotMiss")); continue; }
+      if (!FL.botOk(F.m.bot, nx.k, nx.level)) { F.fr.push({ by: 1, k: nx.k, ok: 0, at: B.now() }); F.notes.push("🤖 " + t("hwFlBotMiss")); await ve("🤖 " + t("hwFlBotMiss")); if (HP !== P) return; continue; }
       const c = FL.botShot(size, F.lv, r.rec[0], r.sunk[0]), res = FL.resolve(size, F.mine, r.rec[0], [c]);
-      const e = { by: 1, k: nx.k, ok: 1, c: res.c, r: res.r, at: B.now() }; if (res.sk.length) e.sk = res.sk; F.fr.push(e);
-      const best = Math.max(0, ...res.r); F.notes.push("🤖 " + t("hwFlBotShot", { c: K().flCell(c, size), r: t(best === 2 ? "flSunkT" : best ? "flHitT" : "flWaterT") }));
+      const e = { by: 1, k: nx.k, ok: 1, c: res.c, r: res.r, at: B.now() }; if (res.sk.length) e.sk = res.sk;
+      const best = Math.max(0, ...res.r), tx = "🤖 " + t("hwFlBotShot", { c: K().flCell(c, size), r: t(best === 2 ? "flSunkT" : best ? "flHitT" : "flWaterT") }); F.notes.push(tx); await ve(tx, e); if (HP !== P) return; if (!F.fr.includes(e)) F.fr.push(e);
     }
-    const r = flR(); F.over = r.win !== null;
+    const r = flR(); F.over = r.win !== null; F.listo = true;
   }
   function flBoards(aim) {
     const F = HP.fl, r = F.r || flR(), size = F.m.fl.size, T = F.tg;
@@ -673,7 +683,7 @@ window.VDHw = function (V) {
   const flTg = (size, T) => { if (!T.sel.length) return []; if (T.pw === "m") return FL.cellsFor(size, "m", T.sel[0], T.dir) || []; if (T.pw === "d") return T.sel.slice(0, 2); return [T.sel[0]]; };
   /* tras acertar: elegir casilla (y potenciador) y disparar */
   function flAim(after) {
-    const F = HP.fl, size = F.m.fl.size; F.tg = { sel: [], pw: null, dir: 1 }; $("hwFb").className = ""; $("hwFb").innerHTML = "";
+    const F = HP.fl, size = F.m.fl.size; F.tg = { sel: [], pw: null, dir: 1 }; $("hwBox").classList.remove("flsolo"); $("hwFb").className = ""; $("hwFb").innerHTML = "";
     const draw = () => {
       if (!HP || HP.fl !== F || F.vuela) return; const r = F.r || flR(), T = F.tg, p = r.pu[0], held = p.earned > p.used;
       const cells = flTg(size, T), can = cells.length && (T.pw === "r" || (T.pw === "d" ? cells.length === 2 && cells.every(c => !r.rec[1].has(c)) : T.pw === "m" ? cells.length === 3 && cells.some(c => !r.rec[1].has(c)) : !r.rec[1].has(cells[0])));
@@ -702,11 +712,12 @@ window.VDHw = function (V) {
     };
     draw();
   }
-  function flOver() {
+  async function flOver() {
     const F = HP.fl, r = F.r || flR(), won = r.win === 0, size = F.m.fl.size; if (won) F.W++; else F.L++;
-    $("hwFb").className = ""; $("hwFb").innerHTML = ""; $("hwTn").innerHTML = ""; if ($("hwFlB")) $("hwFlB").innerHTML = ""; if (HP.solo) return HP.solo.fin({ gana: won, linea: `🎯 ${FL.pct(r.st[0].hit, r.st[0].sh)} % · ⚓ ${r.st[0].sunk}/${FL.lensOf(size).length}` });
-    if (won) { K().confetti(); K().sfx("win"); } else K().sfx("bad");
-    $("hwBox").innerHTML = `<div class="center" style="min-height:30vh"><h1>${won ? "🏆 " + esc(t("youWon")) : "😔 " + esc(t("youLost"))}</h1>
+    $("hwBox").classList.remove("flsolo"); $("hwFb").className = ""; $("hwFb").innerHTML = ""; $("hwTn").innerHTML = ""; if ($("hwFlB")) $("hwFlB").innerHTML = ""; if (HP.solo) return HP.solo.fin({ gana: won, linea: `🎯 ${FL.pct(r.st[0].hit, r.st[0].sh)} % · ⚓ ${r.st[0].sunk}/${FL.lensOf(size).length}` });
+    if (won) { K().confetti(); K().sfx("win"); } else K().sfx("bad"); const P = HP;
+    if (!await SEQ.previo($("hwBox"), { tit: won ? "🏆 " + t("youWon") : "😔 " + t("youLost"), sub: `⚓ ${r.st[0].sunk} – ${r.st[1].sunk}` }) || HP !== P) return;
+    $("hwBox").innerHTML = `<div class="center" style="min-height:30vh">${SEQ.anillo({ ok: r.st[0].qok, mal: r.st[0].turns - r.st[0].qok, tit: t("sqTuyo") })}
       <p>🎯 ${esc(t("flAim"))}: <b>${FL.pct(r.st[0].hit, r.st[0].sh)} %</b> · ⚓ ${r.st[0].sunk}/${FL.lensOf(size).length}</p>
       <div class="flboards"><div><h4>🎯 ${esc(t("hwFlBot"))}</h4>${K().flGrid(size, K().flBoardCells(size, r.rec[1], r.sunk[1], F.botF), "")}</div><div><h4>🛡 ${esc(t("flMyBoard"))}</h4>${K().flGrid(size, K().flBoardCells(size, r.rec[0], r.sunk[0], F.mine), "mine")}</div></div>
       <p class="muted">${esc(t("hwFlRec", { w: F.W, l: F.L }))}</p><button class="btn acc" id="hwFlNew" style="font-size:var(--t18)">🚢 ${esc(t("hwFlNew"))} ➜</button></div>`;
@@ -756,8 +767,9 @@ window.VDHw = function (V) {
     TH._pendingHw = hw;
     const gm = hw.game === "free" ? await chooseGame(hw) : hw.game;                  // libre elección: el alumno decide al abrir
     if (!gm) return back();
-    if (esAR(gm) || gm === "tenis" || gm === "flota") { try { await V.jugador(); if (K().GAMES[gm].jg) await V.jugadas(); ARC.sonido(K().SND); } catch (e) { console.error(e); if (esAR(gm)) return msgScreen("📡", t("arNoCarga")); } if (!scr.classList.contains("on")) return; }      // 🎾 y 🚢 sin dibujos siguen funcionando
+    if (esAR(gm) || gm === "tenis" || gm === "flota") { try { await V.jugador(); if (gm === "tenis") await V.tenis(); if (K().GAMES[gm].jg) await V.jugadas(gm); ARC.sonido(K().SND); } catch (e) { console.error(e); if (esAR(gm)) return msgScreen("📡", t("arNoCarga")); } if (!scr.classList.contains("on")) return; }      // 🎾 y 🚢 sin dibujos siguen funcionando
     if (esJG(gm) && !C.solo) { show("sHw"); $("hwTop").innerHTML = ""; V.volverEn($("hwTop"), back); await JUGADAS.previa($("hwBody"), gm, { tit: hw.title, quien: sid || "solo" }); if (!scr.classList.contains("on")) return; }
+    if (gm === "tenis" && window.TNV && !C.solo) { show("sHw"); $("hwTop").innerHTML = ""; V.volverEn($("hwTop"), back); await TNV.previa($("hwBody"), { tit: hw.title, quien: sid || "solo" }); if (!scr.classList.contains("on")) return; }      // v0.46: chica o chico, y el partido empieza al pulsar
     const pk = QG.picker(hw.qs);
     ents(ans).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-40).forEach(([, a]) => { if (hw.qs[a.k]) pk.replay(a.k, judge(hw.qs[a.k], a, hw.tc).ok); }); const rq = C.rq || [], ant = rq.length ? { W: 0, L: 0, s: { rq }, r: { rq } } : null; if (C.solo) rq.slice(-40).forEach(k => { if (hw.qs[k]) pk.replay(k, true); });
     const r = Object.assign({ cor: 0, wr: 0, pts: 0, ms: 0, n: 0, best: 0, ses: 0 }, res || {});
@@ -771,7 +783,7 @@ window.VDHw = function (V) {
     HP.off = B.on(C.due, v => { if (HP && HP.id === id && v) HP.hw.dueAt = v; });     // el profesor puede cerrar o reabrir mientras juega
     }
     $("hwBody").innerHTML = `<div id="hwQ"${HP.ar ? ` class="${HP.ar.jg ? "jgq" : "arq"}"` : ""}><div id="hwTn"></div><div id="hwAr"></div><div id="hwBox"></div><div id="hwFb"></div><div id="hwFlB"></div></div>`;
-    if (HP.ar && HP.ar.jg) jgMonta(HP, hud); else if (HP.ar) HP.ar.monta($("hwAr")); else if (HP.tn && window.ARJ) { $("hwAr").className = "arcaja artenis"; HP.pista = ARJ.pistaTenis($("hwAr"), JUG.yo(), HP.tn.ri = Object.assign(ARC.rival(id), {})); }
+    if (HP.ar && HP.ar.jg) jgMonta(HP, hud); else if (HP.ar) HP.ar.monta($("hwAr")); else if (HP.tn && window.TNV) { const T = HP.tn, quien = C.solo ? "solo" : sid || "solo"; T.jug = TNV.jugador(TNV.mio(quien), "", quien); T.rival = TNV.jugador(null, t("hwTnBot"), T.sal); HP.pista = TNV.pista(scr, () => $("hwTn"), { yo: T.jug, ri: T.rival, semilla: T.sal, snd: K().SND }); HP.pista.saca(T.s.srv === 0 ? 0 : 1); }
     hud(); nextQ();
   }
   /* 🏀 (juegos con jugadas): el marcador y la cancha; al pedir otro partido, otra vez */
@@ -785,19 +797,20 @@ window.VDHw = function (V) {
     const wp = HP.win ? pct(HP.win.filter(Boolean).length, HP.win.length) : 0, p = HP.win ? (r.done ? 100 : Math.min(100, Math.round(wp * (HP.win.length / h.goal) * 100 / h.gp))) : Math.min(100, pct(r.cor, h.goal));
     $("hwTop").innerHTML = `<div id="hud" class="hwhud"><button class="btn small" id="hwExit">← ${esc(tBack())}</button>
       <div class="hwprog big${r.done ? " done" : ""}"><div style="width:${r.done ? 100 : p}%"></div><span>${r.done ? "✔ " : ""}${HP.win ? `${wp} % / ${h.gp} % · ${esc(t("hwGpOfN", { k: HP.win.length, n: h.goal }))}` : `${r.cor}/${h.goal}`}</span></div>
-      <span>${r.pts} ${esc(t("pts"))}</span>${m > 1 ? `<span class="mult">🔥 ×${m}</span>` : ""}<span id="hwEn">${K().enHTML(HP.dp)}</span></div>
+      <span>${HP.ve != null ? HP.ve : r.pts} ${esc(t("pts"))}</span>${m > 1 ? `<span class="mult">🔥 ×${m}</span>` : ""}<span id="hwEn">${K().enHTML(HP.dp)}</span></div>
       <div class="hwtitle">${gameIco(HP.gm || h.game)} ${esc(h.title)}${HP.ar ? `<b id="hwClk" class="arclk"></b>` : ""}</div>`;
     $("hwExit").onclick = back;
   }
   function nextQ() {
     if (!HP) return; clearTimeout(HP.tm); clearInterval(HP.clk); HP.timeout = false;
     if (B.now() > HP.hw.dueAt) return closedScreen(HP.hw, HP.r);
-    if (HP.tn) { tnRun(); if (HP.tn.over) return tnOver(); HP.k = TN.qIndex(HP.tn.pool, HP.tn.s, HP.tn.nx); if (HP.k < 0) HP.k = HP.pk.next(); }
-    else if (HP.fl) { if (HP.fl.phase === "place") return flPlace(); flRun(); if (HP.fl.over) return flOver(); HP.k = HP.fl.nx.qi; if (HP.k < 0 || !HP.hw.qs[HP.k]) HP.k = HP.pk.next(); }
-    else if (HP.ar) { HP.k = HP.ar.siguiente(); if (HP.ar.over) { hud(); $("hwFb").className = ""; $("hwFb").innerHTML = ""; return HP.solo ? HP.solo.fin({ gana: HP.ar.gana(), linea: HP.ar.linea(), extra: HP.ar.extra ? HP.ar.extra() : "", tras: HP.ar.podio }) : HP.ar.final($("hwBox"), () => { if (!HP) return; if (HP.ar.jg) jgMonta(HP, hud); nextQ(); }); } if (HP.k < 0 || !HP.hw.qs[HP.k]) HP.k = HP.pk.next(); }
+    if (HP.tn && !HP.tn.listo) { const P = HP; P.busy = true; P.q = null; tnBar(); return tnRun().then(() => { if (HP === P) nextQ(); }); }
+    if (HP.tn) { HP.tn.listo = false; if (HP.tn.over) return tnOver(); if (HP.pista) HP.pista.ver(false); HP.k = TN.qIndex(HP.tn.pool, HP.tn.s, HP.tn.nx); if (HP.k < 0) HP.k = HP.pk.next(); }
+    else if (HP.fl) { if (HP.fl.phase === "place") return flPlace(); if (!HP.fl.listo) { const P = HP; P.busy = true; P.q = null; return flRun().then(() => { if (HP === P) nextQ(); }); } HP.fl.listo = false; if (HP.fl.over) return flOver(); HP.k = HP.fl.nx.qi; if (HP.k < 0 || !HP.hw.qs[HP.k]) HP.k = HP.pk.next(); }
+    else if (HP.ar) { HP.k = HP.ar.siguiente(); if (HP.ar.over) { hud(); $("hwFb").className = ""; $("hwFb").innerHTML = ""; return HP.solo ? HP.solo.fin({ gana: HP.ar.gana(), linea: HP.ar.linea(), extra: HP.ar.extra ? HP.ar.extra() : "", tras: HP.ar.podio }) : HP.ar.final($("hwBox"), () => { if (!HP) return; HP.mc = null; if (HP.ar.jg) jgMonta(HP, hud); nextQ(); }, HP.mc || { ok: 0, mal: 0 }); } if (HP.k < 0 || !HP.hw.qs[HP.k]) HP.k = HP.pk.next(); }
     else { if (HP.solo && HP.r.n >= HP.hw.goal) return HP.solo.fin({}); HP.k = HP.pk.next(); }
     HP.q = HP.hw.qs[HP.k]; HP.busy = false; HP.st = { ans: null, bins: { aguda: [], llana: [], esdrujula: [] } };
-    if (HP.dp) K().dopaPrep(HP.dp, HP.q, HP.st, HP.k);
+    if (HP.dp) K().dopaPrep(HP.dp, HP.q, HP.st, HP.k); if (HP.fl) $("hwBox").classList.add("flsolo");
     $("hwFb").className = ""; $("hwFb").innerHTML = "";
     K().renderQ($("hwBox"), HP.q, HP.st, { interactive: true, noHint: HP.hw.pistas === false, onPick: ans => { HP.st.ans = ans; submit(); } });
     qBarOff(); const jg = HP.ar && HP.ar.jg, tm = HP.q.tm || (jg ? HP.ar.limite() : 0); if (tm && !HP.tn && !HP.fl && (!HP.ar || jg)) qBarOn(tm);
@@ -824,13 +837,13 @@ window.VDHw = function (V) {
     HP.busy = true;
     clearInterval(HP.clk); qBarOff();
     const ok = K().isRight(q, given, HP.st), ms = Math.min(60000, Math.max(0, now - HP.qStart)), pw = K().powOf(HP.dp, k), r = HP.r;
-    if (HP.tn && HP.tn.nx) { const T = HP.tn; const nx = T.nx; TN.apply(T.s, nx, ok, Math.min(ms, dsec(nx) * 1000)); T.i++; T.nx = null; tnGolpe(0, nx, ok); }
+    if (HP.tn && HP.tn.nx) { const T = HP.tn; const nx = T.nx; TN.apply(T.s, nx, ok, Math.min(ms, dsec(nx) * 1000)); T.i++; T.nx = null; T.mio = nx; }
     const flHit = HP.fl && HP.fl.nx && ok; if (HP.fl && HP.fl.nx && !ok) flPush({ ok: 0, ...(HP.timeout ? { to: 1 } : {}) });
-    const racha = HP.str; if (ok) { HP.str++; r.cor++; } else { if (pw !== "shield") HP.str = 0; r.wr++; }
+    const racha = HP.str, mc = HP.mc = HP.mc || { ok: 0, mal: 0 }; mc[ok ? "ok" : "mal"]++; if (ok) { HP.str++; r.cor++; } else { if (pw !== "shield") HP.str = 0; r.wr++; }
     HP.pk.result(k, ok);
     const wm = ok && h.game === "ruleta" && K().wheelPick ? K().wheelPick() : 1;            // 14D · Ruleta: tras cada acierto, la ruleta multiplica los puntos
     const p0 = K().ptsFree(q, ok, ms, { speed: h.speed, combo: h.combo, str: HP.str, x2: pw === "x2" }), pts = p0 > 0 ? p0 * wm : p0;
-    r.pts = Math.max(0, r.pts + pts); r.ms += ms; r.n++; r.best = Math.max(r.best || 0, HP.str); r.last = now;
+    HP.ve = ok && h.game === "ruleta" ? r.pts : null; r.pts = Math.max(0, r.pts + pts); r.ms += ms; /* 🎡: los puntos cambian al pararse la ruleta */ r.n++; r.best = Math.max(r.best || 0, HP.str); r.last = now;
     const dr = HP.dp ? K().dopaAfter(HP.dp, ok, k) : {};
     if (HP.win) { HP.win.push(!!ok); if (HP.win.length > h.goal) HP.win.splice(0, HP.win.length - h.goal); }
     const reached = HP.solo ? false : HP.win ? HP.win.length >= h.goal && pct(HP.win.filter(Boolean).length, HP.win.length) >= h.gp : r.cor >= h.goal;
@@ -856,27 +869,23 @@ window.VDHw = function (V) {
       const go = () => { if (!HP) return; if (dr.fill) { hud(); K().dopaPick(HP.dp, () => { hud(); nextQ(); }); } else nextQ(); };
       if (newly) doneOverlay(go); else go();
     };
-    if (ok && (q.x || (q.t === "vq" && (q.I.expl || q.I.expl_et || q.I.expl_en || q.I.expl_ru))) && !HP.tn && !HP.fl && !HP.ar) {                          // 11C: si la ficha tiene explicación, se enseña también al acertar (14D: también la de la pieza común)
-      $("hwFb").className = "on";
-      $("hwFb").innerHTML = K().verdictHTML(q, true, given, pts, (wm > 1 ? "🎡 ×" + wm + " · " : "") + (pw === "x2" ? "✖️2 · " : "") + (h.combo && HP.str >= 3 ? "🔥 " + esc(t("streakOf", { n: HP.str })) : ""))
-        + `<button class="btn acc" id="hwNext" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
-      const b = $("hwNext"); b.onclick = () => { b.disabled = true; after(); }; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 50);
-    } else if (ok) {
-      const f = $("gFlash"); f.innerHTML = `✔ ${wm > 1 || h.game === "ruleta" ? "" : "+" + pts}${pw === "x2" ? " ✖️2" : ""}<small>${h.combo && HP.str >= 3 ? "🔥 " + esc(t("streakOf", { n: HP.str })) : esc(t("right"))}</small>`; f.classList.add("on");
-      HP.tm = setTimeout(async () => { f.classList.remove("on"); if (h.game === "ruleta" && K().spinWheelP) { await K().spinWheelP(wm, "+" + pts); if (!HP) return; } if (flHit) flAim(after); else after(); }, 650);
-    } else {
-      K().renderQ($("hwBox"), q, HP.st, { interactive: false, reveal: true });
-      $("hwFb").className = "on";
-      $("hwFb").innerHTML = K().verdictHTML(q, false, given, pts) + (dr.shield ? `<div class="verdict wait" style="font-size:var(--tx)">🛡 ${esc(t("powShieldUsed"))}</div>` : "")
-        + `<button class="btn acc" id="hwNext" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
-      if (window.SUG && !HP.timeout && !HP.lk && !HP.solo) SUG.pon($("hwFb"), { base: `hwsug/${HP.id}/${HP.sid}`, sala: HP.id, k, q, given, antes: "#hwNext" });      // 16C
-      const b = $("hwNext"); b.onclick = () => { b.disabled = true; after(); }; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 50);
-    }
+    if (HP.ar && HP.ar.sec) { const P = HP; if (await secRonda(P, ok, q, given) && HP === P) after(); return; }
+    /* v0.46: la misma secuencia que en clase (js/secuencia.js): la respuesta en la pregunta, con su franja; luego la ruleta, el golpe, el disparo o la jugada, solos; y la pregunta siguiente */
+    const P = HP, tarde = HP.timeout, sub = ok ? [h.game === "ruleta" || P.tn || P.fl || P.ar ? "" : "+" + pts, pw === "x2" ? "✖️2" : "", h.combo && HP.str >= 3 && !P.tn && !P.fl && !P.ar ? "🔥 " + esc(t("streakOf", { n: HP.str })) : ""] : [pts < 0 ? String(pts) : "", dr.shield ? "🛡 " + esc(t("powShieldUsed")) : ""];
+    const v = K().muestraResp({ q, st: HP.st, given, ok, tarde, box: $("hwBox"), fb: $("hwFb"), extra: sub.filter(Boolean).join(" · "), expl: !HP.tn && !HP.fl && !HP.ar, id: "hwNext" });
+    if (!ok && window.SUG && !tarde && !HP.lk && !HP.solo) SUG.pon($("hwFb"), { base: `hwsug/${HP.id}/${HP.sid}`, sala: HP.id, k, q, given });      // 16C
+    if (!await v || HP !== P) return; $("hwFb").className = ""; $("hwFb").innerHTML = "";
+    if (ok && h.game === "ruleta" && K().spinWheelP) { $("hwBox").innerHTML = ""; await K().spinWheelP(wm, "+" + pts); P.ve = null; if (HP !== P) return; hud(); }
+    if (P.tn && P.tn.mio) { const nx = P.tn.mio; P.tn.mio = null; await tnVe(P, 0, nx, ok); if (HP !== P) return; }
+    if (flHit) return flAim(after); after();
   }
   async function jgJuega(P, ok, q, given, racha, ms) {
-    K().renderQ($("hwBox"), q, P.st, { interactive: false, reveal: true }); $("hwFb").className = "on"; $("hwFb").innerHTML = K().verdictHTML(q, ok, given, 0, "", true);
-    if (ok) await new Promise(f => setTimeout(f, 450)); if (HP === P || IP === P) await P.ar.juega(ok, q, racha, P.str, ms);
+    K().renderQ($("hwBox"), q, P.st, { interactive: false, reveal: true }); $("hwFb").className = ""; $("hwFb").innerHTML = "";
+    P.ar.prepara(ok, q, racha, P.str, P.k); if (!await P.ar.responde(secDatos(P, ok, q, given)) || (HP !== P && IP !== P)) return; await P.ar.juega(ok, q, racha, P.str, ms);
   }
+  /* la respuesta en su franja, como en clase (js/sec-jugadas.js): ⚽ 🏀 y la tanda de penaltis (HP.ar.sec) */
+  const secDatos = (P, ok, q, given) => ({ ok, sol: ok ? "" : K().rText(q), tuya: K().tuya(q, given), nota: ok && q.t !== "vq" && QG.accentSlip(q, given) ? t("accentSlip") + " " + K().rText(q) : "", tarde: !!P.timeout || given == null });
+  async function secRonda(P, ok, q, given) { K().renderQ($("hwBox"), q, P.st, { interactive: false, reveal: true }); $("hwFb").className = ""; $("hwFb").innerHTML = ""; return await SECJ.responde(Object.assign({ en: $("hwAr"), vivo: () => HP === P || IP === P }, secDatos(P, ok, q, given))); }
   function doneOverlay(go) {
     K().confetti(); K().sfx("win");
     const c = $("gChest"); c.innerHTML = `<div class="cbox"><div style="font-size:64px">✔</div><h2>${esc(t("hwDoneT"))}</h2><p style="font-size:var(--tx)">${esc(HP.hw.gp ? t("hwDoneMsgP", { p: HP.hw.gp, n: HP.hw.goal }) : t("hwDoneMsg", { n: HP.hw.goal }))}</p>
@@ -971,7 +980,7 @@ window.VDHw = function (V) {
   async function waitHead(id, code) { for (let i = 0; i < 40; i++) { const h = (V.sets && V.sets()[id]) || {}; if (code === undefined ? true : code === null ? !h.ind : h.ind && h.ind.code === code) return; await new Promise(r => setTimeout(r, 50)); } }
   /* alumno: ?fc=CÓDIGO con kind "set" → práctica libre con el motor común (sin tiempo, sin guardar nada) */
   let IP = null;
-  function indStop() { if (!IP) return; clearTimeout(IP.tm); clearInterval(IP.clk); if (IP.ar) IP.ar.fin(); if (K().vqRestoreEnv) K().vqRestoreEnv(); IP = null; }
+  function indStop() { if (!IP) return; SEQ.quita(); clearTimeout(IP.tm); clearInterval(IP.clk); if (IP.ar) IP.ar.fin(); if (K().vqRestoreEnv) K().vqRestoreEnv(); IP = null; }
   function indHome() { indStop(); try { history.replaceState(null, "", location.pathname); } catch (e) {} V.homeOrMe(); }
   function openInd(d, code) {
     stopPlay(); indStop(); K().stopAll(); show("sHw"); $("hwTop").innerHTML = ""; V.volverEn($("hwTop"), indStop);
@@ -987,7 +996,7 @@ window.VDHw = function (V) {
   }
   /* Fase 19: la misma práctica con los juegos nuevos contra la máquina (con ayudas; sin cuenta no hay monedas) */
   async function indJuego(g, b) {
-    b.disabled = true; const jg = esJG(g); try { await V.jugador(); if (jg) await V.jugadas(); ARC.sonido(K().SND); } catch (e) { console.error(e); b.disabled = false; return toast(t("arNoCarga"), true); } if (!IP || !b.isConnected) return;
+    b.disabled = true; const jg = esJG(g); try { await V.jugador(); if (jg) await V.jugadas(g); ARC.sonido(K().SND); } catch (e) { console.error(e); b.disabled = false; return toast(t("arNoCarga"), true); } if (!IP || !b.isConnected) return;
     if (jg) {
       const P = IP; await JUGADAS.previa($("hwBody"), g, { tit: K().gameName(g).replace(/^\S+ /, "") }); if (IP !== P || !scr.classList.contains("on")) return; P.str = 0; P.ar = JUGADAS.solo(g, { lv: "med", min: 4, scr, q: () => P.q, libre: () => !P.busy, reloj: s => { if (IP === P && !$("hwQT")) indBarra(s); } });
       $("hwBody").innerHTML = `<div id="hwQ" class="jgq"><div id="hwAr"></div><div id="hwBox"></div><div id="hwFb"></div></div>`; jgMonta(P, indHud); return indNext();
@@ -1005,7 +1014,7 @@ window.VDHw = function (V) {
   }
   function indNext() {
     if (!IP) return; if (!IP.ar && IP.n > 0 && IP.n % IP.d.qs.length === 0 && !IP.roundShown) return indRound();
-    IP.roundShown = false; if (IP.ar) { IP.k = IP.ar.siguiente(); if (IP.ar.over) { $("hwFb").className = ""; $("hwFb").innerHTML = ""; indHud(); return IP.ar.final($("hwBox"), () => { if (!IP) return; if (IP.ar.jg) jgMonta(IP, indHud); indNext(); }); } if (IP.k < 0 || !IP.d.qs[IP.k]) IP.k = IP.pk.next(); } else IP.k = IP.pk.next(); IP.q = IP.d.qs[IP.k]; IP.busy = false; IP.st = { ans: null, bins: { aguda: [], llana: [], esdrujula: [] } };
+    IP.roundShown = false; if (IP.ar) { IP.k = IP.ar.siguiente(); if (IP.ar.over) { $("hwFb").className = ""; $("hwFb").innerHTML = ""; indHud(); return IP.ar.final($("hwBox"), () => { if (!IP) return; IP.mc = null; if (IP.ar.jg) jgMonta(IP, indHud); indNext(); }, IP.mc || { ok: 0, mal: 0 }); } if (IP.k < 0 || !IP.d.qs[IP.k]) IP.k = IP.pk.next(); } else IP.k = IP.pk.next(); IP.q = IP.d.qs[IP.k]; IP.busy = false; IP.st = { ans: null, bins: { aguda: [], llana: [], esdrujula: [] } };
     $("hwFb").className = ""; $("hwFb").innerHTML = "";
     const jg = IP.ar && IP.ar.jg, ay = IP.ar && !jg ? IP.ar.ayuda(IP.q, IP.st) : ""; qBarOff(); IP.t0 = jg ? B.now() : IP.t0;
     K().renderQ($("hwBox"), IP.q, IP.st, { interactive: true, onPick: ans => { IP.st.ans = ans; indSubmit(); } }); if (ay) $("hwFb").innerHTML = `<div class="arpis">${esc(ay)}</div>`; if (jg) { indHud(); if (IP.ar.limite()) indBarra(IP.ar.limite()); } else if (IP.ar) indReloj();
@@ -1014,17 +1023,15 @@ window.VDHw = function (V) {
   function indSubmit() {
     if (!IP || IP.busy || !IP.q) return; const q = IP.q, given = IP.st.ans;
     if (K().KIND(q) === "vo" && given && given.skip) { IP.busy = true; return indNext(); }
-    IP.busy = true; const ok = K().isRight(q, given, IP.st), racha = IP.str || 0; IP.pk.result(IP.k, ok); IP.n++; if (ok) IP.ok++; else IP.bad++; IP.str = ok ? racha + 1 : 0;
+    IP.busy = true; const ok = K().isRight(q, given, IP.st), racha = IP.str || 0; IP.pk.result(IP.k, ok); IP.n++; if (ok) IP.ok++; else IP.bad++; { const mc = IP.mc = IP.mc || { ok: 0, mal: 0 }; mc[ok ? "ok" : "mal"]++; } IP.str = ok ? racha + 1 : 0;
     if (IP.ar && IP.ar.jg) { const P = IP; clearInterval(P.clk); qBarOff(); indHud(); K().sfx(ok ? "ok" : "bad"); jgJuega(P, ok, q, given, racha, B.now() - (P.t0 || 0)).then(() => { if (IP === P) indNext(); }); return; }
     indHud(); K().sfx(ok ? "ok" : "bad"); const P = IP, ms = B.now() - (P.t0 || 0), sigue = async () => { if (IP !== P) return; if (P.ar) { $("hwFb").className = ""; $("hwFb").innerHTML = ""; $("hwBox").innerHTML = ""; await P.ar.tras(ok, ms, $("hwBox")); if (IP !== P) return; } indNext(); };
-    if (ok && !(q.x || (q.t === "vq" && q.I && (q.I.expl || q.I.expl_et || q.I.expl_en || q.I.expl_ru)))) { const f = $("gFlash"); f.innerHTML = `✔<small>${esc(t("right"))}</small>`; f.classList.add("on"); IP.tm = setTimeout(() => { f.classList.remove("on"); sigue(); }, 650); return; }
-    if (!ok) K().renderQ($("hwBox"), q, IP.st, { interactive: false, reveal: true });
-    $("hwFb").className = "on"; $("hwFb").innerHTML = K().verdictHTML(q, ok, given, 0) + `<button class="btn acc" id="indNx" style="margin-top:12px">${esc(t("next"))} ➜</button>`;
-    const b = $("indNx"); b.onclick = () => { b.disabled = true; sigue(); }; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 50);
+    if (P.ar && P.ar.sec) { secRonda(P, ok, q, given).then(v => { if (v) sigue(); }); return; }
+    K().muestraResp({ q, st: IP.st, given, ok, tarde: given == null, box: $("hwBox"), fb: $("hwFb"), expl: !IP.ar, id: "indNx" }).then(v => { if (v) sigue(); });
   }
   function indRound() {
     IP.roundShown = true; K().sfx("win");
-    $("hwBox").innerHTML = `<div class="card center" style="max-width:520px;margin:20px auto" id="indRound"><h1>🏁 ${esc(t("indDoneT"))}</h1><p style="font-size:var(--t24)">${esc(t("indScore", { ok: IP.ok, bad: IP.bad }))}</p>
+    $("hwBox").innerHTML = `<div class="card center" style="max-width:520px;margin:20px auto" id="indRound"><h1>🏁 ${esc(t("indDoneT"))}</h1>${SEQ.anillo({ ok: IP.ok, mal: IP.bad, tit: t("sqTuyo") })}
       <div class="row c"><button class="btn" id="indR0">✕ ${esc(t("indEnd"))}</button><button class="btn acc" id="indR1">↻ ${esc(t("indAgain"))}</button></div></div>`; $("hwFb").innerHTML = "";
     $("indR0").onclick = indHome; $("indR1").onclick = () => { IP.ok = 0; IP.bad = 0; IP.n = 0; indHud(); indNext(); };
   }

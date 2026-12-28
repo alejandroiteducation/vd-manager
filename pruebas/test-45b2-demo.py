@@ -26,13 +26,17 @@ def rueda(page, pin, S, prob, secs, hasta=None, quien=None):
             if sigue(pg): continue
             if contesta(pg, prob[i](n[i]), "#qBox"): n[i] += 1
         if page.locator("#dBtns .btn.acc").count() and "Siguiente" in page.locator("#dBtns").inner_text() and not any(pg.locator("#gChest.on").count() for pg in S):
-            page.wait_for_timeout(1200)
+            page.wait_for_timeout(3300)      # v0.46-b3: primero la respuesta (1,5 s), luego la jugada y luego la caja
             if any(pg.locator("#gChest.on").count() for pg in S): continue
             try: page.locator("#dBtns .btn.acc").first.click(timeout=800)
             except Exception: pass
         page.wait_for_timeout(100)
         if room_game(page, pin).get("st") == "end" or (hasta and hasta()): break
     return n, vis
+def listo(S):
+    """que no quede ninguna jugada ni caja a medias: los puntos y la munición cambian al acabar la jugada (v0.46-b3)"""
+    t0 = time.time()
+    while time.time() - t0 < 15 and any(pg.evaluate("(()=>{const p=GM._ps();return !!p&&!p.over&&(!p.q||p.busy)})()") for pg in S): [caja(pg) for pg in S]; S[0].wait_for_timeout(150)
 def sorteo(S, tabla, quien="elige"):
     """en la prueba, la caja que toca: la tabla de ese navegador solo tiene esa"""
     for pg in S: pg.evaluate("(T)=>{const p=GM._ps();if(p&&p.ar&&p.ar.robos)p.ar.robos.tabla=T}", tabla)
@@ -85,10 +89,11 @@ def e_robos(p, mob, tag):
 
     # 🧟 zombis: munición, robar la mitad y lanzarla
     b, page, pin, S = abre(p, mob, tag, "zombies", "boss", 3, 0); page.click("#hStart"); [x.wait_for_function("GM._ps()&&GM._ps().ar", timeout=20000) for x in S]; sorteo(S[:1], [["mh", 100]]); sorteo(S[1:], [["vacia", 100]]); ok(tag + " 🧟 empieza sin munición y sin poder lanzar", "0 🍅" in S[0].inner_text("#arAl .arbar") and S[0].locator("[data-lanza]").is_disabled())
-    n, vis = rueda(page, pin, S, [lambda k: True, lambda k: True, lambda k: k % 2 == 0], 60, robado, "Berta"); S[1].wait_for_timeout(500); sc = scs(page, pin); f = [x for x in avisos(page, pin) if "le roba" in x]; m = re.search(r"roba (\d+) 🍅", f[0]) if f else None
+    n, vis = rueda(page, pin, S, [lambda k: True, lambda k: True, lambda k: k % 2 == 0], 60, robado, "Berta"); listo(S); S[1].wait_for_timeout(500); sc = scs(page, pin); f = [x for x in avisos(page, pin) if "le roba" in x]; m = re.search(r"roba (\d+) 🍅", f[0]) if f else None
     ok(tag + " 🧟 una por acierto, y robar la mitad", m and sc["Ana"]["mu"] == sc["Ana"]["cor"] + int(m.group(1)) and sc["Berta"]["mu"] == sc["Berta"]["cor"] - int(m.group(1)), (f, {k: (v["cor"], v.get("mu")) for k, v in sc.items()}))
-    mu, dm, pt = S[0].evaluate("()=>{const p=GM._ps();return [p.mu,p.dmg,p.score]}"); t0 = time.time()
+    t0 = time.time()
     while time.time() - t0 < 20 and caja(S[0]): S[0].wait_for_timeout(200)
+    listo(S); mu, dm, pt = S[0].evaluate("()=>{const p=GM._ps();return [p.mu,p.dmg,p.score]}")
     S[0].evaluate("()=>{const p=GM._ps();}"); S[0].locator("[data-lanza]").click(); S[0].wait_for_timeout(500); mu2, dm2, pt2 = S[0].evaluate("()=>{const p=GM._ps();return [p.mu,p.dmg,p.score]}"); esp = round(mu * 40 * (2 if mu >= 10 else 1.5 if mu >= 5 else 1)); ok(tag + " 🧟 lanzar: gasta todo y es daño y puntos", mu >= 3 and mu2 == 0 and dm2 - dm in (esp, round(esp / 2)) and pt2 - pt == dm2 - dm, (mu, mu2, dm, dm2, esp)); ok(tag + " 🧟 la pizarra lo cuenta", any("lanza" in x for x in avisos(page, pin)), avisos(page, pin)[-4:])
     S[0].wait_for_timeout(1500); x = S[0].evaluate(MEDIDAS, "#arAl .arbar"); ok(tag + " 🧟 medidas y contraste de la munición", x == [], x[:5]); ok(tag + " 🧟 la barra de munición cabe", S[0].evaluate("(()=>{const b=document.querySelector('.armun');return b.scrollWidth<=b.clientWidth+1})()"))
     S[0].screenshot(path=f"/tmp/t45b2_{tag}_zombis.png"); b.close()
@@ -165,7 +170,7 @@ def e_tabla(p, mob, tag):
       const c=d.querySelector('.tb-c.m-img'),q=c.getBoundingClientRect(),e=k=>c.dispatchEvent(new PointerEvent(k,{pointerId:1,bubbles:true,clientX:q.left+9,clientY:q.top+9}));e('pointerdown');e('pointerup');const z=d.querySelector('.tb-zoom'),v=[!z.hidden,!!z.querySelector('img'),z.innerText.trim()];z.click();v.push(z.hidden);a.destruir();d.remove();return v}"""); ok(tag + " 55 · tocar una imagen la amplía, sin decir la palabra, y se cierra", r == [True, True, "", True], r); b.close()
 
 # ------------------------------------------------------------------ ▶ Solo
-SOLOS = ["classic", "ruleta", "futbol", "basket", "tenis", "atletismo", "flota", "invasion", "zombies", "mercado"]
+SOLOS = ["classic", "ruleta", "gol", "basket", "futbol", "tenis", "atletismo", "flota", "invasion", "zombies", "mercado"]
 def solo_abre(page, i=0):
     page.locator("[data-nav=banks]:visible").first.click(); page.wait_for_timeout(400); page.locator("[data-smore]:visible").nth(i).click(); page.wait_for_timeout(300)
 def flota(pg):
@@ -184,14 +189,14 @@ def flota(pg):
 def e_solo(p, mob, tag):
     b, ctx = newctx(p, mob); comoweb(ctx); page = newpage(ctx, tag); login(page); solo_abre(page); me = page.inner_text("#menu")
     ok(tag + " ⋯ del set: «▶ Solo» en el sitio de «👤 Individual»", "Solo" in me and "Individual" not in me, me); page.locator("#menu button", has_text="Solo").first.click(); page.wait_for_selector("[data-soj]", timeout=15000); page.wait_for_timeout(500)
-    ok(tag + " 59 · como en la web publicada, sin window.VDM", page.evaluate("typeof window.VDM") == "undefined"); ok(tag + " los diez juegos con máquina, sin Pick a Box", page.eval_on_selector_all("[data-soj]", "e=>e.map(x=>x.dataset.soj)") == SOLOS); malas = []
+    ok(tag + " 59 · como en la web publicada, sin window.VDM", page.evaluate("typeof window.VDM") == "undefined"); ok(tag + " los once juegos con máquina, sin Pick a Box", page.eval_on_selector_all("[data-soj]", "e=>e.map(x=>x.dataset.soj)") == SOLOS); malas = []
     antes = json.dumps(db(page), sort_keys=True)
     for g in SOLOS:
         page.click(f"[data-soj={g}]"); page.wait_for_timeout(250); tx = page.inner_text("#soFicha"); malas += re.findall(r"\b(?:so[A-Z]\w*|ar[A-Z]\w+|gm_\w+)", tx)
         if page.locator(f"[data-soj={g}]").get_attribute("aria-pressed") != "true" or not page.locator("#soGo").count(): malas.append(g)
     ok(tag + " la ficha de cada juego, sin claves sueltas", not malas, malas); d = page.evaluate(MEDIDAS, ".solo"); ok(tag + " parrilla: tamaños, letra y contraste", not d, d[:6]); ok(tag + " sin barra horizontal", page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     page.screenshot(path=f"/tmp/solo-{tag[0]}-parrilla.png"); finales = []
-    for g, largo in (("classic", 10), ("futbol", 3), ("basket", 2), ("atletismo", 0), ("invasion", 0), ("mercado", 0), ("tenis", "g1"), ("flota", 6)) if not mob else (("ruleta", 10), ("futbol", 3), ("zombies", 0)):
+    for g, largo in (("classic", 10), ("futbol", 3), ("basket", 2), ("gol", 2), ("atletismo", 0), ("invasion", 0), ("mercado", 0), ("tenis", "g1"), ("flota", 6)) if not mob else (("ruleta", 10), ("futbol", 3), ("zombies", 0)):
         page.click(f"[data-soj={g}]"); page.wait_for_timeout(150)
         if largo: page.click(f"[data-sol='{largo}']"); page.wait_for_timeout(100)
         if page.locator("[data-solv=easy]").count(): page.click("[data-solv=easy]")
@@ -214,8 +219,9 @@ def e_solo(p, mob, tag):
                 elif time.time() - desde > 2.5: page.evaluate("HW._test.pon(null)"); page.wait_for_timeout(150); continue
                 if contesta(page, page.evaluate("HW._test.play().r.n") % 5 != 3, "#hwBox"): page.wait_for_timeout(60); continue
             page.wait_for_timeout(120)
-        if not page.locator("#soOtra").count(): page.evaluate("document.getElementById('soFin').click()"); page.wait_for_selector("#soOtra", timeout=4000)
-        S_ = page.evaluate("(()=>{const p=SOLO._s(),q=p.con[p.k]||[];return new Set(q.map((x,i)=>x.ik||x.ck||'#'+i)).size})()"); W = page.evaluate("(()=>{const h=SOLO._s().hp;return h.rq.map(k=>h.hw.qs[k].ik||h.hw.qs[k].ck||'#'+k)})()"); bien = page.evaluate("SOLO._s().hp.log.map(x=>!!x.ok)"); n = len(W); dist = min([j - i for i in range(len(W)) for j in range(i + 1, len(W)) if W[i] == W[j] and (g not in ('classic', 'ruleta', 'basket') or bien[i])] or [99]); tx = page.inner_text(".solfin"); finales.append((g, n, dist, S_))
+        if not page.locator("#soOtra").count(): page.evaluate("document.getElementById('soFin').click()"); page.wait_for_selector("#soOtra, #sqGo", timeout=4000, state="attached")
+        aciertos(page); page.wait_for_selector("#soOtra:visible", timeout=8000)      # v0.46-b3: primero el resultado y luego el %
+        S_ = page.evaluate("(()=>{const p=SOLO._s(),q=p.con[p.k]||[];return new Set(q.map((x,i)=>x.ik||x.ck||'#'+i)).size})()"); W = page.evaluate("(()=>{const h=SOLO._s().hp;return h.rq.map(k=>h.hw.qs[k].ik||h.hw.qs[k].ck||'#'+k)})()"); bien = page.evaluate("SOLO._s().hp.log.map(x=>!!x.ok)"); n = len(W); dist = min([j - i for i in range(len(W)) for j in range(i + 1, len(W)) if W[i] == W[j] and (g not in ('classic', 'ruleta', 'basket', 'gol') or bien[i])] or [99]); tx = page.locator(".solfin:visible").inner_text(); finales.append((g, n, dist, S_))
         ok(f"{tag} {g}: se juega y acaba con el % y el repaso ({n} preguntas)", n >= 3 and "%" in tx and re.search(r"\d+ de \d+ aciertos", tx) and page.locator(".solrep .arow").count() == n and not re.findall(r"\bso[A-Z]\w*|\bar[A-Z]\w+", tx), (n, tx[:200]))
         ok(f"{tag} {g}: ninguna palabra vuelve hasta que han salido casi todas (fallo 56)", dist >= min(S_, 13) - 2, (dist, S_, W[:20]))
         if g == "flota": f = page.evaluate("(()=>{const h=SOLO._s().hp;return [h.fl.fr.filter(e=>e.by===0&&e.ok).length,h.r.cor]})()"); ok(tag + " 58 · 🚢 un acierto, un solo disparo, aunque se toque el tablero mientras vuela", f[0] <= f[1], f)
@@ -225,7 +231,7 @@ def e_solo(p, mob, tag):
         else: page.click("#soCambia"); page.wait_for_selector("[data-soj]")
     ok(tag + " no ha escrito nada en la base", json.dumps(db(page), sort_keys=True) == antes)
     # «Atrás» del navegador: de la partida a los juegos y de los juegos al panel
-    page.click("[data-soj=classic]"); page.click("#soGo"); page.wait_for_selector("#hwQ"); page.wait_for_timeout(400); page.go_back(); page.wait_for_timeout(500); a = page.locator("[data-soj]").count(); page.go_back(); page.wait_for_timeout(600); ok(tag + " «Atrás»: partida → juegos → panel", a == 10 and page.locator("#sDash.on").count() == 1 and not page.evaluate("SOLO.on()"), a)
+    page.click("[data-soj=classic]"); page.click("#soGo"); page.wait_for_selector("#hwQ"); page.wait_for_timeout(400); page.go_back(); page.wait_for_timeout(500); a = page.locator("[data-soj]").count(); page.go_back(); page.wait_for_timeout(600); ok(tag + " «Atrás»: partida → juegos → panel", a == 11 and page.locator("#sDash.on").count() == 1 and not page.evaluate("SOLO.on()"), a)
     # el enlace para los alumnos está dentro; estonio e inglés sin claves sueltas
     solo_abre(page); page.locator("#menu button", has_text="Solo").first.click(); page.wait_for_selector("#soLink"); page.click("#soLink"); page.wait_for_selector("#indBox"); ok(tag + " 🔗 el enlace de práctica, dentro de Solo", "enlace" in page.inner_text("#modal.on").lower()); page.keyboard.press("Escape"); page.wait_for_timeout(300)
     for l in ("et", "en"): page.evaluate("(l)=>{const s=document.getElementById('lang');s.value=l;s.onchange({target:s})}", l); page.wait_for_timeout(300); tx = page.inner_text(".solo"); ok(f"{tag} en {l}, sin claves sueltas ni español", not re.findall(r"\bso[A-Z]\w*", tx) and "Elige" not in tx and "No se guarda" not in tx, tx[:300])

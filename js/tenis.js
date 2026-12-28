@@ -22,7 +22,10 @@
   const TIME = [7, 10, 13, 16, 20];                       // segundos por golpe según el nivel D1–D5 (el golpe de otros sets, 20)
   const FAT = { rate: 0.08, every: 2, keep: 0.5, floor: 0.2, maxBase: 3, cap: 3.5 };   // cansancio: +rate por golpe contestado; cada `every` juegos se queda en `keep` (nunca por debajo de `floor`)
   const BOTP = { easy: [0.90, 0.75, 0.55, 0.35, 0.20], med: [0.95, 0.85, 0.70, 0.55, 0.40], hard: [0.98, 0.93, 0.87, 0.80, 0.70] };   // % de acierto de la máquina por D
-  const PAUSE = 1500, PAUSE_BAD = 3000;                                      // ms entre un golpe y el siguiente (para ver el resultado)
+  /* v0.46 · entre un golpe y el siguiente: primero la respuesta (1,5 s tras un acierto, 4 s tras un fallo; Alejandro, 28/12) y después el golpe, solo y a pantalla entera, lo que dura su animación (js/tenis-cine.js) y un poco más */
+  const PAUSE = 1500, PAUSE_BAD = 4000, CINE = { saque: 1500, golpe: 1150, fuerte: 1650, falta: 2000, ace: 2300, fallo: 2800, doble: 3150, partido: 300 };
+  /* cuánto dura el golpe. esp = ya ha salido el golpe especial en este punto (sale uno como mucho) */
+  const cine = (nx, ok, esp, fin) => (ok ? nx.j === 1 ? CINE.saque : nx.level >= 4 && !esp ? CINE.fuerte : CINE.golpe : nx.j === 1 ? (nx.serve === 1 ? CINE.falta : CINE.doble) : nx.j === 2 ? CINE.ace : CINE.fallo) + (fin ? CINE.partido : 0);
   const LONG = 7;                                          // a partir de este golpe, preguntas de otros sets
   const GOLD = 3;                                          // tras 3 «iguales», punto de oro
   const POOL_N = 40;                                       // preguntas por nivel en la reserva de cada partido
@@ -117,6 +120,8 @@
     if (s.p[w] >= 4 && s.p[w] - s.p[o] >= 2) return gameWon(s, w);
     if (s.p[0] === s.p[1] && s.p[0] >= 3) { s.deuces++; s.golden = s.deuces >= GOLD; }
   }
+  /* lo que enseña el marcador, tal como está ahora */
+  const foto = s => ({ f: s.f, srv: s.srv, p: s.p.slice(), g: s.g.slice(), sets: s.sets.slice(), setsLog: s.setsLog.map(x => x.slice()), tb: s.tb, golden: s.golden, sdn: s.sdn, win: s.win });
   /* aplica el resultado del golpe nx (ok / fallo, ms) */
   function apply(s, nx, ok, ms) {
     const p = nx.who, o = other(p), st = s.st[p];
@@ -176,7 +181,7 @@
   /* m = {a, b, at, tn:{f, first, pool, ...}, bot?:{lv, u, v}}; md = md[id] (respuestas de los jugadores). Devuelve {s, nx, i, avail, wait}
      avail = hora en que quedó disponible el golpe siguiente; wait = {who, eta} si falta la respuesta de la máquina. */
   function replay(m, md, now) {
-    const s = init(m.tn.f, m.tn.first), pool = m.tn.pool; let i = 0, avail = m.at, wait = null; md = md || {};
+    const s = init(m.tn.f, m.tn.first), pool = m.tn.pool; let i = 0, avail = m.at, wait = null, esp = false, antes = null; md = md || {};
     const uids = [m.a, m.b], hist = [], TR = trList(m), used = new Set();
     for (let guard = 0; guard < 4000 && s.win === null; guard++) {
       const used0 = new Set(used), nx = withFx(next(s), TR, used, i), uid = uids[nx.who]; let r;
@@ -188,17 +193,18 @@
       } else r = (md[uid] || {})[i];
       if (!r) { used.clear(); used0.forEach(x => used.add(x)); break; }          // el golpe que falta se vuelve a calcular abajo (con sus troleadas)
       const qi = qIndex(pool, s, nx), np0 = s.np, g0 = s.gameNo, st0 = s.sets[0] + s.sets[1], wasFault = nx.j === 1 && nx.serve === 1 && !r.ok;
-      apply(s, nx, !!r.ok, r.ms);
+      antes = foto(s); apply(s, nx, !!r.ok, r.ms);
       if (m.tn.dl && s.win === null && s.np !== np0) {            // límite de tiempo (torneos): al acabar el punto en curso decide quien va por delante; si empatan, el siguiente punto decide
         if (s.sdn) { s.win = s.last.w; s.lim = 2; }
         else if ((r.at || 0) >= m.tn.dl) { const l = ahead(s); if (l !== null) { s.win = l; s.lim = 1; } else s.sdn = 1; }
       }
       let ev = ""; if (s.win !== null) ev = "match"; else if (s.sets[0] + s.sets[1] !== st0) ev = "set"; else if (s.gameNo !== g0) ev = "game"; else if (s.np !== np0) ev = "point";
       hist.push({ nx, qi, r, ev, pw: s.np !== np0 ? s.last.w : null, fault: wasFault, ace: s.np !== np0 && nx.j === 2 && !r.ok, df: s.np !== np0 && nx.j === 1 && !r.ok });
-      avail = (r.at || avail) + (r.ok ? PAUSE : PAUSE_BAD); i++;                  // v0.39-b3: tras un fallo, 3 s para ver la respuesta correcta
+      const h = hist[hist.length - 1]; h.t1 = (r.at || avail) + (r.ok ? PAUSE : PAUSE_BAD); h.srv = s.srv; avail = h.t1 + cine(nx, !!r.ok, esp, s.win !== null); i++;      // t1: acaba la respuesta y empieza el golpe; avail: la pregunta siguiente
+      esp = s.np !== np0 ? false : esp || (!!r.ok && nx.j > 1 && nx.level >= 4);
     }
     const nx = withFx(next(s), TR, used, i);
-    return { s, nx, qi: nx ? qIndex(pool, s, nx) : -1, i, avail, wait, hist };
+    return { s, nx, qi: nx ? qIndex(pool, s, nx) : -1, i, avail, wait, hist, antes };      // antes: el marcador de antes del último golpe (el nuevo sale cuando acaba la animación)
   }
 
   /* ---------- reserva de preguntas de un partido ---------- */
@@ -252,6 +258,6 @@
   }
   const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 
-  const TN = { tkOn, PAUSE_BAD, TROLLS, trList, FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, elige, RQ, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
+  const TN = { cine, CINE, foto, tkOn, PAUSE_BAD, TROLLS, trList, FMT, FMT_ORDER, DT, TIME, FAT, BOTP, PAUSE, LONG, GOLD, POOL_N, levelOf, init, next, qIndex, elige, RQ, apply, replay, buildPool, levelsIn, mkBot, botMs, botOk, botGiven, ptsStr, setsStr, finalStr, leader, ahead, pct, mkStats };
   if (typeof module !== "undefined" && module.exports) module.exports = TN; else root.TN = TN;
 })(typeof window !== "undefined" ? window : globalThis);

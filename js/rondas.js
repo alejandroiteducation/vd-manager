@@ -17,7 +17,7 @@
   const dz = d => { const a = Array.isArray(d) ? d : d ? Object.values(d) : EQ; return [0, 1, 2, 3].map(i => clamp(Math.round(+a[i]) || 1, 1, TOPE)); };
   const EF = { imp: .04, pista: .06, tiempo: .05, eng0: 3, eng: 1.6, tap: .42, tapD: .01, pasa: .02, verde2: .34, verde3: .22, verdeA: .012, racha: .1, turbo: .02, mega: .04, olfato: .02, seguro: .08, cansa: .06 };
   const conTiempo = (sec, d) => sec * (1 + EF.tiempo * (dz(d)[1] - 1));
-  const TIME = [7, 10, 13, 16, 20], ELEGIR = 9000, PAUSA = 4600, TOPE_R = 60;
+  const TIME = [7, 10, 13, 16, 20], ELEGIR = 9000, PAUSA = 4600, TOPE_R = 60, ANIMA = 4700;      // ANIMA: lo que dura la cinemática más larga de la tanda, con margen
   const LV = { fut: { 3: [2, 3, 4], 5: [2, 2, 3, 4, 5] }, bas: [2, 3, 2, 4, 3, 5] };
   const lado = z => z < 2 ? 0 : z === 2 ? 1 : 2;
 
@@ -77,12 +77,14 @@
       const nx = next(s); if (!nx) break; const qi = qIndex(m.rd.pool, s, nx);
       const E = U.map((u, j) => { const tk = m.tk && m.tk[u]; if (u === "bot" || TN.tkOn(tk, nx.i)) { const e = deBot(u === "bot" ? m.bot : tk, s, nx, j); e.at = avail + e.ms + 1200; return e.at <= now ? e : null; } return (md[u] || {})[nx.i] || null; });
       if (!E[0] || !E[1]) { r = { nx, qi, done: [!!E[0], !!E[1]] }; break; }
-      const at = Math.max(avail, E[0].at || 0, E[1].at || 0), ev = aplica(s, nx, E, qi); hist.push({ nx, qi, E, ev, at, avail }); avail = at + PAUSA;
+      const at = Math.max(avail, E[0].at || 0, E[1].at || 0), ev = aplica(s, nx, E, qi);
+      /* secuencia (28/12): primero cada uno lee su respuesta (4 s quien falla; quien acierta, 1,5 s) y luego sale la jugada. Sale de los datos: igual en todos los móviles */
+      const lee = Math.max(1500, ...E.map(e => e.bot ? 0 : (e.at || at) + (e.ok ? 1500 : 4000) - at)); hist.push({ nx, qi, E, ev, at, avail, lee }); avail = at + (s.k === "fut" ? lee + ANIMA : PAUSA);
       if (s.win === null && m.rd.dl && at > m.rd.dl && s.i % 2 === 0 && s.g[0] !== s.g[1]) { s.win = lider(s); s.lim = true; }
     }
     return Object.assign({ s, hist, i: s.i, avail, nx: null, qi: -1, done: [false, false] }, r || {});
   }
-  const RD = { azar, EQ, dz, EF, conTiempo, TIME, ELEGIR, PAUSA, lado, init, next, qIndex, aplica, lider, deBot, replay, pct: (a, b) => b ? Math.round(100 * a / b) : 0 };
+  const RD = { azar, EQ, dz, EF, conTiempo, TIME, ELEGIR, PAUSA, ANIMA, lado, init, next, qIndex, aplica, lider, deBot, replay, pct: (a, b) => b ? Math.round(100 * a / b) : 0 };
 
   /* ===== Atletismo contra tres corredores: 10 tramos; acertar es una zancada; en menos de 3 s, turbo ===== */
   const CR = {

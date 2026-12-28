@@ -107,16 +107,15 @@ def run():
                     try: s.wait_for_function("(c) => GM._ps().cor !== c[0] || GM._ps().wr !== c[1]", arg=c0, timeout=6000)
                     except Exception: pass
                     s.wait_for_timeout(250)
-                    if s.evaluate("GM._ps().cor") != c0[0]: return "¡Correcto! " + s.evaluate("document.querySelector('#gFlash').textContent")      # el aviso queda en #gFlash
-                    try: s.wait_for_function("document.querySelector('#qFeedback').innerText.trim().length > 0", timeout=3000)
-                    except Exception: pass
-                    return s.inner_text("#qFeedback")
+                    try: s.wait_for_selector(".sqfr", timeout=3000)      # v0.46-b3: el veredicto y los avisos, en la franja; la solución, debajo de la pregunta
+                    except Exception: return ""
+                    return s.inner_text(".sqfr") + " · " + s.inner_text("#qFeedback")
                 answer(s, q, True); s.wait_for_timeout(700)
                 if vis(s, "#qNext"): s.click("#qNext")
                 nextq(s)
             return ""
         def nextq(s):
-            if vis(s, "#qNext"): s.wait_for_timeout(1600); s.click("#qNext")
+            if vis(s, "#qNext"): s.click("#qNext")
             try: s.wait_for_function("GM._ps() && !GM._ps().busy", timeout=6000)
             except Exception: pass
             s.wait_for_timeout(400)

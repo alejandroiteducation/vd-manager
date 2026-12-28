@@ -117,7 +117,7 @@ function play(s, seq) {            // seq: lista de "gana punto el jugador X": 0
   const m = { a: "u1", b: "u2", at: 1000, tn: { f: "g1", first: 0 } };
   const md = { u1: { 0: { ok: true, ms: 900, at: 3000 } }, u2: { 1: { ok: false, ms: 900, at: 5000 } } };
   const r = TN.replay(m, md, 9e9);
-  T(r.i === 2 && r.s.st[0].ace === 1 && r.s.p[0] === 1 && r.nx.who === 0 && r.avail === 5000 + TN.PAUSE_BAD, "replay: ace y siguiente golpe (i=" + r.i + ")");
+  T(r.i === 2 && r.s.st[0].ace === 1 && r.s.p[0] === 1 && r.nx.who === 0 && r.avail === 5000 + TN.PAUSE_BAD + TN.CINE.ace, "replay: ace y siguiente golpe (i=" + r.i + ")");
   const r2 = TN.replay(m, { u1: {} }, 9e9); T(r2.i === 0 && r2.nx.who === 0, "replay: sin respuestas, espera al que saca");
   const mb = { a: "u1", b: "bot", at: 1000, tn: { f: "g1", first: 1 }, bot: TN.mkBot("hard") };   // saca la máquina
   const r3 = TN.replay(mb, {}, 1000 + 500); T(r3.i === 0 && r3.wait && r3.wait.who === 1, "la máquina aún no ha contestado: wait");

@@ -125,7 +125,7 @@ def gameflow(mobile, rit, tmode):
             ok(tag+" barra de cuenta atrás de la pregunta"+(" ausente" if tmode=="none" else ""), (has==1) if tmode!="none" else has==0, has)
             if tmode!="none":
                 lim=exp.copy().pop(); p2.wait_for_timeout(int(lim*1000)+700)
-                ok(tag+" al agotarse: fallo con solución", p2.locator("#qFeedback .verdict.bad").count()==1 and "tiempo" in p2.inner_text("#qFeedback").lower()+p2.inner_text("#toasts").lower() or p2.locator("#qFeedback .verdict.bad").count()==1, p2.inner_text("#qFeedback"))
+                ok(tag+" al agotarse: fallo con solución", p2.locator(".sqfr.mal:visible").count()==1 and "tiempo" in p2.inner_text(".sqfr").lower() and p2.locator("#qBox .good, #qFeedback .sol").count()>=1, p2.inner_text("#qFeedback"))
                 sc=p2.evaluate("(()=>{const e=document.querySelector('#hud');return e?e.innerText:''})()")
                 p2.wait_for_timeout(1700)                                         # b3: tras un fallo con solución, «Continuar ▶» (o sola a los 12 s)
                 if p2.locator("#qNext").count() and p2.locator("#qNext").is_visible(): p2.click("#qNext")

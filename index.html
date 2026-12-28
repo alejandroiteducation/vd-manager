@@ -55,6 +55,7 @@
 <script src="i18n/s43b12.js"></script>
 <script src="i18n/s43b2.js"></script>
 <script src="i18n/s44b1.js"></script>
+<script src="i18n/s46q.js"></script>
 <script src="i18n/en-ui.js"></script>
 <script src="js/orden.js"></script>
 <script src="js/portadas.js"></script>
@@ -73,6 +74,7 @@
 <script src="js/tenis.js"></script>
 <script src="js/flota.js"></script>
 <script src="js/mando.js"></script>
+<script src="js/secuencia.js"></script>
 <script src="js/game.js"></script>
 <script src="js/students.js"></script>
 <script src="js/flash.js"></script>
@@ -116,6 +118,7 @@
 <link rel="stylesheet" href="css/tema.css">
 <link rel="stylesheet" href="css/letra.css">
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/secuencia.css">
 <link rel="stylesheet" href="css/stu.css">
 <link rel="stylesheet" href="css/frame.css">
 <link rel="stylesheet" href="css/vlib.css">
@@ -743,8 +746,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "115265805764",
   appId: "1:115265805764:web:04f8fe327efbb81f2ed891"
 };
-const APP_VERSION = "0.46-b2";
-const APP_BUILD = "3cf8a74";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
+const APP_VERSION = "0.46-b3";
+const APP_BUILD = "2eb770d";                                                  // 14D·b2 (AUD-025): sello de los archivos (pruebas/sello.py --escribir; comprobar.py lo verifica)
 const APP_TEST = /-b\d+(\.\d+)?$/.test(APP_VERSION);                            // versión de bloque = 🧪 prueba (no es la definitiva)
 
 /* ===================== Utilidades ===================== */
@@ -5112,8 +5115,10 @@ const VDM = {
   navPush: x => navPush(x), navReplace: () => navReplace(), bankPath: b => { const p = bfPath(bankFolder(b)).map(x => x.name).join(" › "); return p || catName(b.cat); },
   getImg, conCabecera, hasImg: id => !!(imgs && imgs[id]), imgsReady: () => IMGS_OK, autoImg: es => imgsAuto(es)[0] || "",
   banks: () => banks || {}, catName: id => catName(id), room: () => room, roomPin: () => roomPin, groups: () => sortedGroups(), openRoom: gid => openRoom(gid),
-  carga: cargaJs, arcade: () => window.ARJ ? Promise.resolve() : (window.VDC = VDM, cargaJs("css/arcade.css", "i18n/s45.js", "js/rondas.js", "js/mercado.js", "js/arcade.js", "js/jugador.js", "js/juegos.js")),      // Fase 19: juegos nuevos, «Mi jugador» y tienda
-  jugadas: () => cargaJs("css/jugadas.css", "i18n/s46.js", "js/bask-cine.js", "js/bask-son.js", "js/basket.js", "js/jugadas.js"),      // v0.46: 🏀 Baloncesto (juegos con jugadas)
+  carga: cargaJs, arcade: () => window.ARJ ? Promise.resolve() : (window.VDC = VDM, cargaJs("css/arcade.css", "i18n/s45.js", "js/rondas.js", "js/mercado.js", "js/arcade.js", "js/jugador.js", "js/juegos.js", "css/sec-jugadas.css", "i18n/s46g.js", "js/sec-jugadas.js", "js/tanda.js")),      // Fase 19: juegos nuevos, «Mi jugador» y tienda
+  jugadas: k => cargaJs("css/jugadas.css", "i18n/s46.js", "js/jugadas.js", ...(k === "gol" ? ["js/fut-cine.js", "js/fut-son.js", "js/futbol.js"] : ["js/bask-cine.js", "js/bask-son.js", "js/basket.js"])),      // v0.46: juegos con jugadas, 🏀 Baloncesto y ⚽ Fútbol (gol)
+  futbol: () => cargaJs("js/fut-cine.js", "js/fut-son.js"),      // las cinemáticas del ⚽, para la Tanda de penaltis (js/tanda.js)
+  tenis: async () => { await VDM.jugador(); await cargaJs("css/tenis.css", "js/tenis-cine.js", "js/tenis-vista.js"); },      // v0.46: 🎾 animaciones
   solo: async id => { try { await VDM.arcade(); await cargaJs("css/solo.css", "i18n/s45s.js", "js/solo.js"); } catch (e) { console.error(e); return toast(t("arNoCarga"), true); } return SOLO.abre(id); },      // ▶ Solo (v0.45-b2)
   jugador: async () => { await VDM.arcade(); let sid = ""; try { sid = (window.STUD && STUD.mySid && STUD.mySid()) || ""; if (!sid && user) { const m = await B.get("uidmap/" + user.uid); sid = (m && m.sid) || ""; } } catch (e) {} await JUG.carga(sid); }, vidTabs: () => { if (MAIN === "vid") renderVidTabs(); }, lib: () => lib || {}, joinLink, siteName, locale, backToDash, myName: () => ST.name, myAv: () => ST.av, refreshLobby: () => renderLobby(), renderLive: () => renderLive(),
   /* Fase 5 */

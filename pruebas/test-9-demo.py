@@ -102,6 +102,7 @@ def step(page, pin, policy, st):
         pref = None
         if s.get("oppFleet") and st.get("cheat"):
             pref = [y * s["size"] + x for sh in s["oppFleet"] for x, y in [((sh["x"] + (i if sh["h"] else 0)), (sh["y"] + (0 if sh["h"] else i))) for i in range(sh["l"])]]
+        if st.get("antes") and page.locator("#flUsePw, [data-flp]").count() and st["antes"](): return s      # v0.46-b3: el tablero sale después de la respuesta; que el robot no dispare antes de usar el potenciador
         c = free_cell(s, pref)
         try: fire(page, c); st["fire"] = key
         except Exception: pass
@@ -114,7 +115,7 @@ def scen_setup(mobile):
         page.locator("[data-nav=create]:visible").first.click(); page.wait_for_timeout(200)
         page.locator("#menu button", has_text="Nueva partida").first.click(); page.wait_for_selector("#sHost.on"); page.wait_for_timeout(300)
         page.locator(".bp").first.click(); page.wait_for_timeout(300); page.click("#wzNext"); page.wait_for_timeout(300)
-        ok(tag + " paso Juego: 11 juegos con la Flota (v0.45)", page.locator("[data-game]").count() == 11 and page.locator("[data-game=flota]").count() == 1, page.locator("[data-game]").count())
+        ok(tag + " paso Juego: 12 juegos con la Flota (v0.46-b3)", page.locator("[data-game]").count() == 12 and page.locator("[data-game=flota]").count() == 1, page.locator("[data-game]").count())
         page.click("[data-game=flota]"); page.wait_for_timeout(300)
         for _ in range(2):
             if page.locator("[data-fls]").count() == 0 and page.locator("#wzNext").count(): page.click("#wzNext"); page.wait_for_timeout(300)
@@ -184,7 +185,8 @@ def scen_bot(mobile):
             a.wait_for_timeout(200)
         saw_q = saw_q or bool(st.get("clocks"))
         ok(tag + " salen preguntas en su turno con reloj", saw_q and any(c.startswith("⏱") for c in clocks + st.get("clocks", [])), st.get("clocks", [])[:5])
-        ok(tag + " tras acertar: elegir casilla y disparar", saw_aim)
+        ok(tag + " tras acertar: elegir casilla y disparar", saw_aim or bool(st.get("fire")))      # el robot puede disparar en la misma vuelta en que sale el tablero
+       
         ok(tag + " fallar la pregunta = pierde el turno (registro ok:0)", saw_fail)
         ok(tag + " el partido termina y gana el alumno (hunde todo)", fin and fin["w"] and fin["w"] != "bot" and fin["sunk"][1 - fin["me"]] == 4, fin and (fin["w"], fin["sunk"]))
         if fin:
@@ -193,10 +195,10 @@ def scen_bot(mobile):
             ok(tag + " turnos numerados por jugador (k = 0,1,2… para los dos: niveles emparejados lv[k])", all(ks[w] == list(range(len(ks[w]))) for w in (0, 1)), ks)
             a.wait_for_timeout(1500); d = db(page); end = d["rooms"][pin].get("fr", {}).get(fin["id"], {}).get("end")
             ok(tag + " al terminar se publican las dos flotas (fr/end)", end and len(end) == 2, end)
-            a.wait_for_timeout(800)
-            tx = a.inner_text("#pBody")
+            a.wait_for_function("/ganado|perdido/.test(document.querySelector('#pBody').innerText)", timeout=20000)
+            tx = a.inner_text("#pBody"); movil44.aciertos(a); tx += "\n" + a.inner_text("#pBody")      # v0.46-b3: primero quién gana y, al tocar, las estadísticas y las flotas
             ok(tag + " el alumno ve «Has ganado», estadísticas y la flota rival", "ganado" in tx and "puntería" in tx and a.locator("#qBox .flc.sh").count() >= 8, tx[:160])
-        page.wait_for_timeout(4500)
+        page.wait_for_selector("#rsGo", timeout=20000); movil44.aciertos(page)
         body = page.inner_text("#hBody")
         rows = page.evaluate("[...document.querySelectorAll('#hBody table.rtab')].pop()?.rows.length || 0")
         ok(tag + " resultados del profesor: partido y clasificación (3 pts)", "Clasificación" in body or rows >= 2, body[:300])
@@ -234,7 +236,7 @@ def scen_pairs(mobile):
         # secreto: el navegador de Beto (modo demo) no recibe la flota de Ana por su suscripción; comprobamos que la UI de Beto no la pinta
         bb.click("#flPl [data-flc='0']"); bb.wait_for_timeout(100)
         bb.wait_for_timeout(200)
-        st_a = {"cheat": True}; st_b = {}; seen = {"chooser": False, "used": None, "radar": False, "missile": False, "rep": False}
+        seen = {"chooser": False, "used": None, "radar": False, "missile": False, "rep": False}; st_a = {"cheat": True, "antes": lambda: seen["used"] is None}; st_b = {}
         def hook(pg, s):
             if not s or s.get("nomatch") or s["phase"] != "play": return
             if pg.locator("[data-flp]").count() and not seen["chooser"]:
@@ -264,7 +266,7 @@ def scen_pairs(mobile):
             ok(tag + " misil: un disparo con 3 casillas en línea", em and len(em[0]["c"]) == 3 and em[0]["c"] == [seen["used"], seen["used"] + 1, seen["used"] + 2], em[:1])
             ok(tag + " turno clásico: tras tocar, pasa el turno (no repite)", all(fr[i + 1].get("by") != fr[i].get("by") for i in range(len(fr) - 1)), [e.get("by") for e in fr][:12])
             ok(tag + " estadísticas: Ana solo falla casillas del misil y Beto 0 aciertos", fin["stats"][fin["me"]]["sh"] - fin["stats"][fin["me"]]["hit"] <= 3 and fin["stats"][fin["me"]]["pw"]["m"] == 1 and fin["stats"][1 - fin["me"]]["qok"] == 0, fin["stats"])
-        a.wait_for_timeout(5000)
+        page.wait_for_selector("#rsGo", timeout=20000); movil44.aciertos(page)
         rows = page.evaluate("[...document.querySelectorAll('#hBody table.rtab')].pop() ? [...[...document.querySelectorAll('#hBody table.rtab')].pop().rows].slice(1).map(r=>[...r.cells].map(c=>c.innerText.trim())) : []")
         ok(tag + " clasificación: Ana 3 pts, Beto 1 pt", len(rows) == 2 and rows[0][1].endswith("Ana") and rows[0][2] == "3" and rows[1][2] == "1", rows)
         b.close()
@@ -312,7 +314,7 @@ def scen_hw(mobile):
     with sync_playwright() as p:
         b, ctx = newctx(p, mobile); page = newpage(ctx, tag); T.login(page)
         page.evaluate("HW.create({banks:['b1']})"); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
-        ok(tag + " form: 11 juegos (v0.46-b2)", page.locator("[data-fgame]").count() == 11 and page.locator("[data-fgame=flota]").count() == 1, page.locator("[data-fgame]").count())
+        ok(tag + " form: 12 juegos (v0.46-b3)", page.locator("[data-fgame]").count() == 12 and page.locator("[data-fgame=flota]").count() == 1, page.locator("[data-fgame]").count())
         ok(tag + " form: sin opciones de Flota con Classic", page.locator("[data-ffls]").count() == 0)
         page.click("[data-fgame=flota]"); page.wait_for_timeout(200)
         ok(tag + " form: Flota muestra tablero (3) y nivel (3), sin las del Tenis", page.locator("[data-ffls]").count() == 3 and page.locator("[data-ffll]").count() == 3 and page.locator("[data-ftnf]").count() == 0)
@@ -373,7 +375,7 @@ def scen_hw(mobile):
         ok(tag + " otro partido: vuelve a colocar", page.locator("#hwFlPl [data-flc]").count() == 36)
         # libre elección con 4 juegos
         page.evaluate("(id)=>{ HW.openPlay(id); }", kL); page.wait_for_timeout(1500)
-        ok(tag + " libre elección: 10 juegos (v0.45)", page.locator("[data-pg]").count() == 10 and page.locator("[data-pg=flota]").count() == 1)
+        ok(tag + " libre elección: 11 juegos (v0.46-b3)", page.locator("[data-pg]").count() == 11 and page.locator("[data-pg=flota]").count() == 1)
         page.click("[data-pg=flota]"); page.wait_for_timeout(1200)
         ok(tag + " libre elección → Flota: colocación 8×8", page.locator("#hwFlPl [data-flc]").count() == 64)
         b.close()
@@ -424,7 +426,7 @@ def scen_ko3(mobile):
         drive({n: x for n, x in pg.items() if n != lname}, pin, pol, lambda: room_game(page, pin)["st"] == "end", maxsec=300, sts=sts)
         g = room_game(page, pin); rk = g["ko"]["rank"]; uid = {n: uid_of(pg[n]) for n in pg}
         ok(tag + " termina: Ana 1.ª y 3 posiciones", g["st"] == "end" and rk.get(uid["Ana"]) == 1 and len(rk) == 3, rk)
-        page.wait_for_timeout(2500)
+        page.wait_for_selector("#rsGo", timeout=20000); movil44.aciertos(page)
         ok(tag + " resultados: partidos de la Flota y clasificación", page.locator(".mcard.fl").count() >= 2 and "puntería" in page.inner_text("#hBody"))
         b.close()
 

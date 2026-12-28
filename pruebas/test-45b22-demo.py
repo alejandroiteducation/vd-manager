@@ -51,7 +51,7 @@ def e_enlaces(p, mob, tag):
         abre_fc(pg, code, "#indStartGo"); pg.click("#indStartGo"); pg.wait_for_selector("#hwBox *"); ok(f"{tag} al empezar queda «✕ Terminar» y no dos botones, {quien}", pg.locator(".volv").count() == 0 and pg.locator("#indX:visible").count() == 1)
         pg.click("#indX"); ok(f"{tag} «✕ Terminar» en la práctica, {quien} (fallo 61)", llega(pg, quien), (pg.evaluate(ON), pg.url))
         if quien == "profe":
-            abre_fc(pg, code, "[data-ing=futbol]"); pg.click("[data-ing=futbol]"); pg.wait_for_selector("#hwAr canvas", timeout=12000); pg.click("#indX"); ok(f"{tag} «✕ Terminar» en ⚽ (fallo 61)", llega(pg, quien), (pg.evaluate(ON), pg.url))
+            abre_fc(pg, code, "[data-ing=futbol]"); pg.click("[data-ing=futbol]"); pg.wait_for_selector("#hwBox .opt, #hwBox [data-vqo], #hwBox #gIn, #hwBox .vqbox", timeout=12000); pg.click("#indX"); ok(f"{tag} «✕ Terminar» en ⚽ (fallo 61)", llega(pg, quien), (pg.evaluate(ON), pg.url))
             tx = pg.inner_text("body"); ok(f"{tag} el panel del profesor funciona: su cuenta y su material", "Conectado" in tx or pg.locator("[data-nav]:visible").count() > 2, tx[:160]); pg.reload(); ok(f"{tag} al recargar sigue en el panel", llega(pg, quien))
             pg.screenshot(path=f"/tmp/t45b22_{tag[0]}_panel.png")
         pg.close()

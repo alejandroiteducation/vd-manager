@@ -1,0 +1,12 @@
+/* VD Manager · v0.46 · 🎾 Tenis: cada golpe a pantalla entera, elegir jugador y final (js/tenis-vista.js). A demanda: V.tenis(). La pista es siempre la misma en los ocho temas */
+@font-face{font-family:"Bungee";src:url(../fonts/bungee-latin.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:"Bungee";src:url(../fonts/bungee-ext.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-017F}
+.tncine{position:fixed;left:0;right:0;bottom:0;top:var(--sqtop,110px);z-index:28;visibility:hidden;background:#0A1020;overflow:hidden}.tncine.on{visibility:visible}.tnesc{position:absolute;inset:0}
+.tnlee{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tntx{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#fff}.tntx span{font-size:72px;line-height:1}.tntx b{font:400 clamp(28px,8vw,72px)/1.1 Bungee,var(--letra)}
+.sqfin:has(.tnfin){padding-top:0}.sqfin:has(.tnfin) h1{font-size:clamp(28px,5vw,44px);margin:0}.sqfin:has(.tnfin) .sqsub{margin:0 0 6px}.sqfin:has(.tnfin) .sqgo{margin-top:10px}
+.tnfin{position:relative;height:min(42vh,460px);border-radius:18px;overflow:hidden;background:#0A1020;margin:8px auto 0;max-width:760px}
+.tnsx{margin:14px auto 0;max-width:360px;text-align:center}.tnsx p{margin:0 0 8px;font-weight:700}.tnsx>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tnsx button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:2px solid var(--lf);border-radius:16px;background:var(--sf);color:var(--ink);font:700 var(--tx)/1.2 var(--letra);cursor:pointer;min-height:56px}.tnsx button.on{border-color:var(--sI);background:var(--sel)}.tnsx canvas{height:min(22vh,150px);width:auto;max-width:100%}
+.tnpv{max-width:520px;margin:24px auto;text-align:center}.tnpv h1{overflow-wrap:anywhere}.tnpv .tnsx{margin-bottom:14px}
+.solvis>.tnesc{position:absolute;inset:0}

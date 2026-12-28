@@ -8,8 +8,23 @@ def menu(p, txt):
     p.wait_for_selector("#menu.on button"); B = p.locator("#menu.on button"); n = next((i for i in range(B.count()) if txt.lower() in B.nth(i).inner_text().lower() or txt in (B.nth(i).text_content() or "")), None)
     if n is None: raise AssertionError(f"«{txt}» no está en el menú: {B.all_inner_texts()}")
     L0(B.nth(n))
+def aciertos(p):
+    """v0.46-b3: el final va en dos pantallas. Pasa de la primera (el podio o quién ha ganado) a la segunda (los aciertos y los botones), como una persona. Si ya se está en ella, no hace nada"""
+    b = p.locator("#rsGo:visible, [data-jq='2']:visible, .sqfin #sqGo:visible")
+    for _ in range(4):                                                                 # en el móvil, el primer medio segundo no hace caso (toques sin querer)
+        if not b.count(): return
+        try: L0(b.first, timeout=1500)
+        except Exception: pass
+        p.wait_for_timeout(350)
+def toca(p, ms=8000):
+    """v0.46-b3: «Toca para seguir» tras la respuesta: espera a que se pueda (2 s tras un fallo) y toca. Si la partida ya ha seguido sola, nada"""
+    p.wait_for_function("(()=>{const b=document.querySelector('.sqfr .sqgo');return !b||!b.disabled})()", timeout=ms); p.wait_for_timeout(60)      # nadie toca en el mismo milisegundo en que se activa
+    p.evaluate("(()=>{const b=document.querySelector('.sqfr .sqgo');if(b&&!b.disabled)b.click()})()")
 def movido(p, loc):
     """True si el botón estaba escondido y se ha pulsado por su sitio nuevo"""
+    try:
+        if loc.count() == 1 and not loc.is_visible() and loc.evaluate("e => !!e.closest('#rsStat, .jqp2')"): aciertos(p)      # v0.46-b3: 📊 Ver informe, 🔁 Repetir… están en la segunda pantalla del final
+    except Exception: pass
     if p.viewport_size and p.viewport_size["width"] >= 900 and "bcrumb" not in str(loc): return False
     try:
         if loc.count() < 1 or loc.first.is_visible(): return False
@@ -34,6 +49,7 @@ def sale(p, q):
         c = p.locator(".slpanel.conf [data-s]"); p.wait_for_timeout(60)
         if c.count(): L0(c.first)
 def pclick(self, selector, **k):
+    if selector in ("#qNext", "#hwNext", "#indNx"): return toca(self)
     r = None if movido(self, self.locator(selector)) else P0(self, selector, **k); sale(self, selector); return r
 def lclick(self, **k):
     r = None if movido(self.page, self) else L0(self, **k); sale(self.page, self); return r

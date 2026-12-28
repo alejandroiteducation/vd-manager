@@ -104,17 +104,17 @@ def run():
         p.click("#hStart"); ana.wait_for_timeout(4500)
         ana.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn"); k0 = ana.evaluate("GM._ps().k"); q0 = qs[k0]
         answer(ana, q0, False); ana.wait_for_timeout(700)
-        nx = vis(ana, "#qNext"); fb = ana.inner_text("#qFeedback") if nx else ""
-        ana.wait_for_timeout(4500)
-        ok("D1 al fallar: su respuesta tachada, la correcta a la vista y «Continuar ▶»; a los 5 s sigue ahí (antes pasaba a los 3 s)", nx and ana.locator("#qFeedback s").count() >= 1 and ana.locator("#qFeedback .sol").count() >= 1 and ana.evaluate("GM._ps().k") == k0 and vis(ana, "#qNext"), (fb[:200], ana.locator("#qFeedback s").count(), ana.locator("#qFeedback .sol").count(), ana.evaluate("GM._ps().k"), k0, vis(ana, "#qNext"), q0.get("t")))
+        # v0.46-b3 (Alejandro, 28/12): la respuesta en una franja; 2 s sin poder tocar y, si nadie toca, sigue sola a los 4 s (12 s si hay una explicación que leer)
+        nx = vis(ana, "#qNext"); bien_ = ana.locator("#qBox .good, #qFeedback .sol").count(); ana.wait_for_timeout(2300)
+        ok("D1 al fallar: franja roja, la correcta a la vista y el botón para seguir; a los 3 s sigue ahí", nx and vis(ana, ".sqfr.mal") and bien_ >= 1 and ana.evaluate("GM._ps().k") == k0 and vis(ana, "#qNext"), (nx, bien_, k0, q0.get("t")))
         ana.click("#qNext"); ana.wait_for_timeout(1500)
         k1 = ana.evaluate("GM._ps().k"); moved = not vis(ana, "#qNext")
-        ok("D2 «Continuar ▶» pasa a la siguiente pregunta", moved, (k0, k1))
-        ana.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn"); answer(ana, qs[ana.evaluate("GM._ps().k")], False); ana.wait_for_timeout(1700)
+        ok("D2 «Toca para seguir» pasa a la siguiente pregunta", moved, (k0, k1))
+        ana.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn"); answer(ana, qs[ana.evaluate("GM._ps().k")], False); ana.wait_for_timeout(2500)
         if vis(ana, "#qNext"): ana.keyboard.press("Enter"); ana.wait_for_timeout(900)
         ok("D3 también con Intro", not vis(ana, "#qNext"))
-        ana.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn"); answer(ana, qs[ana.evaluate("GM._ps().k")], False); ana.wait_for_timeout(13500)
-        ok("D4 si no toca nada, sigue sola a los 12 s", not vis(ana, "#qNext"))
+        ana.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn"); answer(ana, qs[ana.evaluate("GM._ps().k")], False); kz = qs[ana.evaluate("GM._ps().k")]; ana.wait_for_timeout(13500 if (kz.get("I") or {}).get("expl") or kz.get("x") else 5600)
+        ok("D4 si no toca nada, sigue sola a los 4 s (12 si hay explicación)", not vis(ana, ".sqfr"))
         # E
         ok("E1 en la partida, la barra del profesor tiene «➕ Unirse»", p.locator("#hTools [data-mdtool=join]").count() == 1)
         p.locator("#hTools [data-mdtool=join]").click(); p.wait_for_timeout(800)
@@ -143,7 +143,7 @@ def run():
         p.click("#hStart"); p.wait_for_timeout(7000)
         # F2: casilla de escribir: el foco no se pierde mientras se escribe (390 px)
         t0, typed, kept = time.time(), 0, None
-        while time.time() - t0 < 90 and kept is None:
+        while time.time() - t0 < 150 and kept is None:
             st = M.ms_state(ana)
             if st and st["who"] == st["me"] and st["hasQ"]:
                 if ana.locator("#flQ input:not([type=checkbox])").count():
@@ -157,9 +157,11 @@ def run():
                     try: answer(ana, qs[st["qi"]], True, "#flQq" if ana.locator("#flQq").count() else "#flQ")
                     except Exception: pass
                     ana.wait_for_timeout(900)
-                    if ana.locator("#flRiv button[data-flc]").count(): ana.locator("#flRiv button[data-flc]").first.click(); ana.wait_for_timeout(200)
-                    if ana.locator("#flFire:not([disabled])").count(): ana.locator("#flFire").click()
-            ana.wait_for_timeout(500)
+            # v0.46-b3: el tablero sale después de la respuesta (1,5 s), no a la vez
+            if ana.locator("#flRiv button[data-flc]:visible").count():
+                ana.locator("#flRiv button[data-flc]:visible").first.click(); ana.wait_for_timeout(200)
+                if ana.locator("#flFire:not([disabled])").count(): ana.locator("#flFire").click()
+            ana.wait_for_timeout(300)
         ok("F2 Fleet Hunter en el móvil (390 px): mientras escribe, la casilla no pierde el foco (8 letras seguidas)", kept is True, (kept, typed))
         # F3–F5: relevo de la máquina y «✋ Vuelvo a jugar yo»
         mid = [k for k in (gdb(p, f"rooms/{pin}/game/mt") or {})][0]

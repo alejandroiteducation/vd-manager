@@ -1,0 +1,30 @@
+/* VD Manager · v0.46 · Secuencia de pantallas y final de todos los juegos (js/secuencia.js). Colores, solo por nombre (css/tema.css) */
+/* ---------- la respuesta: franja arriba; la correcta en verde, la tuya en rojo, las demás en gris ---------- */
+.sqfr{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;max-width:720px;margin:0 auto 10px;padding:12px 16px 16px;border-radius:16px;background:var(--okF);color:var(--on);animation:sqbaja .22s ease-out}
+.sqfr.mal{background:var(--badF)}.sqfr.nada{background:var(--hu);color:var(--ink)}
+.sqtx{flex:1 1 130px;min-width:0}.sqtx b{display:block;font-size:clamp(20px,5.2vw,36px);font-weight:900;line-height:1.15}.sqtx span{display:block;font-size:var(--t18);font-weight:600;overflow-wrap:anywhere}
+.sqfr .sqgo{flex:none;min-height:48px;padding:8px 16px;border:2px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:700 var(--tx)/1.2 var(--letra);cursor:pointer}.sqfr .sqgo:disabled{border-style:dashed;cursor:default}
+.sqbar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:currentColor;opacity:.55;transform-origin:left;animation:sqpasa var(--sq,4s) linear forwards}
+@keyframes sqbaja{from{transform:translateY(-14px);opacity:0}}@keyframes sqpasa{to{transform:scaleX(0)}}
+.sqfr~:is(#qBox,#hwBox) .opt:not(.good):not(.wrong),.sqfr~#flQq .opt:not(.good):not(.wrong){border-color:var(--lf);background:var(--hu);color:var(--i2);opacity:.75}
+.sqfr~:is(#qBox,#hwBox,#flQq) .opt.good{background:var(--okF);color:var(--on);border-color:var(--okF)!important}.sqfr~:is(#qBox,#hwBox,#flQq) .opt.wrong{background:var(--badF);color:var(--on);border-color:var(--badF)!important}
+.sqfr~:is(#qBox,#hwBox,#flQq) .opt.good small,.sqfr~:is(#qBox,#hwBox,#flQq) .opt.wrong small,.sqfr~:is(#qBox,#hwBox,#flQq) .opt:is(.good,.wrong)::after{color:inherit}
+/* ---------- la animación, sola: tapa la pregunta y ocupa todo bajo el marcador (🏃 🛸 🧟) ---------- */
+:is(#arAl,#hwAr).arcaja:is(.aratletismo,.arinvasion,.arzombies):not(.grande):not(.elige) .arsc{position:absolute!important;left:0;top:0;width:100%;height:40vh!important;visibility:hidden;pointer-events:none}
+:is(#arAl,#hwAr).arcaja:is(.aratletismo,.arinvasion,.arzombies):not(.grande):not(.elige) .arbar{border-bottom:0}
+:is(#arAl,#hwAr).arcaja:is(.aratletismo,.arinvasion,.arzombies).grande{position:fixed;left:0;right:0;bottom:0;top:var(--sqtop,110px);max-width:none;width:auto;margin:0;border:0;border-radius:0;z-index:28;display:flex;flex-direction:column}
+:is(#arAl,#hwAr).arcaja:is(.aratletismo,.arinvasion,.arzombies).grande .arsc{flex:1 1 0;min-height:0;height:auto!important;transition:none}
+#arAl.armercado:not(.grande) .arsc,#hwAr.armercado:not(.grande) .arsc{display:none}      /* 📰: los puestos salen con el periódico, no con la pregunta */
+/* ---------- 🚢: durante la pregunta y la respuesta, sin tableros ---------- */
+.flsolo .flboards,.flsolo~#hwFlB,.flsolo #flStat{display:none}
+/* ---------- final: primero el podio, luego el % ---------- */
+.sqfin{max-width:760px;margin:0 auto;padding:14px 10px 24px;text-align:center}.sqfin h1{font-size:clamp(30px,8vw,64px);line-height:1.1;margin:8px 0;overflow-wrap:anywhere}.sqsub{font-size:var(--t24);font-weight:700;margin:4px 0 12px}.sqfin .sqgo{margin-top:18px}
+.sqfin #podium{margin-left:auto;margin-right:auto}
+.sqpro{max-width:none;min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center}.sqpro h1{font-size:clamp(34px,5vw,84px)}
+.sqpart{list-style:none;margin:12px auto;padding:0;max-width:900px;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.sqpart li{background:var(--hu);border-radius:14px;padding:12px 16px;font-size:var(--t18);overflow-wrap:anywhere}.sqpart b{display:block;font-size:var(--t24)}.sqpart span{color:var(--i2)}
+.sqpct{display:flex;gap:18px 26px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 18px}
+.sqani{width:148px;height:148px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--sf) 74%,transparent 76%),conic-gradient(var(--okF) calc(var(--p)*1%),var(--badF) 0)}.sqani b{font-size:clamp(28px,3vw,36px);font-weight:900;white-space:nowrap}
+.sqpl p{margin:0 0 8px;font-size:var(--t24);font-weight:800}.sqdat{display:flex;gap:10px;flex-wrap:wrap}.sqdat>div{background:var(--hu);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px}.sqdat b{display:block;font-size:var(--t24);line-height:1.15}.sqdat span{font-size:var(--t14);color:var(--i2)}.sqdat .y b{color:var(--ok)}.sqdat .n b{color:var(--bad)}
+.sqb{display:inline-block;vertical-align:middle;width:clamp(60px,11vw,150px);height:12px;border-radius:8px;overflow:hidden;background:var(--badF);margin-right:8px}.sqb i{display:block;height:100%;background:var(--okF)}
+@media (prefers-reduced-motion:reduce){.sqfr{animation:none}}
+@media (max-width:480px){.sqpct{gap:12px}.sqani{width:120px;height:120px}.sqdat{justify-content:center}.sqpl{text-align:center}}

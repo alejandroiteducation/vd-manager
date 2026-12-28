@@ -34,11 +34,14 @@ def answer_hw(page, correct):
     except Exception: return False
     return False
 
+NOTA = [""]
 def drive_hw(page, until, policy, maxsec=240):
     t0 = time.time()
     while time.time() - t0 < maxsec:
         if until(): return True
-        if page.locator("#hwNext:visible").count():
+        if page.locator("#tnGo:visible").count(): page.click("#tnGo"); page.wait_for_timeout(300)      # v0.46-b3: 🎾, chica o chico antes del primer partido
+        elif page.locator(".sqfin #sqGo:visible").count(): NOTA[0] = page.inner_text(".sqfin"); movil44.aciertos(page)      # y el final, en dos pantallas
+        elif page.locator("#hwNext:visible").count():
             try: page.locator("#hwNext").click(timeout=1500)
             except Exception: pass
         elif page.locator("#hdGo:visible").count():
@@ -71,7 +74,7 @@ def run(mobile):
         login_old(page)
         # --- A. formulario de deberes
         page.evaluate("HW.create({banks:['b1']})"); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
-        ok(tag + " form: 11 juegos (Classic, Ruleta, Tenis, Flota, los seis de la Fase 19 y Libre)", page.locator("[data-fgame]").count() == 11, page.locator("[data-fgame]").count())
+        ok(tag + " form: 12 juegos (Classic, Ruleta, Tenis, Flota, los siete de «Deportes y aventuras» y Libre)", page.locator("[data-fgame]").count() == 12, page.locator("[data-fgame]").count())
         ok(tag + " form: sin opciones de Tenis con Classic", page.locator("[data-ftnf]").count() == 0)
         page.click("[data-fgame=tenis]"); page.wait_for_timeout(200)
         ok(tag + " form: Tenis muestra formato (3) y nivel (3)", page.locator("[data-ftnf]").count() == 3 and page.locator("[data-ftnl]").count() == 3)
@@ -95,13 +98,13 @@ def run(mobile):
         # --- B. alumno juega Tenis
         page.evaluate("(k)=>{const db=JSON.parse(localStorage.getItem('vdmDemoDB')); db.hw[k].tn={f:'g1',lv:'easy'}; localStorage.setItem('vdmDemoDB',JSON.stringify(db));}", kT)   # partido corto para la prueba
         student(page)
-        page.evaluate("(id)=>HW.openPlay(id)", kT); page.wait_for_selector("#hwTn .tnbar", timeout=8000); page.wait_for_timeout(300)
+        page.evaluate("(id)=>{HW.openPlay(id)}", kT); page.wait_for_selector("#tnGo", timeout=15000); page.click("#tnGo"); page.wait_for_selector("#hwTn .tnbar", timeout=8000); page.wait_for_function("document.querySelector('#hwTn').innerText.includes('⏱')", timeout=12000)      # si saca la máquina, primero se ve su golpe
         ok(tag + " Tenis deberes: marcador y reloj", vis(page, "#hwTn .tnbar") and "⏱" in page.inner_text("#hwTn"))
         page.screenshot(path=f"/tmp/hw8c_tn_{tag}.png")
         # responde bien hasta ganar un partido (g3 contra máquina difícil: la máquina puede ganar, se juega hasta que termine uno)
         drive_hw(page, lambda: page.locator("#hwTnNew:visible").count() > 0, lambda: True, 300)
         ok(tag + " Tenis deberes: termina el partido y ofrece otro", page.locator("#hwTnNew:visible").count() == 1)
-        txt = page.inner_text("#hwBox")
+        txt = NOTA[0] + " · " + page.inner_text("#hwBox")
         ok(tag + " resultado: ganado/perdido + marcador + récord", ("ganado" in txt.lower() or "perdido" in txt.lower()) and "Partidos:" in txt, txt[:120])
         r = page.evaluate(DB + ".hwres[" + json.dumps(kT) + "].s1")
         ans = page.evaluate(DB + ".hwans[" + json.dumps(kT) + "].s1")
@@ -124,13 +127,13 @@ def run(mobile):
         # --- C. libre elección
         page.evaluate("HW._test.play() && HW.openAlbum && 0")
         page.evaluate("(id)=>{HW.openPlay(id)}", kF); page.wait_for_selector("[data-pg]", timeout=8000); page.wait_for_timeout(200)
-        ok(tag + " libre: pantalla con los diez juegos [v0.46-b2]", page.locator("[data-pg]").count() == 10)
+        ok(tag + " libre: pantalla con los once juegos [v0.46-b3]", page.locator("[data-pg]").count() == 11)
         page.screenshot(path=f"/tmp/hw8c_free_{tag}.png")
         page.click("[data-pg=classic]"); page.wait_for_selector("#hwBox", timeout=8000); page.wait_for_timeout(400)
         ok(tag + " libre → Classic: juega sin marcador de tenis", not page.locator("#hwTn .tnbar").count() and page.locator("#hwBox .qPrompt, #hwBox .vqbox").count() > 0)      # b5: también las formas nuevas del 🎲 (pieza común)
         ok(tag + " libre → Classic: potenciadores (dopa) activos", page.evaluate("!!HW._test.play().dp"))
         page.evaluate("(id)=>{HW.openPlay(id)}", kF); page.wait_for_selector("[data-pg]", timeout=8000)
-        page.click("[data-pg=tenis]"); page.wait_for_selector("#hwTn .tnbar", timeout=8000)
+        page.click("[data-pg=tenis]"); page.wait_for_selector("#tnGo", timeout=15000); page.click("#tnGo"); page.wait_for_selector("#hwTn .tnbar", timeout=8000)
         ok(tag + " libre → Tenis: marcador, formato g1", vis(page, "#hwTn .tnbar") and page.evaluate("HW._test.play().tn.s.f") == "g1")
         page.evaluate("(id)=>{HW.openPlay(id)}", kF); page.wait_for_selector("[data-pg]", timeout=8000)
         page.click("[data-pg=ruleta]"); page.wait_for_selector("#hwBox", timeout=8000); page.wait_for_timeout(300)

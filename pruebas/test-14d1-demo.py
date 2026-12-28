@@ -141,7 +141,7 @@ def run():
         # ---------- A. Elegir juego ----------
         p.locator("[data-splay]").first.click(); p.wait_for_timeout(800)
         cards = {c.get_attribute("data-game"): c.inner_text() for c in p.locator(".gcard[data-game]").all()}
-        ok("A1 ▶ Jugar del set → Elegir juego: Classic, Ruleta, Pick a Box (b7), Tenis, Flota y los seis de la v0.45", set(cards) == {"classic", "ruleta", "pick", "tenis", "flota", "futbol", "basket", "atletismo", "invasion", "zombies", "mercado"}, list(cards))
+        ok("A1 ▶ Jugar del set → Elegir juego: Classic, Ruleta, Pick a Box (b7), Tenis, Flota y los siete de «Deportes y aventuras»", set(cards) == {"classic", "ruleta", "pick", "tenis", "flota", "futbol", "basket", "gol", "atletismo", "invasion", "zombies", "mercado"}, list(cards))
         ok("A2 fila «Sin móviles» con 🖥 Pizarra", vis(p, ".gcard[data-board]") and "Sin móviles" in p.inner_text("#hBody"))
         ok("A3 cada ficha: dificultad, tiempo ideal, jugadores y modalidades", all("⏱" in t and "👥" in t for t in cards.values()) and "Liga" in cards["classic"])
         ok("A4 Classic y Ruleta usan las 16 preguntas", "Usa las 16 preguntas" in cards["classic"] and "Usa las 16 preguntas" in cards["ruleta"], cards["classic"][-80:])
@@ -267,8 +267,8 @@ def run():
             if bea.locator("#qBox .vqbox, #qBox .opt, #qBox #gIn").count() and not bea.locator("#qFeedback.on").count(): break
             bea.wait_for_timeout(300)
         k = bea.evaluate("GM._ps().k"); answer(bea, qs[k], False); bea.wait_for_timeout(500)
-        fb = bea.inner_text("#qFeedback")
-        ok("D10 «solo ✔/✘»: el móvil dice ✘ pero no enseña la solución", "✘" in fb and bea.locator("#qFeedback .sol, #qFeedback .vqsol").count() == 0, fb[:120])
+        bea.wait_for_selector(".sqfr"); fb = bea.inner_text(".sqfr")      # v0.46-b3: el veredicto, en la franja de arriba
+        ok("D10 «solo ✔/✘»: el móvil dice ✘ pero no enseña la solución", "✘" in fb and bea.locator("#qFeedback .sol, #qFeedback .vqsol, #qBox .good").count() == 0, fb[:120])
         # pausa
         end0 = gdb(p, f"rooms/{pin}/game/endAt"); p.locator("#hTools [data-mdtool=pz]").click(); p.wait_for_timeout(900)
         ok("D11 ⏸ pausa: los móviles se tapan y la pantalla del profesor lo dice", vis(ana, "#gPause.on") and vis(bea, "#gPause.on") and "Pausa" in p.inner_text("#hInfo"))

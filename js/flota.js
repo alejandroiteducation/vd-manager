@@ -11,7 +11,7 @@
 (function (root) {
   "use strict";
   const SIZES = { 6: { lens: [3, 2, 2, 1] }, 8: { lens: [4, 3, 3, 2, 2] }, 10: { lens: [5, 4, 3, 3, 2] } };
-  const PAUSE = 2200, PAUSE_BAD = 3000;                 // ms entre el resultado de un turno y la pregunta siguiente
+  const PAUSE = 2200, PAUSE_BAD = 4000;                 // ms entre el resultado de un turno y la pregunta siguiente
   const PLACE_MS = 60000;             // tiempo para colocar la flota
   const STREAK = 3;                   // impactos seguidos para ganar un potenciador
   const PW = ["r", "m", "d"];         // radar, misil, doble disparo

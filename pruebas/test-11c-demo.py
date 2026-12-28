@@ -225,7 +225,7 @@ def run(mobile):
         ok(tag + " G7 fallo: solución con la explicación 💡", vis(page, "#hwNext") and "💡" in page.inner_text("#hwFb"))
         page.click("#hwNext"); page.wait_for_timeout(400)
         q = answer(True)
-        ok(tag + " G8 acierto con explicación: también se enseña (y «Siguiente»)", vis(page, "#hwNext") and "💡" in page.inner_text("#hwFb") and "Correcto" in page.inner_text("#hwFb"), page.inner_text("#hwFb")[:120])
+        ok(tag + " G8 acierto con explicación: también se enseña (y «Siguiente»)", vis(page, "#hwNext") and "💡" in page.inner_text("#hwFb") and "Correcto" in page.inner_text(".sqfr"), page.inner_text("#hwFb")[:120])
         page.click("#hwNext"); page.wait_for_timeout(400)
         for i in range(2): answer(True); page.click("#hwNext") if vis(page, "#hwNext") else None; page.wait_for_timeout(400)
         r = page.evaluate(DBJ)["hwres"][hid]["s1"]

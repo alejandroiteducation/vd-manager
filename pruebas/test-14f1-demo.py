@@ -256,7 +256,12 @@ def run():
         close_play(p); p.evaluate("CL.play('ol')"); p.wait_for_selector("#clpBoard .tb-c"); p.wait_for_timeout(500)
         nums = p.eval_on_selector_all("#clpBoard .tb-mk", "es => es.map(e => e.textContent)")
         bx = p.locator("#clpBoard").bounding_box()
-        for i, w in enumerate(["Yo", "tengo", "dolor de cabeza", "hoy"]): drag_to(p, tile(p, w), bx["x"] + 250 + i * 330, bx["y"] + 300); p.wait_for_timeout(250)
+        for _ in range(4):                                     # v0.46-b3: si una ficha tapa a otra al soltarla, el robot cogía la de encima: se repasa hasta que cada una está en su sitio
+            mal = 0
+            for i, w in enumerate(["Yo", "tengo", "dolor de cabeza", "hoy"]):
+                q_ = tile(p, w).bounding_box(); X_, Y_ = bx["x"] + 250 + i * 330, bx["y"] + 300
+                if abs(q_["x"] + q_["width"] / 2 - X_) + abs(q_["y"] + q_["height"] / 2 - Y_) > 60: mal += 1; drag_to(p, tile(p, w), X_, Y_); p.wait_for_timeout(250)
+            if not mal: break
         nums2 = {w: tile(p, w).locator(".tb-mk").inner_text() for w in ["Yo", "tengo", "dolor de cabeza", "hoy"]}
         p.click("#clpCheck"); p.wait_for_timeout(900)
         ok("C16 Ordena libre: número de posición en directo (lectura por filas) y ✔ al final → 4/4", sorted(nums) == ["1", "2", "3", "4"] and nums2 == {"Yo": "1", "tengo": "2", "dolor de cabeza": "3", "hoy": "4"} and fin(p), (nums, nums2, cnt(p)))

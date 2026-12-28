@@ -37,7 +37,7 @@ def play(s, n, wrong_at=(), maxsec=150):
             if s.evaluate("!!(GM._ps() && GM._ps().over)"): break
             ready(s); k = s.evaluate("GM._ps().k"); q = s.evaluate("(k) => GM._ps().g.qs[k]", k)
             answer(s, q, done not in wrong_at); done += 1; s.wait_for_timeout(450)
-            if vis(s, "#qNext"): s.wait_for_timeout(1600); s.click("#qNext")
+            if vis(s, "#qNext"): s.click("#qNext")
             for _ in range(40):
                 if s.evaluate("GM._ps() && GM._ps().k") != k and not vis(s, "#qNext"): break
                 if s.evaluate("!!(GM._ps() && GM._ps().over)"): break

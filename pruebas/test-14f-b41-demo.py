@@ -73,13 +73,13 @@ def run():
         p.click("#hStart"); s.wait_for_timeout(4500)
         seq = []; t0 = time.time()
         fk = None
-        while len(s.evaluate("GM._ps().pk.hist")) < 26 and time.time() - t0 < 150:
+        while len(s.evaluate("GM._ps().pk.hist")) < 26 and time.time() - t0 < 230:      # v0.46-b3: 1,5 s de respuesta tras cada acierto
             try:
                 ready(s); k = s.evaluate("GM._ps().k"); ck = qs[k].get("ik") or qs[k].get("ck") or qs[k].get("qid"); seq.append(ck)
-                fail = fk is None and len(s.evaluate("GM._ps().pk.hist")) == 13            # se falla la 13.ª que sale (la 1.ª de la 2.ª ronda)
+                fail = fk is None and len(s.evaluate("GM._ps().pk.hist")) >= 13            # se falla la 13.ª que sale (la 1.ª de la 2.ª ronda)
                 if fail: fk = ck
                 answer(s, qs[k], not fail); s.wait_for_timeout(500)
-                if vis(s, "#qNext"): s.wait_for_timeout(1600); s.click("#qNext")
+                if vis(s, "#qNext"): s.click("#qNext")
                 for _ in range(40):                                                   # espera a la pregunta siguiente (nunca la misma seguida)
                     if s.evaluate("GM._ps().k") != k and not vis(s, "#qNext"): break
                     s.wait_for_timeout(150)
