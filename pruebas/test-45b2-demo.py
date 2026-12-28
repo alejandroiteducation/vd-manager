@@ -75,7 +75,9 @@ def e_robos(p, mob, tag):
     while time.time() - t0 < 60 and "Don Trampas" not in tr:
         if S[1].locator(".artra").count(): tr = S[1].inner_text(".artra"); break
         if caja(S[1]) or sigue(S[1]) or elige(S[1], 0): continue
-        contesta(S[1], True, "#qBox"); S[1].wait_for_timeout(100)
+        if contesta(S[1], True, "#qBox"):
+            try: S[1].wait_for_selector(".artra, .arper", timeout=3000)      # si no, a veces el robot cerraba el consejo antes de leerlo
+            except Exception: pass
     ok(tag + " 📰 periódico cambiado: acierta y le aconseja Don Trampas, con el nombre de quien ha sido", "Ana te ha cambiado el periódico" in tr, tr[:160])
     # fallo 54: 🎭 quita dinero que no vuelve al cerrar el día
     d0 = S[0].evaluate("GM._ps().score"); troll(page, "Ana", "[data-ta=steal]"); S[0].wait_for_timeout(500); d1 = S[0].evaluate("GM._ps().score"); s1 = S[0].evaluate(tot); ok(tag + " 54 · 🎭 en El mercado quita dinero de verdad", abs((d0 - d1) - round(d0 * .2)) <= 1 and s1[1] == d1, (d0, d1, s1))
@@ -189,7 +191,7 @@ def e_solo(p, mob, tag):
         if page.locator(f"[data-soj={g}]").get_attribute("aria-pressed") != "true" or not page.locator("#soGo").count(): malas.append(g)
     ok(tag + " la ficha de cada juego, sin claves sueltas", not malas, malas); d = page.evaluate(MEDIDAS, ".solo"); ok(tag + " parrilla: tamaños, letra y contraste", not d, d[:6]); ok(tag + " sin barra horizontal", page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     page.screenshot(path=f"/tmp/solo-{tag[0]}-parrilla.png"); finales = []
-    for g, largo in (("classic", 10), ("futbol", 3), ("basket", 7), ("atletismo", 0), ("invasion", 0), ("mercado", 0), ("tenis", "g1"), ("flota", 6)) if not mob else (("ruleta", 10), ("futbol", 3), ("zombies", 0)):
+    for g, largo in (("classic", 10), ("futbol", 3), ("basket", 2), ("atletismo", 0), ("invasion", 0), ("mercado", 0), ("tenis", "g1"), ("flota", 6)) if not mob else (("ruleta", 10), ("futbol", 3), ("zombies", 0)):
         page.click(f"[data-soj={g}]"); page.wait_for_timeout(150)
         if largo: page.click(f"[data-sol='{largo}']"); page.wait_for_timeout(100)
         if page.locator("[data-solv=easy]").count(): page.click("[data-solv=easy]")
@@ -213,7 +215,7 @@ def e_solo(p, mob, tag):
                 if contesta(page, page.evaluate("HW._test.play().r.n") % 5 != 3, "#hwBox"): page.wait_for_timeout(60); continue
             page.wait_for_timeout(120)
         if not page.locator("#soOtra").count(): page.evaluate("document.getElementById('soFin').click()"); page.wait_for_selector("#soOtra", timeout=4000)
-        S_ = page.evaluate("(()=>{const p=SOLO._s(),q=p.con[p.k]||[];return new Set(q.map((x,i)=>x.ik||x.ck||'#'+i)).size})()"); W = page.evaluate("(()=>{const h=SOLO._s().hp;return h.rq.map(k=>h.hw.qs[k].ik||h.hw.qs[k].ck||'#'+k)})()"); bien = page.evaluate("SOLO._s().hp.log.map(x=>!!x.ok)"); n = len(W); dist = min([j - i for i in range(len(W)) for j in range(i + 1, len(W)) if W[i] == W[j] and (g not in ('classic', 'ruleta') or bien[i])] or [99]); tx = page.inner_text(".solfin"); finales.append((g, n, dist, S_))
+        S_ = page.evaluate("(()=>{const p=SOLO._s(),q=p.con[p.k]||[];return new Set(q.map((x,i)=>x.ik||x.ck||'#'+i)).size})()"); W = page.evaluate("(()=>{const h=SOLO._s().hp;return h.rq.map(k=>h.hw.qs[k].ik||h.hw.qs[k].ck||'#'+k)})()"); bien = page.evaluate("SOLO._s().hp.log.map(x=>!!x.ok)"); n = len(W); dist = min([j - i for i in range(len(W)) for j in range(i + 1, len(W)) if W[i] == W[j] and (g not in ('classic', 'ruleta', 'basket') or bien[i])] or [99]); tx = page.inner_text(".solfin"); finales.append((g, n, dist, S_))
         ok(f"{tag} {g}: se juega y acaba con el % y el repaso ({n} preguntas)", n >= 3 and "%" in tx and re.search(r"\d+ de \d+ aciertos", tx) and page.locator(".solrep .arow").count() == n and not re.findall(r"\bso[A-Z]\w*|\bar[A-Z]\w+", tx), (n, tx[:200]))
         ok(f"{tag} {g}: ninguna palabra vuelve hasta que han salido casi todas (fallo 56)", dist >= min(S_, 13) - 2, (dist, S_, W[:20]))
         if g == "flota": f = page.evaluate("(()=>{const h=SOLO._s().hp;return [h.fl.fr.filter(e=>e.by===0&&e.ok).length,h.r.cor]})()"); ok(tag + " 58 · 🚢 un acierto, un solo disparo, aunque se toque el tablero mientras vuela", f[0] <= f[1], f)

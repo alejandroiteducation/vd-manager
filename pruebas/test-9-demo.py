@@ -312,7 +312,7 @@ def scen_hw(mobile):
     with sync_playwright() as p:
         b, ctx = newctx(p, mobile); page = newpage(ctx, tag); T.login(page)
         page.evaluate("HW.create({banks:['b1']})"); page.wait_for_selector("#hfGo"); page.wait_for_timeout(300)
-        ok(tag + " form: 11 juegos (v0.45)", page.locator("[data-fgame]").count() == 11 and page.locator("[data-fgame=flota]").count() == 1, page.locator("[data-fgame]").count())
+        ok(tag + " form: 11 juegos (v0.46-b2)", page.locator("[data-fgame]").count() == 11 and page.locator("[data-fgame=flota]").count() == 1, page.locator("[data-fgame]").count())
         ok(tag + " form: sin opciones de Flota con Classic", page.locator("[data-ffls]").count() == 0)
         page.click("[data-fgame=flota]"); page.wait_for_timeout(200)
         ok(tag + " form: Flota muestra tablero (3) y nivel (3), sin las del Tenis", page.locator("[data-ffls]").count() == 3 and page.locator("[data-ffll]").count() == 3 and page.locator("[data-ftnf]").count() == 0)

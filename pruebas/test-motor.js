@@ -78,7 +78,7 @@ check("D2", sum.usa === 11 && sum.salta.voz === 1 && sum.por.voz === "duelo" && 
 check("D3", ["classic", "ruleta", "tenis", "flota", "board"].every(M.usaMotor), "usan el motor común: Classic, Ruleta, Tenis, Flota y Pizarra");
 const rt = M.construir({ sets: [SET], game: "tenis", types: TYPES, n: 0, ord: "set" });
 check("D4", rt.qs.every(q => q.t !== "vq" || q.I.tipo !== "voz") && rt.qs.some(q => q.t === "vq" && q.I.tipo === "relaciona") && rt.salta.voz === 1, "un juego que no admite un tipo se lo salta (Tenis: la Voz)");
-check("D5", JSON.stringify(M.noUsa({ tipo: "voz" })) === JSON.stringify([{ g: "tenis", why: "duelo" }, { g: "flota", why: "duelo" }, { g: "futbol", why: "duelo" }, { g: "basket", why: "duelo" }]) && M.noUsa({ tipo: "relaciona" }).length === 0 && M.porque("boardtenis", "voz") === "duelo" && M.porque("board", "voz") === null, "el editor sabe dónde no se usa cada pregunta y por qué (noUsa, porque)");
+check("D5", JSON.stringify(M.noUsa({ tipo: "voz" })) === JSON.stringify([{ g: "tenis", why: "duelo" }, { g: "flota", why: "duelo" }, { g: "futbol", why: "duelo" }]) && M.noUsa({ tipo: "relaciona" }).length === 0 && M.porque("boardtenis", "voz") === "duelo" && M.porque("board", "voz") === null, "el editor sabe dónde no se usa cada pregunta y por qué (noUsa, porque)");
 /* G · bloque 2: duelos (Tenis, Flota, Pizarra-Tenis, deberes de libre elección): nivel (D3), tiempo mínimo (D2), tiempo del golpe */
 global.TN = req("tenis.js");
 const tq = M.construir({ sets: [SET], game: "tenis", types: TYPES, n: 0, ord: "set", seed: "t", imgOf, hasImg: () => true, statOf: (sid, ck) => ck === "x:v1" ? { n: 20, ok: 2 } : ck === "x:t1" ? { n: 20, ok: 19 } : null, audDur: id => id === "au1" ? 9 : 0 });

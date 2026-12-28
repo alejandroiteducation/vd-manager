@@ -1,10 +1,11 @@
 /* VD Manager · v0.46 · Juegos con jugadas (🏀): móvil, Chromebook, proyector y podio. A demanda: V.jugadas(). La cancha es siempre oscura, en los ocho temas; la pregunta lleva los colores del tema */
 @font-face{font-family:"Bungee";src:url(../fonts/bungee-latin.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
 @font-face{font-family:"Bungee";src:url(../fonts/bungee-ext.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-017F}
-.jgj,.jgpr,.jgsx{--jn:#0A1020;--jn2:#17233F;--jo:#FFB21F;--jr:#D3242F;--jb:#FFFFFF;--jg:#C3CDDD}
+.jgj,.jgpr,.jgsx,.jgrs,.jgfin,.solvis{--jn:#0A1020;--jn2:#17233F;--jo:#FFB21F;--jr:#D3242F;--jb:#FFFFFF;--jg:#C3CDDD}
 /* ---------- alumno ---------- */
-#sPlay.jgj{padding:60px 0 24px}
-.jgj #pTop{position:sticky;top:60px;z-index:29}
+body:has(.jgj){overflow-x:clip}      /* con «hidden», el marcador fijo de arriba se iba al bajar */
+#sPlay.jgj,#sHw.jgj{padding:60px 0 24px}
+.jgj :is(#pTop,#hwTop){position:sticky;top:60px;z-index:29}
 .jgj #hExtra:empty,.jgj #hEn:empty{display:none}
 .jgj #hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);max-width:none;margin:0;padding:8px 14px;min-height:50px;background:var(--jn);color:var(--jb);font-size:var(--tx)}
 .jgj #hPos{order:1;color:var(--jo)}.jgj #hScore{order:2;font:400 var(--t24)/1.1 Bungee,var(--letra);white-space:nowrap}.jgj #hClock{order:3;justify-self:end;font:400 var(--t18)/1 Bungee,var(--letra);background:#3A1220;color:#FFB4AC;border-radius:8px;padding:8px 10px;white-space:nowrap}.jgj #hMult,.jgj #hEn{display:none!important}
@@ -17,37 +18,41 @@
 .jgband b{font:400 var(--t18)/1.1 Bungee,var(--letra)}.jgband span{font-weight:600}
 .jgband.fuego{background:var(--jo);color:var(--jn)}.jgband.boc{background:var(--jr);color:var(--jb)}
 .jgbol{display:inline-flex;gap:6px}.jgbol i{width:18px;height:18px;border-radius:50%;border:2px dashed #8FA0C2}.jgbol i.on{border:2px solid #FFD9A0;background:#F07A13}
-.jgj #qBox,.jgj #qFeedback{max-width:720px;margin:0 auto 10px;min-height:0;padding:16px 14px;width:calc(100% - 20px)}
-.jgj #qFeedback{padding:10px}
-.jgj #qTimeBar{margin:0 auto 10px;max-width:720px;width:calc(100% - 20px)}
-.jgj #qBox .qText{font-size:clamp(22px,6vw,40px)}.jgj #qBox .qText.long{font-size:clamp(18px,4.6vw,30px)}.jgj #qBox .opts{margin-top:10px}.jgj #qBox .opt{min-height:56px;font-size:clamp(17px,4.6vw,26px)}
-.jgj #qBox img.qimg{width:auto;max-width:70%;height:clamp(84px,16vh,160px)}
-/* la jugada, a pantalla completa bajo el marcador */
+.jgj :is(#qBox,#qFeedback,#hwBox,#hwFb){max-width:720px;margin:0 auto 10px;min-height:0;padding:16px 14px;width:calc(100% - 20px)}
+.jgj :is(#qFeedback,#hwFb){padding:10px}
+.jgj :is(#qTimeBar,#hwQT){margin:0 auto 10px;max-width:720px;width:calc(100% - 20px)}
+.jgj :is(#qBox,#hwBox) .qText{font-size:clamp(22px,6vw,40px)}.jgj :is(#qBox,#hwBox) .qText.long{font-size:clamp(18px,4.6vw,30px)}.jgj :is(#qBox,#hwBox) .opts{margin-top:10px}.jgj :is(#qBox,#hwBox) .opt{min-height:56px;font-size:clamp(17px,4.6vw,26px)}
+.jgj :is(#qBox,#hwBox) img.qimg{width:auto;max-width:70%;height:clamp(84px,16vh,160px)}
+/* la jugada, a pantalla completa bajo el marcador: lo demás desaparece (en el ordenador la columna de la cancha es «sticky» y la pregunta se pintaba encima) */
+.jgj.cine .jgal{z-index:28}.jgj.cine :is(#qBox,#qFeedback,#qTimeBar,#hwBox,#hwFb,#hwQT,.jgcl){visibility:hidden}
+.jgj.cine.mal .jgesc{bottom:var(--jgpie,96px)}.jgj.cine.mal .jgband{position:fixed;left:0;right:0;bottom:0;z-index:28}
 .jgj.cine .jgesc{position:fixed;left:0;right:0;bottom:0;top:var(--jgtop,110px);height:auto;z-index:28}
 .jgj.cine .jgesc,.jgj.cine .jgesc *{touch-action:none!important}
-.jgsal{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:4;pointer-events:none;white-space:nowrap;padding:8px 18px;border-radius:999px;background:rgba(10,16,32,.82);color:#fff;font-size:var(--tx);font-weight:700}
-.jgsol{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;background:#14213D;color:#fff;text-align:center;overflow:auto}
-.jgsol span,.jgsol small{font-size:var(--tx);font-weight:700}.jgsol small{color:var(--jg)}.jgsol b{font-size:clamp(22px,6.4vw,40px);line-height:1.2;background:#C4F1D8;color:#0B3B2A;border-radius:14px;padding:10px 18px;max-width:100%;overflow-wrap:anywhere}
+.jgsal{position:absolute;left:50%;bottom:2.5%;transform:translateX(-50%);z-index:4;pointer-events:none;white-space:nowrap;padding:8px 18px;border-radius:999px;background:#0A1020D1;color:#fff;font-size:var(--tx);font-weight:700}
+.jgband.avis{background:#5B1420;color:#fff}.jgband.avis.bien{background:#0B4D36}.jgband.avis b{font:700 var(--tx)/1.25 var(--letra)}
+.jgband.sol{flex-wrap:wrap;justify-content:center;text-align:center;gap:6px 12px;padding:10px 14px;background:#14213D;color:#fff;max-height:34vh;overflow:auto}.jgband.sol small{font-size:var(--tx);font-weight:700;color:var(--jg)}.jgband.sol b{font:800 clamp(20px,5.4vw,34px)/1.2 var(--letra);background:#C4F1D8;color:#0B3B2A;border-radius:12px;padding:6px 16px;max-width:100%;overflow-wrap:anywhere}
 .jgtx{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px}.jgtx span{font-size:72px;line-height:1}.jgtx b{font:400 var(--t28)/1.1 Bungee,var(--letra)}.jgtx i{font:400 var(--t28)/1 Bungee,var(--letra);color:var(--jo)}.jgtx small{font-size:var(--t18)}
+/* móviles bajos (360×640): la cancha cede sitio para que las cuatro opciones se vean sin bajar */
+@media (max-height:700px) and (max-width:819px) and (orientation:portrait){.jgal .jgesc{height:22vh;height:22dvh}.jgcl{gap:1px!important}.jgcl li{padding:1px 8px 1px 0!important}}
 /* con el teclado del móvil abierto, la cancha se encoge para que quepa la pregunta */
 @media (max-height:520px) and (orientation:portrait){.jgj:not(.cine) .jgesc{height:84px}}
 @media (max-height:420px) and (max-width:819px){.jgj:not(.cine) .jgesc{height:64px}}
 /* Chromebook y ordenador: la cancha a la izquierda y la pregunta a la derecha */
 @media (min-width:820px) and (min-aspect-ratio:11/10){
-  #sPlay.jgj{padding-bottom:0}
-  .jgj #pGame{display:grid;grid-template-columns:41% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;align-items:start;column-gap:0}
-  .jgj #arAl{grid-column:1;grid-row:1/span 4;position:sticky;top:112px;margin:0}
-  .jgj #qTimeBar{grid-column:2;grid-row:1;margin-top:14px}.jgj #qBox{grid-column:2;grid-row:2;margin-top:12px}.jgj #qFeedback{grid-column:2;grid-row:3}
-  .jgj:not(.cine) .jgesc{height:calc(100vh - 158px);height:calc(100dvh - 158px)}
-  .jgj #qBox .qText{font-size:clamp(24px,2.9vw,40px)}.jgj #qBox .qText.long{font-size:clamp(20px,2.2vw,30px)}.jgj #qBox .opt{min-height:64px;font-size:clamp(18px,2vw,28px)}
-  .jgj #qBox img.qimg{height:clamp(110px,24vh,230px)}
+  #sPlay.jgj,#sHw.jgj{padding-bottom:0}
+  .jgj :is(#pGame,#hwQ){display:grid;grid-template-columns:41% minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);align-items:start;column-gap:0}
+  .jgj :is(#arAl,#hwAr){grid-column:1;grid-row:1/span 4;position:sticky;top:112px;margin:0}
+  .jgj :is(#qTimeBar,#hwQT){grid-column:2;grid-row:1;margin-top:14px}.jgj :is(#qBox,#hwBox){grid-column:2;grid-row:2;margin-top:12px}.jgj :is(#qFeedback,#hwFb){grid-column:2;grid-row:3}
+  .jgj .jgal{display:flex;flex-direction:column;height:calc(100vh - 114px);height:calc(100dvh - 114px)}.jgj:not(.cine) .jgesc{flex:1 1 0;min-height:0;height:auto}.jgj .jgband{flex:none}
+  .jgj :is(#qBox,#hwBox) .qText{font-size:clamp(24px,2.9vw,40px)}.jgj :is(#qBox,#hwBox) .qText.long{font-size:clamp(20px,2.2vw,30px)}.jgj :is(#qBox,#hwBox) .opt{min-height:64px;font-size:clamp(18px,2vw,28px)}
+  .jgj :is(#qBox,#hwBox) img.qimg{height:clamp(110px,24vh,230px)}
 }
 /* ---------- final del alumno ---------- */
 .jgfin{max-width:620px;margin:0 auto 12px;border-radius:18px;height:clamp(200px,38vh,340px)}
 .jgh{margin:12px 0 0;font-size:var(--t18);text-align:center}
 /* ---------- en la sala: con quién juega ---------- */
 .jgsx{margin:14px auto 0;max-width:360px;text-align:center}.jgsx p{margin:0 0 8px;font-weight:700}.jgsx>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.jgsx button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:2px solid var(--lf);border-radius:16px;background:var(--sf);color:var(--ink);font:700 var(--tx)/1.2 var(--letra);cursor:pointer;min-height:56px}.jgsx button.on{border-color:var(--sI);background:var(--sel)}.jgsx canvas{height:min(22vh,150px);width:auto;max-width:100%}
+.jgsx button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:2px solid var(--lf);border-radius:16px;background:var(--sf);color:var(--ink);font:700 var(--tx)/1.2 var(--letra);cursor:pointer;min-height:56px}.jgsx button.on{border-color:var(--sI);background:var(--sel)}.jgsx label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:var(--tx)}.jgsx label input{width:20px;height:20px}.jgsx canvas{height:min(22vh,150px);width:auto;max-width:100%}
 /* ---------- proyector ---------- */
 .jgpr{display:flex;flex-direction:column;height:calc(100vh - 176px);height:calc(100dvh - 176px);min-height:440px;background:var(--jn);color:var(--jb);border-radius:18px;overflow:hidden}
 .jgcab{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:8px 20px}.jgcab b{font:400 clamp(18px,2vw,34px)/1.1 Bungee,var(--letra)}.jgcab .jgn{justify-self:end;font-size:clamp(16px,1.5vw,26px);font-weight:600}
@@ -59,11 +64,23 @@
 .jgrk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jgrk em{font-style:normal}.jgrk i{font-style:normal;font-size:.7em;width:1.2em;text-align:center}.jgrk .up{color:#5FE0B0}.jgrk .dn{color:#FF8A80}.jgrk .ig{color:#8FA0C2}.jgrk strong{font:400 1em/1 Bungee,var(--letra);min-width:1.6em;text-align:right}.jgrk .vac{justify-content:center;padding:14px}
 .jgmar{position:relative;min-height:0;min-width:0}.jgmar .jgesc{position:absolute;inset:0}
 .jgpr.grande .jgcue{grid-template-columns:0 minmax(0,1fr)}.jgpr.grande .jgcue>.jgrk{visibility:hidden;padding:0}
-.jgavi{display:none}.jgavi.on{display:flex;position:absolute;left:0;right:0;top:0;z-index:5;flex-direction:column;align-items:center;gap:8px;padding:18px 12px 26px;background:linear-gradient(rgba(10,16,32,.9),rgba(10,16,32,0));pointer-events:none;text-align:center}.jgavi b{font:400 clamp(28px,4.4vw,76px)/1.05 Bungee,var(--letra);text-shadow:0 .06em 0 var(--jr)}.jgavi span{font-size:clamp(18px,2vw,34px);font-weight:700;background:var(--jn);border-radius:10px;padding:6px 18px}
+.jgavi{display:none}.jgavi.on{display:flex;position:absolute;left:0;right:0;top:0;z-index:5;flex-direction:column;align-items:center;gap:8px;padding:18px 12px 26px;background:linear-gradient(#0A1020E6,#0A102000);pointer-events:none;text-align:center}.jgavi b{font:400 clamp(28px,4.4vw,76px)/1.05 Bungee,var(--letra);text-shadow:0 .06em 0 var(--jr)}.jgavi span{font-size:clamp(18px,2vw,34px);font-weight:700;background:var(--jn);border-radius:10px;padding:6px 18px}
 .jgtic{min-height:46px;padding:10px 20px;background:var(--jo);color:var(--jn);font-size:clamp(17px,1.7vw,30px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jgbt{margin-top:10px;align-items:flex-start}.jgtod summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.jgtl{display:flex;flex-wrap:wrap;gap:6px}.jgch{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 12px;border:1px solid var(--ln);border-radius:999px;background:var(--sf);color:var(--ink)}
+.jgtic:empty{background:var(--jn)}
 /* ---------- podio ---------- */
 .jgres{height:min(64vh,620px);margin-bottom:14px}.jgres .jgcue{grid-template-columns:minmax(0,1fr) minmax(250px,34%)}.jggana{position:absolute;left:0;right:0;top:12px;z-index:5;text-align:center;font:400 clamp(22px,3.4vw,54px)/1.05 Bungee,var(--letra);color:#FFD23F;text-shadow:0 3px 0 #0A1020,0 0 8px #0A1020;pointer-events:none;padding:0 10px;overflow-wrap:anywhere}
 .jgfd{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:10px}.jgfd .jgrk{padding:0 0 10px;flex:none}.jgfd .jgrk li{flex:none;height:40px;font-size:var(--t18)}
 .jgcla{background:#F4F7FF;color:#14213D;border-radius:12px;padding:12px 16px}.jgcla p{margin:0}.jgcla p b{font:400 var(--t28)/1 Bungee,var(--letra)}.jgcla h4{margin:10px 0 4px}.jgcla ul{margin:0;padding-left:20px}
 @media (max-width:819px){.jgcue,.jgres .jgcue{grid-template-columns:1fr;grid-template-rows:minmax(200px,1fr) auto}.jgcue .jgmar{order:-1}.jgpr{height:auto;min-height:0}.jgpr .jgmar{height:44vh}.jgpr.grande .jgcue{grid-template-columns:1fr}.jgcab{grid-template-columns:1fr auto}.jgcab .jgn{display:none}.jgrk li{min-height:40px}.jgres{height:auto}.jgtic{white-space:normal}}
+/* ---------- ▶ Solo: el partido contra la máquina ---------- */
+#hwQ.jgq{max-width:none}.jgq :is(#hwTn,#hwFlB),.jgq #hwFb:not(.on),.jgq #hwBox:empty{display:none}
+.jgj #hud.jgso{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:10px;padding:6px 10px}.jgso .btn{order:0;min-width:44px;padding:0 10px}.jgder{order:4}.jgobj{display:inline-block;white-space:nowrap;font-size:var(--tx);color:var(--jb)}.jgobj.ya{color:#5FE0B0}
+@media (max-width:480px){.jgj #hud.jgso{gap:5px;padding:6px;grid-template-columns:auto minmax(0,1fr) auto auto auto}.jgj .jgso #hPos{font-size:var(--t15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jgj .jgso #hScore{font-size:18px}.jgj .jgso #hClock{font-size:15px;padding:7px 5px}.jgobj{font-size:var(--t15)}}
+.jgq .arfin{max-width:640px;margin:0 auto}.jgpv{max-width:520px;margin:24px auto;text-align:center}.jgpv h1{overflow-wrap:anywhere}.jgpv .jgsx{margin-bottom:14px}
+.jgcl{position:absolute;left:8px;top:8px;z-index:3;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.jgcl li{display:flex;align-items:center;gap:8px;min-width:112px;padding:2px 8px 2px 0;border-radius:6px;overflow:hidden;background:#0A1020CC;color:#fff;font-size:var(--t15);line-height:1.35;font-weight:700}.jgcl b{min-width:1.7em;text-align:center;color:var(--jg)}.jgcl span{flex:1}.jgcl strong{font-variant-numeric:tabular-nums}.jgcl .yo{background:var(--jo);color:var(--jn)}.jgcl .yo b{color:var(--jn)}
+@media (max-height:520px){.jgcl{display:none}}
+@media (min-width:820px){.jgcl{left:14px;top:14px;gap:4px}.jgcl li{min-width:170px;font-size:var(--t18);padding:4px 12px 4px 0}}
+.jgrs{background:var(--jn);color:var(--jb);text-align:left;border-radius:16px;padding:10px;margin:0 auto 14px;max-width:620px}.jgrs li{flex:none;height:40px;font-size:var(--t18)}.jgrs .yo{outline:3px solid var(--jo);outline-offset:-3px}
+.solvis>.jgesc{position:absolute;inset:0}

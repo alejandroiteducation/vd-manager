@@ -124,7 +124,7 @@ def run(mobile):
         # --- C. libre elección
         page.evaluate("HW._test.play() && HW.openAlbum && 0")
         page.evaluate("(id)=>{HW.openPlay(id)}", kF); page.wait_for_selector("[data-pg]", timeout=8000); page.wait_for_timeout(200)
-        ok(tag + " libre: pantalla con los diez juegos [v0.45]", page.locator("[data-pg]").count() == 10)
+        ok(tag + " libre: pantalla con los diez juegos [v0.46-b2]", page.locator("[data-pg]").count() == 10)
         page.screenshot(path=f"/tmp/hw8c_free_{tag}.png")
         page.click("[data-pg=classic]"); page.wait_for_selector("#hwBox", timeout=8000); page.wait_for_timeout(400)
         ok(tag + " libre → Classic: juega sin marcador de tenis", not page.locator("#hwTn .tnbar").count() and page.locator("#hwBox .qPrompt, #hwBox .vqbox").count() > 0)      # b5: también las formas nuevas del 🎲 (pieza común)

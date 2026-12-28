@@ -10,7 +10,7 @@ window.BASKET = (function () {
   const PTS = { bocina: 3, tapon: 0 }; TABLA.forEach(x => { PTS[x[0]] = x[1]; });
   const DOS = ["tiro", "bandeja", "entrada", "mate", "alley"], MAL = 3500, VER = 1500;                 // al fallar: 1,5 s la respuesta y 3,5 s de fallo que no se salta (lo cuenta BASK)
   /* 2 o 3 tapones en un partido de 4 minutos, sea cual sea la clase: cada uno tiene su momento, y lo pone el primero que acierte a partir de ahí. Los mismos en todos los móviles */
-  function franjas(id, min) { const n = Math.max(1, Math.min(10, Math.round(min * .55 + RD.azar(id, "nt") * .9))); return Array.from({ length: n }, (_, i) => .12 + .78 * (i + RD.azar(id, "t", i)) / n); }
+  function franjas(id, min) { const n = Math.max(1, Math.min(10, Math.round(min * .55 + RD.azar(id, "nt") * .9))); return Array.from({ length: n }, (_, i) => .12 + .78 * (i + .2 + .6 * RD.azar(id, "t", i)) / n); }      // con un hueco entre uno y otro: nunca dos seguidos
   /* c = {fuego, otros (cuántos), max (puntos del que más tiene), antes (la jugada anterior)} */
   function sortea(c) {
     const vale = k => ["asistencia", "robo", "falta"].includes(k) ? c.otros > 0 : k === "rebote" ? c.max > 1 : true;
@@ -56,7 +56,7 @@ window.BASKET = (function () {
     listo: () => !!(window.BASK && window.BASKSON), imagenes: () => hay,
     escena: (el, o) => BASK.escena(el, o), cofres: (el, o) => BASK.cofres(el, o), retrato: (cv, j) => BASK.retrato(cv, j),
     sonidos: o => BASKSON(Object.assign({ publico: { vitores: "img/bask/vitores.mp3", uuuh: "img/bask/uuuh.mp3" } }, o)),
-    eligeSexo: s => V().LSset(SX, s), miSexo,
+    eligeSexo: s => V().LSset(SX, s), miSexo, luz: () => V().LSget("vdmJgLuz", 1) !== 0, ponLuz: v => V().LSset("vdmJgLuz", v ? 1 : 0),
     cuenta: ["canasta", "golpe", "aro", "robo", "tapon", "silbato", "fallo"],      // con estos sonidos se ve ya el marcador nuevo
     /* qué jugada se enseña en el proyector si hay varias: la más vistosa */
     peso: { tapon: 9, bocina: 7, mate: 6, alley: 6, falta: 5, robo: 5, triple: 4, asistencia: 4, rebote: 4, entrada: 3, bandeja: 2, tiro: 1, libre: 0 }

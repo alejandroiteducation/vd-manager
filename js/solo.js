@@ -1,18 +1,18 @@
 /* VD Manager · v0.45-b2 · ▶ Solo: el profesor prueba o juega un set él solo, como en Blooket (Alejandro, 26/12). A demanda (con los juegos nuevos).
    ⋯ del set → parrilla de juegos con su ficha → ▶ Jugar. Usa el juego de los deberes (HW.solo) con el set en memoria: sin enlace, sin sala, sin cuenta,
-   y NO escribe nada (ni respuestas, ni monedas, ni cromos). 🎁 Pick a Box, 🏀 Baloncesto y los robos no están: hacen falta compañeros.
+   y NO escribe nada (ni respuestas, ni monedas, ni cromos). 🎁 Pick a Box y los robos no están: hacen falta compañeros. 🏀 (v0.46-b2): contra 4 rivales de la máquina, como en clase (JUGADAS.solo).
    SOLO.abre(idDelSet) · on() · atras() (botón «Atrás» del navegador) · sale() */
 window.SOLO = (function () {
   "use strict";
   /* window.VDC, no window.VDM: ese solo existe en el modo demo (fallo 59, v0.45-b2.1) */
   const V = window.VDC, { $, esc, t, toast, LSget, LSset } = V, K = () => GM.kit;
-  const LISTA = ["classic", "ruleta", "futbol", "tenis", "atletismo", "flota", "invasion", "zombies", "mercado"];
-  const COLOR = { classic: ["#D92D3A", "#7A1230"], ruleta: ["#7A3FD0", "#2C1463"], futbol: ["#1F9E55", "#0B3B2A"], tenis: ["#C25B2F", "#5E2412"], atletismo: ["#D8452F", "#6A1A1A"], flota: ["#1B86C9", "#0B2C5E"], invasion: ["#4338CA", "#110C3A"], zombies: ["#4D7C2A", "#1B2B12"], mercado: ["#0F8F7E", "#0A3A3A"] };
+  const LISTA = ["classic", "ruleta", "futbol", "basket", "tenis", "atletismo", "flota", "invasion", "zombies", "mercado"];
+  const COLOR = { classic: ["#D92D3A", "#7A1230"], ruleta: ["#7A3FD0", "#2C1463"], futbol: ["#1F9E55", "#0B3B2A"], basket: ["#F07A13", "#7C2D0A"], tenis: ["#C25B2F", "#5E2412"], atletismo: ["#D8452F", "#6A1A1A"], flota: ["#1B86C9", "#0B2C5E"], invasion: ["#4338CA", "#110C3A"], zombies: ["#4D7C2A", "#1B2B12"], mercado: ["#0F8F7E", "#0A3A3A"] };
   /* lo que se puede ajustar en cada juego: largo de la partida; el nivel de la máquina, en los que tienen rival */
-  const LARGO = { classic: ["n", [10, 20, 40]], ruleta: ["n", [10, 20, 40]], futbol: ["to", [3, 5]], tenis: ["f", ["g1", "g3", "s1"]], flota: ["size", [6, 8, 10]] }, SERIE = { classic: 20, ruleta: 20, futbol: 5, tenis: "g1", flota: 8 };
+  const LARGO = { classic: ["n", [10, 20, 40]], ruleta: ["n", [10, 20, 40]], futbol: ["to", [3, 5]], basket: ["min", [2, 4, 6]], tenis: ["f", ["g1", "g3", "s1"]], flota: ["size", [6, 8, 10]] }, SERIE = { classic: 20, ruleta: 20, futbol: 5, basket: 4, tenis: "g1", flota: 8 };
   const sinRival = k => k === "classic" || k === "ruleta" || k === "mercado";
   let S = null;                                                             // {id, h, k (juego marcado), cfg, vis (dibujo), con (set preparado), fase: "elige"|"juega"|"fin", rq}
-  const on = () => !!S, cfgDe = k => Object.assign({ lv: "med", largo: SERIE[k] }, (S.cfg[k] || {}));
+  const on = () => !!S, cfgDe = k => { const c = Object.assign({ lv: "med", largo: SERIE[k] }, (S.cfg[k] || {})); if (LARGO[k] && !LARGO[k][1].includes(c.largo)) c.largo = SERIE[k]; return c; };
   const quitaVis = () => { if (S && S.vis) { try { S.vis.fin(); } catch (e) {} S.vis = null; } };
   function cierra() { quitaVis(); if (HW.hayPartida()) HW.stopPlay(); S = null; }
   function sale() { cierra(); V.backToDash(); }
@@ -44,9 +44,9 @@ window.SOLO = (function () {
     caja.style.setProperty("--a", COLOR[k][0]); caja.style.setProperty("--b", COLOR[k][1]);
     caja.innerHTML = `<div class="solvis" id="soVis"><span class="ico" aria-hidden="true">${K().GAMES[k].ico}</span></div><h2>${esc(t("eng_" + k))}</h2><p class="soltx">${esc(t("soD_" + k))}</p>
       <div class="soldat">${dato("gm_diff", `<span title="${G.d}/3">${K().dots(G.d)}</span>`)}${dato("gm_time", esc(G.time) + " min")}${dato("soPractica", esc(t("soP_" + k)))}${dato("soPreg", u.usa || 0)}</div>
-      ${L ? `<div class="solaj"><span>${esc(t(k === "futbol" ? "arToF" : k === "tenis" ? "tnFmt" : k === "flota" ? "flSize" : "soLargo"))}</span>${L[1].map(x => `<button class="tgl${String(c.largo) === String(x) ? " on" : ""}" aria-pressed="${String(c.largo) === String(x)}" data-sol="${x}">${esc(eti(x))}</button>`).join("")}</div>` : ""}
+      ${L ? `<div class="solaj"><span>${esc(t(k === "futbol" ? "arToF" : k === "basket" ? "minutes" : k === "tenis" ? "tnFmt" : k === "flota" ? "flSize" : "soLargo"))}</span>${L[1].map(x => `<button class="tgl${String(c.largo) === String(x) ? " on" : ""}" aria-pressed="${String(c.largo) === String(x)}" data-sol="${x}">${esc(eti(x))}</button>`).join("")}</div>` : ""}
       ${sinRival(k) ? "" : `<div class="solaj"><span>🤖 ${esc(t("tnBot"))}</span>${["easy", "med", "hard"].map(x => `<button class="tgl${c.lv === x ? " on" : ""}" aria-pressed="${c.lv === x}" data-solv="${x}">${esc(t("diff_" + x))}</button>`).join("")}</div>`}
-      <button class="btn acc big" id="soGo"${valen(k) ? "" : " disabled"}>▶ ${esc(t("bpPlay"))}</button><p class="muted solno">${esc(t("soNada"))}</p><button class="btn small" id="soLink">🔗 ${esc(t("soLink"))}${S.h.ind ? " ✔" : ""}</button>`;
+      ${k === "basket" ? `<div id="soJg"></div>` : ""}<button class="btn acc big" id="soGo"${valen(k) ? "" : " disabled"}>▶ ${esc(t("bpPlay"))}</button><p class="muted solno">${esc(t("soNada"))}</p><button class="btn small" id="soLink">🔗 ${esc(t("soLink"))}${S.h.ind ? " ✔" : ""}</button>`;
     const pon = q => { S.cfg[k] = Object.assign({}, S.cfg[k], q); guarda(); ficha(); };
     caja.querySelectorAll("[data-sol]").forEach(b => b.onclick = () => pon({ largo: k === "tenis" ? b.dataset.sol : +b.dataset.sol })); caja.querySelectorAll("[data-solv]").forEach(b => b.onclick = () => pon({ lv: b.dataset.solv }));
     $("soGo").onclick = () => jugar(); $("soLink").onclick = () => HW.indModal(S.id); dibuja(k);
@@ -55,6 +55,7 @@ window.SOLO = (function () {
   /* el juego, de muestra, quieto en su primera escena (los jugadores respiran y el público se mueve) */
   function dibuja(k) {
     const el = $("soVis"); if (!el || !window.ARJ) return; const e = document.createElement("div");
+    if (k === "basket") { V.jugadas().then(() => { if (!S || S.fase !== "elige" || S.k !== k || !el.isConnected) return; e.className = "jgesc"; el.append(e); el.classList.add("con"); const M = S.vis = JUGADAS.muestra(k, e); JUGADAS.elige($("soJg"), k, "solo", "", () => M.pon()); }).catch(x => console.warn("solo", x)); el.classList.remove("con"); return; }
     try {
       if (k === "tenis") { el.append(e); e.className = "arcaja artenis"; S.vis = ARJ.pistaTenis(e, JUG.yo(), ARC.rival("solo")); }
       else if (ARJ.ICO[k] && k !== "mercado") { el.append(e); const A = ARJ.sesion(k, { qs: [], ayudas: false }); A.monta(e); if (k === "invasion" || k === "zombies") A.siguiente(); S.vis = A; }
@@ -70,11 +71,15 @@ window.SOLO = (function () {
     const P = S, k = P.k, c = cfgDe(k), b = $("soGo"); if (!valen(k)) return; if (b) b.disabled = true; guarda(); let qs = [];
     try { qs = await contenido(k); } catch (e) { console.error(e); } if (S !== P) return; if (!qs.length) { toast(t("indNone"), true); if (b) b.disabled = false; return; }
     quitaVis(); if (P.fase !== "juega") V.navPush(); P.fase = "juega"; P.t0 = Date.now(); if (!otra) P.rq = [];
-    const hw = { title: nombre(), qs, game: k, goal: k === "classic" || k === "ruleta" ? Math.min(c.largo, Math.max(qs.length, 1)) : 1e9, speed: true, combo: true, tc: false, openAt: 0, dueAt: 1e15, tn: { f: c.largo, lv: c.lv }, fl: { size: c.largo, lv: c.lv }, ar: { lv: c.lv, fut: c.largo, bas: c.largo } };
+    const hw = { title: nombre(), qs, game: k, goal: k === "classic" || k === "ruleta" ? Math.min(c.largo, Math.max(qs.length, 1)) : 1e9, speed: true, combo: true, tc: false, openAt: 0, dueAt: 1e15, tn: { f: c.largo, lv: c.lv }, fl: { size: c.largo, lv: c.lv }, ar: { lv: c.lv, fut: c.largo, min: c.largo } };
     await HW.solo(hw, { sale, hud, fin }, P.rq);
   }
   function hud(HP) {
     const r = HP.r, n = HP.hw.goal < 1e6 ? HP.hw.goal : 0; if (S) S.hp = HP;
+    if (HP.ar && HP.ar.jg) {                                                      // 🏀: el marcador de clase, con salir y terminar
+      JUGADAS.barra($("hwTop"), { tit: t("soJuegos"), sale: () => { HW.stopPlay(); parrilla(); }, der: `<button class="btn small" id="soFin" aria-label="${esc(t("soAcaba"))}" title="${esc(t("soAcaba"))}">🏁</button>`, alDer: d => { d.firstChild.onclick = () => fin({ corta: true, linea: HP.ar.linea(), extra: HP.ar.extra(), tras: HP.ar.podio }); } });
+      return HP.ar.marca($("hwTop"));
+    }
     $("hwTop").innerHTML = `<div id="hud" class="hwhud"><button class="btn small" id="hwExit">← ${esc(t("soJuegos"))}</button>${n ? `<div class="hwprog big"><div style="width:${Math.min(100, Math.round(100 * r.n / n))}%"></div><span>${Math.min(r.n, n)}/${n}</span></div>` : ""}<span class="solmar"><b class="y">✔ ${r.cor}</b> <b class="n">✘ ${r.wr}</b></span><span id="hwEn">${K().enHTML(HP.dp)}</span><button class="btn small" id="soFin">🏁 ${esc(t("soAcaba"))}</button></div>
       <div class="hwtitle">${K().GAMES[HP.gm].ico} ${esc(HP.hw.title)}${HP.ar ? `<b id="hwClk" class="arclk"></b>` : ""}</div>`;
     $("hwExit").onclick = () => { HW.stopPlay(); parrilla(); }; $("soFin").onclick = () => fin({ corta: true });
@@ -88,7 +93,7 @@ window.SOLO = (function () {
       <div class="solpct"><div class="solani" style="--p:${p}"><b>${p} %</b></div><div><p>${esc(t("soAciertos", { ok, n }))}</p><p class="muted">⏱ ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")} · ${K().GAMES[k].ico} ${esc(t("eng_" + k))}</p></div></div>
       <div class="row c"><button class="btn acc big" id="soOtra">↻ ${esc(t("soOtra"))}</button><button class="btn" id="soCambia">🎮 ${esc(t("soCambia"))}</button><button class="btn" id="soSale">✕ ${esc(t("soSale"))}</button></div><p class="muted solno">${esc(t("soNada"))}</p></div>
       ${n ? `<div class="card solrep"><h2>${esc(t("soRepaso"))}${F.length ? "" : " 👏"}</h2>${[...F, ...B].map(x => `<div class="arow ${x.ok ? "y" : "n"}"><b>${x.ok ? "✔" : "✘"} ${esc(x.q.lbl || "")}</b><div class="muted">${esc(t("youPut"))}: <b>${esc(x.gt || "—")}</b>${x.ok ? "" : ` · ${esc(t("rightIs"))}: <b>${esc(K().rText(x.q))}</b>`} · ${(x.ms / 1000).toFixed(1)} s</div>${x.ok ? "" : `<details><summary>${esc(t("seeWhy"))}</summary><div class="mq">${K().solutionHTML(x.q)}</div></details>`}</div>`).join("")}</div>` : ""}</div>`;
-    K().hydrateQ($("hwBody")); $("soOtra").onclick = () => { $("soOtra").disabled = true; S.fase = "juega"; jugar(true); }; $("soCambia").onclick = parrilla; $("soSale").onclick = sale; window.scrollTo(0, 0); try { $("soOtra").focus({ preventScroll: true }); } catch (e) {}
+    if (res.tras) res.tras(); K().hydrateQ($("hwBody")); $("soOtra").onclick = () => { $("soOtra").disabled = true; S.fase = "juega"; jugar(true); }; $("soCambia").onclick = parrilla; $("soSale").onclick = sale; window.scrollTo(0, 0); try { $("soOtra").focus({ preventScroll: true }); } catch (e) {}
   }
   const relang = () => { if (S && S.fase === "elige" && $("sHw").classList.contains("on")) parrilla(); };
   return { abre, on, atras, sale, relang, LISTA, _s: () => S };

@@ -5,7 +5,7 @@ import sys, os, json, time, re
 _d = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _d)
 _a = open(os.path.join(_d, "test-9-demo.py"), encoding="utf8").read().split("\ndef scen_setup(")[0]; exec(compile(_a, os.path.join(_d, "test-9-demo.py"), "exec"))
 _ok9 = ok; login, seed = T.login, T.seed
-AR = ["futbol", "basket", "atletismo", "invasion", "zombies", "mercado"]
+AR = ["futbol", "atletismo", "invasion", "zombies", "mercado"]
 DB = "JSON.parse(localStorage.getItem('vdmDemoDB'))"
 EMPEZAR = """([sid,coins])=>{const u=JSON.parse(sessionStorage.getItem('vdmDemoUser')).uid,db=JSON.parse(localStorage.getItem('vdmDemoDB'));db.uidmap=db.uidmap||{};db.uidmap[u]={sid,v:1};db.stp=db.stp||{};db.stp[sid]={me:{coins}};localStorage.setItem('vdmDemoDB',JSON.stringify(db));}"""
 MEDIDAS = """(sel)=>{const out=[],R=document.querySelector(sel);if(!R)return['no está '+sel];const L=c=>{const m=c.match(/[\\d.]+/g).map(Number);const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return{l:.2126*f(m[0])+.7152*f(m[1])+.0722*f(m[2]),a:m[3]==null?1:m[3]}};
@@ -72,8 +72,8 @@ def e_ajustes(p, mob, tag):
     for g in AR:
         page.click(f"[data-game={g}]"); page.wait_for_timeout(700); tx = page.inner_text("#hBody")
         falta = re.findall(r"\bar[A-Z]\w+", tx); m = page.locator("[data-mod]").count()
-        ok(f"{tag} {g}: ajustes sin claves sueltas, con sus modalidades y ⚖ Todos iguales", not falta and page.locator("#suArIg").count() == 1 and m == {"futbol": 3, "basket": 3, "atletismo": 3, "mercado": 2}.get(g, 1), (falta, m))
-        if g in ("futbol", "basket"): ok(f"{tag} {g}: tamaño del partido y rival", page.locator("[data-aro]").count() == (2 if g == "futbol" else 3) and page.locator("[data-arm]").count() == 2)
+        ok(f"{tag} {g}: ajustes sin claves sueltas, con sus modalidades y ⚖ Todos iguales", not falta and page.locator("#suArIg").count() == 1 and m == {"futbol": 3, "atletismo": 3, "mercado": 2}.get(g, 1), (falta, m))
+        if g == "futbol": ok(f"{tag} {g}: tamaño del partido y rival", page.locator("[data-aro]").count() == 2 and page.locator("[data-arm]").count() == 2)
         if g == "mercado": ok(tag + " mercado: se avisa de que es solo con cuenta", "Solo para alumnos con cuenta" in tx)
         page.go_back(); page.wait_for_timeout(500)
     page.evaluate("document.querySelector('#langSel, #lang') && 0"); b.close()
@@ -112,15 +112,15 @@ def e_deberes(p, mob, tag, juegos=None):
 
 # ------------------------------------------------------------------ mi jugador y tienda
 def e_tienda(p, mob, tag):
-    b, ctx = newctx(p, mob); page = newpage(ctx, tag); login(page); alumno_demo(page, 200); page.evaluate("STUD.openMe()"); page.wait_for_selector("#meJugBtn"); page.click("#meJugBtn"); page.wait_for_selector(".arjug"); page.wait_for_timeout(500)
-    ok(tag + " tienda: desde Mi perfil, con las monedas de la cuenta", "200" in page.inner_text(".arcoin")); ok(tag + " 38 países y 6 deportistas + el mío", page.locator("[data-arp]").count() == 38 and page.locator("[data-arq]").count() == 7)
+    b, ctx = newctx(p, mob); page = newpage(ctx, tag); login(page); alumno_demo(page, 130); page.evaluate("STUD.openMe()"); page.wait_for_selector("#meJugBtn"); page.click("#meJugBtn"); page.wait_for_selector(".arjug"); page.wait_for_timeout(500)
+    ok(tag + " tienda: desde Mi perfil, con las monedas de la cuenta", "130" in page.inner_text(".arcoin")); ok(tag + " 38 países y 6 deportistas + el mío", page.locator("[data-arp]").count() == 38 and page.locator("[data-arq]").count() == 7)
     page.wait_for_timeout(700); roto = page.evaluate("[...document.querySelectorAll('.arban')].filter(i=>i.complete&&!i.naturalWidth).map(i=>i.src)"); ok(tag + " todas las banderas existen", not roto, roto)
     page.click("[data-arp=kr]"); page.wait_for_timeout(200); page.click("[data-arq=velocista]"); page.wait_for_timeout(300); jg = db(page)["stp"]["s1"]["me"]["jg"]; ok(tag + " país y deportista se guardan en la cuenta, por separado", jg["pais"] == "kr" and jg["q"] == "velocista", jg)
     ok(tag + " jugador: medidas y contraste", page.evaluate(MEDIDAS, ".arjug") == [], page.evaluate(MEDIDAS, ".arjug")[:6])
     page.click("[data-art=ent]"); page.wait_for_timeout(200); page.click("[data-arb='3,-1']"); page.wait_for_timeout(200); page.click("[data-arb='0,1']"); page.wait_for_timeout(250); jg = db(page)["stp"]["s1"]["me"]["jg"]
     ok(tag + " entrenar: repartir los 9 puntos (y pasa a «Mi jugador»)", list(jg["b"]) == [4, 2, 2, 1] and jg["q"] == "yo", jg); ok(tag + " no se pasa de 9 puntos", page.locator("[data-arb='1,1']").is_disabled())
-    page.click("[data-arc='0']"); page.wait_for_timeout(200); ok(tag + " comprar pide confirmación", "¿Seguro?" in page.inner_text("[data-arc='0']") and db(page)["stp"]["s1"]["me"]["coins"] == 200); page.click("[data-arc='0']"); page.wait_for_timeout(500); me = db(page)["stp"]["s1"]["me"]
-    ok(tag + " subir a 5 cuesta 120 y queda en la cuenta", me["coins"] == 80 and list(me["jg"]["x"]) == [1, 0, 0, 0], me); ok(tag + " al máximo ya no se compra", page.locator("[data-arc='0']").is_disabled())
+    page.click("[data-arc='0']"); page.wait_for_timeout(200); ok(tag + " comprar pide confirmación", "¿Seguro?" in page.inner_text("[data-arc='0']") and db(page)["stp"]["s1"]["me"]["coins"] == 130); page.click("[data-arc='0']"); page.wait_for_timeout(500); me = db(page)["stp"]["s1"]["me"]
+    ok(tag + " el primer punto que se compra cuesta 50, también si sube a 5 (fallo 72), y queda en la cuenta", me["coins"] == 80 and list(me["jg"]["x"]) == [1, 0, 0, 0], me); ok(tag + " al máximo ya no se compra", page.locator("[data-arc='0']").is_disabled())
     ok(tag + " entrenar: medidas y contraste", page.evaluate(MEDIDAS, ".arjug") == [], page.evaluate(MEDIDAS, ".arjug")[:6]); page.screenshot(path=f"/tmp/t45_{tag}_entrenar.png")
     page.click("[data-art=ropa]"); page.wait_for_timeout(300); page.click("[data-arr='cab|cono']"); page.wait_for_timeout(200); page.click("[data-arr='cab|cono']"); page.wait_for_timeout(500); me = db(page)["stp"]["s1"]["me"]; ok(tag + " ropa: se compra una vez y se pone", me["coins"] == 40 and me["jg"]["cab"] == "cono" and me["inv"].get("j_cab_cono") is True, me)
     page.click("[data-arr='cab|nada']"); page.wait_for_timeout(250); page.click("[data-arr='cab|cono']"); page.wait_for_timeout(250); ok(tag + " lo comprado se quita y se pone gratis", db(page)["stp"]["s1"]["me"]["coins"] == 40 and db(page)["stp"]["s1"]["me"]["jg"]["cab"] == "cono")
@@ -204,13 +204,13 @@ def e_directo(p, mob, tag):
     b, page, pin, S = abre(p, mob, tag, "mercado", "ffa", 2, 1); page.click("#hStart"); juega(page, pin, S, [lambda k: True, lambda k: True], 32); R = room(page, pin)["sc"]; con = [v for v in R.values() if v.get("pj")]; sin = [v for v in R.values() if not v.get("pj")]
     ok(tag + " mercado: con cuenta, puestos y dinero", S[0].locator("#arAl .arpu").count() == 4 and "€" in S[0].inner_text("#hScore") and len(con) == 1 and con[0].get("score", 0) > 0, con); ok(tag + " mercado: sin cuenta, contesta sin puestos y se le explica", S[1].locator(".arpu").count() == 0 and "solo para alumnos con cuenta" in S[1].inner_text("#arAl") and "€" not in S[1].inner_text("#hScore") and len(sin) == 1 and sin[0].get("cor", 0) > 0 and sin[0].get("score", 0) == 0, sin)
     ok(tag + " mercado: en la tabla del profesor, € y «sin cuenta»", "€" in page.inner_text("#fRank") and "sin cuenta" in page.inner_text("#fRank"), page.inner_text("#fRank")); acaba(page); ok(tag + " mercado: resultados sin inventar dinero a quien no tiene cuenta", "sin cuenta" in page.inner_text("#hBody")); b.close()
-    # baloncesto en eliminatorias con tres (uno descansa)
-    b, page, pin, S = abre(p, mob, tag, "basket", "ko", 3, 0); page.click("#hStart"); VISTO.clear(); des = []
+    # penaltis en eliminatorias con tres (uno descansa). El 🏀 nuevo, en test-46-demo.py
+    b, page, pin, S = abre(p, mob, tag, "futbol", "ko", 3, 0); page.click("#hStart"); VISTO.clear(); des = []
     def mira4():
         if not des: des.extend([x for x in pg.evaluate(MEDIDAS, "#mHead") if "contraste" in x] or ["bien"] for pg in S if "Descansas" in pg.inner_text("#sPlay"))
         return False
     juega(page, pin, S, [lambda k: True, lambda k: k % 3 != 2, lambda k: True], 60, mira4); r = page.evaluate("(pin)=>{const g=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[pin],e=Object.entries(g.game.mt).find(([,m])=>m.rd);const R=RD.replay(e[1],(g.md||{})[e[0]],1e15);return {i:R.i,g:R.s.g}}", pin)
-    ok(tag + " baloncesto: rondas jugadas, 2 o 3 puntos y medidor", r["i"] >= 3 and VISTO.get("p") and VISTO.get("med"), (r, VISTO)); ok(tag + " baloncesto: quien descansa practica y se lee (fallo 53)", des == [["bien"]], des); page.screenshot(path=f"/tmp/t45_{tag}_basket.png"); b.close()
+    ok(tag + " penaltis en eliminatorias: rondas jugadas", r["i"] >= 3, (r, VISTO)); ok(tag + " eliminatorias: quien descansa practica y se lee (fallo 53)", des == [["bien"]], des); page.screenshot(path=f"/tmp/t45_{tag}_ko.png"); b.close()
     # tenis: la pista encima de cada golpe
     b, page, pin, S = abre(p, mob, tag, "tenis", "duel", 2, 2); page.click("#hStart"); juega(page, pin, S, [lambda k: True, lambda k: k % 2 == 0], 25); ok(tag + " tenis: pista en los dos móviles", all(pg.locator("#tnPista canvas").count() == 1 for pg in S)); ok(tag + " tenis: el partido avanza igual que siempre", page.evaluate("(pin)=>{const g=JSON.parse(localStorage.getItem('vdmDemoDB')).rooms[pin],e=Object.entries(g.game.mt)[0];return TN.replay(e[1],(g.md||{})[e[0]],1e15).i}", pin) >= 3); S[0].screenshot(path=f"/tmp/t45_{tag}_tenis.png"); b.close()
 
@@ -230,7 +230,7 @@ def e_jefe(p, mob, tag):
                 if page.locator("#slGo:visible:not([disabled])").count(): page.click("#slGo")
             else: page.wait_for_timeout(120)
         r = page.evaluate("window._fin"); ok(f"{tag} jefe de Historia con {g}: se juega entero y devuelve estrellas y fallos", r and r["out"] == "done" and r["mode"] == g and r["tot"] == n and paneles >= 2, (r and {k: r[k] for k in ("out", "tot", "passed", "stars")}, n, paneles)); ok(f"{tag} jefe {g}: al salir no queda nada", page.locator("canvas.arcv, .slwrap").count() == 0)
-    ok(tag + " editor de Historia: los jefes nuevos están en la lista", page.evaluate("VDStoryCore.BOSS.join()") == "test,flota,tenis,futbol,basket,atletismo,invasion,zombies"); b.close()
+    ok(tag + " editor de Historia: los jefes nuevos están en la lista", page.evaluate("VDStoryCore.BOSS.join()") == "test,flota,tenis,futbol,atletismo,invasion,zombies"); b.close()
     b, ctx = newctx(p, mob); page = newpage(ctx, tag + "i"); login(page); d = page.evaluate("(async()=>{const c=await HW.indPublish('b1');return c})()"); ok(tag + " 👤 se publica", bool(d), d)
     pg = newpage(ctx, tag + "i2"); pg.goto(URL + "?fc=" + str(d)); pg.wait_for_selector("#indStart", timeout=9000); L = pg.evaluate("[...document.querySelectorAll('[data-ing]')].map(b=>b.dataset.ing)"); ok(tag + " 👤 práctica con enlace: cinco juegos, sin El mercado (es solo con cuenta)", L == ["futbol", "basket", "atletismo", "invasion", "zombies"], L)
     pg.click("[data-ing=invasion]"); pg.wait_for_selector("#hwAr canvas", timeout=9000); t0 = time.time(); n = 0

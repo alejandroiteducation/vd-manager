@@ -231,7 +231,7 @@
     // --- piezas (todas en coordenadas del mundo) ---
     function camara(zoom, y, tx, ty) {
       if (ancha) { const z = zoom * mez(1.05, 1.32, lim((zoom - 1.2) / 0.6, 0, 1)); y += 384 / zoom - 384 / z; zoom = z; }   // apaisado: más cerca, sin perder los pies
-      const k = ancha ? Math.max(cv.height / M.alto * zoom, cv.height / (AP.y1 - AP.y0)) : Math.max(cv.height / M.alto, cv.width / M.ancho) * zoom;
+      const k = ancha ? Math.max(cv.height / M.alto * zoom, cv.height / (AP.y1 - AP.y0)) : Math.max(cv.height / M.alto * zoom, cv.width / M.ancho);   // en huecos casi cuadrados basta con llenar el ancho: así no se cortan los pies
       const media = cv.height / 2 / k, y0 = ancha ? AP.y0 : 0, y1 = ancha ? AP.y1 : M.alto;
       y = lim(y, y0 + media, y1 - media); vista = [M.centro - cv.width / 2 / k - 8, M.centro + cv.width / 2 / k + 8];
       g.setTransform(k, 0, 0, k, Math.round(cv.width / 2 - M.centro * k + tx), Math.round(cv.height / 2 - y * k + ty));
@@ -393,7 +393,9 @@
     function pintaEspera(t, parada) {
       mide();
       const K = M.triple;
-      camara(K.cam0[0], K.cam0[1], 0, 0); fondo(0, t); canasta(0); red(0, -1, 0, t); frenteAro(0);
+      if (ancha) camara(1.5, 870, 0, 0);               // hueco bajo y ancho (la cancha encima de la pregunta): más cerca
+      else camara(K.cam0[0], Math.max(K.cam0[1], K.pies + 96 - cv.height / 2 / Math.max(cv.height / M.alto * K.cam0[0], cv.width / M.ancho)), 0, 0);
+      fondo(0, t); canasta(0); red(0, -1, 0, t); frenteAro(0);
       botando(yo, M.centro - K.alto * 0.075, K.pies, K.alto, t, parada);
       nombre.textContent = yo && yo.nombre ? String(yo.nombre) : "";
     }
@@ -1320,22 +1322,23 @@
     function celebra(d) {
       const q = d.yo || yo, A = 520; yo = q;
       bucleDe(function (t, fijo) {
-        mide(); camara(1.3, 940, 0, 0); fondo(d.gana && !fijo ? 0.8 : 0, t); if (d.gana && !fijo) flashes(t); canasta(0); aroQuieto(0);
+        mide(); if (ancha) camara(1.66, 965, 0, 0); else camara(1.3, 940, 0, 0); fondo(d.gana && !fijo ? 0.8 : 0, t); if (d.gana && !fijo) flashes(t); canasta(0); aroQuieto(0);
         const s = d.gana && !fijo ? Math.abs(Math.sin(t * 4.4)) : 0; sombra(M.centro, 1312, A * (0.26 - 0.05 * s), 0.34);
         figura(q, d.gana ? "celebra" : "frente", M.centro, 1316 - 58 * s, A); if (d.gana && !fijo) confeti(t, vista[0], vista[1], 260, 1420);
       });
     }
     // Podio. L: hasta tres { jugador, pts }, del primero al tercero.
     function podio(L) {
-      const P = [[512, 236, "#FCA311", 330], [306, 150, "#C3CDDD", 300], [718, 104, "#D9925A", 290]], SUELO = 1370, W = 200;
+      const P = [[512, 236, "#FCA311", 330], [306, 150, "#C3CDDD", 300], [718, 104, "#D9925A", 290]], SUELO = 1370, W = 200, rot = P.map(function () { const d = document.createElement("div"); d.style.cssText = "position:absolute;transform:translateX(-50%);pointer-events:none;text-align:center;line-height:1.05;color:#0A1020;white-space:nowrap;font-family:" + LETRA; el.append(d); return d; });
       bucleDe(function (t, fijo) {
-        mide(); camara(1.24, 960, 0, 0); fondo(fijo ? 0 : 0.8, t); if (!fijo) flashes(t); canasta(0); aroQuieto(0);
+        mide(); if (ancha) camara(1.45, 985, 0, 0); else camara(1.24, 960, 0, 0); fondo(fijo ? 0 : 0.8, t); if (!fijo) flashes(t); canasta(0); aroQuieto(0);
         [1, 2, 0].forEach(function (i) {
           const p = P[i], x = L[i]; if (!x) return; const y = SUELO - p[1], s = fijo ? 0 : Math.abs(Math.sin(t * 4.2 + i * 1.3)) * (i ? 0.5 : 1);
           g.fillStyle = "#0A1020"; g.fillRect(p[0] - W / 2 - 7, y - 7, W + 14, p[1] + 14); g.fillStyle = p[2]; g.fillRect(p[0] - W / 2, y, W, p[1]); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(p[0] - W / 2, y, W, 14);
           sombra(p[0], y + 8, 62, 0.4); figura(x.jugador, i ? "frente" : "celebra", p[0], y + 8 - 44 * s, p[3]);
-          g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#0A1020"; const n = String((x.jugador || {}).nombre || ""), f = Math.min(34, W * 1.36 / Math.max(3, n.length));
-          g.font = f + "px " + LETRA; g.fillText(n, p[0], y + 40, W - 14); g.font = (i ? 44 : 62) + "px " + LETRA; g.fillText(String(x.pts), p[0], y + (i ? 80 : 98));
+          const m = g.getTransform(), z = (el.clientWidth || 390) / cv.width, n = String((x.jugador || {}).nombre || ""), d = rot[i];   // nombre y puntos, nítidos: van encima del dibujo
+          d.style.left = (m.a * p[0] + m.e) * z + "px"; d.style.top = (m.d * (y + 22) + m.f) * z + "px"; d.style.fontSize = Math.min(i ? 34 : 40, W * 1.3 / Math.max(3, n.length)) * m.a * z + "px";
+          if (d._n !== n + x.pts) { d._n = n + x.pts; const s = document.createElement("span"); s.textContent = x.pts; s.style.cssText = "display:block;font-size:" + (i ? 1.25 : 1.9) * Math.max(1, n.length / 5) + "em"; d.replaceChildren(n, s); }
         });
         if (!fijo) confeti(t, vista[0], vista[1], 240, 1440);
       });

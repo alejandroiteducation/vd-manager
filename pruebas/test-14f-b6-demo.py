@@ -130,7 +130,7 @@ def run():
         # otro móvil
         s3 = H.page(ctx, "S3", 390, 800); s3.goto(URL + "?pin=" + pin); s3.wait_for_selector("#jPin"); s3.fill("#jPin", pin); s3.locator("#jPin").dispatch_event("input"); s3.wait_for_timeout(300)
         s3.evaluate("sessionStorage.removeItem('vdmDemoUser')")
-        ok("G2d otro móvil: botón «↩ Volver» (sin nombre: no es su móvil)", s3.inner_text("#jRet").strip() in ("↩ Volver",), s3.inner_text("#jRet"))
+        ok("G2d otro móvil: botón «↩ Volver» (sin nombre: no es su móvil)", s3.inner_text("#jRet").strip() in ("↩ Volver a mi partida",), s3.inner_text("#jRet"))
         s3.click("#jRet"); s3.wait_for_timeout(1200)
         names = s3.locator("#jRetBox [data-ret]").all_inner_texts()
         ok("G2e elige su nombre entre los de la sala (Ana, Luis)", any("Ana" in x for x in names) and any("Luis" in x for x in names), names)
