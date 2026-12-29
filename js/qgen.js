@@ -294,6 +294,20 @@
   /* v0.37.1 · respuestas con género: aburrido/a → aburrido, aburrida · el/la estudiante → … · tengo/tenía → cualquiera (QM.variantes, js/preguntas.js) */
   const QMv = () => root.QM || (typeof require !== "undefined" ? (() => { try { return require("./preguntas.js"); } catch (e) { return null; } })() : null);
   /* b5 (H10): [parte opcional] y artículo opcional (no en el dictado, el hueco ni el grupo Tildes: ahí se escribe lo que es) */
+  /* v0.46-b5 (Alejandro, 29/12): con pista vale la palabra entera o solo las letras que faltan, como si la pista hubiera escrito las suyas.
+     pre = las letras que ha dado; v = lo escrito; ok(x) = si x está bien; n = letras de la palabra → la respuesta entera */
+  const pelado = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function conPista(pre, v, ok, n) {
+    v = String(v ?? "").trim(); const P = Array.from(pre || ""); if (!P.length || !v || ok(v)) return v;
+    const V = Array.from(v), lleva = pelado(V.slice(0, P.length).join("")) === pelado(pre), sin = V.slice(P.length).join("").trim();
+    if (ok(pre + v)) return pre + v; if (ok(pre + " " + v)) return pre + " " + v; if (lleva && sin && ok(sin)) return sin;
+    return !lleva && n && V.length <= n - P.length ? pre + v : v;
+  }
+  /* lo que queda en la casilla al pedir una letra más: las de la pista, en su sitio, y detrás lo que ya hubiera */
+  function escribePista(pre, v, a) {
+    v = String(v ?? "").trimStart(); const art = /^(el|la|los|las|un|una|unos|unas)\s+/i; if (art.test(v) && !art.test(String(a ?? ""))) v = v.replace(art, "");
+    const n = Array.from(pre).length, V = Array.from(v); return V.length <= n ? pre : pre + V.slice(n).join("");
+  }
   const noArtQ = q => q.t === "dict" || q.t === "gap" || (TYPES[q.t] && TYPES[q.t].g === "t");
   const valids = (q, art) => { const M = QMv(), L = [q.a, ...(q.al || [])].filter(x => x != null && x !== ""); return M && M.variantes ? [].concat(...L.map(x => M.variantes(x, { art: art === false ? false : !noArtQ(q) }))) : L; };
   /* 14D: q.cm = "c" → «Contiene» (vale si la respuesta contiene una válida como palabras enteras) */
@@ -366,7 +380,7 @@
     return { sent: false, type, n, ton: it.ton, has, r };
   }
 
-  const QG = { gapsOf, TYPES, ORDER, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, artSlip, vqForma, rightText, givenText, build, compat, mtMiss,
+  const QG = { gapsOf, TYPES, ORDER, TLABEL, TIPOS, isTF, tfFactor, context, usable, countFor, makeList, picker, conPista, escribePista, cardKey, cromoInfo, GAP, FAIL_W, check, accentSlip, artSlip, vqForma, rightText, givenText, build, compat, mtMiss,
     tildeItem, tildeRule, typeOf, tonicIdx, counterpart, stripAcute, display, catOf, sylParts, shuffle, pick, plain, normW, nfc, ACUTE, VOW, ACC, buildIntrusa, buildOdd };
   root.QG = QG;
   if (typeof module !== "undefined" && module.exports) module.exports = QG;

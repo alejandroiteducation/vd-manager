@@ -110,18 +110,18 @@ def run():
         rows = p.locator("#infBox .infrank tr.infrow")
         ok("A4 clasificación: Ana 100 % · Cris 50 % (una sin contestar) · Bea 25 %, con barra ✔/✘", rows.count() == 3 and "100%" in rows.nth(0).inner_text() and "Ana" in rows.nth(0).inner_text() and p.locator("#infBox .infrank .infbar").count() == 3
            and any("Bea" in rows.nth(i).inner_text() and "25%" in rows.nth(i).inner_text() for i in range(3)) and any("Cris" in rows.nth(i).inner_text() and "50%" in rows.nth(i).inner_text() for i in range(3)), [rows.nth(i).inner_text() for i in range(rows.count())])
-        p.locator("#infBox [data-inft=tab]").click(); p.wait_for_timeout(300)
-        hd = [(n.inner_text() + " " + x.inner_text(), x.get_attribute("class")) for n, x in zip(p.locator("#infBox .infqn").all(), p.locator("#infBox .infmed .infqh").all())]      # v0.46-b4: el número arriba y la media en su fila
+        p.locator("#infBox [data-inft=rsp]").click(); p.wait_for_timeout(300)
+        hd = [(x.inner_text().replace("\n", " ").replace("%", " %"), x.get_attribute("class")) for x in p.locator("#infBox .rsm").all()]      # v0.46-b5: en ritmo dirigido la tabla es «Respuestas»: la media arriba y la barra de cada uno partida
         ok("A5 TABLA: % por pregunta con color (67 amarillo · 100 verde · 33 rojo · 33 rojo)", [h[0] for h in hd] == ["1 67 %", "2 100 %", "3 33 %", "4 33 %"] and [h[1].split()[-1] for h in hd] == ["a", "v", "r", "r"], hd)
-        cell = lambda uid, k: p.locator(f"#infBox [data-infc='{uid}|{k}']").get_attribute("class").split()[-1]
+        cell = lambda uid, k: p.locator(f"#infBox [data-rz='{uid}|k{k}']").get_attribute("class").split()[1]
         ok("A6 casillas verde / rojo / gris (Cris en la 3.ª: gris)", [cell(ua, k) for k in range(4)] == ["v"] * 4 and [cell(ub, k) for k in range(4)] == ["r", "v", "r", "r"] and [cell(uc, k) for k in range(4)] == ["v", "v", "g", "r"],
            ([cell(ua, k) for k in range(4)], [cell(ub, k) for k in range(4)], [cell(uc, k) for k in range(4)]))
         p.locator("#infMf").check(); p.wait_for_timeout(300)
-        order = [x.inner_text() for x in p.locator("#infBox .infqn").all()]
+        order = [x.inner_text() for x in p.locator("#infBox .rsm b").all()]
         ok("A7 «las más falladas primero»: 4 · 3 · 1 · 2", order == ["4", "3", "1", "2"], order)
-        p.locator(f"#infBox [data-infc='{ub}|2']").click(); p.wait_for_timeout(400); m1 = mbox(p)
+        p.locator(f"#infBox [data-rz='{ub}|k2']").click(); p.wait_for_timeout(400); m1 = p.inner_text("#rsPan")
         ok("A8 tocar una casilla: su respuesta, la solución, el tiempo y el aviso de tilde", "ingles" in m1 and "inglés" in m1 and re.search(r"⏱ \d+,\d s", m1) and "tilde" in m1, m1)
-        close_modal(p)
+        p.click("#rsPanX")
         p.locator("#infBox .infqh[data-infq='0']").click(); p.wait_for_timeout(400); m2 = mbox(p)
         ok("A9 tocar una pregunta: respuestas de la clase con las incorrectas agrupadas (el gato/la vaca · Bea) y quién acertó", "el perro" in m2 and "Bea" in m2 and "Ana" in m2 and "Cris" in m2 and p.locator("#mbox .rtab tr").count() == 2, m2)
         close_modal(p)
@@ -129,14 +129,13 @@ def run():
         ok("A10 pregunta 3: «ingles» entre las incorrectas y Cris «sin responder»", "ingles" in m3 and "sin responder" in m3 and "Cris" in m3.split("sin responder")[-1], m3)
         close_modal(p)
         # ---------- ficha ----------
-        p.locator(f"#infBox td.infrow[data-infu='{ub}']").click(); p.wait_for_timeout(400); tf = p.inner_text("#infBody")
-        ok("A11 FICHA de Bea: 25 %, ✔ 1, ✘ 3, total 4 y tiempo medio", "25 %" in tf and re.search(r"✔ 1\b", tf) and re.search(r"✘ 3\b", tf) and re.search(r"📝 4\b", tf) and re.search(r"⏱ \d+,\d s", tf) and p.locator("#infBody .infit").count() == 4, tf[:400])
-        p.locator("#infSolo").select_option("f"); p.wait_for_timeout(300)
-        ok("A12 ficha: solo las falladas (3)", p.locator("#infBody .infit").count() == 3 and p.locator("#infBody .infit.v").count() == 0)
-        p.locator("#infSolo").select_option("t"); p.locator("#infOrd").select_option("f"); p.wait_for_timeout(300)
-        nums = [x.inner_text() for x in p.locator("#infBody .infitn").all()]
-        ok("A13 ficha: por % de fallos de la clase (4 · 3 · 1 · 2)", nums == ["4", "3", "1", "2"], nums)
-        ok("A14 ficha: sus respuestas falladas con la solución («Solución: inglés»)", "Solución: inglés" in p.inner_text("#infBody"))
+        p.locator(f"#infBox button[data-infu='{ub}']").click(); p.wait_for_timeout(400); tf = p.inner_text("#rsAl")      # v0.46-b5: la ficha es una ventana, como en Blooket
+        ok("A11 FICHA de Bea: 25 %, ✔ 1, ✘ 3, total 4 y tiempo medio", "25 %" in tf and re.search(r"✔ 1\b", tf) and re.search(r"✘ 3\b", tf) and re.search(r"📝 4\b", tf) and re.search(r"⏱ \d+,\d s", tf) and p.locator("#rsAl .infit").count() == 4, tf[:400])
+        nums = [x.inner_text() for x in p.locator("#rsAl .infitn").all()]; ok("A12 ficha: sus respuestas en orden (1 · 2 · 3 · 4)", nums == ["1", "2", "3", "4"], nums)
+        p.locator("#rsOrd").select_option("f"); p.wait_for_timeout(300)
+        nums = [x.inner_text() for x in p.locator("#rsAl .infitn").all()]
+        ok("A13 ficha: primero los fallos (1 · 3 · 4 · 2)", nums == ["1", "3", "4", "2"], nums)
+        ok("A14 ficha: sus respuestas falladas con la solución («Solución: inglés»)", "Solución: inglés" in p.inner_text("#rsAl")); close_modal(p)
         # ---------- Excel ----------
         with p.expect_download(timeout=15000) as dl: p.click("#infXls")
         d = dl.value; fn = d.suggested_filename; pth = "/tmp/vdm-informe-b4.xlsx"; d.save_as(pth)
@@ -188,8 +187,8 @@ def run():
         p.locator("[data-vsub=hist]").first.click(); p.wait_for_timeout(700)
         p.locator(f"[data-hg='{gid}']").click(); p.wait_for_selector("#infBox"); p.wait_for_timeout(500)
         th = p.inner_text("#infBox")
-        p.locator("#infBox [data-inft=tab]").click(); p.wait_for_timeout(300)
-        ok("B5 Historial: abre el mismo informe (resumen 58 % y la tabla con las 3 filas, leída de gamesx al abrir)", "58 %" in th and p.locator("#infBox [data-infc]").count() == 12, th[:200])
+        p.locator("#infBox [data-inft=rsp]").click(); p.wait_for_timeout(300)
+        ok("B5 Historial: abre el mismo informe (resumen 58 % y la tabla con las 3 filas, leída de gamesx al abrir)", "58 %" in th and p.locator("#infBox [data-rz]").count() == 12, th[:200])
         p.keyboard.press("Escape"); p.wait_for_timeout(300)
         p.locator("[data-hg='old1']").click(); p.wait_for_selector("#infBox"); p.wait_for_timeout(400); to = p.inner_text("#infBox")
         ok("B6 partida anterior (sin gamesx): solo el resumen (70 %, 14 ✔, 6 ✘, 2 alumnos) con el aviso, sin pestaña Tabla", "70 %" in to and re.search(r"✔ 14\b", to) and "anterior" in to and not p.locator("#infBox [data-inft=tab]").count() and "Lola" in to and "90%" in to, to[:400])

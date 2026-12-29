@@ -461,6 +461,11 @@ window.VDStudents = function (V) {
     try { await B.logout(); } catch (e) { console.error(e); }
     cleaning = false;
   }
+  /* v0.46-b5: 💬 lo que el profe le ha escrito sobre sus respuestas (students/{sid}/gc; lo escribe js/informe.js). Los nuevos se cuentan en este navegador */
+  function gcHTML(s) {
+    const L = Object.values(s.gc || {}).filter(c => c && c.t).sort((a, b) => (b.at || 0) - (a.at || 0)); if (!L.length || !window.INF) return ""; const v = V.LSget("vdmGcVis", 0), n = MEP.gcAb ? 0 : L.filter(c => (c.at || 0) > v).length;
+    return `<details class="mesec megc" id="meGc"${MEP.gcAb ? " open" : ""}><summary>💬 ${esc(t("cmTit"))} (${L.length})${n ? ` <span class="chip">${esc(t(n === 1 ? "cmNuevo" : "cmNuevos", { n }))}</span>` : ""}</summary>${window.INF.comentarios(L)}</details>`;
+  }
   function renderMe() {
     const el = $("meBox"); if (!el || !$("sMe").classList.contains("on")) return;
     const s = MEP.s;
@@ -474,10 +479,12 @@ window.VDStudents = function (V) {
       <div class="row c"><button class="btn small" id="meNick" ${s.nickLock ? "disabled" : ""}>🏷 ${esc(t("meNick"))}: <b>${esc(s.nick || s.u)}</b>${s.nickLock ? " 🔒" : ""}</button></div>
       <div class="row c"><button class="btn acc" id="meJoin">🎮 ${esc(t("meJoin"))}</button></div>
       <div class="row c"><button class="btn small" id="meAv">${esc(t("lbChangeAv"))}</button><button class="btn small" id="meOut">${esc(t("logout"))}</button></div>
+      ${gcHTML(s)}
       <div class="mesec"><h3>📝 ${esc(t("meHw"))}</h3><div id="meHwList"><p class="muted">${esc(t("loading"))}</p></div></div>
       <div class="mesec"><h3>🗺 ${esc(t("stTitle"))}</h3><div id="meStList"><p class="muted">${esc(t("loading"))}</p></div></div>
       <div class="mesec"><button class="btn" id="meJugBtn" style="width:100%">🏃 ${esc(t("arMioB"))}</button></div><div class="mesec"><button class="btn" id="meAlbBtn" style="width:100%">🃏 ${esc(t("albTitle"))}</button></div>
       <p class="muted" style="font-size:var(--t14);margin:14px 0 0">👁 ${esc(t("meWatch"))}</p>`;
+    const gc = $("meGc"); if (gc) gc.ontoggle = () => { MEP.gcAb = gc.open; if (gc.open) { V.LSset("vdmGcVis", Math.max(...Object.values(s.gc).map(c => (c && c.at) || 0))); const n = gc.querySelector(".chip"); if (n) n.remove(); } };
     if (window.HW) HW.meRender(MEP.sid, s);
     if (window.SSTORY) SSTORY.meRender(MEP.sid, s);         // 12C: historias del grupo
   }

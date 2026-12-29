@@ -77,7 +77,7 @@ def todo(p):
     b, ctx = newctx(p, False); page = newpage(ctx, "76"); login(page); nueva(page); page.evaluate("GM.openBoard()"); page.wait_for_selector("#bdGo"); page.wait_for_timeout(500)
     if not page.locator(".bp.on").count(): page.locator(".bp").first.click(); page.wait_for_timeout(200)
     page.click("[data-bm=tenis]"); page.wait_for_timeout(200); page.click("[data-bf=g1]"); page.click("#bdGo"); page.wait_for_timeout(600); V_ = []
-    for _ in range(12): V_.append(page.inner_text("#bdQ")[:80]); page.click("#bdSkip"); page.wait_for_timeout(120)
+    for _ in range(12): V_.append(page.evaluate("(()=>{const q=document.querySelector('#bdQ');return q.innerText.slice(0,80)+[...q.querySelectorAll('img')].map(i=>i.src.slice(-60)).join('|')})()")); page.click("#bdSkip"); page.wait_for_timeout(120)
     ok("76 · 🎾 en la Pizarra: «Saltar» da siempre otra pregunta", len(V_) == 12 and all(x != y for x, y in zip(V_, V_[1:])) and len(set(V_)) >= 5, V_); b.close()
     # 71b · en la pizarra, cada uno con su aspecto desde el principio (⚽ tanda) · 73 · el nombre, puesto
     b, page, pin, S = abre(p, True, "71", "futbol", "duel", 2, 1, ("[data-aro='3']",)); S[1].evaluate("VDM.jugador().then(()=>JUG.abre({}))"); S[1].wait_for_selector(".arjug"); S[1].click("[data-arp=jm]"); S[1].wait_for_timeout(300); S[1].keyboard.press("Escape")

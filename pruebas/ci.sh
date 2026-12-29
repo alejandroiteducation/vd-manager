@@ -78,6 +78,8 @@ run "Reglas · 14D (audios para los alumnos; bloque 2: unirse tarde en las regla
 run "Reglas · v0.39-b6 (↩ volver desde otro móvil, apodos en el servidor, avatares propios y ocultos)" node con-profs.js test-rules-b6.js "$RULES"
 run "Reglas · Fase 17 (Comunidad: publicar, ver, denunciar, retirar)" node test-rules-17.js "$RULES"
 run "Reglas · Fase 16 (cuentas, invitaciones, copia, biblioteca común, sugerencias)" node test-rules-16.js "$RULES"
+run "Reglas · v0.46-b5 (comentarios del profesor, sin tocar las reglas)" node test-rules-b5.js "$RULES"
+run "v0.46-b5 · pistas: vale la palabra entera o solo las letras que faltan" node test-pistas.js "$APP"
 run "Filtro de apodos (app y reglas)" node test-apodos.js "$APP"
 run "Motor del Tenis (bloque 2: preguntas del motor, troleadas, reloj efectivo)" node test-tenis.js
 run "Motor de la Flota (bloque 2: troleadas en el registro)" node test-flota.js
@@ -108,6 +110,7 @@ runb "v0.45-b2 · cajas y robos en El mercado, Atletismo, Invasión y Zombis, �
 runb "v0.45-b2.2 · «← Volver» y «✕ Terminar» en todo lo que se abre con un enlace (profesor, alumno con cuenta y sin cuenta), y ninguna pregunta de tildes en los juegos (escritorio + móvil)" "$PY" test-45b22-demo.py all
 runb "v0.46 · 🏀 Baloncesto: jugadas, ataques, bocina, recarga, sin imágenes, podio, ▶ Solo, deberes, «Libre elección» y 👤 contra la máquina (escritorio + móvil)" "$PY" test-46-demo.py all
 runb "v0.46-b3 · ⚽ Fútbol en clase, 🎾 a pantalla entera, secuencia pregunta → respuesta → jugada en todos los juegos, dirigidos, finales en dos pantallas y deberes (escritorio + móvil)" "$PY" test-47-demo.py all
+runb "v0.46-b5 · final con «Respuestas» (la barra de cada alumno partida), comentario del profesor que llega al alumno, ventana del alumno con descargar y borrar, partidos (escritorio + móvil)" "$PY" test-49-demo.py all
 runb "v0.46-b4 · piel y pelo a elegir, Relaciona, penaltis que aprenden, 🏀 nítido y sin balones parados, ✔/✘ en la jugada y final como Blooket y Formative (escritorio + móvil)" "$PY" test-48-demo.py all
 runb "v0.46 · arreglos 63 a 73, 75 y 76, uno a uno" "$PY" test-arreglos46-demo.py
 runb "v0.43-b2 · Historia: motor con las etapas de verdad, escribir, «También se dice», arrastrar, dos voces, sonido, globos, jefes jugados, datos por pregunta y 🔁 Actualizar con un alumno a medias; lo grabado, con las reglas de verdad (1366×768, 390×844 y 360×640)" "$PY" test-43b2-demo.py

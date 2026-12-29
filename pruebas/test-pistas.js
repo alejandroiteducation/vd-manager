@@ -1,0 +1,15 @@
+/* v0.46-b5 (Alejandro, 29/12/2026) · con pista vale la palabra entera o solo las letras que faltan (js/qgen.js: conPista y escribePista), y nada más.
+   Uso: node test-pistas.js [carpeta de la app] */
+const path = require("path"), R = path.resolve(process.argv[2] || path.join(__dirname, "..")); let n = 0, mal = 0;
+const ok = (t, c, x) => { n++; if (!c) mal++; console.log((c ? "PASS " : "FAIL ") + t + (c || x === undefined ? "" : " · " + JSON.stringify(x))); };
+global.window = global.window || global; for (const f of ["silabeo", "preguntas", "formas", "leerset", "vq", "importar", "sets", "avatars"]) try { require(R + "/js/" + f + ".js"); } catch (e) {}
+const QG = require(R + "/js/qgen.js"), G = QG.QG || (QG.conPista ? QG : global.QG);
+const q = (a, t, al) => ({ t: t || "dict", a, al: al || [], sp: a }), va = (Q, pre, v, tc) => { const r = G.conPista(pre, v, x => G.check(Q, x, { tc }), Array.from(Q.a).length); return [r, G.check(Q, r, { tc })]; };
+const casa = q("casa"), cam = q("camión"), papa = q("papa"), per = q("por la mañana");
+ok("palabra entera", va(casa, "ca", "casa").join() === "casa,true"); ok("solo lo que falta", va(casa, "ca", "sa").join() === "casa,true"); ok("la entera detrás de lo que escribió la pista", va(casa, "ca", "cacasa").join() === "casa,true");
+ok("sin pista, lo que falta no vale", va(casa, "", "sa")[1] === false); ok("letras de menos o equivocadas, no", !va(casa, "ca", "s")[1] && !va(casa, "ca", "za")[1] && !va(casa, "ca", "casas")[1] && !va(casa, "ca", "ca")[1]); ok("y se enseña entera lo que puso", va(casa, "ca", "za")[0] === "caza" && va(casa, "ca", "perro")[0] === "perro", va(casa, "ca", "za"));
+ok("letras repetidas: papa", va(papa, "pa", "pa").join() === "papa,true" && va(papa, "pa", "papa").join() === "papa,true"); ok("con mayúsculas y espacios", va(casa, "ca", "  SA ")[1] && va(casa, "ca", "CASA")[1]);
+ok("tildes: con la regla de la partida", va(cam, "cam", "ión", true)[1] && va(cam, "cam", "ion", false)[1] && !va(cam, "cam", "ion", true)[1] && va(cam, "cam", "ion", true)[0] === "camion", va(cam, "cam", "ion", true)); ok("varias palabras", va(per, "por ", "la mañana").join() === "por la mañana,true" && va(per, "por", "la mañana").join() === "por la mañana,true", va(per, "por", "la mañana"));
+const im = q("la mesa", "iwrite"); ok("💡 primera letra en imagen → palabra, con artículo o sin él", va(im, "l", "a mesa")[1] && va(im, "l", "la mesa")[1] && va(im, "l", "lmesa")[1] && va(im, "l", "mesa")[1], [va(im, "l", "a mesa"), va(im, "l", "lmesa")]);
+const E = G.escribePista; ok("al pedir pista, sus letras quedan escritas", E("c", "", "casa") === "c" && E("ca", "c", "casa") === "ca"); ok("y no borra lo que ya había detrás", E("c", "kasa", "casa") === "casa" && E("ca", "cosa", "casa") === "casa" && E("c", "la casa", "casa") === "casa", [E("c", "kasa", "casa"), E("c", "la casa", "casa")]); ok("con vocales con tilde y ñ", E("ñ", "", "ñu") === "ñ" && E("cañ", "can", "caña") === "cañ");
+console.log(`\n${n - mal}/${n} correctas`); process.exit(mal ? 1 : 0);

@@ -146,7 +146,7 @@ def run():
         p.locator("#hBack").click(); p.wait_for_timeout(500); p.locator(".gcard[data-game=classic]").click(); p.wait_for_timeout(600)
         v_set = axe(p, "#hBody")
         # ---------- B5. aviso si no se guardan los últimos ajustes ----------
-        p.uncheck("#suLate"); p.locator("[data-tmo=fixed]").click(); p.wait_for_timeout(300); p.fill("#suT", "12")
+        p.uncheck("#suLate"); p.locator("[data-tmo=fixed]").click(); p.wait_for_timeout(300); p.fill("#suT", "16")      # v0.46-b5: con 12 s, en una máquina cargada la pregunta se cerraba antes de llegar a B4 (pasaba igual con la b4)
         p.evaluate("localStorage.setItem('vdmDemoFail', JSON.stringify({set: 'prefs/last'}))")
         p.locator("#suGo").click(); p.wait_for_timeout(1500); tt = p.inner_text("#toasts")
         p.evaluate("localStorage.removeItem('vdmDemoFail')")

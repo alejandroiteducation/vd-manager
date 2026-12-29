@@ -172,7 +172,10 @@ def matchtest(mobile):
             if page.locator(".mtr.wrong").count()==1:
                 seen=True; break
             page.wait_for_timeout(150)
-            if page.locator(".mtl.sel").count()==0: page.locator(".mtl:not(.ok)").first.click(); page.wait_for_timeout(100)
+            if page.locator(".mtl.sel").count()==0:
+                if not page.locator(".mtl:not(.ok)").count(): break      # por azar, todas bien a la primera: no hay pareja equivocada que mirar
+                page.locator(".mtl:not(.ok)").first.click(); page.wait_for_timeout(100)
+        if not seen and not page.locator(".mtl:not(.ok)").count(): print("     (todas las parejas salieron bien por azar)"); b.close(); return
         ok(tag+" relacionar: pareja equivocada en rojo (derecha)", seen)
         ok(tag+" relacionar: pareja equivocada en rojo (izquierda) y vibra", page.locator(".mtl.wrong").count()==1 and page.evaluate("window.__vib")>=1, (page.locator('.mtl.wrong').count(), page.evaluate("window.__vib")))
         ok(tag+" relacionar: temblor", page.locator(".mtl.shake, .mtr.shake").count()>=1)

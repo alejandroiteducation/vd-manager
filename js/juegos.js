@@ -38,7 +38,7 @@ window.ARJ = (function () {
     if (kd === "ch" && (q.o || []).length >= 3) { st.pow = "hint"; st.hide = al(q.o.map((_, j) => j).filter(j => j !== q.a), q.o.length >= 4 ? 2 : 1); return "💡 " + t("arMitad"); }
     if (kd === "wr") { st.pow = "hint"; return "💡 " + t("arMitad1"); }
     if (q.t === "vq" && q.I && Array.isArray(q.I.opts) && q.I.opts.filter(o => o.ok).length === 1 && q.I.opts.length >= 3) { const f = al(q.I.opts.map((o, j) => o.ok ? -1 : j).filter(j => j >= 0), q.I.opts.length >= 4 ? 2 : 1); setTimeout(() => f.forEach(j => document.querySelectorAll(`[data-vqo="${j}"]`).forEach(b => { b.disabled = true; b.classList.add("gone"); })), 60); return "💡 " + t("arMitad"); }
-    if (q.t === "vq" && window.VQ && VQ.ESCRIBE && VQ.ESCRIBE(q.I)) { const s = String(VQ.solucion(q.I) || "").trim(); if (s) return "💡 " + t("arEmpieza", { c: Array.from(s)[0].toUpperCase() }); }
+    if (q.t === "vq" && window.VQ && VQ.ESCRIBE && VQ.ESCRIBE(q.I)) { const s = String(VQ.solucion(q.I) || "").trim(); if (s) { const c = Array.from(q.I.tipo === "hueco" ? String((q.I.clave[0] || [])[0] || s) : s)[0]; st.pre = c; return "💡 " + t("arEmpieza", { c: c.toUpperCase() }); } }
     return "";
   }
   /* si los dos van del mismo color, el rival se pone el otro (solo en pantalla) */
@@ -160,7 +160,7 @@ window.ARJ = (function () {
       const ay = m.rd.ig ? "" : ayuda(q, M.st, A.d, m.rd.seed + M.uid, r.i); X.renderQ($("qBox"), q, M.st, { interactive: true, voice: g.voice, noHint: g.pistas === false, onPick: ans => manda(ans) }); if (ay) $("qFeedback").innerHTML = `<div class="arpis">${esc(ay)}</div>`; if (q.sp && (g.voice || q.t === "dict" || q.t === "repetir")) X.say(q.sp);
     }
     /* la franja con la respuesta: se queda hasta que sale la jugada (A.fr = 0) o ms */
-    const dice = (M, A, ok, q, tarde, ms) => { const n = A.fr = (A.frn = (A.frn || 0) + 1), sl = ok && q ? (q.t === "vq" ? "" : QG.accentSlip(q, (M.st || {}).ans) ? t("accentSlip") : "") : ""; return SECJ.responde({ en: $("arVivo"), ok, tarde, solo: true, sol: !ok && q && X.showOf(M.g) === "all" ? X.rText(q) : "", tuya: !ok && !tarde && q ? K().tuya(q, (M.st || {}).ans) : "", nota: sl, max: ms || 9e5, vivo: () => MSs() === M && M.ar === A && A.fr === n }); };
+    const dice = (M, A, ok, q, tarde, ms) => { const n = A.fr = (A.frn = (A.frn || 0) + 1), sl = ok && q ? (q.t === "vq" ? "" : QG.accentSlip(q, (M.st || {}).ans) ? t("accentSlip") : "") : ""; return SECJ.responde({ en: $("arVivo"), ok, tarde, solo: true, sol: !ok && q && X.showOf(M.g) === "all" ? X.rText(q) : "", tuya: !ok && !tarde && q ? K().tuya(q, (M.st || {}).ans) : "", pista: !ok && !tarde && K().soloPista(q, (M.st || {}).ans, M.st), nota: sl, max: ms || 9e5, vivo: () => MSs() === M && M.ar === A && A.fr === n }); };
     const segs = (M, r) => RD.conTiempo(X.shotSec(M.g, r.nx, M.q), M.ar.d || RD.EQ);
     async function manda(ans, tarde) {
       const M = MSs(), r = M && M.r, A = M && M.ar; if (!M || !M.q || !r || !r.nx || A.sub === r.i || A.elig) return; if (M.g.pz && !tarde) return; const q = M.q, i = r.i, mid = M.mid, m = X.myM(), ok = !tarde && X.isRight(q, ans, M.st), ms = Math.max(0, Math.min(X.EN(M.g) - M.qStart, segs(M, r) * 1000)), gv = tarde ? "⏰" : X.givenOf(q, ans, M.st); X.duelLog(q, ans, ok, tarde); A.sub = i; M.q = null; if (M.g.sfx) X.sfx(ok ? "ok" : "bad");

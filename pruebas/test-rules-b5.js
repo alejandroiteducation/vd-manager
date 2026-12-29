@@ -1,0 +1,17 @@
+// v0.46-b5 · los comentarios del profesor sobre una respuesta caben en las reglas que ya había (no se ha cambiado ninguna).
+// node test-rules-b5.js database.rules.json   (targaryen)
+//   teachers/{t}/gamesx/{id}/a/{uid}/r/{n}/com  · rooms/{pin}/role/{uid}/com/{n} (la pantalla del alumno) · students/{sid}/gc/{id}_{n} (el perfil de quien tiene cuenta)
+const T = require("targaryen"), rules = require(require("path").resolve(process.argv[2]));
+const tk = (uid, p, x) => ({ uid, provider: p, token: Object.assign({ firebase: { sign_in_provider: p } }, x) }), G = uid => tk(uid, "google.com", { email: uid.toLowerCase() + "@gmail.com", email_verified: true }), P = uid => tk(uid, "anonymous", {}), C = uid => tk(uid, "password", { email: uid + "@alumnos.vd-manager.app" });
+const now = Date.now(), PIN = "123456", S1 = "s1aaaaaaaa", S2 = "s2aaaaaaaa", com = { t: "Mira la tilde.", at: now, q: "koer", g: "pero", s: "perro", ok: false, tt: "Classic" };
+const base = { profs: { T1: { st: "ok" }, T2: { st: "ok" } }, uidmap: { A1: { sid: S1, t: "T1", v: 1 }, A2: { sid: S2, t: "T1", v: 1 } }, students: { [S1]: { t: "T1", u: "ana", grp: "g", v: 1, au: { A1: true }, gc: { g1_0: com } }, [S2]: { t: "T1", u: "bea", grp: "g", v: 1, au: { A2: true } } },
+  rooms: { [PIN]: { owner: "T1", players: { A1: { name: "Ana" }, A2: { name: "Bea" }, P1: { name: "Carl" } }, game: { id: "g1", st: "end" }, role: { P1: { com: { 0: com } } } } }, teachers: { T1: { games: { g1: { at: now } }, gamesx: { g1: { v: 1, a: { P1: { n: "Carl", r: [{ k: 0, g: "pero", ok: false, i: 1 }] } } } } } } };
+const db = T.database(rules, base).with({ debug: false }); let ok = 0, bad = 0;
+const chk = (n, r, w) => { if (r.allowed === w) { ok++; console.log("PASS " + n); } else { bad++; console.log("FAIL " + n + " → " + r.allowed + ", esperado " + w); } }, rd = (n, u, p, w) => chk(n, db.as(u).read(p, { now }), w), wr = (n, u, p, v, w) => chk(n, db.as(u).write(p, v), w), up = (n, u, p, v, w) => chk(n, db.as(u).update(p, v), w);
+wr("A1 el profesor guarda el comentario en su informe", G("T1"), "teachers/T1/gamesx/g1/a/P1/r/0/com", { t: "Hola", at: now }, true); wr("A2 y otro profesor no", G("T2"), "teachers/T1/gamesx/g1/a/P1/r/0/com", { t: "Hola", at: now }, false);
+wr("A3 borra a un alumno de la partida", G("T1"), "teachers/T1/gamesx/g1/a/P1", null, true); up("A4 y pone al día el resumen", G("T1"), "teachers/T1/games/g1", { rank: [], sum: { c: 0, w: 0 } }, true);
+wr("B1 sala: el profesor escribe en la pantalla del alumno", G("T1"), `rooms/${PIN}/role/P1/com/0`, com, true); wr("B2 y lo borra", G("T1"), `rooms/${PIN}/role/P1/com/0`, null, true); wr("B3 otro profesor no", G("T2"), `rooms/${PIN}/role/P1/com/0`, com, false);
+rd("B4 lo lee ese alumno", P("P1"), `rooms/${PIN}/role/P1/com`, true); rd("B5 y ningún otro", C("A1"), `rooms/${PIN}/role/P1/com`, false); wr("B6 un compañero no puede hacerse pasar por el profesor", C("A1"), `rooms/${PIN}/role/P1/com/0`, com, false);
+up("C1 perfil: el profesor lo guarda en la ficha de su alumno", G("T1"), `students/${S1}/gc`, { g1_1: com, g0_3: null }, true); up("C2 otro profesor no", G("T2"), `students/${S1}/gc`, { g1_1: com }, false);
+rd("C3 lo lee ese alumno, con su cuenta", C("A1"), `students/${S1}`, true); rd("C4 y otro alumno no", C("A2"), `students/${S1}/gc`, false); wr("C5 el alumno no puede escribirlo ni cambiarlo", C("A1"), `students/${S1}/gc/g1_0`, com, false); wr("C6 ni un compañero", C("A2"), `students/${S1}/gc/g1_9`, com, false);
+console.log(`\n${ok}/${ok + bad} correctas`); process.exit(bad ? 1 : 0);

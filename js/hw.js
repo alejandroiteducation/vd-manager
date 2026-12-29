@@ -884,7 +884,7 @@ window.VDHw = function (V) {
     P.ar.prepara(ok, q, racha, P.str, P.k); if (!await P.ar.responde(secDatos(P, ok, q, given)) || (HP !== P && IP !== P)) return; await P.ar.juega(ok, q, racha, P.str, ms);
   }
   /* la respuesta en su franja, como en clase (js/sec-jugadas.js): ⚽ 🏀 y la tanda de penaltis (HP.ar.sec) */
-  const secDatos = (P, ok, q, given) => ({ ok, sol: ok ? "" : K().rText(q), tuya: K().tuya(q, given), nota: ok && q.t !== "vq" && QG.accentSlip(q, given) ? t("accentSlip") + " " + K().rText(q) : "", tarde: !!P.timeout || given == null });
+  const secDatos = (P, ok, q, given) => ({ ok, sol: ok ? "" : K().rText(q), tuya: K().tuya(q, given), pista: !ok && K().soloPista(q, given, P.st), nota: ok && q.t !== "vq" && QG.accentSlip(q, given) ? t("accentSlip") + " " + K().rText(q) : "", tarde: !!P.timeout || given == null });
   async function secRonda(P, ok, q, given) { K().renderQ($("hwBox"), q, P.st, { interactive: false, reveal: true }); $("hwFb").className = ""; $("hwFb").innerHTML = ""; return await SECJ.responde(Object.assign({ en: $("hwAr"), vivo: () => HP === P || IP === P }, secDatos(P, ok, q, given))); }
   function doneOverlay(go) {
     K().confetti(); K().sfx("win");

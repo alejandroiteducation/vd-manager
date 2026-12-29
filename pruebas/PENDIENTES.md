@@ -1,14 +1,17 @@
 # VD Manager · Pruebas pendientes
-*28/12/2026 · v0.46-b4 · Aquí solo queda lo que falta. Lo que ya ha pasado Claude está en el §5.*
+*29/12/2026 · v0.46-b5 · Aquí solo queda lo que falta. Lo que ya ha pasado Claude está en el §5.*
 
 **[Tú]** lo prueba Alejandro: necesita un móvil de verdad, oído, la clase o sus cuentas. **[Claude]** lo pasa Claude con la app publicada, en los navegadores de Alejandro. Si algo falla, se apunta el número.
 
 ## 1. Nada más publicar [Claude, con las cuentas de Alejandro]
 La contraseña de `prueba7x` la escribe siempre Alejandro. Todo con «PRUEBA» en el nombre.
-1. Pie «v0.46-b4» con su sello en los tres navegadores.
-2. 🏀 y ⚽, 2 minutos, con dos alumnos: piel y pelo elegidos en la sala, «Has acertado / Has fallado», final y ficha de un alumno al tocarlo.
-3. Tanda en ▶ Solo tirando siempre al centro, dos veces: avisa y para más.
-4. Con `prueba7x` abierto en un navegador: robar dinero en 📰 con dos alumnos con cuenta, Don Trampas, y «Siguiente» al acabar una subetapa. (El 28/12 no se pudo: no estaba abierta en ninguno.)
+1. Pie «v0.46-b5» con su sello en los tres navegadores.
+2. Partida dirigida con `prueba7x` y un alumno sin cuenta: «🧩 Respuestas», comentario a los dos, que les llegue, y cerrar la sala: el de `prueba7x` sigue en su perfil.
+3. Ventana de un alumno: «⬇ Descargar» (se abre en Excel) y «🗑 Borrar»; en el Historial, lo mismo.
+4. Un partido de 🎾: sus respuestas y un comentario.
+5. **No se puede:** robar dinero en 📰 entre dos alumnos con cuenta. Solo hay una cuenta de alumno de pruebas.
+
+**Lo nuevo [Tú]:** «Repetir» y «Más lento» con el sonido de verdad, en un móvil y en un Chromebook · pistas en ⚽ y 🏀 · 🧩 Respuestas con la clase entera, en tu ordenador · las seis frases hechas: ¿son las que usarías?
 
 **Tus siete puntos [Tú]:** en la clase o en casa, que estén como los querías. Sobre todo: ¿aprende la máquina de los penaltis demasiado o demasiado poco? Se cambia en un solo número.
 
@@ -50,10 +53,16 @@ La contraseña de `prueba7x` la escribe siempre Alejandro. Todo con «PRUEBA» e
 | 73 | Con la cuenta de alumno abierta, entrar por el QR de la sala: el nombre sale puesto |
 
 ## 4. Estonio
-Que alguien nativo lea los textos nuevos: `i18n/s46.js` (🏀), `s46g.js` (⚽) y `s46q.js` (secuencia y final).
+Que alguien nativo lea los textos nuevos: `i18n/s46.js` (🏀), `s46g.js` (⚽) y `s46q.js` (secuencia, final, respuestas y comentarios).
 
 ## 5. Ya pasado por Claude
-**v0.46-b4:** automáticas, en `pruebas/resultados/ci-rapidas-0.46-b4.txt` y `ci-completas-0.46-b4.txt`. Prueba nueva: `test-48-demo.py`. Mirado en Chrome, modo demo: selector de piel y pelo, cartel durante la jugada, final, ficha, tabla e historial, en claro y oscuro, ES, ET y EN, 360, 390 y 1366 px.
+**v0.46-b5:** automáticas, en `pruebas/resultados/ci-rapidas-0.46-b5.txt` y `ci-completas-0.46-b5.txt`. Pruebas nuevas: `test-49-demo.py`, `test-pistas.js` y `test-rules-b5.js`. Mirado en modo demo: 24 alumnos por 20 preguntas y 40 respuestas en contrarreloj, claro y oscuro, 390 y 1366 px. Con Firebase real y las reglas de ahora: un comentario de prueba se guardó en la sala y en el perfil de `prueba7x`, y se borró.
+
+**v0.46-b4 publicada, con Firebase real (29/12, 12:07–12:46), con `prueba7x` y el profesor de pruebas:**
+- Pie «v0.46-b4 · 4d4c788» en los dos · Historia: prueba P1 (100 %, guardada), «Siguiente» al acabar una subetapa, y Don Trampas (7 de 10: ganado, una estrella) · enlace con el código: el nombre sale puesto (fallo 73) · 📰 con cuenta: periódico tras un acierto, consejo de Don Trampas tras un fallo, comprar, cambio de día, final y clasificación · 🏀: piel elegida en la sala, «Has acertado / Has fallado» en la jugada, final y ficha · cerrar la sala.
+- Sin probar en real: penaltis contra la máquina tirando siempre al centro (va dentro del móvil, sin Firebase; pasado en modo demo).
+
+**v0.46-b4, antes de publicarla:** automáticas, en `pruebas/resultados/ci-rapidas-0.46-b4.txt` y `ci-completas-0.46-b4.txt`. Prueba nueva: `test-48-demo.py`. Mirado en Chrome, modo demo: selector de piel y pelo, cartel durante la jugada, final, ficha, tabla e historial, en claro y oscuro, ES, ET y EN, 360, 390 y 1366 px.
 
 **v0.46-b3 publicada, con Firebase real (28/12, 20:45–21:30), en los tres navegadores:**
 - Pie «v0.46-b3 · 2eb770d» · ⚽ de 3 minutos, 🏀 de 3 minutos, 🎾 y tanda (con muerte súbita), con dos alumnos: los dos ven la misma jugada, el marcador cambia al acabar, podio o ganador y segunda pantalla · 🔗 deberes de ⚽ y de 🎾 sin cuenta: hechos, 75 % en el móvil y en el panel · sin errores de JavaScript.

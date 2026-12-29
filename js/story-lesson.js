@@ -208,7 +208,7 @@ window.VDLesson = (function () {
         const yt = o.audio.yt && ytId(o.audio.yt);
         frame(`<h2 class="slh">🎧 ${esc(o.title || "")}</h2>
           ${yt ? `<div class="slyt"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0${o.audio.a ? "&start=" + Math.floor(o.audio.a) : ""}${o.audio.b ? "&end=" + Math.ceil(o.audio.b) : ""}" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>` : ""}
-          ${o.audio.text ? `<div class="row c"><button class="btn big" id="slPlay">🔊 ${esc(tr("slListen"))}</button><button class="btn big" id="slSlow">🐢</button></div><p class="muted c">${esc(tr("slListenH"))}</p>` : ""}`,
+          ${o.audio.text ? `<div class="row c"><button class="btn big" id="slPlay">🔊 ${esc(tr("slListen"))}</button><button class="btn big" id="slSlow">🐢 ${esc(tr("auLento"))}</button></div><p class="muted c">${esc(tr("slListenH"))}</p>` : ""}`,
           `<span class="sp"></span><button class="btn acc big" id="slNext">${esc(tr("slStart"))} ➜</button>`);
         const p = ov.querySelector("#slPlay"); if (p) { p.onclick = () => say(o.audio.text, o.audio.lang); ov.querySelector("#slSlow").onclick = () => say(o.audio.text, o.audio.lang, true); setTimeout(() => alive && say(o.audio.text, o.audio.lang), 400); }
         ov.querySelector("#slNext").onclick = () => next(); return;
@@ -231,7 +231,7 @@ window.VDLesson = (function () {
       R.wire(box, ready, res => done(res));
       const done = res => { go.disabled = true; cb(res); };
       go.onclick = () => { const res = R.check(); if (res) done(res); };
-      const f = box.querySelector("input"); if (f && !("ontouchstart" in window)) setTimeout(() => f.focus(), 50);
+      const f = box.querySelector("input"); if (f && !("ontouchstart" in window)) setTimeout(() => { f.focus(); if (f.value && f.classList.contains("slin")) f.setSelectionRange(f.value.length, f.value.length); }, 50);
     }
     function answered(q, r) {
       const k = S.cur.idx, firstTry = !(q.__seen);
@@ -321,9 +321,10 @@ window.VDLesson = (function () {
     /* ayuda al escribir: letras desordenadas · primera letra · nada */
     const ayuda = (h, w) => { if (h === "first") return ` <span class="slhint">${esc(tr("slFirst", { c: w.trim()[0] || "" }))}</span>`; if (h !== "letters") return "";
       const mez = p => { if (new Set(p).size < 2) return p; let x = p, k = 0; while (x === p && k++ < 20) x = shuf(p.split("")).join(""); return x; }; return `<div class="slletras" aria-label="${esc(tr("slLetras"))}">${w.trim().split(/\s+/).map(p => `<span>${mez(p.normalize("NFC")).split("").map(c => `<i>${esc(c)}</i>`).join("")}</span>`).join("")}</div>`; };
-    const writeQ = (prompt, html, target, sayTxt, alt, art) => ({ prompt, html: html + `<input class="field slin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(tr("slTypePh"))}">${tildeBar}`,
-      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"); const r = cmpAlt(inp.value, target, strict, typeof alt === "function" ? alt(inp.value) : alt, art, w => W.es.find(x => ART.test(x) && noAcc(clean(sinA(x))) === noAcc(w))); return Object.assign(r, { sol: una(target), say: sayTxt || una(target) }); } });
-    const audioBtns = txt => `<div class="row c slaud"><button class="btn big" data-say>🔊</button><button class="btn" data-slow>🐢</button></div>`;
+    const writeQ = (prompt, html, target, sayTxt, alt, art, pre) => ({ prompt, html: html + `<input class="field slin" type="text" value="${esc(pre || "")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(tr("slTypePh"))}">${tildeBar}`,
+      wire: wireInput, check: () => { const inp = document.querySelector(".slwrap .slin"), mira = v => cmpAlt(v, target, strict, typeof alt === "function" ? alt(v) : alt, art, w => W.es.find(x => ART.test(x) && noAcc(clean(sinA(x))) === noAcc(w)));
+        const v = pre ? QG.conPista(pre, inp.value, x => mira(x).ok, Array.from(una(target)).length) : inp.value, r = mira(v); return Object.assign(r, { sol: una(target), say: sayTxt || una(target) }); } });
+    const audioBtns = txt => `<div class="row c slaud"><button class="btn big" data-say>🔊 ${esc(tr("auRep"))}</button><button class="btn" data-slow>🐢 ${esc(tr("auLento"))}</button></div>`;
     const conAudio = (w, txt) => { const f = w.wire; w.wire = (box, ready) => { f(box, ready); wireAudio(box, txt); }; return w; };
     const wireAudio = (box, txt) => { box.querySelector("[data-say]").onclick = () => say(txt, "es"); box.querySelector("[data-slow]").onclick = () => say(txt, "es", true); setTimeout(() => say(txt, "es"), 300); };
     const tiles = (prompt, html, words, right, extra, alt, entera) => {      // entera = la frase con sus signos, para enseñarla
@@ -399,7 +400,7 @@ window.VDLesson = (function () {
         if (q.t === "gap" && q.esc) { const w = C().gapsOf(q.s)[0] || "", una1 = una(w), S0 = String(q.s);
           /* alt: la palabra del hueco o la frase entera */
           const L = v => vals(q.alt).map(a => { const f = S0.replace(/\[[^\]]+\]/, () => v); return cmp(f, a, strict, "todo").ok ? v : a; });
-          return writeQ(esc(tr("slP_gapW")) + (q.help === "first" ? ayuda("first", una1) : ""), `<p class="slbigtxt">${esc(S0.replace(/\[[^\]]+\]/, "____"))}</p>` + (q.help === "letters" ? ayuda("letters", una1) : ""), w, fill(S0), L, "todo"); }
+          return writeQ(esc(tr("slP_gapW")) + (q.help === "first" ? ayuda("first", una1) : ""), `<p class="slbigtxt">${esc(S0.replace(/\[[^\]]+\]/, "____"))}</p>` + (q.help === "letters" ? ayuda("letters", una1) : ""), w, fill(S0), L, "todo", q.help === "first" ? una1.trim()[0] : ""); }
         const right = q.t === "gap" ? (C().gapsOf(q.s)[0] || "") : q.a, opts = shuf([right, ...vals(q.w)]);
         const head = q.t === "gap" ? `<p class="slbigtxt">${esc(String(q.s).replace(/\[[^\]]+\]/, "____"))}</p>` : `<p class="slbigtxt">${esc(q.t === "pick" ? q.q : q.s)}</p>`;
         return choice(esc(tr("slP_" + q.t)), head, opts, right);
@@ -416,7 +417,7 @@ window.VDLesson = (function () {
       case "writeimg": {
         const target = String(q.a).split("|")[0], head = `<div class="slpic">${pic(q.img) || `<b class="slbigtxt">🖼</b>`}</div>`;
         if (q.help === "letters") { const ls = target.replace(/\s+/g, "").split(""); return tiles(esc(tr("slP_writeimg")), head, shuf(ls), target.replace(/\s+/g, ""), { joiner: "" }, vals(q.alt).map(a => a.replace(/\s+/g, ""))); }
-        const w = writeQ(esc(tr("slP_writeimg")) + (q.help === "first" ? ` <span class="slhint">${esc(tr("slFirst", { c: target[0] }))}</span>` : ""), head, q.a, target, q.alt, "falta");
+        const w = writeQ(esc(tr("slP_writeimg")) + (q.help === "first" ? ` <span class="slhint">${esc(tr("slFirst", { c: target[0] }))}</span>` : ""), head, q.a, target, q.alt, "falta", q.help === "first" ? target.trim()[0] : "");
         return w;
       }
       case "build": { const ws = String(q.a).replace(/[¡!¿?.,]/g, "").split(/\s+/).filter(Boolean), sobra = vals(q.extra).filter(x => clean(x) !== clean(q.a)); return tiles(esc(tr("slP_build")), "", shuf([...ws, ...sobra]), ws.join(" "), null, q.alt, String(q.a)); }
@@ -615,7 +616,7 @@ window.VDLesson = (function () {
       S.tarde = () => { let r = null; try { r = R.check(); } catch (e) {} sig({ ok: false, sol: r && r.sol || "" }); };                    // se acabó el tiempo: cuenta como fallo
       if (R.uno) box.dataset.desde = Date.now() + LISTA;                                                          // aquí se pasa solo a la siguiente: un doble toque no puede contestar dos preguntas
       R.wire(box, v => { go.disabled = !v; }, r => { if (!R.uno) return sig(r); if (ya) return; S.fin = 0; setTimeout(() => sig(r), PAUSA); }); go.onclick = () => { const r = R.check(); if (r) sig(r); }; S.fin = n.tq ? Date.now() + n.tq * 1000 : 0; relojQ();
-      const f = box.querySelector("input"); if (f && !("ontouchstart" in window)) setTimeout(() => f.focus(), 50);
+      const f = box.querySelector("input"); if (f && !("ontouchstart" in window)) setTimeout(() => { f.focus(); if (f.value && f.classList.contains("slin")) f.setSelectionRange(f.value.length, f.value.length); }, 50);
     }
     function relojQ() { const e = ov.querySelector("#teoQ"); if (!e || !S.fin) return; const r = S.fin - Date.now(); e.textContent = "⏱ " + Math.max(0, Math.ceil(r / 1000)); e.classList.toggle("poco", r < 5000); if (r <= 0) S.tarde(); }
     function nota() {

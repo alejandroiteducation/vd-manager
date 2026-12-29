@@ -2,7 +2,7 @@
    Pregunta → respuesta en la misma pantalla → animación sola → pregunta siguiente. Al final, primero el resultado y luego los aciertos. La respuesta no tapa la animación ni al revés.
    La usan ⚽, 🏀 y la Tanda de penaltis. Los demás juegos llevan la de la conversación del 🎾 (js/secuencia.js): al juntar las dos versiones se puede dejar una sola.
    SECJ.responde({en, ok, sol, nota, tarde, solo, min, max, vivo, espera}) → Promise(true si sigue la partida)
-       en: caja donde va la franja, arriba · sol: la respuesta correcta, si se enseña · tuya: lo que ha escrito, si no se ve en la pregunta · solo: sigue sin tocar (en los partidos espera el rival)
+       en: caja donde va la franja, arriba · sol: la respuesta correcta, si se enseña · tuya: lo que ha escrito, si no se ve en la pregunta · pista: estaba bien escrito, pero con pista · solo: sigue sin tocar (en los partidos espera el rival)
    SECJ.clase(lista, sin puntos, % ya calculado) → HTML con el % de la clase, los totales y cada alumno {name, c, w, pts, av, uid: si se puede abrir su ficha}
    SECJ.ASP: el aspecto de «Mi jugador» para las cinemáticas · SECJ.elige(…): chica o chico, en la sala
    SECJ.mio({c, w, mas: [[valor, texto]]}) → HTML con el % de uno · SECJ.pasos(caja, [html 1, html 2], {titulos, alCambiar}) → dos pantallas, una detrás de otra */
@@ -14,7 +14,7 @@ window.SECJ = (function () {
     return new Promise(fin => {
       const min = o.min != null ? o.min : T[o.ok ? "bien" : "mal"][0], max = o.max != null ? o.max : T[o.ok ? "bien" : "mal"][1] + (o.ok && o.nota ? 1500 : 0), f = document.createElement("div"), capa = document.createElement("div"); let va = 0, ant = performance.now(), ya = false;
       f.className = "jqf " + (o.ok ? "ok" : "ko"); f.setAttribute("role", "status");
-      f.innerHTML = `<b>${o.ok ? "✔ " + esc(t("jqBien")) : (o.tarde ? "⏰ " + esc(t("jqTarde")) : "✘ " + esc(t("jqMal")))}</b>${o.tuya && !o.ok ? `<span class="jqs">${esc(t("youPut"))}: <s lang="es">${esc(o.tuya)}</s></span>` : ""}${o.sol ? `<span class="jqs">${esc(t("jqEra"))} <strong lang="es">${esc(o.sol)}</strong></span>` : ""}${o.nota ? `<small>${esc(o.nota)}</small>` : ""}<i></i>`;
+      f.innerHTML = `<b>${o.ok ? "✔ " + esc(t("jqBien")) : (o.tarde ? "⏰ " + esc(t("jqTarde")) : "✘ " + esc(t(o.pista ? "auPista" : "jqMal")))}</b>${o.pista ? `<span class="jqs">${esc(t("auPista2"))}</span>` : o.tuya && !o.ok ? `<span class="jqs">${esc(t("youPut"))}: <s lang="es">${esc(o.tuya)}</s></span>` : ""}${o.sol ? `<span class="jqs">${esc(t("jqEra"))} <strong lang="es">${esc(o.sol)}</strong></span>` : ""}${o.nota ? `<small>${esc(o.nota)}</small>` : ""}<i></i>`;
       capa.className = "jqcapa"; (o.en || document.body).prepend(f); if (!o.solo) document.body.append(capa); const pie = f.querySelector("i"); document.body.classList.add("jqon"); if (f.getBoundingClientRect().top < 56) window.scrollTo(0, 0);
       const acaba = v => { if (ya) return; ya = true; clearInterval(iv); document.removeEventListener("keydown", tecla, true); capa.remove(); f.remove(); document.body.classList.remove("jqon"); fin(v); };
       const toca = () => { if (va >= min) acaba(true); }, tecla = e => { if (o.solo || e.repeat || (e.key !== "Enter" && e.key !== " ") || (e.target.closest && e.target.closest("button:not([disabled]),a,summary"))) return; e.preventDefault(); e.stopPropagation(); toca(); };

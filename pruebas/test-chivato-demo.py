@@ -91,7 +91,7 @@ def run():
         seen, badD, kinds = 0, [], set()
         for _ in range(14):
             try:
-                s.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn, #qBox .mt", timeout=8000); s.wait_for_timeout(250)
+                s.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn, #qBox .mt", timeout=8000); s.wait_for_function("!document.querySelector('.sqfr')", timeout=8000); s.wait_for_timeout(250)      # con la franja de la respuesta puesta todavía se ve la de antes, ya contestada
                 k = s.evaluate("GM._ps().k"); q = s.evaluate("(k) => GM._ps().g.qs[k]", k)
                 kinds.add(q["I"]["tipo"] if q["t"] == "vq" else q["t"])
                 bd = s.evaluate(CHK, ["#qBox", W]); seen += 1

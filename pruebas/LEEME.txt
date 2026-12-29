@@ -2,7 +2,10 @@ Pruebas de VD Manager. Desde la v0.33 van DENTRO del repositorio (carpeta prueba
 Todo de una vez, como en GitHub:  bash pruebas/ci.sh rapidas   ·   bash pruebas/ci.sh completas   (desde la raíz del repositorio)
 
 test-futbol.js [carpeta de la app] · v0.46-b3 (49): las reglas del ⚽ sin navegador, con 20 000 jugadas por caso: 80 % de jugadas buenas al acertar, puntos fijos, robos sin bajar de 0, tarjetas, VAR, protesta y remontada.
-test-48-demo.py [piel|relaciona|penaltis|basket|final|all] · v0.46-b4: los siete puntos de Alejandro sobre la b3 (piel y pelo, Relaciona, penaltis que aprenden, balón y nitidez del 🏀, ✔/✘ durante la jugada) y el final con la ficha, la tabla y el informe diciendo lo mismo
+test-49-demo.py [dirigido|contrarreloj|partido|movil|all] · v0.46-b5: el final con «Respuestas» (la barra de cada alumno partida, una respuesta por trozo), el panel con el comentario del profesor (le llega a la pantalla y al perfil del alumno), la ventana del alumno con descargar y borrar, y los partidos de dos. Con FOTO=carpeta deja capturas
+test-rules-b5.js database.rules.json · v0.46-b5: los comentarios pasan por las reglas que ya había: los escribe el profesor y los lee solo ese alumno
+test-pistas.js [carpeta de la app] · v0.46-b5: con pista vale la palabra entera o solo las letras que faltan
+test-48-demo.py [piel|relaciona|penaltis|basket|final|audio|pistas|all] · v0.46-b4: los siete puntos de Alejandro sobre la b3 (piel y pelo, Relaciona, penaltis que aprenden, balón y nitidez del 🏀, ✔/✘ durante la jugada) y el final con la ficha, la tabla y el informe diciendo lo mismo
 test-47-demo.py [futbol|tenis|secuencia|dirigida|finales|deberes|all] · v0.46-b3: ⚽ en clase con tres alumnos (la prueba fuerza jugadas), 🎾 a pantalla entera, la secuencia pregunta → respuesta en la misma pantalla → jugada sola (tiempos: 1,5 s y 4 s, 2 s sin tocar), los juegos dirigidos (el cofre que se debe si el profesor pasa antes), los finales en dos pantallas y los deberes de ⚽ y 🎾 en ordenador y móvil.
 test-arreglos46-demo.py · v0.46: los arreglos 63 a 73, el 75 y el 76, uno a uno. Con la v0.45-b2.2 fallan todos, como deben.
 Resultado de la v0.46-b3: 80 rápidas y las completas de los juegos y la Historia, en verde la última vez (resultados/ci-rapidas-0.46-b3.txt y ci-completas-0.46-b3.txt, con el sello de cada una y por qué falló lo que falló).

@@ -1,6 +1,6 @@
 """Pruebas de la v0.46-b4: los siete puntos de Alejandro sobre la v0.46-b3 (28/12/2026) y el final con el formato de Blooket y Formative (sus capturas).
 1 piel y pelo a elegir · 2 y 3 Relaciona (tamaño en ⚽ 🏀 y verde en los dos lados) · 4 la máquina de los penaltis aprende (las cuentas, en test-rondas.js) · 5 el balón no se queda en el aro · 6 nitidez del 🏀 · 7 «Has acertado / Has fallado» durante la jugada
-Uso: python3 test-48-demo.py [piel|relaciona|penaltis|basket|final|all]
+Uso: python3 test-48-demo.py [piel|relaciona|penaltis|basket|final|audio|pistas|all]
 Necesita las otras pruebas en la misma carpeta y la copia DEMO en http://localhost:8765/ (ci.sh la prepara)."""
 import sys, os, json, time, re
 _d = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _d)
@@ -31,13 +31,17 @@ def e_piel(p, tag):
         ok(tag + (" en clase lleva lo elegido" if eli else " quien no elige nunca lleva el mismo que se le enseñó en la sala"), [j.get("piel"), j.get("pelo")] == az and (not eli or az == [1, 4]), (az, j)); b.close()
 
 # ---------- 2 y 3 · Relaciona
+def hasta_relaciona(A, secs=45):      # las preguntas propias de los sets entran también: se contestan hasta que toque Relaciona
+    t0 = time.time()
+    while time.time() - t0 < secs and not A.locator(".mt .mtl:visible").count(): contesta(A, True, "#qBox"); A.wait_for_timeout(300)
+    A.wait_for_selector(".mt .mtl:visible", timeout=5000)
 def e_relaciona(p, tag):
     global TYPES
     T0 = TYPES; med = {}
     try:
         TYPES = ["match"]
         for g, mod in (("gol", "ffa"), ("basket", "ffa"), ("classic", "ffa")):
-            b, page, pin, S = abre(p, False, tag, g, mod, 1 if g != "classic" else 2, 0, (("#suMin", "2"),) if g != "classic" else ("[data-rit=time]",)); A = S[0]; A.set_viewport_size({"width": 1366, "height": 768}); page.click("#hStart"); A.wait_for_selector(".mt .mtl:visible", timeout=30000); A.wait_for_timeout(500)
+            b, page, pin, S = abre(p, False, tag, g, mod, 1 if g != "classic" else 2, 0, (("#suMin", "2"),) if g != "classic" else ("[data-rit=time]",)); A = S[0]; A.set_viewport_size({"width": 1366, "height": 768}); page.click("#hStart"); A.wait_for_timeout(1000); hasta_relaciona(A); A.wait_for_timeout(500)
             med[g] = A.evaluate("(()=>{const R=[...document.querySelectorAll('.mtl,.mtr')].map(e=>e.getBoundingClientRect());return [Math.round(Math.max(...R.map(r=>r.height))),Math.round(Math.max(...R.map(r=>r.bottom))),innerHeight]})()")
             if g == "gol":
                 L, R = A.locator(".mtl:not(.ok)"), A.locator(".mtr:not(.ok)"); L.first.click(); A.wait_for_timeout(150); i1 = [L.first.evaluate("e=>e.classList.contains('sel')"), L.first.evaluate(VERDE)]; L.first.click(); A.wait_for_timeout(150); R.first.click(); A.wait_for_timeout(150); i2 = [R.first.evaluate("e=>e.classList.contains('sel')"), R.first.evaluate(VERDE), R.first.evaluate("e=>getComputedStyle(e,'::after').content")]
@@ -52,7 +56,9 @@ def e_penaltis(p, tag):
     b, ctx = newctx(p, True); page = newpage(ctx, tag); page.set_viewport_size({"width": 390, "height": 780}); login(page); solo_(page, "futbol"); page.click("[data-sol='3']"); page.wait_for_timeout(400); page.click("[data-jt='piel,5']"); page.wait_for_timeout(500); page.click("#soGo"); av = []; tir = 0; t0 = time.time()
     while time.time() - t0 < 200:
         if ver(page, "[data-z='2']"):
-            av.append(ver(page, ".arnota")); page.click("[data-z='2']"); page.wait_for_timeout(260); page.click("[data-go]"); tir += 1
+            n0 = ver(page, ".arnota")
+            try: page.click("[data-z='2']", timeout=1500); page.wait_for_timeout(260); page.click("[data-go]", timeout=1500); av.append(n0); tir += 1
+            except Exception: pass      # la diana se ha ido justo antes de tocarla: se mira otra vez
         elif ver(page, ".arpan [data-l='1']"): page.wait_for_timeout(260); page.click(".arpan [data-l='1']")
         elif ver(page, "[data-jq='2']"): break
         else: contesta(page, True, "#hwBox")
@@ -92,15 +98,53 @@ def e_final(p, tag):
         page.wait_for_selector("#rsGo:visible, [data-jq='2']:visible", timeout=30000); page.wait_for_timeout(700); aciertos(page); page.wait_for_timeout(300); F = page.locator("[data-sqa]:visible"); tx = [x.inner_text() for x in F.all()]; big = page.inner_text(".sqani:visible, .jqan:visible").strip()
         ok(f"{tag} {g}: cada alumno con su anillo y su barra con los ✔ y ✘ dentro", F.count() == 3 and page.locator("[data-sqa] .sqar:visible").count() == 3 and any("✔" in x and "✘" in x for x in tx) and page.evaluate("[...document.querySelectorAll('[data-sqa] .sqb i')].every(i=>i.scrollWidth<=i.clientWidth+1)"), tx)
         c100 = page.evaluate("[...document.querySelectorAll('.sqar b,.sqani b,.jqan b')].filter(b=>b.offsetParent).map(b=>[b.textContent,b.getBoundingClientRect().width,b.parentElement.getBoundingClientRect().width*.78])"); ok(f"{tag} {g}: el % cabe dentro del anillo, también el 100 %", all(x[1] <= x[2] for x in c100) and any("100" in x[0] for x in c100), c100)
-        F.nth(1).click(); page.wait_for_selector("#infBox .infbig"); nom = page.inner_text("#infBox .infbig"); ok(f"{tag} {g}: tocar a un alumno abre su ficha, con su puesto y el mismo %", nom.split("%")[0].strip() in tx[1].replace("\n", " ") and "2.º" in nom and page.locator("#infBox .infit").count() >= 3, (nom, tx[1])); page.click("#infX"); page.wait_for_timeout(200)
-        page.click("#rTab"); page.wait_for_selector("#infBox .infmed"); md = [x.inner_text() for x in page.locator("#infBox .infmed td").all()]; al = page.evaluate("(()=>{const r=document.querySelector('#infBox .infc').getBoundingClientRect();return [r.width,r.height]})()"); ok(f"{tag} {g}: «Ver la tabla»: primero la fila de la media, casillas grandes", md[0] == "Media" and md[1].replace(" ", "") == big.replace(" ", "") and al[0] >= 60 and al[1] >= 44, (md[:4], big, al))
+        F.nth(1).click(); page.wait_for_selector("#rsAl .infbig"); nom = page.inner_text("#rsAl .infbig"); ok(f"{tag} {g}: tocar a un alumno abre su ventana, con su puesto y el mismo %", nom.split("%")[0].strip() in tx[1].replace("\n", " ") and "2.º" in page.inner_text("#rsAl .rsah") and page.locator("#rsAl .infit").count() >= 3, (nom, tx[1])); page.locator("#mbox [data-close]").first.click(); page.wait_for_timeout(200)
+        page.click("#rInf"); page.click("#infBox [data-inft=tab]"); page.wait_for_selector("#infBox .infmed"); md = [x.inner_text() for x in page.locator("#infBox .infmed td").all()]; al = page.evaluate("(()=>{const r=document.querySelector('#infBox .infc').getBoundingClientRect();return [r.width,r.height]})()"); ok(f"{tag} {g}: la tabla del informe: primero la fila de la media, casillas grandes", md[0] == "Media" and md[1].replace(" ", "") == big.replace(" ", "") and al[0] >= 60 and al[1] >= 44, (md[:4], big, al))
         page.click("[data-inft=res]"); page.wait_for_timeout(300); ok(f"{tag} {g}: el resumen dice el mismo % que el final, con los avatares", page.inner_text("#infBox .infbig b").replace(" ", "") == big.replace(" ", "") and page.locator("#infBox .infrank img.av").count() == 3, (page.inner_text("#infBox .infbig b"), big)); page.click("#infX")
-        F.nth(0).focus(); page.keyboard.press("Enter"); page.wait_for_timeout(300); ok(f"{tag} {g}: también con el teclado", ver(page, "#infBox .infbig") == 1); b.close()
+        F.nth(0).focus(); page.keyboard.press("Enter"); page.wait_for_timeout(300); ok(f"{tag} {g}: también con el teclado", ver(page, "#rsAl .infbig") == 1); b.close()
+
+# ---------- v0.46-b5 · «Repetir» y «Más lento», y pistas que escriben (Alejandro, 29/12/2026)
+VOZ = """()=>{window.__V=[];const S=window.SpeechSynthesisUtterance;speechSynthesis.speak=u=>{if(String(u.text).trim())window.__V.push([u.text,+u.rate.toFixed(2)])}}"""
+def e_audio(p, tag):
+    global TYPES
+    T0 = TYPES; mal = []; vis = "(s)=>{const e=document.querySelector(s);if(!e)return 0;const r=e.getBoundingClientRect(),q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e===q||e.contains(q)?Math.round(Math.min(r.width,r.height)):0}"
+    try:
+        for ty in ("dict", "escucha", "repetir"):
+            TYPES = [ty]
+            for g, extra, w in (("classic", ("[data-rit=time]",), 390), ("gol", (("#suMin", "2"),), 360), ("classic", ("[data-rit=time]",), 1366)):
+                b, page, pin, S = abre(p, False, tag, g, "ffa", 1, 0, extra); A = S[0]; A.set_viewport_size({"width": w, "height": 768 if w > 700 else 740}); A.evaluate(VOZ); page.click("#hStart"); r, le = ("#gSpk", "#gLento") if ty != "escucha" else ("[data-vqplay]", "[data-vqslow]")
+                sale = 0; t0 = time.time()
+                while time.time() - t0 < 60:
+                    if A.locator(r + ":visible").count(): sale = 1; break
+                    if cur(A): contesta(A, True, "#qBox")
+                    A.wait_for_timeout(120)
+                if not sale: mal.append((ty, g, w, "no sale")); b.close(); continue
+                A.wait_for_timeout(700); a0 = A.evaluate("__V.length"); tx = (A.inner_text(r).strip(), A.inner_text(le).strip()); A.click(r); A.click(le); A.wait_for_timeout(200); V = A.evaluate("__V.slice(%d)" % a0)
+                if "Repetir" not in tx[0] or "Más lento" not in tx[1] or min(A.evaluate(vis, r), A.evaluate(vis, le)) < 36 or len(V) != 2 or V[0][0] != V[1][0] or V[1][1] >= V[0][1] - .1 or A.evaluate("document.documentElement.scrollWidth-innerWidth") > 1: mal.append((ty, g, w, tx, V, A.evaluate(vis, r), A.evaluate(vis, le)))
+                b.close()
+    finally: TYPES = T0
+    ok(tag + " dictado, oye y elige, y escucha y repite: «Repetir» y «Más lento», a la vista, y el segundo suena más despacio", not mal, mal)
+
+def e_pistas(p, tag):
+    global TYPES
+    T0 = TYPES; TYPES = ["dict"]
+    try:
+        for modo in ("falta", "entera"):
+            b, page, pin, S = abre(p, True, tag, "classic", "ffa", 1, 0, ("[data-rit=time]",)); A = S[0]; page.click("#hStart"); t0 = time.time()
+            while time.time() - t0 < 60 and not A.locator("#gHint:visible").count():
+                if cur(A): contesta(A, True, "#qBox")
+                A.wait_for_timeout(120)
+            pal = A.evaluate("GM._ps().g.qs[GM._ps().k].a") if A.evaluate("!!(GM._ps().g&&GM._ps().g.qs)") else cur(A)["a"]; A.click("#gHint"); A.wait_for_timeout(250); A.click("#gHint"); A.wait_for_timeout(350); v0 = A.input_value("#gIn"); mk = A.inner_text(".mask").replace("\n", ""); car = A.evaluate("[document.activeElement.id,gIn.selectionStart]")
+            ok(f"{tag} {modo}: la pista escribe sus letras en la casilla, y el cursor queda detrás", v0 == pal[:2] and mk.startswith(pal[:2]) and car == ["gIn", 2], (pal, v0, mk, car))
+            if modo == "falta": A.keyboard.type(pal[2:])
+            else: A.fill("#gIn", pal)
+            A.keyboard.press("Enter"); A.wait_for_timeout(900); r = page.evaluate(f"(()=>{{const o=Object.values((JSON.parse(localStorage.getItem('vdmDemoDB')||'{{}}')||{{}}))[0];return 1}})()"); st = A.evaluate("GM._ps().st.ans"); ok(f"{tag} {modo}: se manda la palabra entera", st == pal, (st, pal)); b.close()
+    finally: TYPES = T0
 
 if __name__ == "__main__":
     cual = sys.argv[1] if len(sys.argv) > 1 else "all"
     with sync_playwright() as p:
-        for k, f in {"piel": lambda: e_piel(p, "piel"), "relaciona": lambda: e_relaciona(p, "relaciona"), "penaltis": lambda: e_penaltis(p, "penaltis"), "basket": lambda: e_basket(p, "jugada"), "final": lambda: e_final(p, "final")}.items():
+        for k, f in {"piel": lambda: e_piel(p, "piel"), "relaciona": lambda: e_relaciona(p, "relaciona"), "penaltis": lambda: e_penaltis(p, "penaltis"), "basket": lambda: e_basket(p, "jugada"), "final": lambda: e_final(p, "final"), "audio": lambda: e_audio(p, "audio"), "pistas": lambda: e_pistas(p, "pistas")}.items():
             if cual in ("all", k):
                 t0 = time.time()
                 try: f()

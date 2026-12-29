@@ -138,13 +138,21 @@ window.VDGame = function (V) {
   const tfText = q => q.t === "qtf" ? (/_{3}/.test(q.w) ? esc(q.w).replace(/_{3,}/, `<span class="blank">${esc(q.w2)}</span>`) : `${esc(q.w)}<div class="tf2">→ ${esc(q.w2)}</div>`)
     : q.im ? `<b>${esc(q.w)}</b>` : `${esc(q.w2)} <span class="muted2">=</span> <b>${esc(q.w)}</b>`;
 
+  /* v0.46-b5 (Alejandro, 29/12): «Repetir» y «Más lento» en todas las preguntas de audio, juntos y con su nombre, como en js/vq.js. chico = en la esquina, cuando lo que se lee es el enunciado (voz de la partida) */
+  const audPar = (o, chico) => chico ? `<div class="spks"><button class="btn small" id="gSpk" type="button" title="${esc(t("auRep"))}" aria-label="${esc(t("auRep"))}">🔊</button><button class="btn small" id="gLento" type="button" title="${esc(t("auLento"))}" aria-label="${esc(t("auLento"))}">🐢</button></div>`
+    : `<div class="vqaud"><button class="btn acc vqbig" id="gSpk" type="button">🔊 ${esc(t(o.board ? "vqListen" : "auRep"))}</button><button class="btn small" id="gLento" type="button">🐢 ${esc(t("auLento"))}</button></div>`;
+  /* las letras que ha dado la pista: las del dictado (hasta 4) o la primera (💡 de los potenciadores y de los juegos) */
+  const letrasP = (q, st) => KIND(q) !== "wr" ? "" : Array.from(String(q.a || "")).slice(0, Math.max(q.t === "dict" ? st.hint || 0 : 0, st.pow === "hint" ? 1 : 0)).join("");
+  const conLetrasP = (q, st, v) => QG.conPista(letrasP(q, st), v, x => QG.check(q, x, { tc: TC }), Array.from(String(q.a || "")).length);
+
   function renderQ(el, q, st, o = {}) {
     if (q.t === "vq" && window.VQ) {                                       // 14C: pregunta de un tipo nuevo → pieza común (js/vq.js) · 14D: también en los móviles
       return VQ.render(el, q.I, st, { interactive: !!o.interactive, reveal: !!o.reveal, board: !!o.board, manual: !!o.board, self: !o.board, resp: st.vqResp, res: o.res, focus: !o.board, noHint: !!o.noHint, autoplay: !!o.interactive && !o.board,
         onAnswer: v => { st.vqResp = v; if (o.onPick) o.onPick(v); } });
     }
     const k = KIND(q), I = !!o.interactive, R = !!o.reveal;
-    let h = `<div class="qPrompt">${esc(qPrompt(q))}</div>`;
+    const oye = q.t === "dict" || q.t === "repetir", aud = speakable(q) && (oye || o.voice), preP = letrasP(q, st); if (I && preP && st.ans == null) st.ans = preP;
+    let h = `<div class="qPrompt${aud && !oye ? " cs" : ""}">${esc(qPrompt(q))}</div>` + (aud ? audPar(o, !oye) : "");
     const side = (q.im ? imgTag(q.im) : "");
     if (k === "ch") {
       if (q.t === "tipo") h += `<div class="qWord">${esc(q.w)}</div>`;
@@ -158,7 +166,7 @@ window.VDGame = function (V) {
       h += `<div class="opts">${[t("tfTrue"), t("tfFalse")].map((x, i) => `<button class="opt tf${i}${R ? (i === q.a ? " good" : (st.ans === i ? " wrong" : "")) : ""}" ${I ? "" : "disabled"} data-o="${i}">${i ? "✘" : "✔"} ${esc(x)}</button>`).join("")}</div>`;
     } else if (k === "wr") {
       if (q.t === "dict") {
-        const w = Array.from(q.a), shown = R ? w.length : (st.hint || 0);
+        const w = Array.from(q.a), shown = R ? w.length : Array.from(preP).length;
         h += `<div class="mask">${w.map((c, i) => `<span>${i < shown ? esc(c) : (c === " " ? "&nbsp;" : "_")}</span>`).join("")}</div>`;
       } else h += side + (q.w ? `<div class="qText${q.t === "qwrite" ? " long" : ""}">${esc(q.w).replace(/_{3,}/, '<span class="blank">___</span>')}</div>` : "") + (q.h ? `<div class="qHint">(${esc(q.h)})</div>` : "");
       if (I) {
@@ -198,9 +206,8 @@ window.VDGame = function (V) {
       }
     }
     if (I && needsValidate(q)) h += `<div><button class="btn ok" id="gVal">✔ ${esc(t("validate"))}</button></div><div class="qTip" id="gTip"></div>`;
-    if (speakable(q) && (q.t === "dict" || q.t === "repetir" || o.voice)) h += `<button class="btn small spk" id="gSpk" type="button">🔊</button>`;
     el.innerHTML = h; hydrateQ(el);
-    const spk = el.querySelector("#gSpk"); if (spk) spk.onclick = () => say(q.sp, (st.plays = (st.plays || 0) + 1) > 1);
+    if (aud) { el.querySelector("#gSpk").onclick = () => say(q.sp); el.querySelector("#gLento").onclick = () => say(q.sp, true); }
     if (!I) return;
     const pickNow = v => { if (st.sent) return; st.sent = true; o.onPick && o.onPick(v); };
     const val = el.querySelector("#gVal"), tip = el.querySelector("#gTip");
@@ -254,6 +261,7 @@ window.VDGame = function (V) {
       if (k === "tl" && q.it.kind === "sentence" && !st.ans) { tip.textContent = "⚠ " + t("pickFirst"); return; }
       if ((k === "wr") && !String(st.ans || "").trim()) { tip.textContent = "⚠ " + t("writeFirst"); return; }
       if (k === "hu" && q.gaps.some(i => !st.gv[i])) { tip.textContent = "⚠ " + t("writeFirst"); return; }
+      if (k === "wr") st.ans = conLetrasP(q, st, st.ans);      // con pista: la palabra entera o solo lo que falta
       pickNow(st.ans ?? null);
     };
     if (val) val.onclick = submit;
@@ -265,9 +273,9 @@ window.VDGame = function (V) {
     if (k === "wr") {
       const inp = el.querySelector("#gIn");
       inp.oninput = () => { st.ans = inp.value; }; inp.onkeydown = e => { if (e.key === "Enter") submit(); };
-      setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      setTimeout(() => { try { inp.focus({ preventScroll: true }); if (preP) inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }, 60);
       el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const s = inp.selectionStart ?? inp.value.length; inp.value = inp.value.slice(0, s) + b.dataset.k + inp.value.slice(inp.selectionEnd ?? s); st.ans = inp.value; inp.focus(); inp.selectionStart = inp.selectionEnd = s + 1; });
-      const hb = el.querySelector("#gHint"); if (hb) hb.onclick = () => { st.hint = (st.hint || 0) + 1; st.ans = inp.value; renderQ(el, q, st, o); };
+      const hb = el.querySelector("#gHint"); if (hb) hb.onclick = () => { st.hint = Math.max(st.hint || 0, st.pow === "hint" ? 1 : 0) + 1; st.ans = QG.escribePista(letrasP(q, st), inp.value, q.a); renderQ(el, q, st, o); };
       return;
     }
     if (k === "hu") {
@@ -283,6 +291,8 @@ window.VDGame = function (V) {
   /* v0.39-b5 (fase14-b6.md §3.7): «☐ Las tildes cuentan» es de la partida (g.tc; deberes: hw.tc; Pizarra: su ajuste). TC = la regla de la pantalla actual */
   let TC = false; const setTC = v => { TC = !!v; };
   const isRight = (q, given, st) => q.t === "vq" ? !!(window.VQ && VQ.corregir(q.I, given, { tc: TC }).ok) : QG.check(q, given, { tc: TC }) && !(q.t === "dict" && st && st.hint > 0);
+  /* bien escrito, pero con pista: cuenta como fallo (lo dice el botón), y la franja lo explica en vez de tachar una respuesta buena */
+  const soloPista = (q, given, st) => !!(q && q.t === "dict" && given != null && st && st.hint > 0 && QG.check(q, given, { tc: TC }));
   const tfWord = (q, s) => QG.isTF(q.t) && (s === "V" || s === "F") ? (s === "V" ? t("tfTrue") : t("tfFalse")) : s;
   const gText = (q, given) => q.t === "vq" ? VQ.textoDado(q.I, given) : tfWord(q, QG.givenText(q, given));      // 14D: tipos nuevos con la pieza común
   const rText = q => q.t === "vq" ? VQ.solDe(q.I) : tfWord(q, QG.rightText(q));
@@ -322,11 +332,11 @@ window.VDGame = function (V) {
   const enOps = q => q.t === "vq" ? !!(q.I && ((q.I.opts || []).length || q.I.tipo === "vf")) : KIND(q) === "tf" || (KIND(q) === "ch" && !["tipo", "intrusa", "odd"].includes(q.t));
   const solBajo = q => !enOps(q) || (KIND(q) === "tf" && q.a !== 0) ? solutionHTML(q) : q.t === "vq" ? (window.VQ && VQ.explHTML ? VQ.explHTML(q.I, "rule", "💡") : "") : q.x ? `<div class="rule">💡 ${esc(q.x)}</div>` : "";
   function muestraResp(o) {
-    const { q, given } = o, ok = !!o.ok, sol = o.sol !== false, box = o.box || $("qBox"), fb = o.fb || $("qFeedback"), puso = !ok && !o.tarde && given !== undefined && given !== null && !enOps(q);
+    const { q, given } = o, ok = !!o.ok, sol = o.sol !== false, box = o.box || $("qBox"), fb = o.fb || $("qFeedback"), conP = !ok && !o.tarde && soloPista(q, given, o.st), puso = !conP && !ok && !o.tarde && given !== undefined && given !== null && !enOps(q);
     const slip = given != null && (q.t === "vq" ? vqSlip(q, given) : QG.accentSlip(q, given)), aslip = !ok && given != null && (q.t === "vq" ? VQ.corregir(q.I, given, { tc: TC }).aviso === "articulo" : !!(QG.artSlip && QG.artSlip(q, given)));
     renderQ(box, q, o.st, { interactive: false, reveal: ok || sol }); const h = (ok ? (KIND(q) === "wr" || (q.t === "vq" && !enOps(q)) ? `<div class="sol good">${esc(rText(q))}</div>` : "") + (o.expl && tieneExpl(q) ? (q.t === "vq" ? VQ.explHTML(q.I, "rule", "💡") : `<div class="rule">💡 ${esc(q.x)}</div>`) : "") : sol ? solBajo(q) : "") + (o.bajo || ""); fb.innerHTML = h; fb.className = h ? "on" : "";
-    const sub = [o.extra || "", puso ? `${esc(t("youPut"))}: <s>${esc(gText(q, given))}</s>` : "", slip ? "⚠ " + esc(t("accentSlip")) : "", aslip ? "⚠ " + esc(t("b5ArtSlip")) : ""].filter(Boolean).join(" · ");
-    return SEQ.respuesta({ caja: box, ok, tit: o.tit || (o.tarde ? t("timeUp") : t(ok ? "right" : "wrong")), sub, id: o.id, toca: o.toca, queda: o.queda, max: o.max || (ok && slip ? 2500 : 0), lee: tieneExpl(q) && (ok ? !!o.expl : sol) && o.toca !== false, pausa: () => !!(window.SUG && SUG.abierta()) });
+    const sub = [o.extra || "", conP ? esc(t("auPista2")) : "", puso ? `${esc(t("youPut"))}: <s>${esc(gText(q, given))}</s>` : "", slip ? "⚠ " + esc(t("accentSlip")) : "", aslip ? "⚠ " + esc(t("b5ArtSlip")) : ""].filter(Boolean).join(" · ");
+    return SEQ.respuesta({ caja: box, ok, tit: o.tit || (o.tarde ? t("timeUp") : t(ok ? "right" : conP ? "auPista" : "wrong")), sub, id: o.id, toca: o.toca, queda: o.queda, max: o.max || (ok && slip ? 2500 : 0), lee: tieneExpl(q) && (ok ? !!o.expl : sol) && o.toca !== false, pausa: () => !!(window.SUG && SUG.abierta()) });
   }
   /* 14D · «Mostrar si acierta»: all = ✔/✘ y solución (como siempre) · ok = solo ✔/✘ · none = «respuesta guardada» (los puntos, al final) */
   const showOf = g => (g && g.show) || "all";
@@ -1346,6 +1356,7 @@ window.VDGame = function (V) {
     PS.log.forEach(x => { const k = g.qs.indexOf(x.q); if (k >= 0) PS.pk.replay(k, x.ok); });
     PS.offs.push(B.on(`rooms/${pin}/sc`, v => { if (!PS) return; PS.S = v || {}; hud(); }));
     PS.offs.push(B.on(`rooms/${pin}/players`, v => { if (!PS) return; PS.players = v || {}; hud(); }));
+    if (window.INF) PS.offs.push(INF.escucha(pin, uid));                         // v0.46-b5: 💬 comentarios del profe al acabar
     PS.offs.push(B.on(`rooms/${pin}/fx/${uid}`, v => handleFx(v || {})));        // 14D: siempre (🎭 el profesor puede trolear a mano aunque el troleo esté apagado)
     (g.imgs || []).forEach(id => qImg(id));                      // se descargan al empezar (y se guardan en el navegador)
     show("sPlay"); if (window.JUG) JUG.cierra(); if (AR2(g)) AV(); $("pTop").innerHTML = `<div id="hud"><span id="hScore"></span><span id="hMult" class="mult" style="display:none"></span><span id="hEn"></span><span id="hPos"></span><span id="hClock"></span></div><div id="hExtra"></div>`;
@@ -1551,7 +1562,7 @@ window.VDGame = function (V) {
     logAnswer(q, given, ok, ms, p.k); if (g.sfx) sfx(ok ? "ok" : "bad");
     const slip = ok && (q.t === "vq" ? vqSlip(q, given) : QG.accentSlip(q, given)), all = showOf(g) === "all";
     renderQ($("qBox"), q, p.st, { interactive: false, reveal: ok || all }); $("qFeedback").className = ""; $("qFeedback").innerHTML = "";
-    p.ar.prepara(ok, q, racha, p.k); if (!await p.ar.responde({ ok, sol: !ok && all ? rText(q) : "", tuya: tuya(q, given), nota: slip ? t("accentSlip") + " " + rText(q) : "", tarde: given == null }) || PS !== p || p.over) return;      // primero la respuesta, sola; luego la jugada, sola (js/sec-jugadas.js)
+    p.ar.prepara(ok, q, racha, p.k); if (!await p.ar.responde({ ok, sol: !ok && all ? rText(q) : "", tuya: tuya(q, given), pista: !ok && soloPista(q, given, p.st), nota: slip ? t("accentSlip") + " " + rText(q) : "", tarde: given == null }) || PS !== p || p.over) return;      // primero la respuesta, sola; luego la jugada, sola (js/sec-jugadas.js)
     await p.ar.juega(ok, q, racha); if (PS === p && !p.over && p.g.st === "play") nextQ();
   }
   /* 14D · Ruleta en el móvil: los 8 sectores de la Pizarra (×1 ×2 ×3 ×1 ×2 ×3 ×1 ×5). wheelPick() decide el sector; spinWheelP lo enseña girando */
@@ -2105,6 +2116,7 @@ window.VDGame = function (V) {
     MS.offs.push(B.on(`rooms/${pin}/players`, v => { if (!MS) return; MS.players = v || {}; }));
     MS.offs.push(B.on(`rooms/${pin}/role/${uid}`, v => { if (!MS) return; MS.role = v; duelView(); }));
     MS.offs.push(B.on(`rooms/${pin}/sc`, v => { if (!MS) return; MS.S = v || {}; MS.ammo = ((v || {})[uid] || {}).ammo || 0; }));
+    if (window.INF) MS.offs.push(INF.escucha(pin, uid));
     MS.offs.push(B.on(`rooms/${pin}/fx/${uid}`, v => duelFx(v || {})));            // 14D·b2: interferencias de la afición (eliminatorias) y del profe (🎭, en todos los partidos)
     MS.tick = setInterval(duelPlayerTick, 250);
     onDuelUpdate(g);
@@ -2846,8 +2858,8 @@ window.VDGame = function (V) {
     const pl = curPlayers(), allSc = R().sc || {};
     // también los que se fueron durante la partida (tienen marcador)
     const extra = Object.keys(allSc).filter(u => !pl.some(p => p.uid === u)).map(u => ({ uid: u, name: allSc[u].name || "?", av: "" }));
-    const list = rankOf(g, [...pl, ...extra]).filter(p => (p.na || 0) + (p.cor || 0) + (p.wr || 0) > 0 || pl.some(x => x.uid === p.uid));
-    const answers = R().ans || {};
+    const fuera = H.fuera && H.fuera.id === g.id ? H.fuera.u : {}, list = rankOf(g, [...pl, ...extra]).filter(p => !fuera[p.uid] && ((p.na || 0) + (p.cor || 0) + (p.wr || 0) > 0 || pl.some(x => x.uid === p.uid)));      // fuera: los que se han borrado de esta partida (v0.46-b5)
+    const answers = Object.fromEntries(ents(R().ans).filter(([u]) => !fuera[u]));
     const words = {}; ents(answers).forEach(([u, A]) => vals(A).forEach(x => { const w = x.l || "?"; words[w] = words[w] || { w, tries: 0, fails: 0, who: new Set(), wrongs: {} }; words[w].tries++;
       if (!x.ok) { words[w].fails++; words[w].who.add((allSc[u] || {}).name || pName(u)); words[w].wrongs[x.g] = (words[w].wrongs[x.g] || 0) + 1; } }));
     const hard = vals(words).filter(x => x.fails).sort((a, b) => b.fails / b.tries - a.fails / a.tries || b.fails - a.fails);
@@ -2858,7 +2870,7 @@ window.VDGame = function (V) {
     const el = $("hBody"), D = resultsData(g), race = g.rit === "race";
     const scoreTxt = p => g.gm === "mercado" ? mkTxt(p) : race ? (p.fin ? "✔ " + fmt(p.fin - g.startAt) : `${p.prog || 0}/${goalOf(g)}`) : `${p.score || 0} ${t("pts")}`;
     /* los aciertos salen de las respuestas guardadas, como en el informe: así las dos pantallas dicen lo mismo, también si se corta la partida con una jugada a medias */
-    const REP = repOf(g, D), CU = {}, SU = REP.gx ? INFL.construir(REP.gx) : null; if (SU) SU.a.forEach(a => { if (a.tot || a.nr) CU[a.uid] = a; });
+    const REP = repOf(g, D); if (H.gxv && H.gxv.id === g.id) INFL.junta(REP.gx, H.gxv.gx); H.gxv = { id: g.id, gx: REP.gx }; const CU = {}, SU = REP.gx ? INFL.construir(REP.gx) : null; if (SU) SU.a.forEach(a => { if (a.tot || a.nr) CU[a.uid] = a; });
     const cuenta = p => { const a = CU[p.uid], c = a ? a.c : p.cor || 0, w = a ? a.w : p.wr || 0; return { c, w, p: a ? a.pct : INFL.pct(c, c + w) }; };
     let main = "", pod = "", SQ = "";      // v0.46: pantalla 1, el podio solo; pantalla 2, el % de la clase y lo demás. SQ: la 1 de ⚽ 🏀 y la tanda (js/sec-jugadas.js); pod: la de los demás (js/secuencia.js)
     if (g.rd && window.SECJ && AV()) [SQ, main] = rdFinal(g);
@@ -2871,18 +2883,17 @@ window.VDGame = function (V) {
       const win = g.boss.res === "win" || bossHP(g) <= 0, mvp = [...D.list].sort((a, b) => (b.dmg || 0) - (a.dmg || 0))[0];
       pod = `<div class="bossend ${win ? "win" : "lose"}"><div style="font-size:90px">${win ? "🏆" : esc(g.boss.emo)}</div><h1>${esc(win ? t("bossWinT", { name: g.boss.name }) : t("bossLoseT", { name: g.boss.name }))}</h1>
         ${bossBarsHTML(g, true)}${mvp && mvp.dmg ? `<p style="font-size:var(--t24)">⭐ ${esc(t("mvp", { name: mvp.name, n: mvp.dmg }))}</p>` : ""}</div>`; main = rankTable(g, D.list, scoreTxt, true, cuenta);
-      if (win) { confetti(); if (g.sfx) sfx("win"); }
+      if (win && !H.quieto) { confetti(); if (g.sfx) sfx("win"); }
     } else if (JV) { SQ = JV.final(ARX, g, D); main = SECJ.clase(D.list.map(p => Object.assign({ name: p.name, av: p.av ? avImg(p.av) : "", pts: p.score || 0, uid: p.uid }, cuenta(p))), false, SU && SU.clase.pct); }
     else { pod = (D.list.length ? `<h1>🏆 ${esc(t("sqGana", { name: D.list[0].name }))}</h1>` : "") + podium(D.list.map(p => ({ name: p.name, sub: scoreTxt(p) }))); main = rankTable(g, D.list, scoreTxt, false, cuenta); }
     if (!SQ) { const F = g.mod === "duel" || g.mod === "ko" ? duelRows(g).reduce((a, x) => { a[x.ok ? 0 : 1]++; return a; }, [0, 0]) : D.list.reduce((a, p) => { const x = cuenta(p); return [a[0] + x.c, a[1] + x.w]; }, [0, 0]); main = SEQ.anillo({ p: SU ? SU.clase.pct : null, ok: F[0], mal: F[1], alumnos: D.list.length, tit: t("sqClase") }) + main; }
-    const grid = (g.rit === "dir" || g.rit === "race") && g.mod !== "duel" && g.mod !== "ko";
     const HT = `<div class="card"><div class="row"><h2 style="margin:0">🏁 ${esc(t("results"))} · ${esc(gTitle(g))}</h2><span class="sp"></span>
         ${SQ ? `<button class="btn small" data-jq="1">🏆 ${esc(t("jqPodio"))}</button>` : `<button class="btn small" id="rsVuelve">🏆 ${esc(t("sqPodio"))}</button>`}<button class="btn small acc" id="rInf">📊 ${esc(t("infVer"))}</button><button class="btn small" id="rCopy">📋 ${esc(t("copy"))}</button><button class="btn small" id="rCsv">⬇ CSV</button></div>
       <div class="row"><button class="btn acc" id="rAgain">🔁 ${esc(t("playAgain"))}</button><button class="btn" id="rNew">⚙ ${esc(t("newGame"))}</button><span class="sp"></span><button class="btn" id="rLobby">🚪 ${esc(t("toVestibule"))}</button></div></div>
-      <div class="card">${main}${noTabla(g) ? "" : `<div class="row sqpie"><span class="muted">${esc(t("infTocaAlumno"))}</span><span class="sp"></span><button class="btn small" id="rTab">🔲 ${esc(t("sqTabla"))}</button></div>`}</div>
-      ${g.mod === "duel" || g.mod === "ko" ? "" : `<div class="card"><div class="subtabs"><button class="tab on" data-rt="hard">${esc(t("hardest"))}</button>${grid ? `<button class="tab" data-rt="grid">${esc(t("byQuestion"))}</button>` : ""}</div>
-        <div id="rt_hard">${D.hard.length ? `<table class="rtab"><tr><th>${esc(t("question"))}</th><th>${esc(t("fails"))}</th><th>%</th><th>${esc(t("wrongAnswers"))}</th><th>${esc(t("whoFailed"))}</th></tr>${D.hard.slice(0, 30).map(x => `<tr><td><b>${esc(x.w)}</b></td><td>${x.fails}/${x.tries}</td><td>${Math.round(100 * x.fails / x.tries)} %</td><td>${ents(x.wrongs).map(([k, v]) => esc(k) + (v > 1 ? " ×" + v : "")).join(", ")}</td><td>${[...x.who].map(esc).join(", ")}</td></tr>`).join("")}</table>` : `<p class="muted">${esc(t("noFailsAll"))}</p>`}</div>
-        ${grid ? `<div id="rt_grid" style="display:none">${gridHTML(g, D)}</div>` : ""}</div>`}`;
+      <div class="card" id="rsVis">${REP.gx ? `<div class="subtabs" role="tablist"><button class="tab on" role="tab" aria-selected="true" data-rv="res">📊 ${esc(t("infResumen"))}</button><button class="tab" role="tab" aria-selected="false" data-rv="rsp">🧩 ${esc(t("rsTit"))}</button></div>` : ""}
+        <div id="rv_res">${main}${REP.gx && !noTabla(g) ? `<div class="row sqpie"><span class="muted">${esc(t("infTocaAlumno"))}</span></div>` : ""}</div><div id="rv_rsp" hidden></div></div>
+      ${g.mod === "duel" || g.mod === "ko" ? "" : `<div class="card"><h2>${esc(t("hardest"))}</h2>
+        <div id="rt_hard">${D.hard.length ? `<table class="rtab"><tr><th>${esc(t("question"))}</th><th>${esc(t("fails"))}</th><th>%</th><th>${esc(t("wrongAnswers"))}</th><th>${esc(t("whoFailed"))}</th></tr>${D.hard.slice(0, 30).map(x => `<tr><td><b>${esc(x.w)}</b></td><td>${x.fails}/${x.tries}</td><td>${Math.round(100 * x.fails / x.tries)} %</td><td>${ents(x.wrongs).map(([k, v]) => esc(k) + (v > 1 ? " ×" + v : "")).join(", ")}</td><td>${[...x.who].map(esc).join(", ")}</td></tr>`).join("")}</table>` : `<p class="muted">${esc(t("noFailsAll"))}</p>`}</div></div>`}`;
     if (SQ) SECJ.pasos(el, [`<div class="card">${SQ}</div>`, HT]);
     else { el.innerHTML = `<div class="card sqfin sqpro" id="rsPod">${pod}<button class="btn acc big sqgo" id="rsGo">📊 ${esc(t("sqStats"))} ➜</button></div><div id="rsStat" style="display:none">${HT}</div>`;
       const ve = st => { $("rsPod").style.display = st ? "none" : ""; $("rsStat").style.display = st ? "" : "none"; window.scrollTo(0, 0); }; $("rsGo").onclick = () => ve(true); $("rsVuelve").onclick = () => ve(false); setTimeout(() => { const b = $("rsGo"); if (b) try { b.focus({ preventScroll: true }); } catch (x) {} }, 60); }
@@ -2891,16 +2902,25 @@ window.VDGame = function (V) {
     $("rLobby").onclick = () => toVestibule(false);
     $("rCopy").onclick = () => copyText(reportText(g, D));
     $("rCsv").onclick = () => downloadCSV(g, D);
-    $("rInf").onclick = () => openReport(REP.rec, REP.gx, g.id); $("rInf").dataset.g = g.id; if ($("rTab")) $("rTab").onclick = () => openReport(REP.rec, REP.gx, g.id, false, { tab: "tab" });
-    if (REP.gx) el.querySelectorAll("[data-sqa]").forEach(b => { const ve = () => openReport(REP.rec, REP.gx, g.id, false, { uid: b.dataset.sqa }); b.onclick = ve; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ve(); } }; }); if (window.SUG) SUG.marca(g.id);
-    el.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-rt]").forEach(x => x.classList.toggle("on", x === b)); ["hard", "grid"].forEach(k => { const d = $("rt_" + k); if (d) d.style.display = k === b.dataset.rt ? "" : "none"; }); });
+    /* v0.46-b5: 📊 Resumen (como en Blooket) y 🧩 Respuestas (la barra de cada uno partida, como en Formative). Al tocar a un alumno, su ventana */
+    const DAT = repDatos(REP.rec, REP.gx, g.id); DAT.cambia = u => { H.fuera = H.fuera && H.fuera.id === g.id ? H.fuera : { id: g.id, u: {} }; H.fuera.u[u] = true; H.gxv = { id: g.id, gx: DAT.gx }; refinal(g); };
+    $("rInf").onclick = () => { if (window.INF) INF.abrir(DAT); }; $("rInf").dataset.g = g.id;
+    const vista = v => { H.vista = v; el.querySelectorAll("[data-rv]").forEach(b => { const s = b.dataset.rv === v; b.classList.toggle("on", s); b.setAttribute("aria-selected", s); }); $("rv_res").hidden = v !== "res"; $("rv_rsp").hidden = v !== "rsp"; if (v === "rsp") INF.monta($("rv_rsp"), DAT); };
+    if (REP.gx && window.INF) { el.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => vista(b.dataset.rv)); if (H.quieto && H.vista === "rsp") vista("rsp"); else H.vista = "res"; }
+    if (REP.gx && window.INF) el.querySelectorAll("[data-sqa]").forEach(b => { const ve = () => INF.alumno(DAT, b.dataset.sqa); b.onclick = ve; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ve(); } }; }); if (window.SUG) SUG.marca(g.id);
     if (JV) JV.monta(ARX, g, D);
-    if (!g.saved) saveOutcome(g, D, REP);
-    if (g.mod === "ffa" || g.mod === "league") { if (D.list.length) confetti(); if (g.sfx) sfx("win"); }
+    if (!g.saved) saveOutcome(g, D, REP); else if (REP.gx && !(H.junto === g.id)) { H.junto = g.id;      // recargada: los comentarios ya escritos y los alumnos ya borrados están en el informe
+      B.get(TP("gamesx/" + g.id)).then(x => { if (!x) DAT.borrada = true; if (!x || !x.a || H.ended !== g.id) return; const f = INFL.junta(REP.gx, x); if (f.length) { H.fuera = { id: g.id, u: Object.fromEntries(f.map(u => [u, true])) }; refinal(g); } else if (H.vista === "rsp") vista("rsp"); }).catch(e => console.error(e)); }
+    if (!H.quieto && (g.mod === "ffa" || g.mod === "league")) { if (D.list.length) confetti(); if (g.sfx) sfx("win"); }
+  }
+  /* volver a pintar el final tras borrar a un alumno: sin confeti y en la misma pantalla en la que estaba */
+  function refinal(g) {
+    if (H.ended !== g.id) return; const e1 = $("rsStat"), p = document.querySelector("#hBody .jqpa"), dos = (e1 && e1.style.display !== "none") || (p && p.dataset.p === "2"), y = scrollY; H.ended = null; H.quieto = true; try { renderResults(g); } finally { H.quieto = false; }
+    if (dos) { const b = $("rsGo") || document.querySelector('#hBody [data-jq="2"]'); if (b) b.click(); window.scrollTo(0, y); }
   }
   /* ⚽ Tanda de penaltis: [quién ha ganado, los aciertos de la clase y la clasificación] */
   function rdFinal(g) {
-    const ko = g.mod === "ko", hay = !ko && ents(g.mt || {}).some(([, m]) => m.w && m.why !== "bye"), rk = (g.ko || {}).rank || {}, L = AV().clasif(g, R().md).map(x => ({ name: pName(x.uid), av: ((R().players || {})[x.uid] || {}).av ? avImg(R().players[x.uid].av) : "", c: x.hit, w: x.sh - x.hit, pts: x.pts }));
+    const ko = g.mod === "ko", hay = !ko && ents(g.mt || {}).some(([, m]) => m.w && m.why !== "bye"), rk = (g.ko || {}).rank || {}, L = AV().clasif(g, R().md).filter(x => !(H.fuera && H.fuera.id === g.id && H.fuera.u[x.uid])).map(x => ({ uid: x.uid === "bot" ? "" : x.uid, name: pName(x.uid), av: ((R().players || {})[x.uid] || {}).av ? avImg(R().players[x.uid].av) : "", c: x.hit, w: x.sh - x.hit, pts: x.pts }));
     const P = Object.keys(rk).filter(u => rk[u] === 1 || rk[u] === 2 || rk[u] === 3).sort((a, b) => rk[a] - rk[b]), par = () => `<div class="mgrid">${ents(g.mt || {}).filter(([, m]) => m.why !== "bye").map(([id, m]) => matchCard(id, m, g)).join("")}</div>`;      // si se ha terminado antes de tiempo no hay podio: los partidos
     return [ko && P.length ? podium(P.map(u => ({ name: pName(u), sub: rk[u] + ".º" }))) : hay ? `<div class="sqfin">${duelPod(g)}</div>` : par(), SECJ.clase(L, ko) + (hay ? par() : "") + (ko ? duelResults(g).replace(/^<div id="podium">[\s\S]*?(?=<table)/, "") : AV().tabla(g))];
   }
@@ -2911,14 +2931,6 @@ window.VDGame = function (V) {
   function rankTable(g, list, scoreTxt, dmg, cuenta) {
     return `<table class="rtab sqrk"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(g.rit === "race" ? t("timeProg") : t("pts"))}</th>${dmg ? `<th>💥</th>` : ""}<th>%</th><th>✔ / ✘</th><th>🔥</th>${g.mod === "league" ? `<th>📅</th>` : ""}</tr>
       ${list.map((p, i) => { const x = cuenta(p); return `<tr data-sqa="${esc(p.uid)}" tabindex="0" title="${esc(t("infVerFicha"))}"><td>${i + 1}.º</td><td class="sqal">${p.av ? avImg(p.av) : ""} ${esc(p.name)}</td><td class="sqpt">${esc(scoreTxt(p))}</td>${dmg ? `<td class="sqx">${p.dmg || 0}</td>` : ""}<td>${SEQ.aro(x.p)}</td><td class="sqbt">${SEQ.barra(x.c, x.w)}</td><td class="sqx">${p.best || 0}</td>${g.mod === "league" ? `<td class="sqx">${esc(((g.lg.mem || {})[(g.lk || {})[p.uid]] || {}).n || "—")}</td>` : ""}</tr>`; }).join("")}</table>`;
-  }
-  function gridHTML(g, D) {
-    const cols = g.qs.map((q, k) => ({ k, l: q.lbl || q.t, skip: !!(g.skip && g.skip[k]) }));
-    const cell = (u, k) => { const a = vals(D.answers[u]).filter(x => x.k === k); if (!a.length) return `<td class="gc"></td>`; const ok = a.filter(x => x.ok).length;
-      return `<td class="gc ${ok === a.length ? "y" : ok ? "m" : "n"}" title="${esc(a.map(x => x.g).join(" · "))}">${a.length > 1 ? a.length : ""}</td>`; };
-    return `<div class="gridWrap"><table class="rg"><tr><th class="st">${esc(t("name"))}</th>${cols.map(c => `<th class="qh${c.skip ? " void" : ""}" title="${esc(c.l)}">${c.k + 1}</th>`).join("")}</tr>
-      ${D.list.map(p => `<tr><td class="st">${esc(p.name)}</td>${cols.map(c => cell(p.uid, c.k)).join("")}</tr>`).join("")}</table></div>
-      <p class="muted" style="font-size:var(--t13)">${esc(t("gridHelp"))}</p>`;
   }
   /* quién ha ganado: un partido, en grande; varios, la lista; Eliminatorias, el podio */
   function duelPod(g) {
@@ -2991,14 +3003,14 @@ window.VDGame = function (V) {
     }
   }
   /* 14D·b2: respuestas de los partidos → filas {k, ok} (k = índice en g.qs). Sin la máquina ni las preguntas de otros sets del Tenis (xo) */
-  function duelRows(g) {
-    const rows = [], md = R().md || {}, fr = R().fr || {}, okQ = k => g.qs[k] && !g.qs[k].xo;
+  function duelRows(g) {                                                  // v0.46-b5: también quién, qué puso y en cuánto tiempo (para la vista «Respuestas»)
+    const rows = [], md = R().md || {}, fr = R().fr || {}, okQ = k => g.qs[k] && !g.qs[k].xo, fuera = H.fuera && H.fuera.id === g.id ? H.fuera.u : {}, fila = (k, u, x) => { if (!fuera[u]) rows.push({ k: +k, ok: !!x.ok, u, g: x.g == null ? "" : String(x.g), ms: +x.ms || 0 }); };
     ents(g.mt).forEach(([id, m]) => {
       if (!m || m.why === "bye") return;
-      if (m.tn) TN.replay(m, md[id] || {}, Infinity).hist.forEach(h => { if (!h.r.bot && h.qi >= 0 && okQ(h.qi)) rows.push({ k: h.qi, ok: !!h.r.ok }); });
-      else if (m.rd && window.RD) { const U = [m.a, m.b]; RD.replay(m, md[id] || {}, Infinity).hist.forEach(h => U.forEach((u, j) => { if (u !== "bot" && !h.E[j].bot && h.qi >= 0 && okQ(h.qi)) rows.push({ k: h.qi, ok: !!h.E[j].ok }); })); }
-      else if (m.fl) frList(fr[id]).forEach(e => { if (e && !e.bot && e.q != null && okQ(e.q)) rows.push({ k: e.q, ok: !!e.ok }); });
-      else if (m.q) [m.a, m.b].forEach(u => { if (!u || u === "bot") return; ents((md[id] || {})[u] || {}).forEach(([i, x]) => { const n = m.q.length, k = +i < n ? m.q[+i] : (m.sd || [])[+i - n]; if (x && k != null && okQ(k)) rows.push({ k, ok: !!x.ok }); }); });
+      if (m.tn) TN.replay(m, md[id] || {}, Infinity).hist.forEach(h => { if (!h.r.bot && h.qi >= 0 && okQ(h.qi)) fila(h.qi, h.nx.who ? m.b : m.a, h.r); });
+      else if (m.rd && window.RD) { const U = [m.a, m.b]; RD.replay(m, md[id] || {}, Infinity).hist.forEach(h => U.forEach((u, j) => { if (u !== "bot" && !h.E[j].bot && h.qi >= 0 && okQ(h.qi)) fila(h.qi, u, h.E[j]); })); }
+      else if (m.fl) frList(fr[id]).forEach(e => { if (e && !e.bot && e.q != null && okQ(e.q)) fila(e.q, e.by, Object.assign({}, ((md[id] || {})[e.by] || {})[e.k], { ok: e.ok })); });
+      else if (m.q) [m.a, m.b].forEach(u => { if (!u || u === "bot") return; ents((md[id] || {})[u] || {}).forEach(([i, x]) => { const n = m.q.length, k = +i < n ? m.q[+i] : (m.sd || [])[+i - n]; if (x && typeof x === "object" && k != null && okQ(k)) fila(k, u, x); }); });
     });
     return rows;
   }
@@ -3025,7 +3037,6 @@ window.VDGame = function (V) {
   /* v0.42-b1.2: verdadero o falso, en el idioma del profesor (el móvil lo guarda escrito en el del alumno) */
   const gDe = (q, x) => { if (x.gv != null && (q.t === "vq" ? q.I && q.I.tipo === "vf" : QG.isTF(q.t))) try { return String(gText(q, x.gv)); } catch (e) {} return x.g == null ? "" : String(x.g); };
   function gxOf(g, D) {
-    if (noTabla(g)) return null;
     /* una columna por pregunta del set: en contrarreloj (y con «Todas» en varias rondas) la misma pregunta sale varias veces en g.qs → se juntan
        (misma pregunta = mismo qid o la misma ficha 🎲 con el mismo tipo); cada vez que la contesta es un intento más */
     const idOf = (x, k) => x.qid ? "q:" + x.qid : x.ck ? "c:" + x.ck + "|" + x.t : "k:" + k, col = {}, q = [];
@@ -3033,6 +3044,11 @@ window.VDGame = function (V) {
       let sol = ""; try { sol = rText(x); } catch (e) {}
       col[id] = col[k] = q.length; q.push({ k: q.length, l: String(x.lbl || x.t || "").trim(), s: String(sol ?? ""), ...(g.skip && g.skip[k] ? { x: true } : {}) }); });
     const a = {};
+    if (noTabla(g)) {      // v0.46-b5: partidos (también tenis, flota y tanda): sin tabla, pero con las respuestas de cada uno en orden
+      const rk = (g.ko || {}).rank || {}; duelRows(g).forEach(x => { if (!x.u) return; const k = col[x.k], P = (R().players || {})[x.u] || {}, A = a[x.u] = a[x.u] || { n: pName(x.u), ...(P.av ? { av: P.av } : {}), ...(g.mod === "ko" && parseInt(rk[x.u]) ? { p: parseInt(rk[x.u]) } : {}), r: [], v: {} };
+        A.v[k] = (A.v[k] || 0) + 1; A.r.push({ k, g: x.g, ok: x.ok, ms: Math.round(x.ms), i: A.v[k] }); });
+      Object.values(a).forEach(x => { delete x.v; }); return Object.keys(a).length ? { v: 1, tabla: false, rit: "", mod: g.mod, gm: g.gm || "", q, a } : null;
+    }
     D.list.forEach((p, i) => {
       const n = {}, r = keySort((D.answers || {})[p.uid]).filter(x => x.k != null && g.qs[x.k]).map(x => {
         const k = col[+x.k]; n[k] = (n[k] || 0) + (x.nr ? 0 : 1);
@@ -3056,7 +3072,10 @@ window.VDGame = function (V) {
     return { rec, gx };
   }
   function openReport(rec, gx, id, hist, en) {
-    if (!window.INF) return;
+    if (window.INF) INF.abrir(Object.assign(repDatos(rec, gx, id, hist), { en }));
+  }
+  /* lo que necesita js/informe.js de una partida (el informe, la vista «Respuestas» del final y la ventana de cada alumno) */
+  function repDatos(rec, gx, id, hist) {
     const r = rec || {}, duel = r.mod === "duel" || r.mod === "ko";
     let extra = "";
     if (r.teams) extra += `<p class="infextra">👥 ${r.teams.map((x, i) => `${i + 1}.º ${esc(x.n)} (${x.avg})`).join(" · ")}</p>`;
@@ -3065,10 +3084,11 @@ window.VDGame = function (V) {
     if (r.tc != null) extra += `<p class="infextra">á ${esc(t(r.tc ? "b5TcYes" : "b5TcNo"))}</p>`;            // b5
     if (!gx && (r.hard || []).length) extra += `<h3>${esc(t("hardest"))}</h3>${r.hard.map(x => `<div class="muted">${esc(x.w)}: ${x.f}/${x.t}</div>`).join("")}`;
     const text = `${r.title || t("mod_" + r.mod)} · ${new Date(r.at).toLocaleString(V.locale())}\n` + (r.rank || []).map(x => `${x.pos} ${x.n} ${x.s ?? ""}`).join("\n");
-    INF.abrir({ en, sug: id || "", nav: hist ? id : "", gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
+    return { id, sug: id || "", nav: hist ? id : "", gx, pin: () => { const g = G(); return g && g.id === id && PIN() || ""; }, borra: () => borraPartida(id), rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
       title: recTit(r), sub: [new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" }), r.group, (r.banks || []).join(", ")].filter(Boolean).join(" · "),
-      file: new Date(r.at || Date.now()).toISOString().slice(0, 10) + "-" + (r.title || r.mod || id || ""), copy: text });
+      file: new Date(r.at || Date.now()).toISOString().slice(0, 10) + "-" + (r.title || r.mod || id || ""), copy: text };
   }
+  async function borraPartida(id) { await B.remove(TP("gamesx/" + id)); if (window.SUG) await B.update("", SUG.olvida(id)); await B.remove(TP("games/" + id)); }      // b4: el detalle se borra con la partida
   async function saveOutcome(g, D, REP) {
     if (g.gm === "video" || g.mod === "video") return;                       // 12A: las partidas de vídeo guardan su historial en video-live.js
     if (H.saved === g.id) return; H.saved = g.id;
@@ -3260,7 +3280,7 @@ window.VDGame = function (V) {
         <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""}${(r.banks || []).length ? " · " + esc(r.banks.join(", ")) : ""} · ${esc(nAlu(r))}${r.sum && r.sum.pct != null ? ` · ✔ ${r.sum.pct} %` : ""}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
         <button class="btn icon" data-hdel="${id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t("historyEmpty"))}</p>`}</div>`;
     el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => historyView(b.dataset.hg));
-    el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) { const id = b.dataset.hdel; await B.remove(TP("gamesx/" + id)); if (window.SUG) await B.update("", SUG.olvida(id)); await B.remove(TP("games/" + id)); } });     // b4: el detalle se borra con la partida
+    el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) await borraPartida(b.dataset.hdel); });
   }
   async function historyView(id) {                                   // b4: el informe (resumen, tabla y ficha); el detalle se lee al abrir (gamesx/{id})
     const r = HIST[id]; if (!r) return;
@@ -3542,7 +3562,7 @@ window.VDGame = function (V) {
     ENGINES, engineName, engineDesc, openEngine, openAct, unlockAudio, modName, gameName, gameOf, _ps: () => PS, _ms: () => MS, _chest: () => CHEST.map(x => x.slice()), _bd: () => BD, EN: g => EN(g || G()),
     _bdAt: k => { if (!BD) return; BD.i = k; BD.res = null; BD.rev = false; BD.st = {}; BD.applied = null; BD.spun = true; renderBoard(); },          // pruebas: ir a una pregunta de la Pizarra
     /* Fase 5C/5D: piezas que usan los deberes y el álbum (js/hw.js) */
-    kit: { SND, arcade: () => V.jugador(), tuya, renderQ, muestraResp, tieneExpl, misc: { tnPairStats }, isRight, setTC, formChipsHTML, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
+    kit: { SND, arcade: () => V.jugador(), tuya, soloPista, renderQ, muestraResp, tieneExpl, misc: { tnPairStats }, isRight, setTC, formChipsHTML, verdictHTML, solutionHTML, givenOf, rText, parseGv, KIND, sfx, say, confetti, announce, gtoast, hydrateQ, qImg,
       setImgSrc: f => { IMGS.src = f; IMGS.pin = ""; }, setAudSrc: f => { IMGS.aud = f; }, vqStudentEnv, vqRestoreEnv, wheelPick, spinWheelP, multOf, ptsFree, newDopa, dopaFor, dopaPrep, dopaAfter, powOf, dopaPick, enHTML, cromoGain, showCromo, albKey,
       statsFromHw, RAR_ICO, POW_ICO, closeChest, buildContent, loadCards, GAMES, ficha: k => GMETA[k] || { d: 2, time: "5–15" }, dots, resumen: async (id, k) => { await loadSetQ(id); return window.MOTOR ? MOTOR.resumen(SETQ[id] || [], k) : { usa: 0, salta: {} }; }, gameName, qTypeName, stopAll: () => stopAll(),
       flGrid, flBoardCells, flPlacer, flCell, flPwIco }

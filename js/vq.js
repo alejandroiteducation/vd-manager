@@ -349,7 +349,7 @@
   const imgTag = (id, cls) => id ? `<img class="qimg vqimg ${cls || ""}" data-img="${esc(id)}" alt="">` : "";
   const accKeys = l => `<div class="acck">${(KEYS[l] || KEYS.es).map(k => `<button type="button" class="btn small" data-vqk="${k}">${k}</button>`).join("")}</div>`;
   const hasAud = I => !!(I.media && I.media.aud) || I.tipo === "dictado" || I.tipo === "elegir_audio";
-  const audBtns = (I, big) => `<div class="vqaud"><button type="button" class="btn ${big ? "acc vqbig" : "small"}" data-vqplay="1">🔊 ${esc(T("vqListen"))}</button><button type="button" class="btn small" data-vqslow="1" title="${esc(T("vqSlow"))}">🐢</button></div>`;
+  const audBtns = (I, big, rep) => `<div class="vqaud"><button type="button" class="btn ${big ? "acc vqbig" : "small"}" data-vqplay="1">🔊 ${esc(T(rep ? "auRep" : "vqListen"))}</button><button type="button" class="btn small" data-vqslow="1">🐢 ${esc(T("auLento"))}</button></div>`;      // rep: ya ha sonado solo
   const langName = l => { const s = ENV.t("vlLang_" + l); return s && s !== "vlLang_" + l ? s : l.toUpperCase(); };
 
   /* 15E · enunciado traducido (idioma de la interfaz de quien mira). Antes de contestar no se enseña si chiva la respuesta: en Traduce nunca;
@@ -363,12 +363,13 @@
   const explHTML = (I, cls, ico) => { if (!I.expl && !trad(I, "expl")) return ""; const x = trad(I, "expl"); return `<div class="${cls}">${ico} ${esc(I.expl || x)}${I.expl && x && x !== I.expl ? `<div class="vqtrad" lang="${miLang()}">${esc(x)}</div>` : ""}</div>`; };
 
   function render(el, I, st, o) {
-    o = o || {}; st = st || {}; const IN = !!o.interactive && !o.reveal, RV = !!o.reveal, resp = o.resp, res = o.res;
+    o = o || {}; st = st || {}; if (st.pre && !o.reveal) { if (I.tipo === "hueco") { st.h = st.h || []; if (st.h[0] == null) st.h[0] = st.pre; } else if (st.a == null) st.a = st.pre; }      // v0.46-b5: la 💡 de los juegos escribe su letra
+    const IN = !!o.interactive && !o.reveal, RV = !!o.reveal, resp = o.resp, res = o.res;
     const tipo = I.tipo, h = [];
     const prompt = tipo === "escribe" ? "" : T("vqp_" + (I.src === "auto" && I.auto === "elegir_et" ? "elegir" : tipo));     // 3A-0 (F6): ⌨ Escribe sin texto de la app: solo lo que escribe el profesor
     if (prompt) h.push(`<div class="qPrompt">${esc(prompt)}</div>`);
     const showImg = I.media && I.media.img && !(tipo === "ahorcado" && !RV && st.pistaImg === false);
-    const media = (showImg ? imgTag(I.media.img) : "") + (hasAud(I) && tipo !== "voz" ? audBtns(I, tipo === "dictado" || tipo === "elegir_audio") : "");
+    const media = (showImg ? imgTag(I.media.img) : "") + (hasAud(I) && tipo !== "voz" ? audBtns(I, tipo === "dictado" || tipo === "elegir_audio", (o.autoplay || (RV && !o.board)) && (tipo === "dictado" || tipo === "elegir_audio")) : "");
     let tr = trad(I, "texto", RV); const trHTML = () => { const x = tr; tr = ""; return x ? `<div class="vqtrad vqtq" lang="${miLang()}">${esc(x)}</div>` : ""; };
     const texto = t2 => t2 ? `<div class="qText${t2.length > 40 ? " long" : ""}">${esc(t2)}</div>${trHTML()}` : "";
     const isOk = v => (I.clave || []).some(x => misma(I, x, v));
@@ -446,10 +447,10 @@
       case "voz":
         if (I.modo === "repite" && !RV) {                                        // b5 (H9): 👂 Escucha y repite: no se ve la palabra; pista «p _ _ _ o» que se destapa con cada intento fallido
           const W0 = Array.from(I.texto || ""), idxL = W0.map((c, i) => /\p{L}/u.test(c) ? i : -1).filter(i => i >= 0), show = new Set([idxL[0], idxL[idxL.length - 1], ...idxL.slice(1, 1 + (st.tries || 0))]);
-          h.push(media + `<div class="vqaud"><button type="button" class="btn acc" data-vqplay="1">🔊 ${esc(T("b5Escucha"))}</button> <button type="button" class="btn small" data-vqslow="1">🐢</button></div>`
+          h.push(media + audBtns(I, true, o.autoplay)
             + (I.pistaL ? `<div class="mask vqmask vqrep" aria-label="${esc(T("b5Pista"))}">${W0.map((c, i) => /\p{L}/u.test(c) ? `<span>${show.has(i) ? esc(c) : "_"}</span>` : `<span>${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")}</div>` : ""));
         } else
-        h.push(media + `<div class="qWord sentence">${esc(I.texto)}</div><div class="vqaud"><button type="button" class="btn small" data-vqplay="1">🔊 ${esc(T("vqModel"))}</button></div>`);
+        h.push(media + `<div class="qWord sentence">${esc(I.texto)}</div><div class="vqaud"><button type="button" class="btn small" data-vqplay="1">🔊 ${esc(T("vqModel"))}</button><button type="button" class="btn small" data-vqslow="1">🐢 ${esc(T("auLento"))}</button></div>`);
         if (IN) {
           if (SRC && !o.manual) h.push(`<button type="button" class="btn acc mic" data-vqmic="1">🎤 ${esc(T("vqMic"))}</button><div class="muted2 vqmicmsg">${esc(st.msg || T("vqMicTries"))}</div>`);
           else h.push(`<div class="muted2 vqmicmsg">${esc(T(SRC ? "vqManual" : "vqMicNo"))}</div>`);
@@ -577,15 +578,15 @@
     });
     /* comprobar */
     function ok() {
-      if (I.tipo === "hueco") { const L = I.clave.map((_, i) => (st.h[i] || "").trim()); if (L.some(x => !x)) return tip(T("vqWriteFirst")); return send(L); }
+      if (I.tipo === "hueco") { const L = I.clave.map((_, i) => (st.h[i] || "").trim()); if (L.some(x => !x)) return tip(T("vqWriteFirst")); if (st.pre) L[0] = root.QG.conPista(st.pre, L[0], x => compara(x, I.clave[0], "avisar", undefined, NOART).ok, Array.from(I.clave[0][0] || "").length); return send(L); }
       if (I.tipo === "ordena") { if (st.p.length !== I.fichas.length) return tip(T("vqPlaceAll")); return send(st.p.map(k => I.fichas[k].v)); }
       if (I.tipo === "letras") return send(st.p.map(k => I.fichas[k].v).join(""));
       if (I.tipo === "clasifica" && I.tab) { const A = st.ta || {}; if (I.fichas.some(f => A[f.k] == null)) return tip(T("vqPlaceAll")); return send({ a: Object.assign({}, A) }); }      // b5 (H6)
-      const v = (st.a || "").trim(); if (!v) return tip(T("vqWriteFirst")); send(v);
+      const v = (st.a || "").trim(); if (!v) return tip(T("vqWriteFirst")); send(st.pre ? root.QG.conPista(st.pre, v, x => corregir(I, x).ok, Array.from(solucion(I) || "").length) : v);
     }
     on("[data-vqok]", ok);
     if (o.autoplay && hasAud(I) && (I.tipo === "dictado" || I.tipo === "elegir_audio" || (I.tipo === "voz" && I.modo === "repite"))) setTimeout(() => play(I, false), 250);
-    const f = el.querySelector("input.typein"); if (f && o.focus !== false) try { f.focus({ preventScroll: true }); } catch (e) {}
+    const f = el.querySelector("input.typein"); if (f && o.focus !== false) try { f.focus({ preventScroll: true }); if (st.pre) f.setSelectionRange(f.value.length, f.value.length); } catch (e) {}
   }
 
   const api = { trad, explHTML, setEnv, preparar, corregir, solucion, solDe, textoDado, render, play, posiblesAuto, compara, relFallos, norm, sinTildes, rng, ESCRIBE, ORAL, vozDe, ENV, parecido, fonet, version: 3 };
