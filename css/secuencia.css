@@ -25,6 +25,17 @@
 .sqpct{display:flex;gap:18px 26px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 18px}
 .sqani{width:148px;height:148px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--sf) 74%,transparent 76%),conic-gradient(var(--okF) calc(var(--p)*1%),var(--badF) 0)}.sqani b{font-size:clamp(28px,3vw,36px);font-weight:900;white-space:nowrap}
 .sqpl p{margin:0 0 8px;font-size:var(--t24);font-weight:800}.sqdat{display:flex;gap:10px;flex-wrap:wrap}.sqdat>div{background:var(--hu);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px}.sqdat b{display:block;font-size:var(--t24);line-height:1.15}.sqdat span{font-size:var(--t14);color:var(--i2)}.sqdat .y b{color:var(--ok)}.sqdat .n b{color:var(--bad)}
-.sqb{display:inline-block;vertical-align:middle;width:clamp(60px,11vw,150px);height:12px;border-radius:8px;overflow:hidden;background:var(--badF);margin-right:8px}.sqb i{display:block;height:100%;background:var(--okF)}
+.sqani b.c{font-size:clamp(23px,2.5vw,30px)}
+/* cada alumno: anillo pequeño con su % y barra larga con sus ✔ y ✘ dentro */
+.sqb{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--hu);min-width:130px;width:100%}.sqb i{flex:1 1 0;min-width:3.2em;display:flex;align-items:center;justify-content:center;font:800 var(--t14)/1 var(--letra);font-style:normal;white-space:nowrap;color:var(--on)}.sqb .ok{background:var(--okF)}.sqb .ko{background:var(--badF)}.sqb i:not(.ok):not(.ko){color:var(--i2)}
+.sqar{width:50px;height:50px;flex:none;border-radius:50%;display:inline-grid;place-items:center;vertical-align:middle;background:radial-gradient(closest-side,var(--sf) 78%,transparent 80%),conic-gradient(var(--c,var(--lf)) calc(var(--p,0)*1%),var(--lf) 0)}.sqar b{font:800 var(--t14)/1 var(--letra);color:var(--ink);white-space:nowrap}.sqar b i{font-style:normal;font-size:.8em}.sqar.v{--c:var(--okF)}.sqar.a{--c:var(--avF)}.sqar.r{--c:var(--badF)}
+.sqrk td{padding:7px 8px}.sqrk td:first-child{font-weight:800;white-space:nowrap}.sqrk .sqal{font-weight:700;overflow-wrap:anywhere}.sqrk .sqal .av{width:34px;height:34px;margin-right:8px}.sqrk .sqbt,.sqrk .infbc{width:46%}
+@media (max-width:640px){.sqrk,.sqrk tbody{display:block}.sqrk tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 4px;border-bottom:1px solid var(--ln)}.sqrk tr:first-child,.sqrk .sqx{display:none}.sqrk td{border:0;padding:0}.sqrk .sqal{flex:1 1 0;min-width:0}.sqrk .sqpt{order:1;min-width:3em;text-align:right;font-weight:700}.sqrk :is(.sqbt,.infbc){order:2;flex:1 0 100%;width:auto}}
+[data-sqa]{cursor:pointer}[data-sqa]:is(:hover,:focus-visible){background:var(--sel)!important}[data-sqa]:focus-visible{outline:3px solid var(--sI);outline-offset:-3px}.sqpie{align-items:center;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.sqfr{animation:none}}
 @media (max-width:480px){.sqpct{gap:12px}.sqani{width:120px;height:120px}.sqdat{justify-content:center}.sqpl{text-align:center}}
+/* ---------- piel y pelo, junto a «chica o chico» ---------- */
+.jtono{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px auto 4px;max-width:360px}.jtono>div{display:flex;align-items:center;gap:4px}.jtono span{flex:1 0 auto;min-width:44px;text-align:left;font-weight:700;font-size:var(--tx)}
+.jtono button{flex:0 1 44px;min-width:0;height:44px;border:0;border-radius:50%;background-clip:content-box!important;box-sizing:border-box;padding:6px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--lf)}.jtono button.on{box-shadow:inset 0 0 0 3px var(--sI)}
+.arnota{margin:0 0 8px;font-weight:700;color:var(--av)}
+@media (max-width:380px){.jtono>div{gap:2px}.jtono button{padding:5px 3px}}

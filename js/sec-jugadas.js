@@ -3,7 +3,7 @@
    La usan ⚽, 🏀 y la Tanda de penaltis. Los demás juegos llevan la de la conversación del 🎾 (js/secuencia.js): al juntar las dos versiones se puede dejar una sola.
    SECJ.responde({en, ok, sol, nota, tarde, solo, min, max, vivo, espera}) → Promise(true si sigue la partida)
        en: caja donde va la franja, arriba · sol: la respuesta correcta, si se enseña · tuya: lo que ha escrito, si no se ve en la pregunta · solo: sigue sin tocar (en los partidos espera el rival)
-   SECJ.clase(lista, titulo) → HTML con el % de la clase, los totales y cada alumno {name, c, w, pts, av}
+   SECJ.clase(lista, sin puntos, % ya calculado) → HTML con el % de la clase, los totales y cada alumno {name, c, w, pts, av, uid: si se puede abrir su ficha}
    SECJ.ASP: el aspecto de «Mi jugador» para las cinemáticas · SECJ.elige(…): chica o chico, en la sala
    SECJ.mio({c, w, mas: [[valor, texto]]}) → HTML con el % de uno · SECJ.pasos(caja, [html 1, html 2], {titulos, alCambiar}) → dos pantallas, una detrás de otra */
 window.SECJ = (function () {
@@ -25,11 +25,11 @@ window.SECJ = (function () {
       capa.addEventListener("click", toca); document.addEventListener("keydown", tecla, true); mira();
     });
   }
-  const anillo = (p, n) => n === 0 ? `<div class="jqan" style="--badF:var(--ln)" role="img" aria-label="—"><b>—</b></div>` : `<div class="jqan" style="--p:${p}" role="img" aria-label="${p} %"><b>${p} %</b></div>`, barra = (c, w) => `<span class="jqba" aria-hidden="true"><i style="width:${pct(c, w)}%"></i></span>`, caja = (v, l, k) => `<div class="${k || ""}"><b>${v}</b><span>${esc(l)}</span></div>`;
-  function clase(L, sinPts) {
+  const anillo = (p, n) => n === 0 ? `<div class="jqan" style="--badF:var(--ln)" role="img" aria-label="—"><b>—</b></div>` : `<div class="jqan" style="--p:${p}" role="img" aria-label="${p} %"><b${p === 100 ? ' class="c"' : ""}>${p} %</b></div>`, caja = (v, l, k) => `<div class="${k || ""}"><b>${v}</b><span>${esc(l)}</span></div>`;
+  function clase(L, sinPts, pc) {
     const c = L.reduce((a, p) => a + (p.c || 0), 0), w = L.reduce((a, p) => a + (p.w || 0), 0);
-    return `<div class="jqcl"><div class="jqtop">${anillo(pct(c, w), c + w)}<div><h2>${esc(t("jqClase"))}</h2><div class="jqcs">${caja("✔ " + c, t("infCorrectas"), "y")}${caja("✘ " + w, t("infIncorrectas"), "n")}${caja(L.length, t("infAlumnos"))}${caja(c + w, t("infRespuestas"))}</div></div></div>
-      <ol class="jqli">${L.map((p, i) => `<li><b>${i + 1}</b><span class="jqn">${p.av || ""}${esc(p.name)}</span><em>${p.c + p.w ? pct(p.c, p.w) + " %" : "—"}</em>${barra(p.c || 0, p.w || 0)}<small>✔ ${p.c || 0} · ✘ ${p.w || 0}</small>${sinPts ? "" : `<strong>${esc(String(p.pts))}</strong>`}</li>`).join("")}</ol></div>`;
+    return `<div class="jqcl"><div class="jqtop">${anillo(pc != null ? pc : pct(c, w), c + w)}<div><h2>${esc(t("jqClase"))}</h2><div class="jqcs">${caja("✔ " + c, t("infCorrectas"), "y")}${caja("✘ " + w, t("infIncorrectas"), "n")}${caja(L.length, t("infAlumnos"))}${caja(c + w, t("infRespuestas"))}</div></div></div>
+      <ol class="jqli">${L.map((p, i) => `<li${p.uid ? ` data-sqa="${esc(p.uid)}" tabindex="0" title="${esc(t("infVerFicha"))}"` : ""}><b>${i + 1}</b><span class="jqn">${p.av || ""}${esc(p.name)}</span>${SEQ.aro(p.p != null ? p.p : p.c + p.w ? pct(p.c, p.w) : null)}${SEQ.barra(p.c || 0, p.w || 0)}${sinPts ? "" : `<strong>${esc(String(p.pts))}</strong>`}</li>`).join("")}</ol></div>`;
   }
   const mio = o => `<div class="jqcl"><div class="jqtop">${anillo(pct(o.c, o.w), o.c + o.w)}<div><h2>${esc(t("jqMios"))}</h2><div class="jqcs">${caja("✔ " + o.c, t("infCorrectas"), "y")}${caja("✘ " + o.w, t("infIncorrectas"), "n")}${(o.mas || []).map(x => caja(esc(String(x[0])), x[1])).join("")}</div></div></div></div>`;
   function pasos(el, H, o) {
@@ -50,9 +50,9 @@ window.SECJ = (function () {
   };
   /* en la sala, mientras se espera: chica o chico. D: ASP + imagenes(), carga(), retrato(lienzo, jugador) y sinLuz */
   function elige(c, D, uid, nombre, tras) {
-    const pinta = () => { const s = D.miSexo(uid); c.className = "jgsx"; c.innerHTML = `<p>${esc(t("jqCon"))}</p><div role="group" aria-label="${esc(t("jqCon"))}">${["chica", "chico"].map(x => `<button type="button" data-jgsx="${x}" aria-pressed="${s === x}" class="${s === x ? "on" : ""}"><canvas width="150" height="250" aria-hidden="true"></canvas><b>${esc(t("jq_" + x))}</b></button>`).join("")}</div>${D.sinLuz ? "" : `<label><input type="checkbox" data-jgluz ${D.luz() ? "checked" : ""}> ${esc(t("jdLuz"))}</label>`}`; const l = c.querySelector("[data-jgluz]"); if (l) l.onchange = e => D.ponLuz(e.target.checked);
+    const pinta = () => { const s = D.miSexo(uid); c.className = "jgsx"; c.innerHTML = `<p>${esc(t("jqCon"))}</p><div role="group" aria-label="${esc(t("jqCon"))}">${["chica", "chico"].map(x => `<button type="button" data-jgsx="${x}" aria-pressed="${s === x}" class="${s === x ? "on" : ""}"><canvas width="150" height="250" aria-hidden="true"></canvas><b>${esc(t("jq_" + x))}</b></button>`).join("")}</div>${D.sinLuz ? "" : `<label><input type="checkbox" data-jgluz ${D.luz() ? "checked" : ""}> ${esc(t("jdLuz"))}</label>`}`; JUG.tonos(c, uid, k => { pinta(); if (tras) tras(); const n = c.querySelector(`[data-jt="${k}"]`); if (n) n.focus({ preventScroll: true }); }); const l = c.querySelector("[data-jgluz]"); if (l) { c.append(l.parentNode); l.onchange = e => D.ponLuz(e.target.checked); }
       c.querySelectorAll("[data-jgsx]").forEach(b => { b.onclick = () => { D.eligeSexo(b.dataset.jgsx); pinta(); if (tras) tras(); const n = c.querySelector(`[data-jgsx=${b.dataset.jgsx}]`); if (n) n.focus({ preventScroll: true }); }; if (D.imagenes()) D.retrato(b.querySelector("canvas"), D.jugador(Object.assign(D.mio(uid), { sx: b.dataset.jgsx }), nombre, uid)); }); };
     pinta(); if (!D.imagenes()) D.carga().then(ok => { if (ok && c.isConnected) pinta(); });
   }
-  return { responde, clase, mio, pasos, elige, ASP, anillo, barra, pct, T };
+  return { responde, clase, mio, pasos, elige, ASP, anillo, pct, T };
 })();

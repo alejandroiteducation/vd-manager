@@ -43,14 +43,15 @@ window.SEQ = (function () {
     quita(); caja.innerHTML = `<div class="sqfin ${o.clase || ""}"><h1>${esc(o.tit)}</h1>${o.sub ? `<p class="sqsub">${o.sub}</p>` : ""}${o.html || ""}<button type="button" class="btn acc big sqgo" id="sqGo">${esc(t("sqStats"))} ➜</button></div>`;
     if (o.monta) o.monta(caja); window.scrollTo(0, 0); const p = espera({ min: 700, max: o.max || FINAL }); viva = p; return p;
   }
-  /* el % de aciertos: anillo y totales. o = {ok, mal, alumnos, tit, extra: [[valor, texto]…]} */
+  /* el % de aciertos: anillo y totales. o = {ok, mal, p: el %, si ya está calculado, alumnos, tit, extra: [[valor, texto]…]} */
   function anillo(o) {
-    const n = (o.ok || 0) + (o.mal || 0), p = n ? Math.round(100 * (o.ok || 0) / n) : 0, dato = (v, l, c) => `<div class="${c || ""}"><b>${v}</b><span>${esc(l)}</span></div>`;
-    return `<div class="sqpct"><div class="sqani" style="--p:${p}${n ? "" : ";--badF:var(--ln)"}" role="img" aria-label="${n ? p + " %" : "—"} ${esc(o.tit)}"><b>${n ? p + " %" : "—"}</b></div><div class="sqpl"><p>${esc(o.tit)}</p><div class="sqdat">${dato(o.ok || 0, t("sqAcer"), "y")}${dato(o.mal || 0, t("sqFall"), "n")}${o.alumnos != null ? dato(o.alumnos, t("infAlumnos")) + dato(n, t("infRespuestas")) : ""}${(o.extra || []).map(x => dato(x[0], x[1])).join("")}</div></div></div>`;
+    const n = (o.ok || 0) + (o.mal || 0), p = o.p != null ? o.p : n ? Math.round(100 * (o.ok || 0) / n) : 0, dato = (v, l, c) => `<div class="${c || ""}"><b>${v}</b><span>${esc(l)}</span></div>`;
+    return `<div class="sqpct"><div class="sqani" style="--p:${p}${n ? "" : ";--badF:var(--ln)"}" role="img" aria-label="${n ? p + " %" : "—"} ${esc(o.tit)}"><b${p === 100 ? ' class="c"' : ""}>${n ? p + " %" : "—"}</b></div><div class="sqpl"><p>${esc(o.tit)}</p><div class="sqdat">${dato(o.ok || 0, t("sqAcer"), "y")}${dato(o.mal || 0, t("sqFall"), "n")}${o.alumnos != null ? dato(o.alumnos, t("infAlumnos")) + dato(n, t("infRespuestas")) : ""}${(o.extra || []).map(x => dato(x[0], x[1])).join("")}</div></div></div>`;
   }
-  /* barra de ✔ y ✘ de un alumno */
-  const barra = (c, w) => { const n = c + w; return `<span class="sqb" aria-hidden="true"><i style="width:${n ? 100 * c / n : 0}%"></i></span>`; };
+  /* cada alumno, como en Blooket (Alejandro, 28/12): su % en un anillo pequeño y una barra larga con sus aciertos y sus fallos dentro. Colores del informe: verde desde 80 %, amarillo desde 60 %, rojo por debajo */
+  const aro = (p, cl) => p == null ? `<span class="sqar ${cl || ""}"><b>—</b></span>` : `<span class="sqar ${p >= 80 ? "v" : p >= 60 ? "a" : "r"} ${cl || ""}" style="--p:${p}"><b>${p}<i>%</i></b></span>`;
+  const barra = (c, w, cl) => { const n = c + w; return `<span class="sqb ${cl || ""}">${c ? `<i class="ok" style="flex-grow:${c}">✔ ${c}</i>` : ""}${w ? `<i class="ko" style="flex-grow:${w}">✘ ${w}</i>` : ""}${n ? "" : `<i>—</i>`}</span>`; };
   /* la animación ocupa todo bajo el marcador: desde dónde (el, el elemento que se agranda; cab, el marcador) */
   function tope(el, cab) { if (!el) return; if (scrollY > 0) window.scrollTo(0, 0); el.style.setProperty("--sqtop", Math.max(60, Math.round(cab ? cab.getBoundingClientRect().bottom : 60)) + "px"); }
-  return { usa: v => { V = v; }, tope, respuesta, espera, quita, previo, anillo, barra, BIEN, MAL, LEE, get viva() { return !!viva; } };
+  return { usa: v => { V = v; }, tope, respuesta, espera, quita, previo, anillo, barra, aro, BIEN, MAL, LEE, get viva() { return !!viva; } };
 })();

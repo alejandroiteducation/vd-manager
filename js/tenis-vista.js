@@ -30,7 +30,7 @@ window.TNV = (function () {
       /* un golpe. ms = lo que tiene para verse (en directo, para que los dos móviles vayan a la vez) */
       async golpe(ev, ms) {
         if (visto) sitio(); A.ver(true); const que = nombre(ev, ri.nombre); lee.textContent = que; if (!e) { caja.innerHTML = `<div class="tntx"><span>🎾</span><b>${esc(que)}</b></div>`; await espera(ms || (ev.fin != null ? 1800 : 900)); if (!e) caja.innerHTML = ""; return; }
-        let tm = 0; const p = e.golpe(ev); if (ms) tm = setTimeout(() => { if (e) e.sc.corta(); }, ms); await p; clearTimeout(tm);
+        let tm = 0; const p = e.golpe(ev); tm = setTimeout(() => { if (e) e.sc.corta(); }, ms || 12000); await p;      // sin ms (deberes y ▶ Solo): por si la ventana está tapada y el navegador no pinta clearTimeout(tm);
       },
       saca(q) { sac = q; if (e) e.saca(q); }, rival(j) { ri = distinto(yo, j); if (e) e.rival(ri); }, get visto() { return visto; }, get lista() { return !!e; },
       fin() { vivo = false; document.removeEventListener("pointerdown", prepara); if (e) e.fin(); e = null; d.remove(); }
@@ -44,6 +44,7 @@ window.TNV = (function () {
   function elige(c, uid, nombre, tras) {
     if (!c) return; const pinta = () => {
       const s = miSexo(uid); c.className = "tnsx"; c.innerHTML = `<p>${esc(t("tcCon"))}</p><div role="group" aria-label="${esc(t("tcCon"))}">${["chica", "chico"].map(x => `<button type="button" data-tnsx="${x}" aria-pressed="${s === x}" class="${s === x ? "on" : ""}"><canvas width="170" height="250" aria-hidden="true"></canvas><b>${esc(t(x === "chica" ? "tcChica" : "tcChico"))}</b></button>`).join("")}</div>`;
+      JUG.tonos(c, uid, k => { pinta(); if (tras) tras(); const n = c.querySelector(`[data-jt="${k}"]`); if (n) n.focus({ preventScroll: true }); });
       c.querySelectorAll("[data-tnsx]").forEach(b => { b.onclick = () => { V().LSset(SX, b.dataset.tnsx); pinta(); if (tras) tras(); const n = c.querySelector(`[data-tnsx=${b.dataset.tnsx}]`); if (n) n.focus({ preventScroll: true }); }; if (hay) TCINE.retrato(b.querySelector("canvas"), jugador(Object.assign(mio(uid), { sx: b.dataset.tnsx }), nombre, uid)); });
     };
     pinta(); if (!hay) carga().then(ok => { if (ok && c.isConnected) pinta(); });

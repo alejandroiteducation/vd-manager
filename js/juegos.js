@@ -18,16 +18,19 @@ window.ARJ = (function () {
   const FL = ["↖", "↙", "●", "↘", "↗"];
 
   /* ---------- fútbol: dónde tira (tocar la diana, los botones o deslizar el dedo) y hacia dónde se lanza ---------- */
-  function pideZona(sc, caja, ms) {
+  function pideZona(sc, caja, ms, nota) {
     let z = null; sc.pon({ zona: true, sel: null });
-    return pide(caja, `<h2>${esc(t("arDonde"))}</h2><div class="arz5">${[0, 4, 1, 2, 3].map(i => `<button class="btn" data-z="${i}" style="grid-area:z${i}" aria-label="${esc(t("arZ" + i))}">${FL[i]}</button>`).join("")}</div><button class="btn acc argo" data-go disabled>⚽ ${esc(t("arChuta"))}</button><p class="muted">${esc(t("arDesliza"))}</p>`, (fin, el) => {
+    return pide(caja, `<h2>${esc(t("arDonde"))}</h2>${nota ? `<p class="arnota">${esc(nota)}</p>` : ""}<div class="arz5">${[0, 4, 1, 2, 3].map(i => `<button class="btn" data-z="${i}" style="grid-area:z${i}" aria-label="${esc(t("arZ" + i))}">${FL[i]}</button>`).join("")}</div><button class="btn acc argo" data-go disabled>⚽ ${esc(t("arChuta"))}</button><p class="muted">${esc(t("arDesliza"))}</p>`, (fin, el) => {
       const pon = i => { z = i; ARC.son("clic"); sc.pon({ sel: i }); el.querySelectorAll("[data-z]").forEach(b => { b.classList.toggle("on", +b.dataset.z === i); b.setAttribute("aria-pressed", +b.dataset.z === i); }); el.querySelector("[data-go]").disabled = false; }, tira = () => { limpia(); fin(z); };
       el.querySelectorAll("[data-z]").forEach(b => b.onclick = () => pon(+b.dataset.z)); el.querySelector("[data-go]").onclick = tira; let p = null; const cv = sc.cv, r = () => cv.getBoundingClientRect(), dn = e => { p = [e.clientX, e.clientY]; }, up = e => { if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p = null; if (dy < -45) { const a = dx / -dy; pon(a < -.55 ? (dy < -120 ? 0 : 1) : a > .55 ? (dy < -120 ? 4 : 3) : 2); return tira(); } const q = r(), k = sc.zonaEn(e.clientX - q.left, e.clientY - q.top); if (k != null) pon(k); }, limpia = () => { cv.removeEventListener("pointerdown", dn); cv.removeEventListener("pointerup", up); cv.style.touchAction = ""; }; cv.style.touchAction = "none"; cv.addEventListener("pointerdown", dn); cv.addEventListener("pointerup", up); sc._limpia = limpia;
     }, () => { if (sc._limpia) sc._limpia(); return z == null ? Math.floor(Math.random() * 5) : z; }, ms).then(v => { sc.pon({ zona: null }); return v; });
   }
-  const pideLado = (sc, caja, ms) => pide(caja, `<h2>${esc(t("arParas"))}</h2><div class="ar3">${["⬅", "⬆", "➡"].map((x, i) => `<button class="btn" data-l="${i}"><span>${x}</span>${esc(t("arL" + i))}</button>`).join("")}</div>`, (fin, el) => el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { ARC.son("clic"); fin(+b.dataset.l); }), () => Math.floor(Math.random() * 3), ms);
+  const pideLado = (sc, caja, ms, nota) => pide(caja, `<h2>${esc(t("arParas"))}</h2>${nota ? `<p class="arnota">${esc(nota)}</p>` : ""}<div class="ar3">${["⬅", "⬆", "➡"].map((x, i) => `<button class="btn" data-l="${i}"><span>${x}</span>${esc(t("arL" + i))}</button>`).join("")}</div>`, (fin, el) => el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { ARC.son("clic"); fin(+b.dataset.l); }), () => Math.floor(Math.random() * 3), ms);
   /* lo que elige el alumno en su ronda, si ha acertado */
-  const elige = async (sc, caja, ataca, ms) => ({ c: ataca ? await pideZona(sc, caja, ms) : await pideLado(sc, caja, ms) });
+  const elige = async (sc, caja, ataca, ms, nota) => ({ c: ataca ? await pideZona(sc, caja, ms, nota) : await pideLado(sc, caja, ms, nota) });
+  /* lo que la máquina recuerda de ti entre una tanda y otra (este navegador): hacia dónde tiras (z) y hacia dónde te lanzas (p). Lo viejo va perdiendo peso. La cuenta está en js/rondas.js (sabe) */
+  const MEMP = "vdmPenMem", memP = () => { const m = V().LSget(MEMP, null) || {}, L = x => [0, 1, 2].map(i => Math.max(0, +((x || [])[i]) || 0)); return { z: L(m.z), p: L(m.p) }; };
+  const apuntaP = s => { const m = memP(); [["z", s.hz[0]], ["p", s.hp[0]]].forEach(([k, H]) => { m[k] = m[k].map(x => Math.round(x * 80) / 100); H.forEach(x => { m[k][x]++; }); }); V().LSset(MEMP, m); };
 
   /* ---------- ayudas: 💡 pista (quita dos opciones, o dice la primera letra) y ⏱ algo más de tiempo ---------- */
   function ayuda(q, st, d, seed, i) {
@@ -45,10 +48,13 @@ window.ARJ = (function () {
   const energia = (n, l) => `<span class="aren" title="${esc(l)}">🛡<i><u style="width:${Math.round(Math.max(0, Math.min(100, n)))}%"></u></i></span>`;
   const corazones = n => "❤️".repeat(Math.max(0, n));
 
+  /* tu jugador, tal como se ve al elegirlo en la sala o en ▶ Solo: quien no ha tocado nunca «Mi jugador» lleva uno al azar, siempre el mismo (js/sec-jugadas.js) */
+  const conAsp = (y, uid) => { if (window.SECJ) { const m = SECJ.ASP.mio(uid); ["sx", "piel", "pelo", "c1", "c2", "n"].forEach(x => { y[x] = m[x]; }); } return y; };
+
   /* ======================= CONTRA LA MÁQUINA ======================= */
   function sesion(k, o) {
     o = Object.assign({ lv: "med", to: 5, ayudas: true }, o || {}); const seed = rid(), yo = JUG.yo(); if (o.ig) yo.d = RD.EQ.slice(); const ri = ARC.rival(seed + "r"), pool = TN.buildPool((o.qs || []).map(q => K().KIND(q) === "vo" || (q.t === "vq" && q.I && q.I.tipo === "voz") ? { xo: 1 } : q)), P = { ptr: {}, rq: (o.rq || []).slice(), pq: [] }, bot = TN.mkBot(o.lv), A = { k, over: false, nq: 0, W: (o.antes || {}).W || 0, L: (o.antes || {}).L || 0 };
-    ri.pais = JUG.PAISES[Math.floor(RD.azar(seed, "pais") * 30)]; ri.nombre = o.rival || t("hwTnBot"); if (k === "futbol" && window.SECJ) { yo.sx = SECJ.ASP.miSexo("solo"); ri.sx = RD.azar(seed, "sx") < .5 ? "chica" : "chico"; } let el = null, sc = null, s = null, nivel = 2;
+    ri.pais = JUG.PAISES[Math.floor(RD.azar(seed, "pais") * 30)]; ri.nombre = o.rival || t("hwTnBot"); if (k === "futbol" && window.SECJ) { conAsp(yo, "solo"); ri.sx = RD.azar(seed, "sx") < .5 ? "chica" : "chico"; } let el = null, sc = null, s = null, nivel = 2;
     const toma = l => { nivel = l; const nx = { key: "d" + l }, qi = TN.qIndex(pool, P, nx); if (P._pk) { P.ptr[nx.key] = P._pk.pos + 1; P.rq = P.rq.concat(P._pk.qi).slice(-TN.RQ); P._pk = null; } return qi; };
     const base = () => RD.TIME[nivel - 1], bar = h => { const b = el && el.querySelector(".arbar"); if (b) b.innerHTML = h; }, modo = c => { if (el) { el.classList.toggle("grande", c === "g"); el.classList.toggle("elige", c === "e"); if (c === "e") setTimeout(() => { if (el && el.isConnected) alaVista(el, true); }, 80); else if (c === "g" && el.id === "hwAr" && SOLA.includes(k)) { SEQ.tope(el, $("hwTop")); if (sc && sc.S) sc.S.pinta(); } else if (c) alaVista(el); } }, listo = { t: (c, v) => t(c, v), yo, rival: ri };
     A.nx = () => ({ time: base() }); A.seg = x => o.ayudas ? RD.conTiempo(x, yo.d) : x; A.ayuda = (q, st) => o.ayudas ? ayuda(q, st, yo.d, seed, A.nq) : "";
@@ -56,11 +62,11 @@ window.ARJ = (function () {
     A.fin = () => { if (sc) sc.fin(); sc = null; }; A.arranca = () => { A.over = false; A.nq = 0; A.c = A.w = 0; nueva(); if (el) A.monta(el); };
 
     if (k === "futbol") {
-      let nx = null, qi = -1; const nueva_ = () => { const v = s; s = RD.init({ k: "fut", to: o.to, first: Math.random() < .5 ? 1 : 0, seed: rid() }, [yo.d, RD.EQ]); s.ig = false; if (v) { s.ptr = v.ptr; s.rq = v.rq; } else s.rq = P.rq.slice(); };      // «Otra vez»: sigue por las preguntas que no han salido
+      let nx = null, qi = -1; const nueva_ = () => { const v = s; s = RD.init({ k: "fut", to: o.to, first: Math.random() < .5 ? 1 : 0, seed: rid() }, [yo.d, RD.EQ]); s.ig = false; s.mem = memP(); if (v) { s.ptr = v.ptr; s.rq = v.rq; } else s.rq = P.rq.slice(); };      // «Otra vez»: sigue por las preguntas que no han salido
       var nueva = nueva_; nueva();
       A.siguiente = () => { nx = RD.next(s); if (!nx) { A.over = true; return -1; } qi = RD.qIndex(pool, s, nx); nivel = nx.level; A.nq++; if (sc) sc.pon({ nuevo: true, att: nx.att === 0 ? "me" : "ri", z: 2 }); A.pinta(); return qi; };
       A.pinta = () => bar(vsHTML(yo, ri, s.g, tanda(s.tl[0], s.to) + energia(s.eng[0], t("arD3")), tanda(s.tl[1], s.to), nx && s.win === null ? (nx.sd ? "⚡ " + t("suddenDeath") : t(nx.att === 0 ? "arTocaTirar" : "arTocaParar")) : ""));
-      A.tras = async (ok, ms, caja) => { const e0 = { ok, ms }; if (ok) { modo("e"); Object.assign(e0, await elige(sc, caja, nx.att === 0)); caja.innerHTML = ""; } modo("g"); const E = [e0, RD.deBot(bot, s, nx, 1)], ev = RD.aplica(s, nx, E, qi); nx = null; A[ok ? "c" : "w"]++; if (sc) await sc.hace(Object.assign({ s: s.seed }, ev)); A.pinta(); modo(""); }; A.sec = true; A.c = A.w = 0;      // sec: la respuesta va en su franja, antes de la jugada (js/hw.js)
+      A.tras = async (ok, ms, caja) => { const e0 = { ok, ms }; if (ok) { modo("e"); const at = nx.att === 0, sb = RD.sabe(bot.lv, at ? s.hz[0] : s.hp[0], at ? s.mem.z : s.mem.p); Object.assign(e0, await elige(sc, caja, at, 0, Math.max(...sb) >= .5 ? "🧠 " + t(at ? "arApTira" : "arApPara") : "")); caja.innerHTML = ""; } modo("g"); const E = [e0, RD.deBot(bot, s, nx, 1)], ev = RD.aplica(s, nx, E, qi); nx = null; if (s.win !== null) apuntaP(s); A[ok ? "c" : "w"]++; if (sc) await sc.hace(Object.assign({ s: s.seed }, ev)); A.pinta(); modo(""); }; A.sec = true; A.c = A.w = 0;      // sec: la respuesta va en su franja, antes de la jugada (js/hw.js)
       A.gana = () => s.win === 0; A.linea = () => `${s.g[0]} – ${s.g[1]}`;
     } else if (k === "atletismo") {
       var nueva = () => { s = CR.nueva(rid(), yo.d, o.lv); }; nueva(); let ult = "";
@@ -92,7 +98,7 @@ window.ARJ = (function () {
       const g = A.gana(); if (g) A.W++; else A.L++; if (g) { K().confetti(); K().sfx("win"); } const pide_ = g ? 10 : 3, n = await JUG.premia(pide_); if (!pres(caja)) return;
       SECJ.pasos(caja, [`<div class="center arfin"><div class="tndfin"></div><h1>${g ? "🏆 " + esc(t("youWon")) : "👏 " + esc(t("arCasi"))}</h1><p class="arres"><b>${esc(A.linea())}</b></p></div>`,
         `<div class="center arfin">${SECJ.mio({ c: A.c, w: A.w })}${n ? `<p class="argan">+${n} 🪙</p>` : JUG._.sid ? `<p class="muted">${esc(t("arTopeSem", { n: JUG.TOPE }))}</p>` : ""}<p class="muted">${esc(t("hwTnRec", { w: A.W, l: A.L }))}</p><div class="row c"><button class="btn" id="arMej">🏃 ${esc(t("arMejora"))}</button><button class="btn acc" id="hwTnNew" data-jqf>${ICO[k]} ${esc(t("arOtra"))} ➜</button></div></div>`], { tit2: t("jqMios") });
-      TANDA.final(caja.querySelector(".tndfin"), yo, g); caja.querySelector("#arMej").onclick = () => JUG.abre({ tab: JUG._.sid ? "ent" : "jug", alCerrar: () => { const d = JUG.yo(); Object.assign(yo, d, o.ig ? { d: RD.EQ.slice() } : {}); if (sc) sc.pon({ yo }); } }); const b = caja.querySelector("#hwTnNew"); b.onclick = () => { b.disabled = true; A.arranca(); otra(); };
+      TANDA.final(caja.querySelector(".tndfin"), yo, g); caja.querySelector("#arMej").onclick = () => JUG.abre({ tab: JUG._.sid ? "ent" : "jug", alCerrar: () => { const d = conAsp(JUG.yo(), "solo"); Object.assign(yo, d, o.ig ? { d: RD.EQ.slice() } : {}); if (sc) sc.pon({ yo }); } }); const b = caja.querySelector("#hwTnNew"); b.onclick = () => { b.disabled = true; A.arranca(); otra(); };
     };
     return A;
   }
@@ -129,7 +135,7 @@ window.ARJ = (function () {
   function vivo(X) {
     const MSs = X.MS, PSs = X.PS, nomi = u => X.pNameP(u);
     const pjDe = (md, u) => u === "bot" ? null : ((md || {})[u] || {}).p, dePj = (p, u) => p ? Object.assign({}, p, { d: RD.dz(p.d) }) : Object.assign(ARC.rival(u || "x"), { pais: "paz" });
-    const presenta = () => { const y = JUG.yo(), M = MSs(); if (M && window.SECJ) y.sx = SECJ.ASP.miSexo(M.uid); return JSON.parse(JSON.stringify(y)); };
+    const presenta = () => { const M = MSs(), y = M ? conAsp(JUG.yo(), M.uid) : JUG.yo(); return JSON.parse(JSON.stringify(y)); };
     /* ---------- alumno: partido de Fútbol ---------- */
     function vista(m, opp, now) {
       const M = MSs(), g = M.g, U = [m.a, m.b], me = m.a === M.uid ? 0 : 1, ot = 1 - me; if (!M.ar || M.ar.mid !== M.mid) { if (M.ar && M.ar.sc) M.ar.sc.fin(); M.ar = { mid: M.mid, v: -1, an: false, g: [0, 0], sub: -1, elig: false }; const v = $("arVivo"); if (v) v.remove(); if (!pjDe(M.md, M.uid)) B().set(`rooms/${M.pin}/md/${M.mid}/${M.uid}/p`, presenta()); }
@@ -164,7 +170,7 @@ window.ARJ = (function () {
     function reloj(m, now) { X.duelView(); const M = MSs(), r = M && M.r, k = $("hClock"); if (!k) return; if (r && r.nx && M.q && M.ar && !M.ar.elig && M.ar.sub !== r.i && M.shown === "q:" + M.mid + ":" + r.i) { const f = M.qStart + segs(M, r) * 1000 - now; k.textContent = "⏱ " + Math.max(0, Math.ceil(f / 1000)); if (f <= 0) manda(null, true); } else k.textContent = ""; }
     function final(m, r, win) {
       const M = MSs(), key = "fin:" + M.mid; if (M.shown === key) return; M.shown = key; M.q = null; const g = M.g, won = win === M.uid, me = M.me, a = r.s.st[me], b = r.s.st[1 - me], fila = (k, x, y) => `<tr><td>${x}</td><td class="muted">${esc(t(k))}</td><td>${y}</td></tr>`; if (!M.result) { M.result = true; if (g.sfx) X.sfx(won ? "win" : "bad"); if (won) X.confetti(); if (m.why !== "dc" || won) JUG.premia(won ? 10 : 4).then(n => { if (n) X.gtoast(`+${n} 🪙`, "good"); }); }
-      M.ar.fr = 0; $("qFeedback").innerHTML = ""; const pie = `<p class="muted">${esc(t(g.mod === "ko" ? (won ? "waitNextRound" : g.ko.type === "A" ? "koOutA" : "koOutC") : "waitTeacher"))}</p>`; SECJ.pasos($("qBox"), [`<div class="center"><div class="tndfin"></div><h1>${won ? "🏆 " + esc(t("youWon")) : "👏 " + esc(t("arCasi"))}</h1><p class="arres"><b>${r.s.g[me]} – ${r.s.g[1 - me]}</b></p>${pie}</div>`, `<div class="center">${SECJ.mio({ c: a.hit, w: a.sh - a.hit })}<table class="rtab tnpair">${fila("tnPctOk", RD.pct(a.hit, a.sh) + " %", RD.pct(b.hit, b.sh) + " %")}${fila("arStGol", a.gol + "/" + a.tiros, b.gol + "/" + b.tiros)}${fila("arStPar", a.par, b.par)}</table>${pie}</div>`], { tit2: t("jqMios") }); TANDA.final($("qBox").querySelector(".tndfin"), Object.assign({ sx: SECJ.ASP.miSexo(M.uid) }, JUG.yo()), won);
+      M.ar.fr = 0; $("qFeedback").innerHTML = ""; const pie = `<p class="muted">${esc(t(g.mod === "ko" ? (won ? "waitNextRound" : g.ko.type === "A" ? "koOutA" : "koOutC") : "waitTeacher"))}</p>`; SECJ.pasos($("qBox"), [`<div class="center"><div class="tndfin"></div><h1>${won ? "🏆 " + esc(t("youWon")) : "👏 " + esc(t("arCasi"))}</h1><p class="arres"><b>${r.s.g[me]} – ${r.s.g[1 - me]}</b></p>${pie}</div>`, `<div class="center">${SECJ.mio({ c: a.hit, w: a.sh - a.hit })}<table class="rtab tnpair">${fila("tnPctOk", RD.pct(a.hit, a.sh) + " %", RD.pct(b.hit, b.sh) + " %")}${fila("arStGol", a.gol + "/" + a.tiros, b.gol + "/" + b.tiros)}${fila("arStPar", a.par, b.par)}</table>${pie}</div>`], { tit2: t("jqMios") }); TANDA.final($("qBox").querySelector(".tndfin"), conAsp(JUG.yo(), M.uid), won);
     }
     /* ---------- profesor: árbitro, tarjetas y tablas ---------- */
     const nivelTxt = r => r.nx ? "D" + r.nx.level : "", marcador = (id, m) => { const r = RD.replay(m, (X.R().md || {})[id], Infinity); return `${r.s.g[0]}–${r.s.g[1]}`; };

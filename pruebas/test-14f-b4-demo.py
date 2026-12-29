@@ -108,16 +108,16 @@ def run():
         tx = p.inner_text("#infBox")
         ok("A3 RESUMEN: % de la clase, ✔ 7, ✘ 4, 3 alumnos, 11 respuestas y tiempo medio", "58 %" in tx and re.search(r"✔ 7\b", tx) and re.search(r"✘ 4\b", tx) and re.search(r"👥 3\b", tx) and re.search(r"📝 11\b", tx) and re.search(r"⏱ \d+,\d s", tx), tx[:500])
         rows = p.locator("#infBox .infrank tr.infrow")
-        ok("A4 clasificación: Ana 100 % · Cris 50 % (una sin contestar) · Bea 25 %, con barra ✔/✘", rows.count() == 3 and "100 %" in rows.nth(0).inner_text() and "Ana" in rows.nth(0).inner_text() and p.locator("#infBox .infrank .infbar").count() == 3
-           and any("Bea" in rows.nth(i).inner_text() and "25 %" in rows.nth(i).inner_text() for i in range(3)) and any("Cris" in rows.nth(i).inner_text() and "50 %" in rows.nth(i).inner_text() for i in range(3)), [rows.nth(i).inner_text() for i in range(rows.count())])
+        ok("A4 clasificación: Ana 100 % · Cris 50 % (una sin contestar) · Bea 25 %, con barra ✔/✘", rows.count() == 3 and "100%" in rows.nth(0).inner_text() and "Ana" in rows.nth(0).inner_text() and p.locator("#infBox .infrank .infbar").count() == 3
+           and any("Bea" in rows.nth(i).inner_text() and "25%" in rows.nth(i).inner_text() for i in range(3)) and any("Cris" in rows.nth(i).inner_text() and "50%" in rows.nth(i).inner_text() for i in range(3)), [rows.nth(i).inner_text() for i in range(rows.count())])
         p.locator("#infBox [data-inft=tab]").click(); p.wait_for_timeout(300)
-        hd = [(x.inner_text().replace("\n", " "), x.get_attribute("class")) for x in p.locator("#infBox .infqh").all()]
+        hd = [(n.inner_text() + " " + x.inner_text(), x.get_attribute("class")) for n, x in zip(p.locator("#infBox .infqn").all(), p.locator("#infBox .infmed .infqh").all())]      # v0.46-b4: el número arriba y la media en su fila
         ok("A5 TABLA: % por pregunta con color (67 amarillo · 100 verde · 33 rojo · 33 rojo)", [h[0] for h in hd] == ["1 67 %", "2 100 %", "3 33 %", "4 33 %"] and [h[1].split()[-1] for h in hd] == ["a", "v", "r", "r"], hd)
         cell = lambda uid, k: p.locator(f"#infBox [data-infc='{uid}|{k}']").get_attribute("class").split()[-1]
         ok("A6 casillas verde / rojo / gris (Cris en la 3.ª: gris)", [cell(ua, k) for k in range(4)] == ["v"] * 4 and [cell(ub, k) for k in range(4)] == ["r", "v", "r", "r"] and [cell(uc, k) for k in range(4)] == ["v", "v", "g", "r"],
            ([cell(ua, k) for k in range(4)], [cell(ub, k) for k in range(4)], [cell(uc, k) for k in range(4)]))
         p.locator("#infMf").check(); p.wait_for_timeout(300)
-        order = [x.inner_text().split("\n")[0] for x in p.locator("#infBox .infqh").all()]
+        order = [x.inner_text() for x in p.locator("#infBox .infqn").all()]
         ok("A7 «las más falladas primero»: 4 · 3 · 1 · 2", order == ["4", "3", "1", "2"], order)
         p.locator(f"#infBox [data-infc='{ub}|2']").click(); p.wait_for_timeout(400); m1 = mbox(p)
         ok("A8 tocar una casilla: su respuesta, la solución, el tiempo y el aviso de tilde", "ingles" in m1 and "inglés" in m1 and re.search(r"⏱ \d+,\d s", m1) and "tilde" in m1, m1)
@@ -192,7 +192,7 @@ def run():
         ok("B5 Historial: abre el mismo informe (resumen 58 % y la tabla con las 3 filas, leída de gamesx al abrir)", "58 %" in th and p.locator("#infBox [data-infc]").count() == 12, th[:200])
         p.keyboard.press("Escape"); p.wait_for_timeout(300)
         p.locator("[data-hg='old1']").click(); p.wait_for_selector("#infBox"); p.wait_for_timeout(400); to = p.inner_text("#infBox")
-        ok("B6 partida anterior (sin gamesx): solo el resumen (70 %, 14 ✔, 6 ✘, 2 alumnos) con el aviso, sin pestaña Tabla", "70 %" in to and re.search(r"✔ 14\b", to) and "anterior" in to and not p.locator("#infBox [data-inft=tab]").count() and "Lola" in to and "90 %" in to, to[:400])
+        ok("B6 partida anterior (sin gamesx): solo el resumen (70 %, 14 ✔, 6 ✘, 2 alumnos) con el aviso, sin pestaña Tabla", "70 %" in to and re.search(r"✔ 14\b", to) and "anterior" in to and not p.locator("#infBox [data-inft=tab]").count() and "Lola" in to and "90%" in to, to[:400])
         p.keyboard.press("Escape"); p.wait_for_timeout(300)
         p.locator(f"[data-hdel='{gid}']").click(); p.wait_for_timeout(300); p.locator("#mbox .btn.bad, #mbox .btn.acc").last.click(); p.wait_for_timeout(1000)
         ok("B7 borrar la partida del Historial borra también su detalle (games/ y gamesx/)", not gdb(p, f"teachers/{u}/games/{gid}") and not gdb(p, f"teachers/{u}/gamesx/{gid}") and gdb(p, f"teachers/{u}/gamesx/{gid2}"))

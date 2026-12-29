@@ -2,7 +2,7 @@
    Las reglas no cambian (js/rondas.js): los dos contestan lo mismo, uno tira a cinco sitios y el otro se lanza a tres lados. Aquí solo está el dibujo.
    TANDA.escena(el, {t, yo, rival, neutro, semilla}) → lo que ya usaba js/juegos.js: pon({zona, sel, att, yo, rival, nuevo}) · prepara(ev) · hace(ev) → Promise · zonaEn(x, y) · cv · fin()
        neutro: en el proyector, sin «te» ni «tú» · ev = lo que da RD.aplica, con att 0 = tira yo
-   TANDA.elige(caja, uid, nombre): chica o chico, en la sala · TANDA.final(caja, aspecto, gana) */
+   TANDA.elige(caja, uid, nombre, tras): chica o chico, piel y pelo, en la sala y en ▶ Solo · TANDA.final(caja, aspecto, gana) */
 window.TANDA = (function () {
   "use strict";
   const V = () => window.VDC, t = (k, v) => V().t(k, v), espera = ms => new Promise(f => setTimeout(f, ms)), quieto = () => !!(window.ARC && ARC.quieto());
@@ -39,7 +39,7 @@ window.TANDA = (function () {
     };
   }
   /* chica o chico, en la sala · el final en el móvil: quien gana lo celebra */
-  const elige = (c, uid, nombre) => SECJ.elige(c, Object.assign({}, SECJ.ASP, { imagenes: () => hay, carga, sinLuz: true, retrato: (cv, j) => FUT.retrato(cv, j) }), uid, nombre);
+  const elige = (c, uid, nombre, tras) => SECJ.elige(c, Object.assign({}, SECJ.ASP, { imagenes: () => hay, carga, sinLuz: true, retrato: (cv, j) => FUT.retrato(cv, j) }), uid, nombre, tras);
   function final(el, yo, gana) { carga().then(ok => { if (!ok || !el.isConnected) return el.remove(); el.className = "tndfin"; FUT.escena(el, { quieto }).celebra({ yo: SECJ.ASP.jugador(yo, "", "x"), gana }); }); }
   return { escena, jugada, carga, elige, final };
 })();

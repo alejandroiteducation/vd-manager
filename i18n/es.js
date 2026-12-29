@@ -494,7 +494,7 @@ Object.assign(I18N.es, {
   qth_tilde: "Tocar la vocal con tilde (o elegir la palabra en las frases de la ruleta)", qth_tipo: "Aguda, llana o esdrújula", qth_clasif: "Llevar la palabra a su grupo", qth_intrusa: "Tres del mismo tipo y una de otro",
   qth_huecos: "Escribir las letras que faltan (siempre la tónica)", qth_leer: "Micrófono (Chrome o Safari)", qth_repetir: "Escuchar y repetir con el micrófono",
   tfTrue: "Verdadero", tfFalse: "Falso", typeHere: "Escribe aquí", hintBtn: "Pista ({n})", hintCost: "usar pista cuenta como fallo", validate: "Validar", pickFirst: "Primero elige una opción.", writeFirst: "Escribe tu respuesta.",
-  matchHelp: "Toca una de la izquierda y luego su pareja de la derecha", tildeTip: "Toca la vocal con tilde. Si no lleva, valida sin marcar.",
+  matchHelp: "Toca una y luego su pareja, empezando por el lado que quieras", tildeTip: "Toca la vocal con tilde. Si no lleva, valida sin marcar.",
   micGo: "Pulsa y habla", micTries: "Tienes 3 intentos", micNo: "Este navegador no reconoce la voz. Usa Chrome o Safari.", micSkip: "No me reconoce · saltar", micErr: "No se puede usar el micrófono.",
   micListen: "Te escucho…", micHeard: "He oído: «{w}»", micAgain: "He oído: «{w}». Inténtalo otra vez ({n})", micAllow: "⚠ Permite el micrófono en el navegador.", micNotHeard: "No te he oído bien. Pulsa y vuelve a intentarlo.",
   oddWhyT: "La intrusa es «{w}» ({ty}); las demás son {m}s.", oddWhy: "«{w}» es de «{b}»; las demás son de «{a}».", alsoValid: "También vale",

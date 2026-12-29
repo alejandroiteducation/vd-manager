@@ -24,7 +24,7 @@
   const st0 = () => ({ sh: 0, hit: 0, ms: 0, gol: 0, tiros: 0, par: 0, tri: 0 });
   function init(rd, J) {
     const d = [0, 1].map(i => rd.ig ? EQ.slice() : dz((J || [])[i]));
-    return { k: rd.k === "bas" ? "bas" : "fut", to: +rd.to || 5, first: rd.first ? 1 : 0, seed: rd.seed || "x", d, g: [0, 0], tl: [[], []], eng: d.map(x => x[3] * EF.eng0), ra: [0, 0], i: 0, ptr: {}, rq: [], pq: [], win: null, st: [st0(), st0()] };
+    return { k: rd.k === "bas" ? "bas" : "fut", to: +rd.to || 5, first: rd.first ? 1 : 0, seed: rd.seed || "x", d, g: [0, 0], tl: [[], []], eng: d.map(x => x[3] * EF.eng0), ra: [0, 0], hz: [[], []], hp: [[], []], i: 0, ptr: {}, rq: [], pq: [], win: null, st: [st0(), st0()] };
   }
   /* la ronda que toca: quién ataca, nivel de la pregunta y tiempo */
   function next(s) {
@@ -42,6 +42,7 @@
     if (s.k === "fut") {
       ev.z = A.ok ? (A.c != null && A.c >= 0 && A.c <= 4 ? +A.c : Math.floor(R("z") * 5)) : Math.floor(R("n") * 5);
       ev.p = D.ok ? (D.c != null && D.c >= 0 && D.c <= 2 ? +D.c : Math.floor(R("p") * 3)) : (lado(ev.z) + 1 + Math.floor(R("e") * 2)) % 3;
+      if (A.ok) s.hz[a].push(lado(ev.z)); if (D.ok) s.hp[b].push(ev.p);      // de aquí aprende la máquina
       if (!A.ok) ev.how = "nubes";
       else if (D.ok && ev.p === lado(ev.z)) { if (R("i") < EF.imp * s.d[a][0]) { ev.how = "imparable"; ev.pts = 1; } else ev.how = "parada"; }
       else if (milagro()) { ev.how = "milagro"; ev.p = lado(ev.z); } else { ev.how = "gol"; ev.pts = 1; }
@@ -67,9 +68,21 @@
   /* quién va por delante; si empatan, más aciertos; si también, la semilla */
   const lider = s => s.g[0] !== s.g[1] ? (s.g[0] > s.g[1] ? 0 : 1) : s.st[0].hit !== s.st[1].hit ? (s.st[0].hit > s.st[1].hit ? 0 : 1) : azar(s.seed, "f") < .5 ? 0 : 1;
   /* lo que hace la máquina en una ronda */
+  /* La máquina aprende (Alejandro, 28/12: «si tiras al centro siempre, ganas»). Cuenta hacia dónde ha tirado y hacia dónde se ha lanzado su rival, en este partido (lo último pesa más)
+     y, en ▶ Solo y deberes, en los anteriores (s.mem = {z, p}); con eso reparte sus probabilidades. Empieza a tercios y nunca pasa del 70 %: siempre puede equivocarse */
+  const APRENDE = { easy: .4, med: 1, hard: 2 }, TOPE_A = .7;
+  function sabe(lv, H, m) {
+    const w = [0, 0, 0], M = (m || []).map(x => +x || 0), T = M.reduce((a, x) => a + x, 0), f = T > 4 ? 4 / T : 1; H.forEach((x, i) => { w[x] += Math.pow(.88, H.length - 1 - i); }); M.forEach((x, i) => { if (i < 3) w[i] += x * f; });
+    const k = APRENDE[lv] || 1, v = w.map(x => 1 + k * x), S = v[0] + v[1] + v[2], p = v.map(x => x / S), mx = Math.max(...p), i = p.indexOf(mx); return mx > TOPE_A ? p.map((x, j) => j === i ? TOPE_A : x * (1 - TOPE_A) / (1 - mx)) : p;
+  }
+  const saca = (p, r) => { let a = 0; r *= p.reduce((x, y) => x + y, 0); for (let i = 0; i < p.length; i++) if ((a += p[i]) > r) return i; return p.length - 1; };
+  function botFut(bot, s, nx, quien, r) {
+    const o = 1 - quien, m = s.mem || {}; if (nx.att !== quien) return saca(sabe(bot.lv, s.hz[o], m.z), r);      // para: va adonde más tiras
+    const q = sabe(bot.lv, s.hp[o], m.p), l = saca(q.map((x, i) => [2, 1, 2][i] * (1 - x)), r); return l === 1 ? 2 : (l ? 3 : 0) + (azar(s.seed, "botz", nx.i, quien) < .5 ? 0 : 1);      // tira: adonde menos te lanzas
+  }
   function deBot(bot, s, nx, quien) {
     const ok = TN.botOk(bot, nx.i, nx.level), r = azar(s.seed, "bot", nx.i, quien), at = nx.att === quien;
-    return { ok, ms: TN.botMs(bot, nx.i), c: s.k === "fut" ? Math.floor(r * (at ? 5 : 3)) : (r < (at ? .6 : .55) ? 2 : 3), q: azar(s.seed, "med", nx.i, quien) < .7 ? 1 : 0, bot: true };
+    return { ok, ms: TN.botMs(bot, nx.i), c: s.k === "fut" ? (bot.ap ? botFut(bot, s, nx, quien, r) : Math.floor(r * (at ? 5 : 3))) : (r < (at ? .6 : .55) ? 2 : 3), q: azar(s.seed, "med", nx.i, quien) < .7 ? 1 : 0, bot: true };
   }
   function replay(m, md, now) {
     md = md || {}; const U = [m.a, m.b], s = init(m.rd, U.map(u => ((md[u] || {}).p || {}).d)), hist = []; let avail = m.at, r = null;
@@ -84,7 +97,7 @@
     }
     return Object.assign({ s, hist, i: s.i, avail, nx: null, qi: -1, done: [false, false] }, r || {});
   }
-  const RD = { azar, EQ, dz, EF, conTiempo, TIME, ELEGIR, PAUSA, ANIMA, lado, init, next, qIndex, aplica, lider, deBot, replay, pct: (a, b) => b ? Math.round(100 * a / b) : 0 };
+  const RD = { azar, EQ, dz, EF, conTiempo, TIME, ELEGIR, PAUSA, ANIMA, lado, init, next, qIndex, aplica, lider, deBot, sabe, replay, pct: (a, b) => b ? Math.round(100 * a / b) : 0 };
 
   /* ===== Atletismo contra tres corredores: 10 tramos; acertar es una zancada; en menos de 3 s, turbo ===== */
   const CR = {

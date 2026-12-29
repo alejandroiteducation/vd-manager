@@ -1,17 +1,16 @@
 # VD Manager · Pruebas pendientes
-*28/12/2026, 19:00 · v0.46-b3 (sello 2eb770d) · Aquí solo queda lo que falta. Lo que ya ha pasado Claude está en el §5.*
+*28/12/2026 · v0.46-b4 · Aquí solo queda lo que falta. Lo que ya ha pasado Claude está en el §5.*
 
 **[Tú]** lo prueba Alejandro: necesita un móvil de verdad, oído, la clase o sus cuentas. **[Claude]** lo pasa Claude con la app publicada, en los navegadores de Alejandro. Si algo falla, se apunta el número.
 
 ## 1. Nada más publicar [Claude, con las cuentas de Alejandro]
-La contraseña de `prueba7x` la escribe siempre Alejandro. Todo con «PRUEBA» en el nombre, y se borra al acabar.
-1. Pie: «v0.46-b3 · 2eb770d» en los tres navegadores.
-2. ⚽ Fútbol, 2 minutos, con dos alumnos: goles, robo, tarjeta con VAR, última pregunta y final en dos pantallas.
-3. 🎾 Partido con dos alumnos: los dos ven el mismo golpe y el marcador cambia al acabar.
-4. ⚽ Tanda de penaltis con dos alumnos, y 🏀 de 2 minutos.
-5. 🔗 Deberes de ⚽ y de 🎾, sin cuenta.
-6. Una liga guardada de antes: se abre y conserva los puntos.
-7. De antes: robar dinero en 📰 con dos alumnos con cuenta, Don Trampas, y «Siguiente» al acabar una subetapa.
+La contraseña de `prueba7x` la escribe siempre Alejandro. Todo con «PRUEBA» en el nombre.
+1. Pie «v0.46-b4» con su sello en los tres navegadores.
+2. 🏀 y ⚽, 2 minutos, con dos alumnos: piel y pelo elegidos en la sala, «Has acertado / Has fallado», final y ficha de un alumno al tocarlo.
+3. Tanda en ▶ Solo tirando siempre al centro, dos veces: avisa y para más.
+4. Con `prueba7x` abierto en un navegador: robar dinero en 📰 con dos alumnos con cuenta, Don Trampas, y «Siguiente» al acabar una subetapa. (El 28/12 no se pudo: no estaba abierta en ninguno.)
+
+**Tus siete puntos [Tú]:** en la clase o en casa, que estén como los querías. Sobre todo: ¿aprende la máquina de los penaltis demasiado o demasiado poco? Se cambia en un solo número.
 
 ## 2. Juegos nuevos [Tú]
 **⚽ Fútbol y tanda de penaltis**
@@ -26,7 +25,7 @@ La contraseña de `prueba7x` la escribe siempre Alejandro. Todo con «PRUEBA» e
 - Deberes y ▶ Solo: chica o chico, partido entero y final.
 
 **🏀 Baloncesto**
-- En la sala: «¿Con quién juegas?», chica o chico, con tus colores.
+- En la sala: «¿Con quién juegas?», chica o chico, piel y pelo.
 - 3 seguidas: «Mano caliente» en naranja; al fallar se quita.
 - «Sobre la bocina»: cronómetro, bocina, +3 y vítores.
 - Proyector, desde el fondo de la clase: clasificación, jugada, avisos y tapón a toda pantalla.
@@ -53,7 +52,15 @@ La contraseña de `prueba7x` la escribe siempre Alejandro. Todo con «PRUEBA» e
 ## 4. Estonio
 Que alguien nativo lea los textos nuevos: `i18n/s46.js` (🏀), `s46g.js` (⚽) y `s46q.js` (secuencia y final).
 
-## 5. Ya pasado por Claude (28/12, v0.46-b3)
+## 5. Ya pasado por Claude
+**v0.46-b4:** automáticas, en `pruebas/resultados/ci-rapidas-0.46-b4.txt` y `ci-completas-0.46-b4.txt`. Prueba nueva: `test-48-demo.py`. Mirado en Chrome, modo demo: selector de piel y pelo, cartel durante la jugada, final, ficha, tabla e historial, en claro y oscuro, ES, ET y EN, 360, 390 y 1366 px.
+
+**v0.46-b3 publicada, con Firebase real (28/12, 20:45–21:30), en los tres navegadores:**
+- Pie «v0.46-b3 · 2eb770d» · ⚽ de 3 minutos, 🏀 de 3 minutos, 🎾 y tanda (con muerte súbita), con dos alumnos: los dos ven la misma jugada, el marcador cambia al acabar, podio o ganador y segunda pantalla · 🔗 deberes de ⚽ y de 🎾 sin cuenta: hechos, 75 % en el móvil y en el panel · sin errores de JavaScript.
+- Ligas guardadas: las dos se abren; no tienen participantes, así que no hay puntos que comprobar.
+- Salió: una jugada se quedaba parada si la ventana estaba tapada · el final podía contar un acierto menos que el informe si el tiempo se acababa con una jugada a medias · en la tanda, el dibujo del final no era tu jugador · la pizarra no decía en grande quién ganaba la tanda. Todo, arreglado en la b4.
+
+**v0.46-b3, antes de publicarla:**
 - **Automáticas:** 80 rápidas y 24 completas (juegos e Historia), en verde la última vez. `pruebas/resultados/ci-rapidas-0.46-b3.txt` y `ci-completas-0.46-b3.txt` dicen con qué sello y qué falló antes.
 - **Pruebas nuevas:** ⚽ sin pantalla y en clase, 🎾, secuencia, juegos dirigidos, finales, deberes, y una por arreglo (63 a 73, 75 y 76).
 - **Mirado en Chrome, modo demo:** los doce juegos de principio a fin · claro y oscuro · ES, ET y EN · sin animaciones · 360, 390, 1366 y 1920 px · pausa y recarga en ⚽ y 🏀 · sin conexión en ⚽, 🎾 y 🏃 · 👤 con ⚽ y tanda · Equipos, Liga (🏃), 🛸 y 🧟 dirigidos.

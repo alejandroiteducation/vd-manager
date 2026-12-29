@@ -53,7 +53,7 @@ const es = {
   vqTrue: "Verdadero", vqFalse: "Falso", vqCheck: "Comprobar", vqClear: "Empezar de nuevo", vqListen: "Escuchar", vqSlow: "Más despacio", vqModel: "Escuchar el modelo",
   vqTypeHere: "Escribe aquí", vqGiven: "Tu respuesta: {s}", vqRight: "¡Correcto!", vqWrong: "No es correcto", vqSol: "Respuesta: {s}",
   vqTildeWarn: "Ojo con la tilde", vqTildeBad: "Solo te falta la tilde", vqTapWords: "Toca las fichas en orden", vqTapLetters: "Toca las letras en orden",
-  vqMatchHelp: "Toca una de la izquierda y luego su pareja", vqWriteFirst: "Escribe la respuesta", vqPlaceAll: "Coloca todas las fichas",
+  vqMatchHelp: "Toca una y luego su pareja, empezando por el lado que quieras", vqWriteFirst: "Escribe la respuesta", vqPlaceAll: "Coloca todas las fichas",
   vqMic: "Hablar", vqMicListen: "Te escucho…", vqMicTries: "Tienes 3 intentos", vqMicAgain: "He oído «{w}». Otra vez ({n})", vqHeard: "He oído: «{w}»",
   vqMicAllow: "Permite el micrófono para hablar", vqMicNotHeard: "No te he oído. Prueba otra vez", vqMicNo: "Este navegador no reconoce la voz: márcalo tú.",
   vqManual: "Márcalo tú:", vqSaidOk: "Lo ha dicho bien", vqSaidBad: "No"
@@ -107,7 +107,7 @@ const et = {
   vqTrue: "Õige", vqFalse: "Vale", vqCheck: "Kontrolli", vqClear: "Alusta uuesti", vqListen: "Kuula", vqSlow: "Aeglasemalt", vqModel: "Kuula näidist",
   vqTypeHere: "Kirjuta siia", vqGiven: "Sinu vastus: {s}", vqRight: "Õige!", vqWrong: "Pole õige", vqSol: "Vastus: {s}",
   vqTildeWarn: "Pane tähele rõhumärki", vqTildeBad: "Puudub ainult rõhumärk", vqTapWords: "Puuduta kaarte õiges järjekorras", vqTapLetters: "Puuduta tähti õiges järjekorras",
-  vqMatchHelp: "Puuduta vasakult ja siis selle paarilist", vqWriteFirst: "Kirjuta vastus", vqPlaceAll: "Pane kõik kaardid paika",
+  vqMatchHelp: "Puuduta üht ja siis selle paarilist, alusta kummalt poolt tahad", vqWriteFirst: "Kirjuta vastus", vqPlaceAll: "Pane kõik kaardid paika",
   vqMic: "Räägi", vqMicListen: "Kuulan…", vqMicTries: "Sul on 3 katset", vqMicAgain: "Kuulsin «{w}». Uuesti ({n})", vqHeard: "Kuulsin: «{w}»",
   vqMicAllow: "Luba mikrofon, et rääkida", vqMicNotHeard: "Ma ei kuulnud. Proovi uuesti", vqMicNo: "See brauser ei tunne kõnet ära: märgi ise.",
   vqManual: "Märgi ise:", vqSaidOk: "Ütles õigesti", vqSaidBad: "Ei"

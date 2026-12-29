@@ -108,6 +108,7 @@ runb "v0.45-b2 · cajas y robos en El mercado, Atletismo, Invasión y Zombis, �
 runb "v0.45-b2.2 · «← Volver» y «✕ Terminar» en todo lo que se abre con un enlace (profesor, alumno con cuenta y sin cuenta), y ninguna pregunta de tildes en los juegos (escritorio + móvil)" "$PY" test-45b22-demo.py all
 runb "v0.46 · 🏀 Baloncesto: jugadas, ataques, bocina, recarga, sin imágenes, podio, ▶ Solo, deberes, «Libre elección» y 👤 contra la máquina (escritorio + móvil)" "$PY" test-46-demo.py all
 runb "v0.46-b3 · ⚽ Fútbol en clase, 🎾 a pantalla entera, secuencia pregunta → respuesta → jugada en todos los juegos, dirigidos, finales en dos pantallas y deberes (escritorio + móvil)" "$PY" test-47-demo.py all
+runb "v0.46-b4 · piel y pelo a elegir, Relaciona, penaltis que aprenden, 🏀 nítido y sin balones parados, ✔/✘ en la jugada y final como Blooket y Formative (escritorio + móvil)" "$PY" test-48-demo.py all
 runb "v0.46 · arreglos 63 a 73, 75 y 76, uno a uno" "$PY" test-arreglos46-demo.py
 runb "v0.43-b2 · Historia: motor con las etapas de verdad, escribir, «También se dice», arrastrar, dos voces, sonido, globos, jefes jugados, datos por pregunta y 🔁 Actualizar con un alumno a medias; lo grabado, con las reglas de verdad (1366×768, 390×844 y 360×640)" "$PY" test-43b2-demo.py
 runb "v0.43-b1.2 · un toque en la Historia, «Ordenar por» en las nueve secciones, ✎ Corregir (n) en 🛡 y fallos 20–24; lo grabado, con las reglas de verdad (escritorio + móvil)" "$PY" test-b12-demo.py

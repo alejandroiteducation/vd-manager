@@ -67,6 +67,7 @@
   const LETRA = "Bungee, Impact, 'Arial Black', sans-serif";
 
   const imgs = Object.create(null);
+  let CAL = 1;                                      // calidad: 1, 0,75 o 0,55; baja sola si el aparato no puede
   const hojas = new Map();                          // hojas ya coloreadas (solo las últimas)
   const lim = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   const mez = function (a, b, u) { return a + (b - a) * u; };
@@ -143,7 +144,7 @@
       if (dif) h = mx === r ? ((g - b) / dif + 6) % 6 * 60 : mx === g ? ((b - r) / dif + 2) * 60 : ((r - g) / dif + 4) * 60;
       if (sat > 0.27 && h >= 268 && h <= 345) pon(i, c1, mx / 250);
       else if (sat > 0.27 && h >= 150 && h <= 215) pon(i, c2, mx / 250);
-      else if (sat > 0.33 && mx > 40 && (h <= 50 || h >= 352)) pon(i, cp, Math.pow((r * 0.35 + g * 0.5 + b * 0.15) / 160, 1.1));
+      else if (sat > 0.33 && mx > 40 && (h <= 50 || h >= 352)) pon(i, cp, Math.pow((r * 0.35 + g * 0.5 + b * 0.15) / 142, 1.05));
       else if (sat < 0.27 && mx < 232) {              // gris: pelo (arriba) o zapatillas (abajo, no se tocan)
         const y = (i / 4 / c.width | 0) / c.height;
         if (y < 0.47) pon(i, ch, (r + g + b) / 3 / 138);
@@ -188,7 +189,7 @@
     const quieto = function () { return !!(op.quieto && op.quieto()); };
     const son = function (k) { if (op.son) op.son(k); };
     const txt = function (k, def) { const v = op.t ? op.t(k) : ""; return v && v !== k ? String(v) : def; };
-    let ancha = false, tam = [0, 0], vista = [0, 1024];           // pantalla apaisada; trozo del mundo que se ve a lo ancho
+    let ancha = false, tam = [0, 0], vista = [0, 1024], U = 1;      // U: lo que mide en este lienzo un «píxel» de los temblores de cámara           // pantalla apaisada; trozo del mundo que se ve a lo ancho
     let yo = null, raf = 0, acaba = null, muerta = false;
 
     // carteles: dos capas de texto (borde detrás, relleno delante)
@@ -209,14 +210,14 @@
     });
     const nombre = document.createElement("div");
     nombre.style.cssText = "position:absolute;left:0;right:0;bottom:2.5%;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 0 #0A1020,0 0 6px #0A1020;font-family:" + LETRA;
-    cv.style.cssText = "display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:manipulation";
+    cv.style.cssText = "display:block;width:100%;height:100%;touch-action:manipulation";
     el.replaceChildren(cv, rotulo.caja, puntos.caja, cuenta.caja, sub.caja, etis[0], etis[1], nombre);
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
     el.style.overflow = "hidden";
 
     function mide() {
-      const w = el.clientWidth || 390, h = el.clientHeight || 844, px = w < 700 ? 2 : w <= 1500 ? 3 : 4;
-      const a = Math.max(1, Math.round(w / px)), b = Math.max(1, Math.round(h / px));
+      const w = el.clientWidth || 390, h = el.clientHeight || 844, q = Math.min(window.devicePixelRatio || 1, 1.6, 1500 / Math.max(w, h, 1)) * CAL;      // nítido, como el ⚽
+      const a = Math.max(1, Math.round(w * q)), b = Math.max(1, Math.round(h * q)); U = q * (w < 700 ? 2 : w <= 1500 ? 3 : 4);
       if (cv.width !== a) cv.width = a;
       if (cv.height !== b) cv.height = b;
       if (w === tam[0] && h === tam[1] && ancha === (w > h * 1.05 && !!imgs["pabellon-horizontal"])) return;
@@ -234,7 +235,7 @@
       const k = ancha ? Math.max(cv.height / M.alto * zoom, cv.height / (AP.y1 - AP.y0)) : Math.max(cv.height / M.alto * zoom, cv.width / M.ancho);   // en huecos casi cuadrados basta con llenar el ancho: así no se cortan los pies
       const media = cv.height / 2 / k, y0 = ancha ? AP.y0 : 0, y1 = ancha ? AP.y1 : M.alto;
       y = lim(y, y0 + media, y1 - media); vista = [M.centro - cv.width / 2 / k - 8, M.centro + cv.width / 2 / k + 8];
-      g.setTransform(k, 0, 0, k, Math.round(cv.width / 2 - M.centro * k + tx), Math.round(cv.height / 2 - y * k + ty));
+      g.setTransform(k, 0, 0, k, cv.width / 2 - M.centro * k + tx * U, cv.height / 2 - y * k + ty * U);
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
     }
     function fondo(fiesta, t) {
@@ -827,7 +828,7 @@
     }
 
     // --- fallo: empieza como un triple y se tuerce. Cinco finales según «azar» ---
-    // 0 se va fuera · 1 rebota en el tablero hacia la cámara · 2 da vueltas al aro · 3 se queda encajado · 4 se le escapa y le cae en la cabeza
+    // 0 se va fuera · 1 rebota en el tablero hacia la cámara · 2 da vueltas al aro · 3 da en el aro, sube y se sale · 4 se le escapa y le cae en la cabeza
     function finalDe(j) { const a = Number(j.azar); return lim(Math.floor((isFinite(a) ? a : 0) * 5), 0, 4); }
     function pasaPor(y) {                             // segundo en que el tiro, ya bajando, pasa por la altura «y»
       const K = M.triple, T = TIPOS.triple, a = Math.sqrt(saleTriple() - K.cima), b = Math.sqrt(M.aro.y - K.cima);
@@ -844,8 +845,8 @@
       const quien = j.yo || yo, K = M.triple, e = K.alto / 723, d0 = K.alto * 0.145, sale = saleTriple(), piso = 962 - M.balonAro / 2;
       if (!fijo && t < corte) { pintaTiro({ tipo: "triple", yo: quien, fuego: j.fuego, desvio: v === 0 ? 150 : 0 }, t, false); cuenta.caja.style.opacity = 0; return; }
       mide();
-      const w = t - corte, choca = v === 1 && !fijo ? Math.exp(-w * 8) : 0;
-      const ck = v === 4 ? 0 : 1, dy = choca * 7 * Math.cos(w * 55);
+      const w = t - corte, choca = v === 1 && !fijo ? Math.exp(-w * 8) : 0, toca = v === 3 && !fijo ? Math.exp(-w * 9) : 0;
+      const ck = v === 4 ? 0 : 1, dy = (choca * 7 + toca * 5) * Math.cos(w * 55);
       camara(mez(K.cam0[0], K.cam1[0], ck), mez(K.cam0[1], K.cam1[1], ck), 0, choca > 0.1 ? Math.round(4 * choca * (Math.floor(t * 30) % 2 ? 1 : -1)) : 0);
       fondo(0, t); canasta(dy);
       let x = M.centro, y = 0, d = M.balonAro, donde = "detras", giro = -t * 16;
@@ -859,16 +860,16 @@
         const q = lim(w / 0.95, 0, 1), a = -Math.PI / 2 + 2.5 * Math.PI * (2 * q - q * q) + (w > 0.95 ? 0.16 * Math.sin((w - 0.95) * 31) : 0), z = w - 1.15;
         if (z < 0) { x = M.centro + 44 * Math.cos(a); y = M.aro.y - 13 + 13 * Math.sin(a); donde = Math.sin(a) > 0 ? "delante" : "detras"; }
         else { x = M.centro + 44 + 190 * z; y = caeYBota(t, corte + 1.15, M.aro.y - 13, piso, 40, 5200, 0.55); donde = "delante"; }
-      } else if (v === 3) { y = 645 + 5 * Math.sin(w * 60) * Math.exp(-w * 4); giro = -corte * 16; }
+      } else if (v === 3) { x = M.centro + 175 * w; y = caeYBota(t, corte, 645, piso, -640, 2700, 0.55); donde = "delante"; giro = -corte * 16 + w * 13; }      // antes se quedaba parado en el aro
       else {                                          // sube, le cae en la cabeza y se va botando
         const vs = (corte - B.salto) / (B.cae - B.salto), y0 = K.pies - 4 * K.alto * 0.13 * vs * (1 - vs) - (980 - F.prepara.mano[1]) * e - d0 * 0.12, y1 = K.pies - K.alto - d0 * 0.42, D = CABEZA - corte, G = 2800;
         const xT = M.centro - (F.suelta.mano[0] - F.suelta.eje) * e, z = t - CABEZA; d = d0; donde = "encima";
         if (z < 0) { x = mez(M.centro - 6, xT, w / D); y = y0 + ((y1 - y0) / D - G * D / 2) * w + G * w * w / 2; }
         else { x = xT + 270 * z; y = caeYBota(t, CABEZA, y1, K.pies - d0 * 0.45, -430, G, 0.6); giro = t * 16; }
       }
-      if (fijo) donde = v === 3 ? "detras" : "";
+      if (fijo) donde = "";
       if (donde === "detras") bola(j, t, x, y, d, giro, fijo);
-      red(dy, -1, v === 2 && !fijo ? 0.25 : choca * 0.6, t); frenteAro(dy);
+      red(dy, -1, v === 2 && !fijo ? 0.25 : Math.max(choca, toca) * 0.6, t); frenteAro(dy);
       if (choca > 0.05) { g.globalAlpha = choca; g.strokeStyle = "#FFFFFF"; g.lineWidth = 9; g.strokeRect(398, 560 + dy, 227, 127); g.globalAlpha = 1; }
       if (donde === "delante") bola(j, t, x, y, d, giro, fijo);
       // jugador: igual que en el triple
@@ -1280,14 +1281,14 @@
         const corta = T.saltable !== false, sonidos = j.tipo === "fallo" ? [[0.32, "tiro"], [cuandoFalla(j), "fallo"], [cuandoFalla(j) + 0.08, "uuuh"]] : conTiro(j) ? T.conTiro : T.sonidos;
         [0, 0.2, 0.4, 0.6, 0.8, 0.99].forEach(function (k) { pinta(j, T.dura * k, false); });   // colorea antes las hojas que va a usar: así no da tirones
         pinta(j, 0, false); sinLetras(); rastro.length = 0;
-        let t0 = 0, n = 0;
+        let t0 = 0, n = 0, nf = 0; const guarda = setTimeout(function () { if (acaba === mia) acaba(); }, T.dura * 1000 * lento + 2500);      // con la ventana tapada el navegador no pinta: que no se quede ahí
         const tecla = function (ev) {
           if (ev.code !== "Space" || ev.repeat || (ev.target.closest && ev.target.closest("button,input,textarea,select"))) return;
           ev.preventDefault(); toque();
         };
         const toque = function () { if (acaba) acaba(); };
-        acaba = function () {                         // termina, se salte o no
-          para(); el.removeEventListener("pointerdown", toque); document.removeEventListener("keydown", tecla); acaba = null;
+        const mia = acaba = function () {             // termina, se salte o no
+          clearTimeout(guarda); para(); el.removeEventListener("pointerdown", toque); document.removeEventListener("keydown", tecla); acaba = null;
           if (!muerta) pinta(j, T.dura, true);
           ok();
         };
@@ -1299,7 +1300,7 @@
           const t = (ms - t0) / 1000 / lento;
           if (sq) { if (t >= (corta ? 0.9 / lento : T.dura)) { acaba(); return; } }
           else {
-            if (t >= T.dura) { acaba(); return; }
+            nf++; if (t >= T.dura) { const m = (ms - t0) / nf; if (m > 27 && m < 400 && CAL > 0.56) CAL = CAL > 0.9 ? 0.75 : 0.55; acaba(); return; }
             pinta(j, t, false);
             while (n < sonidos.length && t >= sonidos[n][0]) son(sonidos[n++][1]);
           }

@@ -73,10 +73,12 @@ window.JUGADAS = (function () {
     const grande = () => { if (scrollY > 0) window.scrollTo(0, 0); tapa(); cine = true; scr.classList.add("cine"); }, chica = () => { cine = false; scr.classList.remove("cine"); };
     /* baja y colorea lo que hace falta mientras se lee la respuesta (⚽); con 7 s sin conseguirlo, la jugada va escrita */
     const lista = j => { if (!e || !e.prepara) return Promise.resolve(true); if (!T || T.j !== j) T = { j, p: e.prepara(j).then(x => !!x, x => { console.warn("jugadas", x); return false; }) }; return Promise.race([T.p, espera(7000).then(() => false)]); };
-    async function cinema(j, fijo) {
-      if (!sigue()) return; grande(); let hecho = false; const salta = () => { if (e && e.salta) e.salta(); }, tecla = x => { if ((x.key === " " || x.key === "Enter") && !x.repeat) { x.preventDefault(); salta(); } };
+    /* bien: si la respuesta era correcta. Se ve durante toda la jugada: un acierto puede acabar en robo o tapón, y no debe parecer un fallo (Alejandro, 28/12) */
+    const veo = (j, bien) => { sc.querySelectorAll(".jgveo").forEach(x => x.remove()); if (bien != null) sc.insertAdjacentHTML("beforeend", `<div class="jgveo${bien ? "" : " mal"}">${bien ? "✔" : "✘"} ${esc(t(!bien ? "sqFallaste" : j.recibo || (j.pts || 0) < 0 ? "sqAciertaPero" : "sqAcertaste"))}</div>`); };
+    async function cinema(j, fijo, bien) {
+      if (!sigue()) return; grande(); veo(j, bien); let hecho = false; const salta = () => { if (e && e.salta) e.salta(); }, tecla = x => { if ((x.key === " " || x.key === "Enter") && !x.repeat) { x.preventDefault(); salta(); } };
       try { if (e && await lista(j) && sigue()) { if (!fijo) { if (saltos++ < 3) sc.insertAdjacentHTML("beforeend", `<div class="jgsal">${esc(t("jdSalta"))}</div>`); if (e.salta) { sc.addEventListener("click", salta); document.addEventListener("keydown", tecla); } } hecho = true; await e.hace(j); } } catch (x) { console.error(x); }
-      sc.removeEventListener("click", salta); document.removeEventListener("keydown", tecla); if (!hecho && sigue()) await escrita(j); revela(); chica(); sc.querySelectorAll(".jgsal").forEach(x => x.remove());
+      sc.removeEventListener("click", salta); document.removeEventListener("keydown", tecla); if (!hecho && sigue()) await escrita(j); revela(); chica(); sc.querySelectorAll(".jgsal,.jgveo").forEach(x => x.remove());
     }
     /* sin imágenes (o si no se han podido bajar): la jugada, escrita */
     async function escrita(j) {
@@ -94,20 +96,20 @@ window.JUGADAS = (function () {
     /* ---------- 🏀: si aciertas, una jugada; si fallas, el fallo ---------- */
     async function acierta(ult, racha) {
       const at = P.jg.p.shift(), c = { azar: Math.random(), yo, fuego: racha >= RACHA }; P.jg.at = B().now();
-      if (at) { D.sufre(at, A); X.saveMe(); return cinema(Object.assign(c, { tipo: at.k, recibo: true, pts: 0, otro: look({ uid: at.u, name: at.n }) })); }
+      if (at) { D.sufre(at, A); X.saveMe(); return cinema(Object.assign(c, { tipo: at.k, recibo: true, pts: 0, otro: look({ uid: at.u, name: at.n }) }), false, true); }
       const L = otros(), tp = ult ? 0 : tocaTapon(), k = ult ? "bocina" : tp ? "tapon" : D.sortea({ fuego: c.fuego, otros: L.length, max: L.length ? L[0].score || 0 : 0, antes: (P.jg.u || {}).k }); if (tp) P.jg.tp = tp;
       let r = await D.juega(k, A); if (!sigue()) return; if (!r) r = { pts: 0 };
       P.jg.u = { n: ++P.jg.n, k, p: r.pts || 0, o: r.otro ? r.otro.uid : null, z: c.azar, f: c.fuego ? 1 : 0, at: B().now() }; X.saveMe(); X.hud();
-      return cinema(Object.assign(c, { tipo: k, pts: r.pts || 0, otro: look(r.otro) }));
+      return cinema(Object.assign(c, { tipo: k, pts: r.pts || 0, otro: look(r.otro) }), false, true);
     }
-    async function falla() { P.jg.at = B().now(); X.saveMe(); await cinema({ tipo: "fallo", pts: 0, yo, azar: Math.random() }, true); }
+    async function falla() { P.jg.at = B().now(); X.saveMe(); await cinema({ tipo: "fallo", pts: 0, yo, azar: Math.random() }, true, false); }
     /* ---------- ⚽: lo decide D.plan al contestar, también al fallar; los puntos y los avisos, al empezar la jugada ---------- */
     let pl = null;
     async function turno(ok) {
       const p = pl; pl = null; if (!p) return; let o = p.otro || null; P.jg.at = B().now(); if (p.cofre) { o = await cofre(p.cofre, "roba"); if (!sigue()) return; }
       const L = D.aplica(p, o, A, P.jg).map((x, i) => i || p.cofre ? Object.assign(x, { yo, azar: p.azar, otro: look(x.otro) || D.nadie(yo) }) : Object.assign(p.j, x, { yo, azar: p.azar, otro: look(x.otro) || p.j.otro }));
       if (ok) P.jg.u = { n: ++P.jg.n, k: L[0].tipo, p: L[0].pts || 0, o: o ? o.uid : null, z: p.azar, f: p.fuego ? 1 : 0, at: B().now(), c: L[0].caso || null, r: L[0].robo != null ? L[0].robo : null };
-      X.saveMe(); X.hud(); for (let i = 0; i < L.length && sigue(); i++) await cinema(L[i], !ok && L[i].tipo !== "var");      // las malas de un fallo no se saltan
+      X.saveMe(); X.hud(); for (let i = 0; i < L.length && sigue(); i++) await cinema(L[i], !ok && L[i].tipo !== "var", ok);      // las malas de un fallo no se saltan
     }
     const acaba = () => { P.jg.fb = 1; P.jg.at = B().now(); P.over = true; X.saveMe(); X.waitMsg(D.ico + " " + t("jdFin"), t("waitResults")); }; let ult = false;
 

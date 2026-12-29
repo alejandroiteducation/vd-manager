@@ -2857,26 +2857,29 @@ window.VDGame = function (V) {
     if (H.ended === g.id) return; if (g.rd && !AV() && arWait) return; const JV = JGS(g); if (JG(g) && !JV && ((jgWait && !JGS._av) || (arWait && !ARV))) return; H.ended = g.id;
     const el = $("hBody"), D = resultsData(g), race = g.rit === "race";
     const scoreTxt = p => g.gm === "mercado" ? mkTxt(p) : race ? (p.fin ? "✔ " + fmt(p.fin - g.startAt) : `${p.prog || 0}/${goalOf(g)}`) : `${p.score || 0} ${t("pts")}`;
+    /* los aciertos salen de las respuestas guardadas, como en el informe: así las dos pantallas dicen lo mismo, también si se corta la partida con una jugada a medias */
+    const REP = repOf(g, D), CU = {}, SU = REP.gx ? INFL.construir(REP.gx) : null; if (SU) SU.a.forEach(a => { if (a.tot || a.nr) CU[a.uid] = a; });
+    const cuenta = p => { const a = CU[p.uid], c = a ? a.c : p.cor || 0, w = a ? a.w : p.wr || 0; return { c, w, p: a ? a.pct : INFL.pct(c, c + w) }; };
     let main = "", pod = "", SQ = "";      // v0.46: pantalla 1, el podio solo; pantalla 2, el % de la clase y lo demás. SQ: la 1 de ⚽ 🏀 y la tanda (js/sec-jugadas.js); pod: la de los demás (js/secuencia.js)
     if (g.rd && window.SECJ && AV()) [SQ, main] = rdFinal(g);
     else if (g.mod === "duel" || g.mod === "ko") { pod = duelPod(g); main = duelResults(g); }
     else if (g.mod === "teams") {
       const tr = teamRank(g);
       pod = `<h1>${tr.length ? "🏆 " + esc(t("sqGana", { name: TEAM_COL[tr[0].i][1] + " " + teamName(tr[0].i) })) : ""}</h1>` + podium(tr.map(x => ({ name: TEAM_COL[x.i][1] + " " + teamName(x.i), sub: `${x.avg} ${t("ptsAvg")}` }))); main =
-        tr.map((x, i) => `<div class="card2"><h3 style="color:${TEAM_COL[x.i][0]}">${i + 1}.º ${TEAM_COL[x.i][1]} ${esc(teamName(x.i))} · ${x.avg} ${esc(t("ptsAvg"))}</h3>${rankTable(g, rankOf(g, x.mem), scoreTxt)}</div>`).join("");
+        tr.map((x, i) => `<div class="card2"><h3 style="color:${TEAM_COL[x.i][0]}">${i + 1}.º ${TEAM_COL[x.i][1]} ${esc(teamName(x.i))} · ${x.avg} ${esc(t("ptsAvg"))}</h3>${rankTable(g, rankOf(g, x.mem), scoreTxt, false, cuenta)}</div>`).join("");
     } else if (g.mod === "boss") {
       const win = g.boss.res === "win" || bossHP(g) <= 0, mvp = [...D.list].sort((a, b) => (b.dmg || 0) - (a.dmg || 0))[0];
       pod = `<div class="bossend ${win ? "win" : "lose"}"><div style="font-size:90px">${win ? "🏆" : esc(g.boss.emo)}</div><h1>${esc(win ? t("bossWinT", { name: g.boss.name }) : t("bossLoseT", { name: g.boss.name }))}</h1>
-        ${bossBarsHTML(g, true)}${mvp && mvp.dmg ? `<p style="font-size:var(--t24)">⭐ ${esc(t("mvp", { name: mvp.name, n: mvp.dmg }))}</p>` : ""}</div>`; main = rankTable(g, D.list, scoreTxt, true);
+        ${bossBarsHTML(g, true)}${mvp && mvp.dmg ? `<p style="font-size:var(--t24)">⭐ ${esc(t("mvp", { name: mvp.name, n: mvp.dmg }))}</p>` : ""}</div>`; main = rankTable(g, D.list, scoreTxt, true, cuenta);
       if (win) { confetti(); if (g.sfx) sfx("win"); }
-    } else if (JV) { SQ = JV.final(ARX, g, D); main = SECJ.clase(D.list.map(p => ({ name: p.name, av: p.av ? avImg(p.av) : "", c: p.cor || 0, w: p.wr || 0, pts: p.score || 0 }))); }
-    else { pod = (D.list.length ? `<h1>🏆 ${esc(t("sqGana", { name: D.list[0].name }))}</h1>` : "") + podium(D.list.map(p => ({ name: p.name, sub: scoreTxt(p) }))); main = rankTable(g, D.list, scoreTxt); }
-    if (!SQ) { const F = g.mod === "duel" || g.mod === "ko" ? duelRows(g).reduce((a, x) => { a[x.ok ? 0 : 1]++; return a; }, [0, 0]) : D.list.reduce((a, p) => [a[0] + (p.cor || 0), a[1] + (p.wr || 0)], [0, 0]); main = SEQ.anillo({ ok: F[0], mal: F[1], alumnos: D.list.length, tit: t("sqClase") }) + main; }
+    } else if (JV) { SQ = JV.final(ARX, g, D); main = SECJ.clase(D.list.map(p => Object.assign({ name: p.name, av: p.av ? avImg(p.av) : "", pts: p.score || 0, uid: p.uid }, cuenta(p))), false, SU && SU.clase.pct); }
+    else { pod = (D.list.length ? `<h1>🏆 ${esc(t("sqGana", { name: D.list[0].name }))}</h1>` : "") + podium(D.list.map(p => ({ name: p.name, sub: scoreTxt(p) }))); main = rankTable(g, D.list, scoreTxt, false, cuenta); }
+    if (!SQ) { const F = g.mod === "duel" || g.mod === "ko" ? duelRows(g).reduce((a, x) => { a[x.ok ? 0 : 1]++; return a; }, [0, 0]) : D.list.reduce((a, p) => { const x = cuenta(p); return [a[0] + x.c, a[1] + x.w]; }, [0, 0]); main = SEQ.anillo({ p: SU ? SU.clase.pct : null, ok: F[0], mal: F[1], alumnos: D.list.length, tit: t("sqClase") }) + main; }
     const grid = (g.rit === "dir" || g.rit === "race") && g.mod !== "duel" && g.mod !== "ko";
     const HT = `<div class="card"><div class="row"><h2 style="margin:0">🏁 ${esc(t("results"))} · ${esc(gTitle(g))}</h2><span class="sp"></span>
         ${SQ ? `<button class="btn small" data-jq="1">🏆 ${esc(t("jqPodio"))}</button>` : `<button class="btn small" id="rsVuelve">🏆 ${esc(t("sqPodio"))}</button>`}<button class="btn small acc" id="rInf">📊 ${esc(t("infVer"))}</button><button class="btn small" id="rCopy">📋 ${esc(t("copy"))}</button><button class="btn small" id="rCsv">⬇ CSV</button></div>
       <div class="row"><button class="btn acc" id="rAgain">🔁 ${esc(t("playAgain"))}</button><button class="btn" id="rNew">⚙ ${esc(t("newGame"))}</button><span class="sp"></span><button class="btn" id="rLobby">🚪 ${esc(t("toVestibule"))}</button></div></div>
-      <div class="card">${main}</div>
+      <div class="card">${main}${noTabla(g) ? "" : `<div class="row sqpie"><span class="muted">${esc(t("infTocaAlumno"))}</span><span class="sp"></span><button class="btn small" id="rTab">🔲 ${esc(t("sqTabla"))}</button></div>`}</div>
       ${g.mod === "duel" || g.mod === "ko" ? "" : `<div class="card"><div class="subtabs"><button class="tab on" data-rt="hard">${esc(t("hardest"))}</button>${grid ? `<button class="tab" data-rt="grid">${esc(t("byQuestion"))}</button>` : ""}</div>
         <div id="rt_hard">${D.hard.length ? `<table class="rtab"><tr><th>${esc(t("question"))}</th><th>${esc(t("fails"))}</th><th>%</th><th>${esc(t("wrongAnswers"))}</th><th>${esc(t("whoFailed"))}</th></tr>${D.hard.slice(0, 30).map(x => `<tr><td><b>${esc(x.w)}</b></td><td>${x.fails}/${x.tries}</td><td>${Math.round(100 * x.fails / x.tries)} %</td><td>${ents(x.wrongs).map(([k, v]) => esc(k) + (v > 1 ? " ×" + v : "")).join(", ")}</td><td>${[...x.who].map(esc).join(", ")}</td></tr>`).join("")}</table>` : `<p class="muted">${esc(t("noFailsAll"))}</p>`}</div>
         ${grid ? `<div id="rt_grid" style="display:none">${gridHTML(g, D)}</div>` : ""}</div>`}`;
@@ -2888,7 +2891,8 @@ window.VDGame = function (V) {
     $("rLobby").onclick = () => toVestibule(false);
     $("rCopy").onclick = () => copyText(reportText(g, D));
     $("rCsv").onclick = () => downloadCSV(g, D);
-    const REP = repOf(g, D); $("rInf").onclick = () => openReport(REP.rec, REP.gx, g.id); $("rInf").dataset.g = g.id; if (window.SUG) SUG.marca(g.id);
+    $("rInf").onclick = () => openReport(REP.rec, REP.gx, g.id); $("rInf").dataset.g = g.id; if ($("rTab")) $("rTab").onclick = () => openReport(REP.rec, REP.gx, g.id, false, { tab: "tab" });
+    if (REP.gx) el.querySelectorAll("[data-sqa]").forEach(b => { const ve = () => openReport(REP.rec, REP.gx, g.id, false, { uid: b.dataset.sqa }); b.onclick = ve; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ve(); } }; }); if (window.SUG) SUG.marca(g.id);
     el.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-rt]").forEach(x => x.classList.toggle("on", x === b)); ["hard", "grid"].forEach(k => { const d = $("rt_" + k); if (d) d.style.display = k === b.dataset.rt ? "" : "none"; }); });
     if (JV) JV.monta(ARX, g, D);
     if (!g.saved) saveOutcome(g, D, REP);
@@ -2896,17 +2900,17 @@ window.VDGame = function (V) {
   }
   /* ⚽ Tanda de penaltis: [quién ha ganado, los aciertos de la clase y la clasificación] */
   function rdFinal(g) {
-    const ko = g.mod === "ko", rk = (g.ko || {}).rank || {}, L = AV().clasif(g, R().md).map(x => ({ name: pName(x.uid), c: x.hit, w: x.sh - x.hit, pts: x.pts }));
+    const ko = g.mod === "ko", hay = !ko && ents(g.mt || {}).some(([, m]) => m.w && m.why !== "bye"), rk = (g.ko || {}).rank || {}, L = AV().clasif(g, R().md).map(x => ({ name: pName(x.uid), av: ((R().players || {})[x.uid] || {}).av ? avImg(R().players[x.uid].av) : "", c: x.hit, w: x.sh - x.hit, pts: x.pts }));
     const P = Object.keys(rk).filter(u => rk[u] === 1 || rk[u] === 2 || rk[u] === 3).sort((a, b) => rk[a] - rk[b]), par = () => `<div class="mgrid">${ents(g.mt || {}).filter(([, m]) => m.why !== "bye").map(([id, m]) => matchCard(id, m, g)).join("")}</div>`;      // si se ha terminado antes de tiempo no hay podio: los partidos
-    return [ko && P.length ? podium(P.map(u => ({ name: pName(u), sub: rk[u] + ".º" }))) : par(), SECJ.clase(L, ko) + (ko ? duelResults(g).replace(/^<div id="podium">[\s\S]*?(?=<table)/, "") : AV().tabla(g))];
+    return [ko && P.length ? podium(P.map(u => ({ name: pName(u), sub: rk[u] + ".º" }))) : hay ? `<div class="sqfin">${duelPod(g)}</div>` : par(), SECJ.clase(L, ko) + (hay ? par() : "") + (ko ? duelResults(g).replace(/^<div id="podium">[\s\S]*?(?=<table)/, "") : AV().tabla(g))];
   }
   function podium(arr) {
     const col = (i, cls, medal) => arr[i] ? `<div class="pcol ${cls}"><div class="pname">${esc(arr[i].name)}</div><div class="ppts">${esc(arr[i].sub)}</div><div class="pblock">${medal}</div></div>` : `<div class="pcol ${cls}"></div>`;
     return `<div id="podium">${col(1, "p2", "🥈")}${col(0, "p1", "🥇")}${col(2, "p3", "🥉")}</div>`;
   }
-  function rankTable(g, list, scoreTxt, dmg) {
-    return `<table class="rtab"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(g.rit === "race" ? t("timeProg") : t("pts"))}</th>${dmg ? `<th>💥</th>` : ""}<th>✔</th><th>✘</th><th>%</th><th>🔥</th>${g.mod === "league" ? `<th>📅</th>` : ""}</tr>
-      ${list.map((p, i) => { const n = (p.cor || 0) + (p.wr || 0); return `<tr><td>${i + 1}.º</td><td>${p.av ? avImg(p.av) : ""} ${esc(p.name)}</td><td>${esc(scoreTxt(p))}</td>${dmg ? `<td>${p.dmg || 0}</td>` : ""}<td>${p.cor || 0}</td><td>${p.wr || 0}</td><td style="white-space:nowrap">${SEQ.barra(p.cor || 0, p.wr || 0)}${n ? Math.round(100 * (p.cor || 0) / n) : 0} %</td><td>${p.best || 0}</td>${g.mod === "league" ? `<td>${esc(((g.lg.mem || {})[(g.lk || {})[p.uid]] || {}).n || "—")}</td>` : ""}</tr>`; }).join("")}</table>`;
+  function rankTable(g, list, scoreTxt, dmg, cuenta) {
+    return `<table class="rtab sqrk"><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(g.rit === "race" ? t("timeProg") : t("pts"))}</th>${dmg ? `<th>💥</th>` : ""}<th>%</th><th>✔ / ✘</th><th>🔥</th>${g.mod === "league" ? `<th>📅</th>` : ""}</tr>
+      ${list.map((p, i) => { const x = cuenta(p); return `<tr data-sqa="${esc(p.uid)}" tabindex="0" title="${esc(t("infVerFicha"))}"><td>${i + 1}.º</td><td class="sqal">${p.av ? avImg(p.av) : ""} ${esc(p.name)}</td><td class="sqpt">${esc(scoreTxt(p))}</td>${dmg ? `<td class="sqx">${p.dmg || 0}</td>` : ""}<td>${SEQ.aro(x.p)}</td><td class="sqbt">${SEQ.barra(x.c, x.w)}</td><td class="sqx">${p.best || 0}</td>${g.mod === "league" ? `<td class="sqx">${esc(((g.lg.mem || {})[(g.lk || {})[p.uid]] || {}).n || "—")}</td>` : ""}</tr>`; }).join("")}</table>`;
   }
   function gridHTML(g, D) {
     const cols = g.qs.map((q, k) => ({ k, l: q.lbl || q.t, skip: !!(g.skip && g.skip[k]) }));
@@ -3034,7 +3038,7 @@ window.VDGame = function (V) {
         const k = col[+x.k]; n[k] = (n[k] || 0) + (x.nr ? 0 : 1);
         return x.nr ? { k, nr: true, i: 0 } : { k, g: gDe(g.qs[+x.k], x), ok: !!x.ok, ms: Math.max(0, Math.round(+x.ms || 0)), i: n[k], ...(tildeOf(g.qs[+x.k], x.gv, x.ok) ? { tl: true } : {}) };
       });
-      a[p.uid] = { n: p.name || "?", p: i + 1, s: p.score || 0, r };
+      a[p.uid] = { n: p.name || "?", ...(p.av ? { av: String(p.av) } : {}), p: i + 1, s: p.score || 0, r };
     });
     return { v: 1, tabla: true, rit: g.rit || "", mod: g.mod, gm: g.gm || "", q, a };
   }
@@ -3051,7 +3055,7 @@ window.VDGame = function (V) {
     else if (noTabla(g)) { const rows = duelRows(g), c = rows.filter(x => x.ok).length; rec.sum = { pct: INFL.pct(c, rows.length), c, w: rows.length - c, np: D.list.length, na: rows.length, ms: null }; }
     return { rec, gx };
   }
-  function openReport(rec, gx, id, hist) {
+  function openReport(rec, gx, id, hist, en) {
     if (!window.INF) return;
     const r = rec || {}, duel = r.mod === "duel" || r.mod === "ko";
     let extra = "";
@@ -3061,8 +3065,8 @@ window.VDGame = function (V) {
     if (r.tc != null) extra += `<p class="infextra">á ${esc(t(r.tc ? "b5TcYes" : "b5TcNo"))}</p>`;            // b5
     if (!gx && (r.hard || []).length) extra += `<h3>${esc(t("hardest"))}</h3>${r.hard.map(x => `<div class="muted">${esc(x.w)}: ${x.f}/${x.t}</div>`).join("")}`;
     const text = `${r.title || t("mod_" + r.mod)} · ${new Date(r.at).toLocaleString(V.locale())}\n` + (r.rank || []).map(x => `${x.pos} ${x.n} ${x.s ?? ""}`).join("\n");
-    INF.abrir({ sug: id || "", nav: hist ? id : "", gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
-      title: (MOD_ICO[r.mod] || "🎮") + " " + (r.title || t("mod_" + r.mod)), sub: [new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" }), r.group, (r.banks || []).join(", ")].filter(Boolean).join(" · "),
+    INF.abrir({ en, sug: id || "", nav: hist ? id : "", gx, rec: r.mod === "duel" ? Object.assign({}, r, { rank: [] }) : r, extra, nota: gx ? "" : duel || MG(r.gm) ? "infSinTablaJ" : "infAntigua",
+      title: recTit(r), sub: [new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" }), r.group, (r.banks || []).join(", ")].filter(Boolean).join(" · "),
       file: new Date(r.at || Date.now()).toISOString().slice(0, 10) + "-" + (r.title || r.mod || id || ""), copy: text });
   }
   async function saveOutcome(g, D, REP) {
@@ -3247,11 +3251,13 @@ window.VDGame = function (V) {
   let HIST = {};
   /* v0.42-b1.2: en los Partidos, rank tiene un partido por fila, no un alumno */
   const nAlu = r => { const n = r.mod === "duel" ? new Set((r.rank || []).flatMap(x => String(x.n || "").split(" – "))).size : (r.rank || []).length; return t(n === 1 ? "nPlayer1" : "nPlayers", { n }); };
+  /* v0.46-b4: con el nombre del juego; antes, un ⚽ y un 🏀 se llamaban igual («Todos contra todos») */
+  const recTit = r => r.title ? (MOD_ICO[r.mod] || "🎮") + " " + r.title : gTitle(r);
   function renderHistory(el) {
     const L = juegos();
     el.innerHTML = `<h2>🗂 ${esc(t("historyT"))}</h2><p class="muted" style="font-size:var(--t14)">${esc(t("historyHelp"))}</p>
-      <div class="blist">${L.map(([id, r]) => `<div class="bitem"><div class="bmain" data-hg="${id}"><div class="bname">${esc(MOD_ICO[r.mod] || "🎮")} ${esc(r.title || t("mod_" + r.mod))}</div>
-        <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""} · ${esc(nAlu(r))}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
+      <div class="blist">${L.map(([id, r]) => `<div class="bitem"><div class="bmain" data-hg="${id}"><div class="bname">${esc(recTit(r))}</div>
+        <div class="bmeta">${new Date(r.at).toLocaleString(V.locale(), { dateStyle: "medium", timeStyle: "short" })}${r.group ? ` · <span class="cat">${esc(r.group)}</span>` : ""}${(r.banks || []).length ? " · " + esc(r.banks.join(", ")) : ""} · ${esc(nAlu(r))}${r.sum && r.sum.pct != null ? ` · ✔ ${r.sum.pct} %` : ""}${r.boss ? " · " + (r.boss.win ? "🏆" : "👹") : ""}</div></div>
         <button class="btn icon" data-hdel="${id}" title="${esc(t("delete"))}">🗑</button></div>`).join("") || `<p class="muted">${esc(t("historyEmpty"))}</p>`}</div>`;
     el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => historyView(b.dataset.hg));
     el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => { if (await confirmBox(t("historyDel"), t("delete"))) { const id = b.dataset.hdel; await B.remove(TP("gamesx/" + id)); if (window.SUG) await B.update("", SUG.olvida(id)); await B.remove(TP("games/" + id)); } });     // b4: el detalle se borra con la partida

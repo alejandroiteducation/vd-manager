@@ -494,7 +494,7 @@ Object.assign(I18N.et, {
   qth_tilde: "Puuduta rõhulist täishäälikut (ruleti lausetes vali sõna)", qth_tipo: "Aguda, llana või esdrújula", qth_clasif: "Vii sõna õigesse rühma", qth_intrusa: "Kolm ühte tüüpi ja üks teist",
   qth_huecos: "Kirjuta puuduvad tähed (alati rõhuline)", qth_leer: "Mikrofon (Chrome või Safari)", qth_repetir: "Kuula ja korda mikrofoniga",
   tfTrue: "Õige", tfFalse: "Vale", typeHere: "Kirjuta siia", hintBtn: "Vihje ({n})", hintCost: "vihje kasutamine loeb veana", validate: "Kinnita", pickFirst: "Vali kõigepealt variant.", writeFirst: "Kirjuta oma vastus.",
-  matchHelp: "Puuduta vasakul üht ja siis paremal selle paarilist", tildeTip: "Puuduta rõhumärgiga täishäälikut. Kui seda pole, kinnita ilma märkimata.",
+  matchHelp: "Puuduta üht ja siis selle paarilist, alusta kummalt poolt tahad", tildeTip: "Puuduta rõhumärgiga täishäälikut. Kui seda pole, kinnita ilma märkimata.",
   micGo: "Vajuta ja räägi", micTries: "Sul on 3 katset", micNo: "See brauser ei tunne häält ära. Kasuta Chrome'i või Safarit.", micSkip: "Ei tunne mind ära · jäta vahele", micErr: "Mikrofoni ei saa kasutada.",
   micListen: "Kuulan…", micHeard: "Kuulsin: «{w}»", micAgain: "Kuulsin: «{w}». Proovi uuesti ({n})", micAllow: "⚠ Luba brauseris mikrofon.", micNotHeard: "Ma ei kuulnud hästi. Vajuta ja proovi uuesti.",
   oddWhyT: "Võõras on «{w}» ({ty}); ülejäänud on {m}.", oddWhy: "«{w}» on set «{b}» sõna; ülejäänud on set «{a}» sõnad.", alsoValid: "Kehtib ka",

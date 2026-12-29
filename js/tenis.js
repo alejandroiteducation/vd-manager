@@ -228,7 +228,7 @@
   /* mapa de los niveles que de verdad hay (para avisar al profesor) */
   function levelsIn(qs) { const L = new Set(); qs.forEach(q => { if (!q.xo) L.add(clamp(levelOf(q), 1, 5)); }); return [...L].sort(); }
   /* números al azar para la máquina de un partido */
-  function mkBot(lv) { const n = 600, u = [], v = []; for (let i = 0; i < n; i++) { u.push(Math.floor(Math.random() * 1000)); v.push(Math.floor(Math.random() * 1000)); } return { lv: BOTP[lv] ? lv : "med", u, v }; }
+  function mkBot(lv) { const n = 600, u = [], v = []; for (let i = 0; i < n; i++) { u.push(Math.floor(Math.random() * 1000)); v.push(Math.floor(Math.random() * 1000)); } return { lv: BOTP[lv] ? lv : "med", u, v, ap: 1 }; }      // ap: aprende dónde tiras (js/rondas.js). Las partidas empezadas con otra versión no lo llevan y siguen igual
 
   /* ---------- texto del marcador ---------- */
   const PT = ["0", "15", "30", "40"];

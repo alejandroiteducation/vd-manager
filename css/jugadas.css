@@ -22,7 +22,7 @@ body:has(.jgj){overflow-x:clip}      /* con «hidden», el marcador fijo de arri
 .jgj :is(#qFeedback,#hwFb){padding:10px}
 .jgj :is(#qTimeBar,#hwQT){margin:0 auto 10px;max-width:720px;width:calc(100% - 20px)}
 .jgj :is(#qBox,#hwBox) .qText{font-size:clamp(22px,6vw,40px)}.jgj :is(#qBox,#hwBox) .qText.long{font-size:clamp(18px,4.6vw,30px)}.jgj :is(#qBox,#hwBox) .opts{margin-top:10px}.jgj :is(#qBox,#hwBox) .opt{min-height:56px;font-size:clamp(17px,4.6vw,26px)}
-.jgj :is(#qBox,#hwBox) img.qimg{width:auto;max-width:70%;height:clamp(84px,16vh,160px)}
+.jgj :is(#qBox,#hwBox) img.qimg:not(.small):not(.tiny){width:auto;max-width:70%;height:clamp(84px,16vh,160px)}
 /* la jugada, a pantalla entera bajo el marcador */
 .jgj.cine .jgal .jgesc{visibility:visible;z-index:28}.jgj.cine :is(#qBox,#qFeedback,#qTimeBar,#hwBox,#hwFb,#hwQT,.jgcl,.jgband){visibility:hidden}
 .jgj.cine .jgesc,.jgj.cine .jgesc *{touch-action:none!important}
@@ -34,7 +34,7 @@ body:has(.jgj){overflow-x:clip}      /* con «hidden», el marcador fijo de arri
 @media (min-width:820px) and (min-aspect-ratio:11/10){
   .jgj :is(#qBox,#hwBox,#qFeedback,#hwFb,#qTimeBar,#hwQT){max-width:980px}
   .jgj :is(#qBox,#hwBox) .qText{font-size:clamp(24px,2.9vw,40px)}.jgj :is(#qBox,#hwBox) .qText.long{font-size:clamp(20px,2.2vw,30px)}.jgj :is(#qBox,#hwBox) .opt{min-height:64px;font-size:clamp(18px,2vw,28px)}
-  .jgj :is(#qBox,#hwBox) img.qimg{height:clamp(110px,24vh,230px)}.jgband{justify-content:center}.jgico{margin-left:12px}
+  .jgj :is(#qBox,#hwBox) img.qimg:not(.small):not(.tiny){height:clamp(110px,24vh,230px)}.jgband{justify-content:center}.jgico{margin-left:12px}
 }
 /* ---------- final del alumno ---------- */
 .jgfin{max-width:620px;margin:0 auto 12px;border-radius:18px;height:clamp(200px,38vh,340px)}
@@ -50,7 +50,7 @@ body:has(.jgj){overflow-x:clip}      /* con «hidden», el marcador fijo de arri
 .jgrk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jgrk em{font-style:normal}.jgrk i{font-style:normal;font-size:.7em;width:1.2em;text-align:center}.jgrk .up{color:#5FE0B0}.jgrk .dn{color:#FF8A80}.jgrk .ig{color:#8FA0C2}.jgrk strong{font:400 1em/1 Bungee,var(--letra);min-width:1.6em;text-align:right}.jgrk .vac{justify-content:center;padding:14px}
 .jgmar{position:relative;min-height:0;min-width:0}.jgmar .jgesc{position:absolute;inset:0}
 .jgpr.grande .jgcue{grid-template-columns:0 minmax(0,1fr)}.jgpr.grande .jgcue>.jgrk{visibility:hidden;padding:0}
-.jgavi{display:none}.jgavi.on{display:flex;position:absolute;left:0;right:0;top:0;z-index:5;flex-direction:column;align-items:center;gap:8px;padding:18px 12px 26px;background:linear-gradient(#0A1020E6,#0A102000);pointer-events:none;text-align:center}.jgavi b{font:400 clamp(28px,4.4vw,76px)/1.05 Bungee,var(--letra);text-shadow:0 .06em 0 var(--jr)}.jgavi span{font-size:clamp(18px,2vw,34px);font-weight:700;background:var(--jn);border-radius:10px;padding:6px 18px}
+.jgavi{display:none}.jgavi.on{display:flex;position:absolute;left:0;right:0;top:0;z-index:5;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 18px;padding:10px 12px 18px;background:linear-gradient(#0A1020E6,#0A102000);pointer-events:none;text-align:center}.jgavi b{font:400 clamp(24px,3.4vw,60px)/1.05 Bungee,var(--letra);text-shadow:0 .06em 0 var(--jr)}.jgavi span{font-size:clamp(16px,1.6vw,28px);font-weight:700;background:var(--jn);border-radius:10px;padding:5px 14px}
 .jgtic{min-height:46px;padding:10px 20px;background:var(--jo);color:var(--jn);font-size:clamp(17px,1.7vw,30px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jgbt{margin-top:10px;align-items:flex-start}.jgtod summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.jgtl{display:flex;flex-wrap:wrap;gap:6px}.jgch{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 12px;border:1px solid var(--ln);border-radius:999px;background:var(--sf);color:var(--ink)}
 .jgtic:empty{background:var(--jn)}

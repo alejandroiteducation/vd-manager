@@ -34,7 +34,7 @@
     arExtras: "Cada jugador lleva su país, su deportista y su ropa. Los premios son monedas para la tienda.", arHwNotaJ: "Cada alumno juega contra 4 rivales de la máquina, todos los partidos que quiera, hasta llegar al objetivo.", arHwNota: "Cada alumno juega contra la máquina. En deberes las destrezas no dan tiempo ni pistas: la nota es la nota.",
     arMkSin: "📰 El mercado es solo para alumnos con cuenta. Tú contestas las mismas preguntas, sin puestos.", arSinC: "sin cuenta",
     /* partidos */
-    arDonde: "¡Bien! ¿Adónde tiras?", arChuta: "¡CHUTAR!", arDesliza: "Toca la diana o desliza el dedo hacia arriba", arZ0: "Escuadra izquierda", arZ1: "Abajo a la izquierda", arZ2: "Centro", arZ3: "Abajo a la derecha", arZ4: "Escuadra derecha", arParas: "¡Bien! ¿Hacia dónde te lanzas?", arL0: "Izquierda", arL1: "Centro", arL2: "Derecha",
+    arDonde: "¡Bien! ¿Adónde tiras?", arApTira: "La máquina ya sabe adónde sueles tirar. ¡Cambia!", arApPara: "La máquina ya sabe adónde te sueles lanzar. ¡Cambia!", arChuta: "¡CHUTAR!", arDesliza: "Toca la diana o desliza el dedo hacia arriba", arZ0: "Escuadra izquierda", arZ1: "Abajo a la izquierda", arZ2: "Centro", arZ3: "Abajo a la derecha", arZ4: "Escuadra derecha", arParas: "¡Bien! ¿Hacia dónde te lanzas?", arL0: "Izquierda", arL1: "Centro", arL2: "Derecha",
     
     arTocaTirar: "Tiras tú", arTocaParar: "Eres portero", arRonda: "Ronda {n}", arMarcador: "Marcador", arFavor: "A favor", arContra: "En contra", arStGol: "Goles", arStPar: "Paradas", 
     arHow_nubes: "a las nubes", arHow_gol: "gol", arHow_imparable: "gol imparable", arHow_parada: "parada", arHow_milagro: "parada milagrosa", 
@@ -74,7 +74,7 @@
     arReg_mercado: "Igal õpilasel on oma letid ja 1000 € mänguraha. Õige vastuse korral loeb ta ajalehte ja otsustab, mida osta või müüa; vale vastuse korral annab nõu Don Trampas. Ainult kontoga õpilastele.",
     arExtras: "Igal mängijal on oma riik, sportlane ja riided. Auhinnaks on mündid poe jaoks.", arHwNotaJ: "Iga õpilane mängib nelja arvutivastase vastu nii palju mänge, kui soovib, kuni eesmärk on täis.", arHwNota: "Iga õpilane mängib arvuti vastu. Kodutöös ei anna oskused lisaaega ega vihjeid: hinne on hinne.",
     arMkSin: "📰 Turg on ainult kontoga õpilastele. Sina vastad samadele küsimustele, aga ilma lettideta.", arSinC: "kontota",
-    arDonde: "Hästi! Kuhu lööd?", arChuta: "LÖÖ!", arDesliza: "Puuduta märklauda või libista sõrme üles", arZ0: "Vasak ülanurk", arZ1: "Vasakule alla", arZ2: "Keskele", arZ3: "Paremale alla", arZ4: "Parem ülanurk", arParas: "Hästi! Kuhu viskud?", arL0: "Vasakule", arL1: "Keskele", arL2: "Paremale",
+    arDonde: "Hästi! Kuhu lööd?", arApTira: "Arvuti juba teab, kuhu sa tavaliselt lööd. Muuda suunda!", arApPara: "Arvuti juba teab, kuhu sa tavaliselt hüppad. Muuda suunda!", arChuta: "LÖÖ!", arDesliza: "Puuduta märklauda või libista sõrme üles", arZ0: "Vasak ülanurk", arZ1: "Vasakule alla", arZ2: "Keskele", arZ3: "Paremale alla", arZ4: "Parem ülanurk", arParas: "Hästi! Kuhu viskud?", arL0: "Vasakule", arL1: "Keskele", arL2: "Paremale",
     
     arTocaTirar: "Sina lööd", arTocaParar: "Sina oled väravas", arRonda: "{n}. voor", arMarcador: "Seis", arFavor: "Löödud", arContra: "Sisse lastud", arStGol: "Väravad", arStPar: "Tõrjed", 
     arHow_nubes: "pilvedesse", arHow_gol: "värav", arHow_imparable: "püüdmatu värav", arHow_parada: "tõrje", arHow_milagro: "imetõrje", 
@@ -112,7 +112,7 @@
     arReg_mercado: "Each student runs their stalls with €1,000 of play money. If they are right, they read the paper and decide what to buy or sell; if not, Don Trampas gives advice. Only for students with an account.",
     arExtras: "Each player has their country, athlete and clothes. The prizes are coins for the shop.", arHwNotaJ: "Each student plays against 4 computer rivals, as many matches as they like, until they reach the goal.", arHwNota: "Each student plays against the computer. In homework, skills give no extra time or hints: the mark is the mark.",
     arMkSin: "📰 The market is only for students with an account. You answer the same questions, without stalls.", arSinC: "no account",
-    arDonde: "Right! Where do you shoot?", arChuta: "SHOOT!", arDesliza: "Tap the target or swipe up", arZ0: "Top left corner", arZ1: "Bottom left", arZ2: "Centre", arZ3: "Bottom right", arZ4: "Top right corner", arParas: "Right! Which way do you dive?", arL0: "Left", arL1: "Centre", arL2: "Right",
+    arDonde: "Right! Where do you shoot?", arApTira: "The computer knows where you usually shoot. Mix it up!", arApPara: "The computer knows where you usually dive. Mix it up!", arChuta: "SHOOT!", arDesliza: "Tap the target or swipe up", arZ0: "Top left corner", arZ1: "Bottom left", arZ2: "Centre", arZ3: "Bottom right", arZ4: "Top right corner", arParas: "Right! Which way do you dive?", arL0: "Left", arL1: "Centre", arL2: "Right",
     
     arTocaTirar: "You shoot", arTocaParar: "You are the keeper", arRonda: "Round {n}", arMarcador: "Score", arFavor: "For", arContra: "Against", arStGol: "Goals", arStPar: "Saves", 
     arHow_nubes: "over the bar", arHow_gol: "goal", arHow_imparable: "unstoppable goal", arHow_parada: "save", arHow_milagro: "miracle save", 

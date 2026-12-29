@@ -36,7 +36,7 @@
         cell.st = cell.first ? (cell.first.ok ? "v" : "r") : "g";
         cell.okLater = !!(cell.first && !cell.first.ok && ans.some(r => r.ok));
       });
-      return { uid, n: a.n || "?", p: a.p, s: a.s, c, w, nr, tot: c + w, pct: pct(c, c + w + nr), ms: msN ? Math.round(msT / msN) : null, cells };
+      return { uid, n: a.n || "?", av: a.av || "", p: a.p, s: a.s, c, w, nr, tot: c + w, pct: pct(c, c + w + nr), ms: msN ? Math.round(msT / msN) : null, cells };
     });
     A.forEach(a => Q.forEach(q => {
       const cell = a.cells[q.k];
@@ -61,7 +61,7 @@
   }
   /* clasificación del resumen: del detalle si lo hay; si no, de games/{id}.rank */
   function clasificacion(M, rec) {
-    if (M && M.a.length) return M.a.map((a, i) => ({ uid: a.uid, n: a.n, p: a.p != null ? a.p : i + 1, s: a.s, c: a.c, w: a.w, pct: a.pct }));
+    if (M && M.a.length) return M.a.map((a, i) => ({ uid: a.uid, n: a.n, av: a.av, p: a.p != null ? a.p : i + 1, s: a.s, c: a.c, w: a.w, pct: a.pct }));
     return lista((rec || {}).rank).map((x, i) => { const c = +x.c || 0, w = +x.w || 0; return { n: x.n, p: x.pos != null ? x.pos : i + 1, s: x.s, c, w, pct: x.c != null || x.w != null ? pct(c, c + w) : null }; });
   }
   /* preguntas de la tabla (sin las anuladas); «las más falladas primero» = % de aciertos de menor a mayor (sin respuestas, al final) */
@@ -106,7 +106,8 @@
     const { esc, t, toast, openModal } = V;
     const ST = { M: null, rec: null, gx: null, tab: "res", mf: false, uid: null, solo: false, orden: "n", back: null };
     const box = () => document.getElementById("infBox");
-    const bar = (c, w) => { const n = c + w; return `<span class="infbar" aria-hidden="true"><i class="ok" style="width:${n ? 100 * c / n : 0}%"></i><i class="ko" style="width:${n ? 100 * w / n : 0}%"></i></span>`; };
+    const bar = (c, w) => G.SEQ.barra(c, w, "infbar"), cara = av => av && V.avImg ? V.avImg(av) : "";      // v0.46-b4: anillo, barra con los números dentro y avatares, como en Blooket
+    const big = (p, l, av) => `<div class="infbig ${color(p)}"><div class="sqani" style="--p:${p == null ? 0 : p}${p == null ? ";--badF:var(--ln)" : ""}"><b${p === 100 ? ' class="c"' : ""}>${esc(pctTxt(p))}</b></div><span>${cara(av)}${esc(l)}</span></div>`;
     const pctTxt = p => p == null ? "—" : p + " %";
     const tile = (ico, v, l, cls) => `<div class="inftile ${cls || ""}"><b>${ico} ${esc(String(v))}</b><span>${esc(l)}</span></div>`;
 
@@ -114,7 +115,7 @@
     function abrir(o) {
       const de = o.nav && box() ? ST.back : document.activeElement; cerrar(true);
       G.INF_LOC = V.locale ? V.locale() : "es";
-      ST.gx = o.gx || null; ST.rec = o.rec || {}; ST.M = ST.gx ? construir(ST.gx) : null; ST.tab = "res"; ST.mf = false; ST.uid = null; ST.solo = false; ST.orden = "n"; ST.o = o;
+      ST.gx = o.gx || null; ST.rec = o.rec || {}; ST.M = ST.gx ? construir(ST.gx) : null; ST.tab = "res"; ST.mf = false; ST.uid = null; ST.solo = false; ST.orden = "n"; ST.o = o; if (o.en && ST.M) { if (o.en.uid && ST.M.a.some(a => a.uid === o.en.uid)) { ST.uid = o.en.uid; ST.tab = "alu"; } else if (o.en.tab === "tab" && ST.M.tabla) ST.tab = "tab"; }
       ST.back = de;
       const d = document.createElement("div"); d.id = "infBox"; d.className = "infbox"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "infT");
       document.body.append(d); document.body.classList.add("infopen");
@@ -150,13 +151,13 @@
     }
     function resumenHTML() {
       const M = ST.M, S = M ? M.clase : resumenDeRec(ST.rec), cl = clasificacion(M, ST.rec);
-      return `<div class="infsum"><div class="infbig ${color(S.pct)}"><b>${esc(pctTxt(S.pct))}</b><span>${esc(t("infPctClase"))}</span>${bar(S.c, S.w)}</div>
+      return `<div class="infsum">${big(S.pct, t("infPctClase"))}
           <div class="inftiles">${tile("✔", S.c, t("infCorrectas"), "v")}${tile("✘", S.w, t("infIncorrectas"), "r")}${tile("👥", S.np, t("infAlumnos"))}${tile("📝", S.na, t("infRespuestas"))}${tile("⏱", L.segs(S.ms), t("infTiempoMedio"))}</div></div>
         ${ST.o.extra || ""}${ST.o.sug ? `<div id="infSug"></div>` : ""}
         ${M || !ST.o.nota ? "" : `<p class="muted inftip">${esc(t(ST.o.nota))}</p>`}
-        ${cl.length ? `<h3>${esc(t("infClasif"))}</h3><table class="rtab infrank"><tr><th>#</th><th>${esc(t("name"))}</th><th>%</th><th>✔ / ✘</th><th>${esc(t("pts"))}</th></tr>
-          ${cl.map(x => `<tr${x.uid ? ` class="infrow" data-infu="${esc(x.uid)}" tabindex="0" title="${esc(t("infVerFicha"))}"` : ""}><td>${esc(String(x.p))}${typeof x.p === "number" ? ".º" : ""}</td><td><b>${esc(x.n)}</b></td><td class="infp ${color(x.pct)}">${esc(pctTxt(x.pct))}</td>
-            <td class="infbc">${bar(x.c || 0, x.w || 0)}<small>✔ ${x.c || 0} · ✘ ${x.w || 0}</small></td><td>${x.s == null ? "" : esc(String(x.s))}</td></tr>`).join("")}</table>
+        ${cl.length ? `<h3>${esc(t("infClasif"))}</h3><table class="rtab infrank sqrk"><tr><th>#</th><th>${esc(t("name"))}</th><th>%</th><th>✔ / ✘</th><th>${esc(t("pts"))}</th></tr>
+          ${cl.map(x => `<tr${x.uid ? ` class="infrow" data-infu="${esc(x.uid)}" tabindex="0" title="${esc(t("infVerFicha"))}"` : ""}><td>${esc(String(x.p))}${typeof x.p === "number" ? ".º" : ""}</td><td class="sqal">${cara(x.av)}<b>${esc(x.n)}</b></td><td>${G.SEQ.aro(x.pct)}</td>
+            <td class="infbc">${bar(x.c || 0, x.w || 0)}</td><td class="sqpt">${x.s == null ? "" : esc(String(x.s))}</td></tr>`).join("")}</table>
           ${M ? `<p class="muted inftip">${esc(t("infTocaAlumno"))}</p>` : ""}` : ""}`;
     }
     function tablaHTML() {
@@ -164,15 +165,16 @@
       return `<div class="row inftools"><label class="fcopt"><input type="checkbox" id="infMf"${ST.mf ? " checked" : ""}> ${esc(t("infMasFalladas"))}</label><span class="sp"></span>
           <span class="infleg"><i class="v"></i> ≥ 80 % <i class="a"></i> 60–79 % <i class="r"></i> &lt; 60 % <i class="g"></i> ${esc(t("infSinResp"))}</span></div>
         ${M.rit && M.rit !== "dir" ? `<p class="muted inftip">${esc(t("infPrimerIntento"))}</p>` : ""}
-        <div class="gridWrap"><table class="rg inftab"><tr><th class="st">${esc(t("name"))}</th><th class="infpc">%</th>${Q.map(q => `<th class="qh infqh ${color(q.pct)}" data-infq="${q.k}" tabindex="0" title="${esc((q.k + 1) + ". " + q.l)}"><span>${q.k + 1}</span><b>${esc(pctTxt(q.pct))}</b></th>`).join("")}</tr>
-          ${M.a.map(a => `<tr><td class="st infrow" data-infu="${esc(a.uid)}" tabindex="0">${esc(a.n)}</td><td class="infpc ${color(a.pct)}">${esc(pctTxt(a.pct))}</td>${Q.map(q => { const c = a.cells[q.k], st = c ? c.st : "g";
+        <div class="gridWrap"><table class="rg inftab"><tr><th class="st">${esc(t("name"))}</th><th class="infpc">%</th>${Q.map(q => `<th class="qh infqn" data-infq="${q.k}" title="${esc((q.k + 1) + ". " + q.l)}">${q.k + 1}</th>`).join("")}</tr>
+          <tr class="infmed"><td class="st">${esc(t("sqMedia"))}</td><td class="infpc ${color(M.clase.pct)}">${esc(pctTxt(M.clase.pct))}</td>${Q.map(q => `<td class="infqh ${color(q.pct)}" data-infq="${q.k}" tabindex="0" title="${esc((q.k + 1) + ". " + q.l)}" aria-label="${q.k + 1}: ${esc(pctTxt(q.pct))}">${esc(pctTxt(q.pct))}</td>`).join("")}</tr>
+          ${M.a.map(a => `<tr><td class="st infrow" data-infu="${esc(a.uid)}" tabindex="0">${cara(a.av)}${esc(a.n)}</td><td class="infpc ${color(a.pct)}">${esc(pctTxt(a.pct))}</td>${Q.map(q => { const c = a.cells[q.k], st = c ? c.st : "g";
             return `<td class="gc infc ${st}" data-infc="${esc(a.uid)}|${q.k}" tabindex="0" aria-label="${esc(a.n + " · " + (q.k + 1) + ": " + (st === "v" ? "✔" : st === "r" ? "✘" : t("infSinResp")))}">${st === "v" ? "✔" : st === "r" ? "✘" : ""}${c && c.n > 1 ? `<small>×${c.n}</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></div>
         <p class="muted inftip">${esc(t("infTablaH"))}</p>`;
     }
     function fichaHTML() {
       const F = ficha(ST.M, ST.uid, { solo: ST.solo, orden: ST.orden }); if (!F) return "";
       const a = F.a;
-      return `<div class="infsum"><div class="infbig ${color(a.pct)}"><b>${esc(pctTxt(a.pct))}</b><span>${esc(a.n)}</span>${bar(a.c, a.w)}</div>
+      return `<div class="infsum">${big(a.pct, (a.p ? a.p + ".º · " : "") + a.n, a.av)}
           <div class="inftiles">${tile("✔", a.c, t("infCorrectas"), "v")}${tile("✘", a.w, t("infIncorrectas"), "r")}${tile("📝", a.tot, t("infTotal"))}${tile("⏱", L.segs(a.ms), t("infTiempoMedio"))}</div></div>
         <div class="row inftools"><select class="field" id="infSolo" aria-label="${esc(t("infMostrar"))}"><option value="t"${ST.solo ? "" : " selected"}>${esc(t("infTodas"))}</option><option value="f"${ST.solo ? " selected" : ""}>${esc(t("infSoloFalladas"))}</option></select>
           <select class="field" id="infOrd" aria-label="${esc(t("infOrden"))}"><option value="n"${ST.orden === "n" ? " selected" : ""}>${esc(t("infPorNum"))}</option><option value="f"${ST.orden === "f" ? " selected" : ""}>${esc(t("infPorFallos"))}</option></select></div>
