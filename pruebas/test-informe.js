@@ -73,4 +73,17 @@ ok("F5 Excel · Respuestas: la no contestada sale como «sin responder»", X1.Re
 ok("F6 Excel de una partida antigua: solo el Resumen", Object.keys(I.filasExcel(null, recOld, tx)).join() === "Resumen");
 ok("F7 tiempo con un decimal", I.segs(3368) === "3,4 s" && I.segs(null) === "—");
 
+/* v0.46-b5.1 (Alejandro, 29/12): bien escrita con pista = amarillo: ni acierto ni fallo */
+const H = (k, g, x) => Object.assign(R(k, g, false, 1000), x || { pi: 1 }), gxP = { v: 1, tabla: true, rit: "dir", q: [{ k: 0, l: "uno", s: "uno" }, { k: 1, l: "dos", s: "dos" }], a: { u1: { n: "Ana", p: 1, r: [R(0, "uno", true, 1000), H(1, "dos 💡×2")] }, u2: { n: "Bea", p: 2, r: [H(0, "uno 💡×1"), H(1, "tres 💡×1", {})] } } }, P = I.construir(gxP), PA = P.a.find(a => a.n === "Ana"), PB = P.a.find(a => a.n === "Bea");
+ok("G1 con pista: aparte de aciertos y fallos, y el total cuadra", PA.c === 1 && PA.h === 1 && PA.w === 0 && PA.tot === 2 && PB.h === 1 && PB.w === 1 && P.clase.h === 2 && P.clase.w === 1 && P.clase.na === 4, P.clase);
+ok("G2 no cuenta como acierto en el %", PA.pct === 50 && P.clase.pct === 25 && P.q[1].pct === 0, [PA.pct, P.clase.pct, P.q[1].pct]);
+ok("G3 los trozos: v p · p r", I.trozos(P, "u1").map(z => z.st).join("") === "vp" && I.trozos(P, "u2").map(z => z.st).join("") === "pr");
+ok("G4 en la pregunta, no va con las respuestas equivocadas", P.q[1].pis.join() === "Ana" && P.q[1].w === 1 && P.q[1].malL.length === 1 && P.q[1].malL[0].g === "tres 💡×1", P.q[1].malL);
+const XP = I.filasExcel(P, {}, tx, "x"); ok("G5 Excel: 💡 en la tabla y en las respuestas, y su columna; sin pistas, como antes", XP.Tabla.find(r => r[0] === "Ana").slice(2).join() === "✔,💡" && XP.Respuestas.filter(r => r[4] === "💡").length === 2 && XP.Resumen.some(r => r[0] === "💡 sqPis" && r[1] === 2) && !JSON.stringify(X1).includes("💡"), XP.Resumen);
+ok("G6 ficha, solo lo que no ha acertado: también las de con pista", I.ficha(P, "u1", { solo: true }).rows.length === 1);
+ok("G7 las partidas guardadas antes no cambian (sin la marca, son fallos)", I.construir({ tabla: true, rit: "dir", q: gxP.q, a: { u1: { n: "Ana", r: [H(0, "uno 💡×1", {})] } } }).a[0].w === 1 && I.resumenDeRec({ sum: { pct: 50, c: 1, w: 1, np: 1, na: 2 } }).h === 0);
+/* v0.46-b5.1 · fallo 93: en «Ordena la frase» el guion bajo solo une palabras en un trozo: no se enseña en los informes */
+const MT = require("path").resolve(process.argv[2] || ".") + "/js/motor.js", src = require("fs").readFileSync(MT, "utf8"), et = eval("(" + (src.match(/const etiq = (I => \{.*?\});/) || [])[1] + ")");
+ok("G8 «dolor_de_cabeza» sale con espacios; en los demás tipos no se toca", et({ tipo: "ordena", texto: "Yo tengo dolor_de_cabeza" }) === "Yo tengo dolor de cabeza" && et({ tipo: "hueco", texto: "Yo ___ tos" }) === "Yo ___ tos" && (src.match(/etiq\(I\)/g) || []).length === 2);
+
 const n = res.filter(r => r[1]).length; console.log(`\n${n}/${res.length} correctas`); process.exit(n === res.length ? 0 : 1);

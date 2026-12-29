@@ -89,13 +89,16 @@ def run():
         s.locator("#avGrid > *").first.click(); s.click("#avGo"); s.wait_for_timeout(900)
         p.click("#hStart"); s.wait_for_timeout(4000)
         seen, badD, kinds = 0, [], set()
-        for _ in range(14):
+        for _ in range(24):
+            if seen >= 14: break
             try:
                 s.wait_for_selector("#qBox .vqbox, #qBox .opt, #qBox #gIn, #qBox .mt", timeout=8000); s.wait_for_function("!document.querySelector('.sqfr')", timeout=8000); s.wait_for_timeout(250)      # con la franja de la respuesta puesta todavía se ve la de antes, ya contestada
                 k = s.evaluate("GM._ps().k"); q = s.evaluate("(k) => GM._ps().g.qs[k]", k)
                 kinds.add(q["I"]["tipo"] if q["t"] == "vq" else q["t"])
-                bd = s.evaluate(CHK, ["#qBox", W]); seen += 1
-                if bd: badD.append((kinds, bd))
+                bd, ya = s.evaluate("([c, a]) => [eval(c)(a), !!document.querySelector('.sqfr') || ![...document.querySelectorAll('#qBox button, #qBox input')].some(x => !x.disabled)]", [CHK, ["#qBox", W]])
+                if ya: s.wait_for_timeout(300); continue      # v0.46-b5.1: ya contestada (Relaciona enseña entonces los nombres, a propósito): se mira solo sin contestar
+                seen += 1
+                if bd: badD.append((q["I"]["tipo"] if q["t"] == "vq" else q["t"], bd))
                 answer(s, q, True); s.wait_for_timeout(500)
                 if vis(s, "#qNext"): s.click("#qNext")
                 for _ in range(40):

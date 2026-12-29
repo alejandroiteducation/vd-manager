@@ -10,11 +10,11 @@
 [data-tema="azulejo"][data-modo="o"]{--bg:#0B1530;--sf:#132044;--hu:#1D2E5C;--ln:#253768;--lf:#385089;--ink:#F0F5FF;--i2:#B4C4EA;--i3:#93A7D5;--sel:#40381D;--sI:#FFD75E;--ac:#7FAAFF;--aT:#0B1530}
 [data-tema="bosque"][data-modo="c"]{--bg:#F1F6F1;--sf:#FFFFFF;--hu:#E1ECE2;--ln:#D6E3D7;--lf:#B8CDBB;--ink:#15291E;--i2:#40584A;--i3:#556D5F;--sel:#D5EBD9;--sI:#1B6B3A;--ac:#1F7A45;--aT:#FFFFFF}
 [data-tema="bosque"][data-modo="o"]{--bg:#0E1A14;--sf:#16261D;--hu:#20362A;--ln:#284233;--lf:#3B5B49;--ink:#EEF6F0;--i2:#B3CABB;--i3:#8FAB9B;--sel:#1F4030;--sI:#7FDBA0;--ac:#5CCB86;--aT:#0E1A14}
-/* Significado: siempre con icono o texto. ok, bad, av, az = letra y borde · …S = fondo suave · …F = fondo fuerte con letra «on» */
-:root{color-scheme:light;--ok:#0B7355;--okS:#DDF3EA;--bad:#B4232F;--badS:#FCE7E8;--av:#855000;--avS:#FFF0CC;--az:#1D4ED8;--sc:rgba(20,33,61,.16);--niebla:rgba(200,210,225,.96)}
-:root[data-modo="o"]{color-scheme:dark;--ok:#5CC9A7;--okS:#173A31;--bad:#FA9CA3;--badS:#48232B;--av:#FFC45C;--avS:#40341C;--az:#9DB8FF;--sc:rgba(0,0,0,.5);--niebla:rgba(60,72,98,.96)}
+/* Significado: siempre con icono o texto. ok, bad, av, az = letra y borde · …S = fondo suave · …F = fondo fuerte con letra «on» · pis, pisF: con pista (amarillo oscuro; encima, letra «rT») */
+:root{color-scheme:light;--ok:#0B7355;--okS:#DDF3EA;--bad:#B4232F;--badS:#FCE7E8;--av:#855000;--avS:#FFF0CC;--pis:#735500;--az:#1D4ED8;--sc:rgba(20,33,61,.16);--niebla:rgba(200,210,225,.96)}
+:root[data-modo="o"]{color-scheme:dark;--ok:#5CC9A7;--okS:#173A31;--bad:#FA9CA3;--badS:#48232B;--av:#FFC45C;--avS:#40341C;--pis:#EBC64E;--az:#9DB8FF;--sc:rgba(0,0,0,.5);--niebla:rgba(60,72,98,.96)}
 /* Fijos: iguales en todos los temas */
-:root{--on:#FFFFFF;--okF:#0B7355;--badF:#B4232F;--avF:#8A5200;--azF:#1D4ED8;--oro:#FCA311;
+:root{--on:#FFFFFF;--okF:#0B7355;--badF:#B4232F;--avF:#8A5200;--pisF:#D4A017;--azF:#1D4ED8;--oro:#FCA311;
 --pap:#FFFFFF;--papT:#14213D;--velo:rgba(10,18,36,.55);--noche:rgba(10,18,36,.94);--neg:#0A1020;
 /* las cuatro respuestas y su letra */
 --r1:#4895EF;--r2:#9B5DE5;--r3:#F4A261;--r4:#2EC4B6;--rT:#0A1020;
@@ -36,7 +36,7 @@
 @media (min-width:900px){body[data-pant="sDash"]{--tx:14px}}
 @media (min-width:900px) and (pointer:fine){:root{--alto:36px}}
 /* Escenarios de Historia: encima de un dibujo, siempre los colores claros (.claro) y el suelo de cada uno (h = ordenador, v = móvil) */
-.claro{color-scheme:light;--bg:#F1F5FE;--sf:#FFFFFF;--hu:#E4ECFC;--ln:#DCE4F3;--lf:#C2CEE6;--ink:#14213D;--i2:#45537A;--i3:#5B6993;--sel:#DCE7FF;--sI:#1D4ED8;--ac:#FCA311;--aT:#14213D;--ok:#0B7355;--okS:#DDF3EA;--bad:#B4232F;--badS:#FCE7E8;--av:#855000;--avS:#FFF0CC;--az:#1D4ED8;--sc:rgba(20,33,61,.16);--niebla:rgba(200,210,225,.96)}
+.claro{color-scheme:light;--bg:#F1F5FE;--sf:#FFFFFF;--hu:#E4ECFC;--ln:#DCE4F3;--lf:#C2CEE6;--ink:#14213D;--i2:#45537A;--i3:#5B6993;--sel:#DCE7FF;--sI:#1D4ED8;--ac:#FCA311;--aT:#14213D;--ok:#0B7355;--okS:#DDF3EA;--bad:#B4232F;--badS:#FCE7E8;--av:#855000;--avS:#FFF0CC;--pis:#735500;--az:#1D4ED8;--sc:rgba(20,33,61,.16);--niebla:rgba(200,210,225,.96)}
 :root{--e-espana:#FDCD5D;--e-espanah:#FDC658;--e-mexico:#FD9E63;--e-mexicoh:#FC9A60;--e-colombia:#FEDACB;--e-colombiah:#FED4C2;--e-argentina:#ECE7DE;--e-argentinah:#E9E2D9;--e-guinea:#FDBBA1;--e-guineah:#FCB599;--e-piratas:#FDBF3C;--e-piratash:#FDBD46;--e-mar:#0B79B8;--e-raya:rgba(255,255,255,.88);--e-gris:#DADADA;--e-lin:#8B97B5}
 /* Ejercicios con estilo propio (los elige el profesor en cada plantilla) */
 .explayer{--exbg:var(--bg);--exfg:var(--ink);--exc:var(--sf);--exl:var(--lf)}

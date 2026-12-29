@@ -158,7 +158,7 @@
       case "mean": { const ch = choice(c.et, distract(W.filter(d => d.et), c, "et", 3)); return { t, w: withArt(c), im: img, ...ch, sp: withArt(c), lbl: "❓ " + withArt(c) + " → " + c.et }; }
       case "pick": { const ch = choice(withArt(c), distract(W, c, null, 3, withArt)); return { t, w: c.et, ...ch, lbl: "🔘 " + c.et + " → " + withArt(c) }; }
       case "etes": return { t, w: c.et, a: c._es || c.es, al: (c.art ? [c.art + " " + (c._es || c.es)] : []).concat(...W.filter(d => gemela(c, d)).map(d => [withArt(d), d.es])), im: "", lbl: "🇪🇪→🇪🇸 " + c.et + " → " + c.es };
-      case "art": { const o = c.art === "el" || c.art === "la" ? ["el", "la"] : ["los", "las"]; return { t, w: c.es, im: img, o, a: o.indexOf(c.art), lbl: "el/la " + withArt(c) }; }
+      case "art": { const o = c.art === "el" || c.art === "la" ? ["el", "la"] : ["los", "las"]; return { t, w: c.es, im: img, o, a: o.indexOf(c.art), lbl: "el/la · " + withArt(c) }; }
       case "gap": { const s = String(c.gap).replace(/_{2,}/, "___"); return { t, w: s, a: c.es, al: [], h: c.et || "", im: img, lbl: "🧩 " + s.replace("___", "[" + c.es + "]") }; }
       case "dict": { const it = c._it; return { t, a: c.es, al: [], sp: c.es, it: it && it.kind === "word" ? it : null, lbl: "✍️ " + c.es }; }
       case "qpick": { const ch = choice(c.a, shuffle(wrongs(c)).slice(0, 3)); return { t, w: c.q, h: c.qet || "", im: img, ...ch, x: c.exp || "", lbl: "🔘 " + c.q + " → " + c.a }; }

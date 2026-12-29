@@ -3,15 +3,15 @@
      se borra con la partida. Las partidas anteriores a la b4 solo tienen el resumen.
        gamesx/{id} = {v: 1, tabla: bool, rit, mod, gm, q: [{k, l, s, x}], a: {uid: {n, p, s, r: [{k, g, ok, ms, i, tl, nr}]}}}
          q: pregunta k (l = texto corto, s = solución, x = anulada) · a: alumno (n = nombre, p = puesto, s = puntos)
-         r: sus respuestas en orden: k = pregunta, g = lo que puso, ok, ms = tiempo, i = intento (1, 2…), tl = aviso de tilde, nr = no contestó (ritmo dirigido)
-       games/{id}.sum = {pct, c, w, np, na, ms} (resumen de la clase) y games/{id}.gx = 1 (tiene detalle)
+         r: sus respuestas en orden: k = pregunta, g = lo que puso, ok, ms = tiempo, i = intento (1, 2…), tl = aviso de tilde, nr = no contestó (ritmo dirigido), pi = bien escrita, pero con pista (v0.46-b5.1)
+       games/{id}.sum = {pct, c, w, h, np, na, ms} (h = con pista; no están en w) (resumen de la clase) y games/{id}.gx = 1 (tiene detalle)
    - Tabla alumnos × preguntas: exacta en ritmo dirigido (una respuesta por pregunta); en contrarreloj y carrera cuenta el PRIMER intento y marca «×N».
      En Partido, Eliminatorias, Tenis y Fleet Hunter no hay tabla (tabla: false); desde la v0.46-b5 sí hay detalle: las respuestas de cada uno, en orden.
    - v0.46-b5 (Alejandro, 29/12): vista «Respuestas» (la barra de cada alumno partida en trozos, uno por respuesta, como en Formative; en ritmo dirigido, una columna por pregunta),
      panel de una respuesta con el comentario del profesor, y ventana del alumno (como en Blooket) con descargar y borrar. Sin reglas nuevas. El comentario se guarda en
        gamesx/{id}/a/{uid}/r/{n}/com = {t, at}   → el informe
        rooms/{pin}/role/{uid}/com/{n}            → la pantalla del alumno mientras la sala siga abierta (solo lo leen él y el profesor)
-       students/{sid}/gc/{id}_{n}                → el perfil de quien tiene cuenta (los 30 últimos) = {t, at, q, g, s, ok, tt}
+       students/{sid}/gc/{id}_{n}                → el perfil de quien tiene cuenta (los 30 últimos) = {t, at, q, g, s, ok, pi, tt}
    - Parte pura (navegador y node: pruebas/test-informe.js) → window.INFL · pantalla → window.VDInforme(VDM) → window.INF. */
 (function (G) {
   "use strict";
@@ -19,54 +19,57 @@
   const pct = (c, n) => n ? Math.round(100 * c / n) : null;
   const color = p => p == null ? "" : p >= 80 ? "v" : p >= 60 ? "a" : "r";            // verde ≥ 80 · amarillo 60–79 · rojo < 60
   const lista = o => Array.isArray(o) ? o.filter(x => x != null) : o && typeof o === "object" ? Object.keys(o).sort((a, b) => (+a) - (+b) || (a < b ? -1 : 1)).map(k => o[k]).filter(x => x != null) : [];
+  const est = r => r.nr ? "g" : r.ok ? "v" : r.pi ? "p" : "r";                       // p: bien escrita, pero con pista: ni acierto ni fallo, en amarillo (Alejandro, 29/12)
+  const COLA = / 💡×\d+$/;                                                            // «camión 💡×2» → «camión»: la bombilla ya va delante
   const nkey = s => String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
 
   /* gx → modelo del informe */
   function construir(gx) {
     gx = gx || {};
-    const Q = lista(gx.q).map(q => ({ k: +q.k, l: q.l || "", s: q.s || "", x: !!q.x, c: 0, w: 0, n: 0, nc: 0, nr: [], ok: [], mal: {}, multi: 0 }));
+    const Q = lista(gx.q).map(q => ({ k: +q.k, l: q.l || "", s: q.s || "", x: !!q.x, c: 0, w: 0, h: 0, n: 0, nc: 0, nr: [], ok: [], pis: [], mal: {}, multi: 0 }));
     const QK = {}; Q.forEach(q => { QK[q.k] = q; });
     const A = Object.keys(gx.a || {}).map(uid => {
       const a = gx.a[uid] || {}, rs = lista(a.r), cells = {}, lis = [], ns = Object.keys(a.r || {}).filter(n => a.r[n] != null).sort((x, y) => x - y);
-      let c = 0, w = 0, nr = 0, msT = 0, msN = 0;
+      let c = 0, w = 0, h = 0, nr = 0, msT = 0, msN = 0;
       rs.forEach((r, i) => {
         const k = +r.k; if (!(k in QK)) return;
         const cell = cells[k] = cells[k] || { all: [] }; cell.all.push(r); if (!QK[k].x) lis.push({ n: ns[i], k, r });      // lis: sus respuestas en orden (n = dónde están guardadas)
         if (r.nr) { nr++; return; }
-        if (r.ok) c++; else w++;
+        if (r.ok) c++; else if (r.pi) h++; else w++;
         if (r.ms != null && isFinite(r.ms)) { msT += +r.ms; msN++; }
       });
       Object.values(cells).forEach(cell => {
         const ans = cell.all.filter(r => !r.nr); cell.n = ans.length; cell.first = ans[0] || null;
-        cell.st = cell.first ? (cell.first.ok ? "v" : "r") : "g";
+        cell.st = cell.first ? est(cell.first) : "g";
         cell.okLater = !!(cell.first && !cell.first.ok && ans.some(r => r.ok));
       });
-      return { uid, n: a.n || "?", av: a.av || "", p: a.p, s: a.s, c, w, nr, tot: c + w, pct: pct(c, c + w + nr), ms: msN ? Math.round(msT / msN) : null, cells, lis };
+      return { uid, n: a.n || "?", av: a.av || "", p: a.p, s: a.s, c, w, h, nr, tot: c + w + h, pct: pct(c, c + w + h + nr), ms: msN ? Math.round(msT / msN) : null, cells, lis };
     });
     A.forEach(a => Q.forEach(q => {
       const cell = a.cells[q.k];
       if (!cell || !cell.first) { q.nr.push(a.n); if (cell) q.nc++; return; }      // v0.45: quien estaba y no contestó cuenta como fallo en los % (quien no estaba, no)
       q.n++; if (cell.n > 1) q.multi++;
       if (cell.first.ok) { q.c++; q.ok.push(a.n); }
+      else if (cell.first.pi) { q.h++; q.pis.push(a.n); }
       else { q.w++; const g = cell.first.g == null || cell.first.g === "" ? "—" : String(cell.first.g), key = nkey(g);
         (q.mal[key] = q.mal[key] || { g, who: [] }).who.push(a.n); }
     }));
     Q.forEach(q => { q.pct = pct(q.c, q.n + q.nc); q.malL = Object.values(q.mal).sort((x, y) => y.who.length - x.who.length || (x.g < y.g ? -1 : 1)); });
-    const c = A.reduce((s, a) => s + a.c, 0), w = A.reduce((s, a) => s + a.w, 0), nc = A.reduce((s, a) => s + a.nr, 0);
+    const c = A.reduce((s, a) => s + a.c, 0), w = A.reduce((s, a) => s + a.w, 0), h = A.reduce((s, a) => s + a.h, 0), nc = A.reduce((s, a) => s + a.nr, 0);
     const msAll = A.reduce((s, a) => { Object.values(a.cells).forEach(cell => cell.all.forEach(r => { if (!r.nr && r.ms != null && isFinite(r.ms)) { s.t += +r.ms; s.n++; } })); return s; }, { t: 0, n: 0 });
     const rank = A.slice().sort((x, y) => (x.p != null && y.p != null ? x.p - y.p : 0) || (y.pct || 0) - (x.pct || 0) || y.c - x.c || (x.n < y.n ? -1 : 1));
-    return { tabla: gx.tabla !== false && Q.length > 0, rit: gx.rit || "", mod: gx.mod || "", q: Q, a: rank, clase: { pct: pct(c, c + w + nc), c, w, np: A.length, na: c + w, ms: msAll.n ? Math.round(msAll.t / msAll.n) : null } };
+    return { tabla: gx.tabla !== false && Q.length > 0, rit: gx.rit || "", mod: gx.mod || "", q: Q, a: rank, clase: { pct: pct(c, c + w + h + nc), c, w, h, np: A.length, na: c + w + h, ms: msAll.n ? Math.round(msAll.t / msAll.n) : null } };
   }
   /* resumen de la clase desde games/{id} (también de las partidas anteriores a la b4) */
   function resumenDeRec(rec) {
     rec = rec || {};
-    if (rec.sum) return Object.assign({ pct: null, c: 0, w: 0, np: 0, na: 0, ms: null }, rec.sum);
+    if (rec.sum) return Object.assign({ pct: null, c: 0, w: 0, h: 0, np: 0, na: 0, ms: null }, rec.sum);
     const rk = lista(rec.rank).filter(x => x && (x.c != null || x.w != null)), c = rk.reduce((s, x) => s + (+x.c || 0), 0), w = rk.reduce((s, x) => s + (+x.w || 0), 0);
-    return { pct: pct(c, c + w), c, w, np: lista(rec.rank).length, na: c + w, ms: null };
+    return { pct: pct(c, c + w), c, w, h: 0, np: lista(rec.rank).length, na: c + w, ms: null };
   }
   /* clasificación del resumen: del detalle si lo hay; si no, de games/{id}.rank */
   function clasificacion(M, rec) {
-    if (M && M.a.length) return M.a.map((a, i) => ({ uid: a.uid, n: a.n, av: a.av, p: a.p != null ? a.p : M.mod === "duel" ? "" : i + 1, s: a.s, c: a.c, w: a.w, pct: a.pct }));
+    if (M && M.a.length) return M.a.map((a, i) => ({ uid: a.uid, n: a.n, av: a.av, p: a.p != null ? a.p : M.mod === "duel" ? "" : i + 1, s: a.s, c: a.c, w: a.w, h: a.h, pct: a.pct }));
     return lista((rec || {}).rank).map((x, i) => { const c = +x.c || 0, w = +x.w || 0; return { n: x.n, p: x.pos != null ? x.pos : i + 1, s: x.s, c, w, pct: x.c != null || x.w != null ? pct(c, c + w) : null }; });
   }
   /* preguntas de la tabla (sin las anuladas); «las más falladas primero» = % de aciertos de menor a mayor (sin respuestas, al final) */
@@ -80,16 +83,16 @@
     o = o || {};
     const a = M.a.find(x => x.uid === uid); if (!a) return null;
     let rows = M.q.filter(q => !q.x).map(q => ({ q, cell: a.cells[q.k] || null }));
-    if (o.solo) rows = rows.filter(r => r.cell && r.cell.st === "r");
+    if (o.solo) rows = rows.filter(r => r.cell && (r.cell.st === "r" || r.cell.st === "p"));
     if (o.orden === "f") { const ord = preguntas(M, true).map(q => q.k); rows.sort((x, y) => ord.indexOf(x.q.k) - ord.indexOf(y.q.k)); }      // v0.45: el mismo orden que la tabla
     return { a, rows };
   }
   /* v0.46-b5 · los trozos de la barra de un alumno: en ritmo dirigido, uno por pregunta y en el mismo orden para todos (sin respuesta = gris); en los demás, sus respuestas en orden.
-     {id: para volver a encontrarlo, k, r: la respuesta o null, n: dónde está guardada, st: v | r | g} */
+     {id: para volver a encontrarlo, k, r: la respuesta o null, n: dónde está guardada, st: v | p | r | g} */
   function trozos(M, uid, masFalladas) {
     const a = M.a.find(x => x.uid === uid); if (!a) return [];
-    if (M.tabla && M.rit === "dir") return preguntas(M, masFalladas).map(q => { const x = a.lis.find(y => y.k === q.k && !y.r.nr) || a.lis.find(y => y.k === q.k) || null; return { id: "k" + q.k, k: q.k, r: x && x.r, n: x && x.n, st: !x || x.r.nr ? "g" : x.r.ok ? "v" : "r" }; });
-    return a.lis.map(x => ({ id: "n" + x.n, k: x.k, r: x.r, n: x.n, st: x.r.nr ? "g" : x.r.ok ? "v" : "r" }));
+    if (M.tabla && M.rit === "dir") return preguntas(M, masFalladas).map(q => { const x = a.lis.find(y => y.k === q.k && !y.r.nr) || a.lis.find(y => y.k === q.k) || null; return { id: "k" + q.k, k: q.k, r: x && x.r, n: x && x.n, st: x ? est(x.r) : "g" }; });
+    return a.lis.map(x => ({ id: "n" + x.n, k: x.k, r: x.r, n: x.n, st: est(x.r) }));
   }
   /* sin un alumno: el detalle y el resumen de la partida como si no hubiera jugado (los puestos de detrás suben uno) */
   function sinAlumno(gx, rec, uid) {
@@ -109,17 +112,17 @@
   const segs = ms => ms == null || !isFinite(ms) ? "—" : (Math.round(ms / 100) / 10).toLocaleString(G.INF_LOC || "es", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
   /* filas para el Excel: Resumen · Tabla · Respuestas. T(clave) = texto de la app */
   function filasExcel(M, rec, T, head) {
-    const S = M ? M.clase : resumenDeRec(rec), cl = clasificacion(M, rec), num = v => v == null ? "" : v;
-    const res = [[head || ""], [], [T("infPctClase"), num(S.pct) === "" ? "" : S.pct + " %"], ["✔", S.c], ["✘", S.w], [T("infAlumnos"), S.np], [T("infRespuestas"), S.na], [T("infTiempoMedio"), S.ms == null ? "" : +(S.ms / 1000).toFixed(1)], [],
-      ["#", T("name"), T("pts"), "✔", "✘", "%"], ...cl.map(x => [x.p, x.n, num(x.s), x.c, x.w, num(x.pct)])];
+    const S = M ? M.clase : resumenDeRec(rec), cl = clasificacion(M, rec), num = v => v == null ? "" : v, hP = !!(M && M.clase.h), marca = r => r.ok ? "✔" : r.pi ? "💡" : "✘";
+    const res = [[head || ""], [], [T("infPctClase"), num(S.pct) === "" ? "" : S.pct + " %"], ["✔", S.c], ...(hP ? [["💡 " + T("sqPis"), S.h]] : []), ["✘", S.w], [T("infAlumnos"), S.np], [T("infRespuestas"), S.na], [T("infTiempoMedio"), S.ms == null ? "" : +(S.ms / 1000).toFixed(1)], [],
+      ["#", T("name"), T("pts"), "✔", ...(hP ? ["💡 " + T("sqPis")] : []), "✘", "%"], ...cl.map(x => [x.p, x.n, num(x.s), x.c, ...(hP ? [x.h || 0] : []), x.w, num(x.pct)])];
     const out = { Resumen: res };
     if (M && M.tabla) {
       const Q = preguntas(M, false);
       out.Tabla = [[T("name"), "%", ...Q.map(q => (q.k + 1) + ". " + q.l)], ["% " + T("infClase"), num(S.pct), ...Q.map(q => num(q.pct))],
-        ...M.a.map(a => [a.n, num(a.pct), ...Q.map(q => { const c = a.cells[q.k]; return !c || c.st === "g" ? "" : (c.st === "v" ? "✔" : "✘") + (c.n > 1 ? " ×" + c.n : ""); })])];
+        ...M.a.map(a => [a.n, num(a.pct), ...Q.map(q => { const c = a.cells[q.k]; return !c || c.st === "g" ? "" : marca(c.first) + (c.n > 1 ? " ×" + c.n : ""); })])];
       const rr = [[T("name"), "#", T("question"), T("infRespuesta"), "✔/✘", T("infSolucion"), T("infTiempoS"), T("infIntento"), T("infTilde"), T("rsComent")]];
       M.a.forEach(a => Q.slice().sort((x, y) => x.k - y.k).forEach(q => { const c = a.cells[q.k]; if (!c) return;
-        c.all.forEach(r => rr.push([a.n, q.k + 1, q.l, r.nr ? "" : r.g == null ? "" : String(r.g), r.nr ? T("infSinResp") : r.ok ? "✔" : "✘", q.s, r.ms == null || r.nr ? "" : +(r.ms / 1000).toFixed(1), r.i || 1, r.tl ? "⚠" : "", (comDe(r) || {}).t || ""])); }));
+        c.all.forEach(r => rr.push([a.n, q.k + 1, q.l, r.nr ? "" : r.g == null ? "" : String(r.g), r.nr ? T("infSinResp") : marca(r), q.s, r.ms == null || r.nr ? "" : +(r.ms / 1000).toFixed(1), r.i || 1, r.tl ? "⚠" : "", (comDe(r) || {}).t || ""])); }));
       out.Respuestas = rr;
     } else if (M && M.a.length) {
       const QK = {}; M.q.forEach(q => { QK[q.k] = q; });      // partidos: cada uno, sus respuestas en orden
@@ -127,11 +130,11 @@
     }
     return out;
   }
-  const celdas = (x, q, T) => { const r = x.r; return [q.l, r.nr || r.g == null ? "" : String(r.g), r.nr ? T("infSinResp") : r.ok ? "✔" : "✘", q.s, r.ms == null || r.nr ? "" : +(r.ms / 1000).toFixed(1), (comDe(r) || {}).t || ""]; };
+  const celdas = (x, q, T) => { const r = x.r; return [q.l, r.nr || r.g == null ? "" : String(r.g), r.nr ? T("infSinResp") : r.ok ? "✔" : r.pi ? "💡" : "✘", q.s, r.ms == null || r.nr ? "" : +(r.ms / 1000).toFixed(1), (comDe(r) || {}).t || ""]; };
   /* el informe de un alumno: sus totales y sus respuestas en orden */
   function filasAlumno(M, uid, T, head) {
     const a = M.a.find(x => x.uid === uid); if (!a) return {}; const QK = {}; M.q.forEach(q => { QK[q.k] = q; });
-    return { Resumen: [[head || ""], [], [T("name"), a.n], ...(a.p != null ? [[T("position"), a.p]] : []), ...(a.s != null ? [[T("pts"), a.s]] : []), ["%", a.pct == null ? "" : a.pct], ["✔", a.c], ["✘", a.w], [T("infRespuestas"), a.tot], [T("infTiempoMedio"), a.ms == null ? "" : +(a.ms / 1000).toFixed(1)]],
+    return { Resumen: [[head || ""], [], [T("name"), a.n], ...(a.p != null ? [[T("position"), a.p]] : []), ...(a.s != null ? [[T("pts"), a.s]] : []), ["%", a.pct == null ? "" : a.pct], ["✔", a.c], ...(a.h ? [["💡 " + T("sqPis"), a.h]] : []), ["✘", a.w], [T("infRespuestas"), a.tot], [T("infTiempoMedio"), a.ms == null ? "" : +(a.ms / 1000).toFixed(1)]],
       Respuestas: [["#", T("question"), T("infRespuesta"), "✔/✘", T("infSolucion"), T("infTiempoS"), T("rsComent")], ...a.lis.map((x, i) => [i + 1, ...celdas(x, QK[x.k], T)])] };
   }
   const L = { pct, color, lista, construir, resumenDeRec, clasificacion, preguntas, ficha, segs, filasExcel, filasAlumno, trozos, sinAlumno, junta, comDe };
@@ -143,8 +146,8 @@
     const { esc, t, toast, openModal } = V;
     const ST = { M: null, rec: null, gx: null, tab: "res", mf: false, uid: null, solo: false, orden: "n", back: null };
     const box = () => document.getElementById("infBox");
-    const bar = (c, w) => G.SEQ.barra(c, w, "infbar"), cara = av => av && V.avImg ? V.avImg(av) : "";      // v0.46-b4: anillo, barra con los números dentro y avatares, como en Blooket
-    const big = (p, l, av) => `<div class="infbig ${color(p)}"><div class="sqani" style="--p:${p == null ? 0 : p}${p == null ? ";--badF:var(--ln)" : ""}"><b${p === 100 ? ' class="c"' : ""}>${esc(pctTxt(p))}</b></div><span>${cara(av)}${esc(l)}</span></div>`;
+    const bar = (c, w, h) => G.SEQ.barra(c, w, "infbar", h), cara = av => av && V.avImg ? V.avImg(av) : "";      // v0.46-b4: anillo, barra con los números dentro y avatares, como en Blooket
+    const big = (p, l, h, n) => `<div class="infbig ${color(p)}"><div class="sqani" style="--p:${p == null ? 0 : p}${h ? ";--q:" + G.SEQ.tramo(p || 0, h, n) : ""}${p == null ? ";--badF:var(--ln)" : ""}"><b${p === 100 ? ' class="c"' : ""}>${esc(pctTxt(p))}</b></div><span>${esc(l)}</span></div>`;
     const pctTxt = p => p == null ? "—" : p + " %";
     const tile = (ico, v, l, cls) => `<div class="inftile ${cls || ""}"><b>${ico} ${esc(String(v))}</b><span>${esc(l)}</span></div>`;
 
@@ -190,38 +193,39 @@
     }
     function resumenHTML() {
       const M = ST.M, S = M ? M.clase : resumenDeRec(ST.rec), cl = clasificacion(M, ST.rec);
-      return `<div class="infsum">${big(S.pct, t("infPctClase"))}
-          <div class="inftiles">${tile("✔", S.c, t("infCorrectas"), "v")}${tile("✘", S.w, t("infIncorrectas"), "r")}${tile("👥", S.np, t("infAlumnos"))}${tile("📝", S.na, t("infRespuestas"))}${tile("⏱", segs(S.ms), t("infTiempoMedio"))}</div></div>
+      return `<div class="infsum">${big(S.pct, t("infPctClase"), S.h, S.na)}
+          <div class="inftiles">${tile("✔", S.c, t("infCorrectas", { n: S.c }), "v")}${S.h ? tile("💡", S.h, t("sqPis"), "p") : ""}${tile("✘", S.w, t("infIncorrectas", { n: S.w }), "r")}${tile("👥", S.np, t("infAlumnos", { n: S.np }))}${tile("📝", S.na, t("infRespuestas", { n: S.na }))}${tile("⏱", segs(S.ms), t("infTiempoMedio"))}</div></div>
         ${ST.o.extra || ""}${ST.o.sug ? `<div id="infSug"></div>` : ""}
         ${M || !ST.o.nota ? "" : `<p class="muted inftip">${esc(t(ST.o.nota))}</p>`}
         ${cl.length ? `<h3>${esc(t("infClasif"))}</h3><table class="rtab infrank sqrk"><tr><th>#</th><th>${esc(t("name"))}</th><th>%</th><th>✔ / ✘</th><th>${esc(t("pts"))}</th></tr>
           ${cl.map(x => `<tr${x.uid ? ` class="infrow" data-infu="${esc(x.uid)}" tabindex="0" title="${esc(t("infVerFicha"))}"` : ""}><td>${esc(String(x.p == null ? "" : x.p))}${typeof x.p === "number" ? ".º" : ""}</td><td class="sqal">${cara(x.av)}<b>${esc(x.n)}</b></td><td>${G.SEQ.aro(x.pct)}</td>
-            <td class="infbc">${bar(x.c || 0, x.w || 0)}</td><td class="sqpt">${x.s == null ? "" : esc(String(x.s))}</td></tr>`).join("")}</table>
+            <td class="infbc">${bar(x.c || 0, x.w || 0, x.h)}</td><td class="sqpt">${x.s == null ? "" : esc(String(x.s))}</td></tr>`).join("")}</table>
           ${M ? `<p class="muted inftip">${esc(t("infTocaAlumno"))}</p>` : ""}` : ""}`;
     }
     function tablaHTML() {
       const M = ST.M, Q = preguntas(M, ST.mf);
       return `<div class="row inftools"><label class="fcopt"><input type="checkbox" id="infMf"${ST.mf ? " checked" : ""}> ${esc(t("infMasFalladas"))}</label><span class="sp"></span>
-          <span class="infleg"><i class="v"></i> ≥ 80 % <i class="a"></i> 60–79 % <i class="r"></i> &lt; 60 % <i class="g"></i> ${esc(t("infSinResp"))}</span></div>
+          <span class="infleg"><i class="v"></i> ≥ 80 % <i class="a"></i> 60–79 % <i class="r"></i> &lt; 60 % ${M.clase.h ? `<i class="p"></i> 💡 ${esc(t("sqPis"))} ` : ""}<i class="g"></i> ${esc(t("infSinResp"))}</span></div>
         ${M.rit && M.rit !== "dir" ? `<p class="muted inftip">${esc(t("infPrimerIntento"))}</p>` : ""}
         <div class="gridWrap"><table class="rg inftab"><tr><th class="st">${esc(t("name"))}</th><th class="infpc">%</th>${Q.map(q => `<th class="qh infqn" data-infq="${q.k}" title="${esc((q.k + 1) + ". " + q.l)}">${q.k + 1}</th>`).join("")}</tr>
           <tr class="infmed"><td class="st">${esc(t("sqMedia"))}</td><td class="infpc ${color(M.clase.pct)}">${esc(pctTxt(M.clase.pct))}</td>${Q.map(q => `<td class="infqh ${color(q.pct)}" data-infq="${q.k}" tabindex="0" title="${esc((q.k + 1) + ". " + q.l)}" aria-label="${q.k + 1}: ${esc(pctTxt(q.pct))}">${esc(pctTxt(q.pct))}</td>`).join("")}</tr>
           ${M.a.map(a => `<tr><td class="st infrow" data-infu="${esc(a.uid)}" tabindex="0">${cara(a.av)}${esc(a.n)}</td><td class="infpc ${color(a.pct)}">${esc(pctTxt(a.pct))}</td>${Q.map(q => { const c = a.cells[q.k], st = c ? c.st : "g";
-            return `<td class="gc infc ${st}" data-infc="${esc(a.uid)}|${q.k}" tabindex="0" aria-label="${esc(a.n + " · " + (q.k + 1) + ": " + (st === "v" ? "✔" : st === "r" ? "✘" : t("infSinResp")))}">${st === "v" ? "✔" : st === "r" ? "✘" : ""}${c && c.n > 1 ? `<small>×${c.n}</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></div>
+            return `<td class="gc infc ${st}" data-infc="${esc(a.uid)}|${q.k}" tabindex="0" aria-label="${esc(a.n + " · " + (q.k + 1) + ": " + (st === "g" ? t("infSinResp") : signo(st)))}">${st === "g" ? "" : signo(st)}${c && c.n > 1 ? `<small>×${c.n}</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></div>
         <p class="muted inftip">${esc(t("infTablaH"))}</p>`;
     }
     /* ---------- v0.46-b5 · «Respuestas»: la barra partida, el panel de una respuesta y la ventana del alumno ----------
        cx = una partida abierta: {gx, rec, M, o: lo que da la partida (id, pin, título…), mf: las más falladas primero, alCambiar: volver a pintar} */
     const QK = (M, k) => M.q.find(q => q.k === k) || { l: "", s: "", k };
     const cxDe = (o, alCambiar) => ({ o, gx: o.gx || null, rec: o.rec || {}, M: o.gx ? construir(o.gx) : null, mf: false, alCambiar });
-    const signo = st => st === "v" ? "✔" : st === "r" ? "✘" : "–", esDir = M => M.tabla && M.rit === "dir", puso = r => !r || r.nr ? t("infSinResp") : r.g == null || r.g === "" ? "—" : String(r.g);
+    const signo = st => ({ v: "✔", p: "💡", r: "✘" })[st] || "–", esDir = M => M.tabla && M.rit === "dir", puso = r => !r || r.nr ? t("infSinResp") : r.g == null || r.g === "" ? "—" : r.pi && !r.ok ? String(r.g).replace(COLA, "") : String(r.g);
+    const sobra = (r, q) => !!(r && (r.ok || (r.pi && nkey(puso(r)) === nkey(q.s))));      // escrita igual que la solución: no hace falta repetirla
     function respHTML(cx) {
       const M = cx.M, dir = esDir(M), Q = dir ? preguntas(M, cx.mf) : [];
       const pz = (a, z, i) => `<button type="button" class="rsz ${z.st}${comDe(z.r) ? " com" : ""}" data-rz="${esc(a.uid)}|${z.id}" title="${esc((dir ? z.k + 1 : i + 1) + ". " + QK(M, z.k).l)}" aria-label="${esc(`${a.n} · ${dir ? z.k + 1 : i + 1}: ${QK(M, z.k).l} · ${signo(z.st)}${comDe(z.r) ? " · 💬" : ""}`)}">${signo(z.st)}</button>`;
       return `<div class="row inftools">${dir ? `<label class="fcopt"><input type="checkbox" id="infMf"${cx.mf ? " checked" : ""}> ${esc(t("infMasFalladas"))}</label>` : ""}<span class="muted rsay">${esc(t(dir ? "rsAyudaD" : "rsAyuda"))}</span></div>
         <div class="rsw${dir ? " dir" : ""}" style="--n:${Q.length || 1}">
           ${dir ? `<div class="rsf med"><div class="rsn"><b>${esc(t("sqMedia"))}</b></div><div class="rst">${G.SEQ.aro(M.clase.pct)}</div><div class="rsb">${Q.map(q => `<button type="button" class="rsm infqh ${color(q.pct)}" data-infq="${q.k}" title="${esc((q.k + 1) + ". " + q.l)}" aria-label="${q.k + 1}: ${esc(pctTxt(q.pct))}"><b>${q.k + 1}</b><small>${q.pct == null ? "—" : q.pct + "%"}</small></button>`).join("")}</div></div>` : ""}
-          ${M.a.map(a => `<div class="rsf"><button type="button" class="rsn" data-infu="${esc(a.uid)}" title="${esc(t("infVerFicha"))}">${cara(a.av)}<b>${esc(a.n)}</b></button><div class="rst">${G.SEQ.aro(a.pct)}<span><b class="infok">✔ ${a.c}</b><b class="rsko">✘ ${a.w}</b></span></div><div class="rsb">${trozos(M, a.uid, cx.mf).map((z, i) => pz(a, z, i)).join("") || `<span class="muted">${esc(t("infSinResp"))}</span>`}</div></div>`).join("")}</div>`;
+          ${M.a.map(a => `<div class="rsf"><button type="button" class="rsn" data-infu="${esc(a.uid)}" title="${esc(t("infVerFicha"))}">${cara(a.av)}<b>${esc(a.n)}</b></button><div class="rst">${G.SEQ.aro(a.pct)}<span><b class="infok">✔ ${a.c}</b>${a.h ? `<b class="pisT">💡 ${a.h}</b>` : ""}<b class="rsko">✘ ${a.w}</b></span></div><div class="rsb">${trozos(M, a.uid, cx.mf).map((z, i) => pz(a, z, i)).join("") || `<span class="muted">${esc(t("infSinResp"))}</span>`}</div></div>`).join("")}</div>`;
     }
     /* pulsar un trozo → el panel; pulsar un alumno → su ventana (también con el teclado) */
     function cablea(d, cx) {
@@ -248,7 +252,7 @@
     function mueve(dq, da) {
       const { cx, uid, id } = PA, L = trozos(cx.M, uid, cx.mf), i = L.findIndex(z => z.id === id);
       if (dq) { const z = L[i + dq]; if (z) verTrozo(cx, uid, z.id); return; }
-      const A = cx.M.a, a = A[A.findIndex(x => x.uid === uid) + da]; if (!a) return; const L2 = trozos(cx.M, a.uid, cx.mf), z = esDir(cx.M) ? L2.find(x => x.id === id) : L2.find(x => x.st === "r") || L2[0]; if (z) verTrozo(cx, a.uid, z.id);
+      const A = cx.M.a, a = A[A.findIndex(x => x.uid === uid) + da]; if (!a) return; const L2 = trozos(cx.M, a.uid, cx.mf), z = esDir(cx.M) ? L2.find(x => x.id === id) : L2.find(x => x.st === "r") || L2.find(x => x.st === "p") || L2[0]; if (z) verTrozo(cx, a.uid, z.id);
     }
     const cuentaDe = uid => (V.students() || []).find(s => s.au && s.au[uid]) || null;
     function pintaPanel() {
@@ -259,8 +263,8 @@
       el.innerHTML = `<div class="rsph"><div class="rsnav">${fl("data-pq", -1, i < 1, t("rsAntP"))}<b id="rsPanT">${esc(dir ? t("rsPreg", { n: z.k + 1 }) : t("rsRespN", { n: i + 1, total: L.length }))}</b>${fl("data-pq", 1, i >= L.length - 1, t("rsSigP"))}</div><button type="button" class="btn small" id="rsPanX" aria-label="${esc(t("close"))}">✕</button>
           <div class="rsnav al">${fl("data-pa", -1, ia < 1, t("rsAntA"))}<b>${cara(a.av)}${esc(a.n)}</b>${fl("data-pa", 1, ia >= A.length - 1, t("rsSigA"))}</div></div>
         <div class="rspb"><p class="rsq">${esc(q.l)}</p>
-          <div class="rsr ${z.st}"><small>${esc(t("rsSu"))}</small><b>${signo(z.st)} ${esc(puso(r))}</b>${r && r.tl ? `<span>⚠ ${esc(t("accentSlip"))}</span>` : ""}</div>
-          ${z.st !== "v" ? `<div class="rsr v"><small>${esc(t("infSolucion"))}</small><b>${esc(q.s)}</b></div>` : ""}
+          <div class="rsr ${z.st}"><small>${esc(t("rsSu"))}</small><b>${signo(z.st)} ${esc(puso(r))}</b>${z.st === "p" ? `<span>${esc(t("rsPista"))}</span>` : ""}${r && r.tl ? `<span>⚠ ${esc(t("accentSlip"))}</span>` : ""}</div>
+          ${!sobra(r, q) ? `<div class="rsr v"><small>${esc(t("infSolucion"))}</small><b>${esc(q.s)}</b></div>` : ""}
           <p class="muted rsdat">${r && !r.nr && r.ms != null ? "⏱ " + esc(segs(r.ms)) : ""}${r && r.i > 1 ? " · " + esc(t("infIntento")) + " " + r.i : ""}${q.pct != null && M.tabla ? ` · ${esc(t("infClase"))} ${esc(pctTxt(q.pct))}` : ""}</p>
           ${r ? `<div class="rsco"><label for="rsTx">💬 ${esc(t("rsComPara", { name: a.n }))}</label>${com ? `<p class="rsya">✔ ${esc(t("rsEnviado"))} · ${esc(new Date(com.at).toLocaleString(V.locale(), { dateStyle: "short", timeStyle: "short" }))}</p>` : ""}
             <textarea class="field w" id="rsTx" rows="3" maxlength="300" placeholder="${esc(t("rsComPh"))}">${esc(com ? com.t : "")}</textarea>
@@ -279,7 +283,7 @@
       const B = V.B, id = cx.o.id, r = z.r, com = txt ? { t: txt, at: B.now() } : null, antes = r.com; if (!id || cx.o.borrada) { toast(t("rsBorrada"), true); return false; }
       if (com) r.com = com; else delete r.com;
       try { await B.set(`teachers/${V.user.uid}/gamesx/${id}/a/${uid}/r/${z.n}/com`, com); } catch (e) { console.error(e); if (antes) r.com = antes; else delete r.com; toast(t("saveError"), true); return false; }
-      const pin = cx.o.pin && cx.o.pin(), cta = cuentaDe(uid), al = com ? { t: txt, at: com.at, q: String(q.l || "").slice(0, 200), g: puso(r).slice(0, 200), s: String(q.s || "").slice(0, 200), ok: !!r.ok, tt: String(cx.o.title || "").slice(0, 80) } : null; let mal = false;
+      const pin = cx.o.pin && cx.o.pin(), cta = cuentaDe(uid), al = com ? { t: txt, at: com.at, q: String(q.l || "").slice(0, 200), g: puso(r).slice(0, 200), s: String(q.s || "").slice(0, 200), ok: !!r.ok, ...(r.pi && !r.ok ? { pi: 1 } : {}), tt: String(cx.o.title || "").slice(0, 80) } : null; let mal = false;
       if (pin) try { await B.set(`rooms/${pin}/role/${uid}/com/${z.n}`, al); } catch (e) { console.error(e); mal = !cta; }
       if (cta) try {
         const clave = `${id}_${z.n}`, gc = Object.assign({}, cta.gc), upd = { [clave]: al }; if (al) gc[clave] = al; else delete gc[clave];
@@ -295,12 +299,12 @@
       openModal(`<div id="rsAl"></div>`, { wide: true, onOpen: (m, done) => {
         const w = m.querySelector("#rsAl"); AL = { cx, uid, orden: "n" };
         const pinta = AL.pinta = () => {
-          const M = cx.M, a = M.a.find(x => x.uid === uid); if (!a || !w.isConnected) return; const Z = trozos(M, uid).map((z, i) => ({ z, i })), L = AL.orden === "f" ? Z.slice().sort((x, y) => (x.z.st === "v") - (y.z.st === "v") || x.i - y.i) : Z;
+          const M = cx.M, a = M.a.find(x => x.uid === uid); if (!a || !w.isConnected) return; const Z = trozos(M, uid).map((z, i) => ({ z, i })), PO = { r: 0, g: 1, p: 2, v: 3 }, L = AL.orden === "f" ? Z.slice().sort((x, y) => PO[x.z.st] - PO[y.z.st] || x.i - y.i) : Z;
           w.innerHTML = `<div class="rsah">${cara(a.av)}<div><h2>${esc(a.n)}</h2><p class="muted">${esc([a.p != null ? t("rsPuesto", { n: a.p }) : "", a.s != null ? a.s + " " + t("pts") : "", cx.o.title].filter(Boolean).join(" · "))}</p></div></div>
-            <div class="infsum">${big(a.pct, t("sqAcer"))}<div class="inftiles">${tile("✔", a.c, t("infCorrectas"), "v")}${tile("✘", a.w, t("infIncorrectas"), "r")}${tile("📝", a.tot, t("infTotal"))}${tile("⏱", segs(a.ms), t("infTiempoMedio"))}</div></div>
+            <div class="infsum">${big(a.pct, t("sqAcer"), a.h, a.tot + a.nr)}<div class="inftiles">${tile("✔", a.c, t("infCorrectas", { n: a.c }), "v")}${a.h ? tile("💡", a.h, t("sqPis"), "p") : ""}${tile("✘", a.w, t("infIncorrectas", { n: a.w }), "r")}${tile("📝", a.tot, t("infTotal"))}${tile("⏱", segs(a.ms), t("infTiempoMedio"))}</div></div>
             <div class="row inftools"><select class="field" id="rsOrd" aria-label="${esc(t("infOrden"))}"><option value="n">${esc(t("rsOrdN"))}</option><option value="f"${AL.orden === "f" ? " selected" : ""}>${esc(t("rsOrdF"))}</option></select><span class="sp"></span>
               <button type="button" class="btn small bad" id="rsDel">🗑 ${esc(t("rsBorra"))}</button><button type="button" class="btn small acc" id="rsBaja">⬇ ${esc(t("rsBaja"))}</button></div>
-            <div class="inflist">${L.map(({ z, i }) => { const q = QK(M, z.k), r = z.r, com = comDe(r); return `<div class="infit ${z.st}"><div class="infitn">${esDir(M) ? z.k + 1 : i + 1}</div><div class="infitb"><b>${esc(q.l)}</b><div class="rsch ${z.st}">${signo(z.st)} ${esc(puso(r))}${r && r.tl ? " · ⚠ " + esc(t("accentSlip")) : ""}</div>${z.st !== "v" ? `<div class="rsch bien">${esc(t("infSolucion"))}: ${esc(q.s)}</div>` : ""}${com ? `<div class="rscm">💬 ${esc(com.t)}</div>` : ""}</div>
+            <div class="inflist">${L.map(({ z, i }) => { const q = QK(M, z.k), r = z.r, com = comDe(r); return `<div class="infit ${z.st}"><div class="infitn">${esDir(M) ? z.k + 1 : i + 1}</div><div class="infitb"><b>${esc(q.l)}</b><div class="rsch ${z.st}">${signo(z.st)} ${esc(puso(r))}${r && r.tl ? " · ⚠ " + esc(t("accentSlip")) : ""}</div>${!sobra(r, q) ? `<div class="rsch bien">${esc(t("infSolucion"))}: ${esc(q.s)}</div>` : ""}${com ? `<div class="rscm">💬 ${esc(com.t)}</div>` : ""}</div>
               <div class="infitt"><small>${r && !r.nr ? esc(segs(r.ms)) : ""}</small>${r ? `<button type="button" class="btn small" data-rsco="${z.id}" aria-label="${esc(t(com ? "rsCambia" : "rsComenta"))}" title="${esc(t(com ? "rsCambia" : "rsComenta"))}">💬</button>` : ""}</div></div>`; }).join("") || `<p class="muted">${esc(t("infNada"))}</p>`}</div>`;
           const o = w.querySelector("#rsOrd"); o.onchange = () => { AL.orden = o.value; pinta(); };
           w.querySelectorAll("[data-rsco]").forEach(b => b.onclick = () => verTrozo(cx, uid, b.dataset.rsco));
@@ -318,19 +322,20 @@
     }
 
     /* ---------- lo que ve el alumno: los comentarios de su profe ---------- */
-    const comentarios = L => `<div class="rscl">${L.map(c => `<div class="rscv ${c.ok ? "v" : "r"}"><p class="rscm">💬 ${esc(c.t)}</p><b>${esc(c.q)}</b><div class="rsch ${c.ok ? "v" : "r"}">${c.ok ? "✔" : "✘"} ${esc(c.g)}</div>${c.ok ? "" : `<div class="rsch bien">${esc(t("infSolucion"))}: ${esc(c.s)}</div>`}<small class="muted">${esc([c.tt, c.at ? new Date(c.at).toLocaleDateString(V.locale()) : ""].filter(Boolean).join(" · "))}</small></div>`).join("")}</div>`;
+    const comentarios = L => `<div class="rscl">${L.map(c => `<div class="rscv ${c.ok ? "v" : c.pi ? "p" : "r"}"><p class="rscm">💬 ${esc(c.t)}</p><b>${esc(c.q)}</b><div class="rsch ${c.ok ? "v" : c.pi ? "p" : "r"}">${c.ok ? "✔" : c.pi ? "💡" : "✘"} ${esc(c.g)}</div>${c.ok || (c.pi && nkey(c.g) === nkey(c.s)) ? "" : `<div class="rsch bien">${esc(t("infSolucion"))}: ${esc(c.s)}</div>`}<small class="muted">${esc([c.tt, c.at ? new Date(c.at).toLocaleDateString(V.locale()) : ""].filter(Boolean).join(" · "))}</small></div>`).join("")}</div>`;
     const orden = o => Object.values(o || {}).filter(c => c && c.t).sort((x, y) => (y.at || 0) - (x.at || 0));
     /* en la sala: un botón abajo cuando llega uno; al pulsarlo, la lista. Devuelve cómo dejar de escuchar */
     function escucha(pin, uid) {
-      let L = [], vistos = 0, b = null; const quita = () => { if (b) b.remove(); b = null; };
-      const abre = () => { vistos = Math.max(vistos, ...L.map(c => c.at || 0)); pinta(); openModal(`<h2>💬 ${esc(t("cmTit"))}</h2>${comentarios(L)}<div class="mbtns"><button class="btn acc" data-close>${esc(t("close"))}</button></div>`); };
+      let L = [], vistos = 0, b = null, ab = null; const quita = () => { if (b) b.remove(); b = null; };
+      const abre = () => { vistos = Math.max(vistos, ...L.map(c => c.at || 0)); pinta(); openModal(`<h2>💬 ${esc(t("cmTit"))}</h2>${comentarios(L)}<div class="mbtns"><button class="btn acc" data-close>${esc(t("close"))}</button></div>`, { onOpen: (m, done) => { ab = done; } }); };
       const pinta = () => { if (!L.length) return quita(); if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "cmBot"; b.onclick = abre; document.body.append(b); } const n = L.filter(c => (c.at || 0) > vistos).length; b.className = "btn acc cmbot" + (n ? " nuevo" : ""); b.innerHTML = `💬 ${esc(t("cmBot"))}${n ? ` <b>${n}</b>` : ""}`; };
-      const off = V.B.on(`rooms/${pin}/role/${uid}/com`, v => { L = orden(v); pinta(); }); return () => { quita(); try { off(); } catch (e) {} };
+      const off = V.B.on(`rooms/${pin}/role/${uid}/com`, v => { L = orden(v); pinta(); }); return () => { quita(); if (ab) ab(null); try { off(); } catch (e) {} };      // fallo 92: si empieza otra partida con la ventana abierta, se cierra sola (tapaba la pregunta)
     }
     function verPregunta(k, cx) {
       const M = (cx || ST.cx).M, q = M.q.find(x => x.k === k); if (!q) return;
       openModal(`<h2>${k + 1}. ${esc(q.l)}</h2><p>${esc(t("infSolucion"))}: <b class="infok">${esc(q.s)}</b> · <span class="infp ${color(q.pct)}">${esc(pctTxt(q.pct))}</span> (✔ ${q.c} · ✘ ${q.w}${q.multi ? " · " + esc(t("infVarios", { n: q.multi })) : ""})</p>
         <h3>✔ ${esc(t("infCorrectas"))} (${q.c})</h3><p>${q.ok.map(esc).join(", ") || "—"}</p>
+        ${q.h ? `<h3>💡 ${esc(t("sqPis"))} (${q.h})</h3><p>${q.pis.map(esc).join(", ")}</p>` : ""}
         <h3>✘ ${esc(t("infIncorrectas"))} (${q.w})</h3>${q.malL.length ? `<table class="rtab"><tr><th>${esc(t("infRespuesta"))}</th><th>#</th><th>${esc(t("whoFailed"))}</th></tr>${q.malL.map(x => `<tr><td><b>${esc(x.g)}</b></td><td>${x.who.length}</td><td>${x.who.map(esc).join(", ")}</td></tr>`).join("")}</table>` : "<p>—</p>"}
         ${q.nr.length ? `<h3>— ${esc(t("infSinResp"))} (${q.nr.length})</h3><p>${q.nr.map(esc).join(", ")}</p>` : ""}
         ${M.rit && M.rit !== "dir" ? `<p class="muted" style="font-size:var(--t13)">${esc(t("infPrimerIntento"))}</p>` : ""}

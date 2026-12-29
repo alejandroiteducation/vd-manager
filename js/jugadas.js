@@ -74,7 +74,8 @@ window.JUGADAS = (function () {
     /* baja y colorea lo que hace falta mientras se lee la respuesta (⚽); con 7 s sin conseguirlo, la jugada va escrita */
     const lista = j => { if (!e || !e.prepara) return Promise.resolve(true); if (!T || T.j !== j) T = { j, p: e.prepara(j).then(x => !!x, x => { console.warn("jugadas", x); return false; }) }; return Promise.race([T.p, espera(7000).then(() => false)]); };
     /* bien: si la respuesta era correcta. Se ve durante toda la jugada: un acierto puede acabar en robo o tapón, y no debe parecer un fallo (Alejandro, 28/12) */
-    const veo = (j, bien) => { sc.querySelectorAll(".jgveo").forEach(x => x.remove()); if (bien != null) sc.insertAdjacentHTML("beforeend", `<div class="jgveo${bien ? "" : " mal"}">${bien ? "✔" : "✘"} ${esc(t(!bien ? "sqFallaste" : j.recibo || (j.pts || 0) < 0 ? "sqAciertaPero" : "sqAcertaste"))}</div>`); };
+    let conP = false;      // v0.46-b5.1: bien escrita, pero con pista: tampoco aquí es un fallo
+    const veo = (j, bien) => { sc.querySelectorAll(".jgveo").forEach(x => x.remove()); if (bien != null) sc.insertAdjacentHTML("beforeend", `<div class="jgveo${bien ? "" : conP ? " pis" : " mal"}">${bien ? "✔" : conP ? "💡" : "✘"} ${esc(t(!bien ? conP ? "auPista" : "sqFallaste" : j.recibo || (j.pts || 0) < 0 ? "sqAciertaPero" : "sqAcertaste"))}</div>`); };
     async function cinema(j, fijo, bien) {
       if (!sigue()) return; grande(); veo(j, bien); let hecho = false; const salta = () => { if (e && e.salta) e.salta(); }, tecla = x => { if ((x.key === " " || x.key === "Enter") && !x.repeat) { x.preventDefault(); salta(); } };
       try { if (e && await lista(j) && sigue()) { if (!fijo) { if (saltos++ < 3) sc.insertAdjacentHTML("beforeend", `<div class="jgsal">${esc(t("jdSalta"))}</div>`); if (e.salta) { sc.addEventListener("click", salta); document.addEventListener("keydown", tecla); } } hecho = true; await e.hace(j); } } catch (x) { console.error(x); }
@@ -120,7 +121,7 @@ window.JUGADAS = (function () {
         const o = pl.otro || (pl.cofre || [])[0]; pl.j = Object.assign({ tipo: pl.k, pts: 0, caso: pl.caso }, { yo, azar: pl.azar, otro: look(o) || D.nadie(yo) }); if (e) lista(pl.j);
       },
       /* la respuesta, en la misma pantalla de la pregunta: franja arriba, la correcta en verde y la tuya en rojo */
-      responde: o => SECJ.responde(Object.assign({ en: el, vivo: sigue, espera: () => !!(P.g || {}).pz }, o)).then(sigue),
+      responde: o => (conP = !!o.pista, SECJ.responde(Object.assign({ en: el, vivo: sigue, espera: () => !!(P.g || {}).pz }, o)).then(sigue)),
       async juega(ok, q, racha) { const u = ult; ult = false; if (u) P.jg.ul = 1; if (D.plan) await turno(ok); else if (ok) await acierta(u, racha); else await falla(); if (!sigue()) return; banda(); if (u) acaba(); },
       /* ⚽: con el VAR en marcha tras un fallo, se repite esa pregunta (−1: la que toque) */
       repite: () => D.repite && !P.over ? D.repite(P.jg) : -1,
@@ -196,11 +197,11 @@ window.JUGADAS = (function () {
       extra: () => `<div class="jgesc jgfin" id="jgSoPod"></div><ol class="jgrk jgrs">${orden().map((p, i) => `<li class="p${i + 1}${p === P ? " yo" : ""}"><b>${i + 1}</b><span>${esc(p.name)}</span><strong>${p.score}</strong></li>`).join("")}</ol>`,
       podio() { const c = $("jgSoPod"), L = orden().slice(0, 3), mio = D.mio(quien); if (!c) return; D.carga().then(ok => { if (!ok) return c.remove(); if (c.isConnected) D.escena(c, { quieto, t: x => tx(D, x) }).podio(L.map(p => ({ jugador: D.jugador(p === P ? mio : p.pj, p.name, p === P ? quien : p.uid), pts: p.score }))); }); },
       /* el final en deberes y 👤: primero el resultado y luego tu %, monedas y otro partido */
-      async final(caja, otra) {
-        const g1 = A.gana(); if (g1) A.W++; else A.L++; A.fin(); if (A.el) { A.el.className = ""; A.el.innerHTML = ""; } if (g1) { K.confetti(); K.sfx("win"); } const pide = g1 ? 10 : 3, n = await JUG.premia(pide); if (!caja.isConnected) return;
+      async final(caja, otra, cuenta) {
+        const g1 = A.gana(), h = Math.min(A.w, (cuenta || {}).pis || 0); if (g1) A.W++; else A.L++; A.fin(); if (A.el) { A.el.className = ""; A.el.innerHTML = ""; } if (g1) { K.confetti(); K.sfx("win"); } const pide = g1 ? 10 : 3, n = await JUG.premia(pide); if (!caja.isConnected) return;
         const bot = `<div class="row c"><button class="btn acc big" id="hwTnNew" data-jqf>${D.ico} ${esc(t("arOtra"))} ➜</button></div>`;
         SECJ.pasos(caja, [`<div class="center arfin"><h1>${g1 ? "🏆 " + esc(t("youWon")) : "👏 " + esc(t("arCasi"))}</h1><p class="arres"><b>${esc(A.linea())}</b></p>${A.extra()}</div>`,
-          `<div class="center arfin">${SECJ.mio({ c: A.c, w: A.w })}${n ? `<p class="argan">+${n} 🪙</p>` : JUG._.sid ? `<p class="muted">${esc(t("arTopeSem", { n: JUG.TOPE }))}</p>` : ""}<p class="muted">${esc(t("hwTnRec", { w: A.W, l: A.L }))}</p>${bot}</div>`], { tit2: t("jqMios") });
+          `<div class="center arfin">${SECJ.mio({ c: A.c, w: A.w - h, h })}${n ? `<p class="argan">+${n} 🪙</p>` : JUG._.sid ? `<p class="muted">${esc(t("arTopeSem", { n: JUG.TOPE }))}</p>` : ""}<p class="muted">${esc(t("hwTnRec", { w: A.W, l: A.L }))}</p>${bot}</div>`], { tit2: t("jqMios") });
         A.podio(); window.scrollTo(0, 0); const b = caja.querySelector("#hwTnNew"), s = caja.querySelector("[data-jq]"); b.onclick = () => { b.disabled = true; A.arranca(); otra(); }; setTimeout(() => { try { s.focus({ preventScroll: true }); } catch (e) {} }, 50);
       },
       arranca() { A.fin(); A.over = false; A.c = A.w = 0; nueva(); },
@@ -265,7 +266,7 @@ window.JUGADAS = (function () {
   }
 
   /* ---------- resultados, pantalla 1: el podio, solo. La 2 (los aciertos de la clase) es de js/sec-jugadas.js y la pone js/game.js ---------- */
-  const final = (X, g, D0) => `<div class="jgpr jgres"><div class="jgmar"><div class="jgesc" id="jgPod"></div>${D0.list.length ? `<div class="jggana">${esc(t("jdGana", { name: D0.list[0].name }))}</div>` : ""}</div></div>`;
+  const final = (X, g, D0) => `<div class="jgpr jgres"><div class="jgmar"><div class="jgesc" id="jgPod"></div>${D0.list.some(p => p.score > 0) ? `<div class="jggana">${esc(t("jdGana", { name: D0.list[0].name }))}</div>` : ""}</div></div>`;
   function monta(X, g, D0) {
     cierra(); const D = de(g.gm), c = $("jgPod"), L = D0.list.slice(0, 3); if (!c || !L.length) return; c.classList.add("carga"); c.textContent = D.ico;
     D.carga().then(ok => { if (!ok || !c.isConnected) return; c.classList.remove("carga"); c.textContent = ""; PR.e = D.escena(c, { quieto, t: k => tx(D, k) }); PR.e.podio(L.map(p => ({ jugador: jugadorDe(X, D, p.uid), pts: p.score || 0 }))); });

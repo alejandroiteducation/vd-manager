@@ -2,6 +2,7 @@ Pruebas de VD Manager. Desde la v0.33 van DENTRO del repositorio (carpeta prueba
 Todo de una vez, como en GitHub:  bash pruebas/ci.sh rapidas   ·   bash pruebas/ci.sh completas   (desde la raíz del repositorio)
 
 test-futbol.js [carpeta de la app] · v0.46-b3 (49): las reglas del ⚽ sin navegador, con 20 000 jugadas por caso: 80 % de jugadas buenas al acertar, puntos fijos, robos sin bajar de 0, tarjetas, VAR, protesta y remontada.
+test-50-demo.py [clase|partido|jugadas|cero|deberes|textos|all] · v0.46-b5.1: la palabra bien escrita con pista, en amarillo oscuro y aparte de los fallos (franja, pizarra, final, Respuestas, ventana del alumno, Excel, informe, partidos y deberes) y los fallos 92 a 95. test-informe.js G1–G8 y test-rules-b5.js D1–D5 son también de esta versión
 test-49-demo.py [dirigido|contrarreloj|partido|movil|all] · v0.46-b5: el final con «Respuestas» (la barra de cada alumno partida, una respuesta por trozo), el panel con el comentario del profesor (le llega a la pantalla y al perfil del alumno), la ventana del alumno con descargar y borrar, y los partidos de dos. Con FOTO=carpeta deja capturas
 test-rules-b5.js database.rules.json · v0.46-b5: los comentarios pasan por las reglas que ya había: los escribe el profesor y los lee solo ese alumno
 test-pistas.js [carpeta de la app] · v0.46-b5: con pista vale la palabra entera o solo las letras que faltan

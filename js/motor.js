@@ -26,6 +26,7 @@
 
   /* qué tipos NO admite cada juego y por qué (bloque 2, D1): todos valen en todos salvo 🗣 Voz en los duelos (Tenis y Flota, también en la
      Pizarra en modo Tenis y en los deberes de esos juegos): la voz sin reconocimiento la marca a mano el propio alumno, y en un duelo no vale */
+  const etiq = I => { const s = String(I.texto || I.sol || ""); return (I.tipo === "ordena" ? s.replace(/_/g, " ") : s).slice(0, 80); };      // fallo 93: el guion bajo solo une palabras en un trozo; no se enseña
   const JUEGOS = ["classic", "ruleta", "tenis", "flota", "futbol", "basket", "board"];
   const NOVALE = { tenis: { voz: "duelo" }, flota: { voz: "duelo" }, futbol: { voz: "duelo" }, boardtenis: { voz: "duelo" }, free: { voz: "duelo" } };     // free = deberes de libre elección (el alumno puede elegir Tenis o Flota)
   const ADMITE = {}; JUEGOS.concat("boardtenis", "free").forEach(g => { ADMITE[g] = NOVALE[g] ? Object.keys(NOVALE[g]).map(t => "-" + t) : null; });   // compatibilidad: null = todos
@@ -196,7 +197,7 @@
         const t = pickType(comp.filter(x => !tried.has(x))); if (!t) break; tried.add(t);
         if (QG.TYPES[t] && QG.TYPES[t].k === "vq") {                       // b5: formas del 🎲 con la pieza común (anagrama, serpiente, escucha y elige)
           const cq = QG.vqForma(t, card, ctx); if (cq) { const I = VQ.preparar(Object.assign(cq, { tiempo: q.tiempo, puntos: q.puntos }), { pool: POOL, tiempo: e.set.tiempo, idioma: "es", imgOf: imgOf2, seed: (o.seed || "") + ":" + q.id + ":" + round + ":" + t });
-            it = { t: "vq", I, auto: t, lbl: (QG.TYPES[t].ico || "") + " " + String(I.texto || I.sol || "").slice(0, 80) }; }
+            it = { t: "vq", I, auto: t, lbl: (QG.TYPES[t].ico || "") + " " + etiq(I) }; }
         } else
         it = t === "intrusa" ? QG.buildIntrusa(ctx) : t === "odd" ? QG.buildOdd(ctx) : QG.build(t, card, ctx);
         if (it && t !== "intrusa" && t !== "odd") { it.ck = QG.cardKey(card); it.bk = e.bi; }
@@ -216,7 +217,7 @@
         if (q.compara === "contiene") it.cm = "c";
       } else if (!it) {
         const I = VQ.preparar(q, { pool: q.falsas_de && POOLS[q.falsas_de] && POOLS[q.falsas_de].length ? POOLS[q.falsas_de] : POOL, grupos: GRUPOS, tiempo: e.set.tiempo, idioma: e.set.idioma || undefined, imgOf: imgOf2, seed: (o.seed || "") + ":" + q.id + ":" + round });
-        it = { t: "vq", I, ck: ckOf[q.id] || "x:" + q.id, bk: e.bi, lbl: (QM.ICO[I.tipo] || "") + " " + String(I.texto || I.sol || "").slice(0, 80) };
+        it = { t: "vq", I, ck: ckOf[q.id] || "x:" + q.id, bk: e.bi, lbl: (QM.ICO[I.tipo] || "") + " " + etiq(I) };
       }
       it.qid = q.id;
       const tm = tiempoDe(q, e.set); if (tm > 0) it.tm = tm; else delete it.tm;

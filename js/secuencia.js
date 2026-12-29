@@ -26,11 +26,11 @@ window.SEQ = (function () {
   function quita() { if (viva) { const v = viva; viva = null; v.corta(); } document.querySelectorAll(".sqfr").forEach(x => x.remove()); }
 
   /* LA RESPUESTA. o = {caja: elemento delante del que va la franja · ok · tit, sub (HTML) · toca: false si no se puede adelantar (el rival espera, o manda el profesor) · lee: hay una explicación que leer · queda: no quitar la franja al acabar
-       · min, max: ms, si no son los de siempre · id: del botón · pausa() · color: "nada" si no se dice si ha acertado} */
+       · min, max: ms, si no son los de siempre · id: del botón · pausa() · color: "nada" si no se dice si ha acertado · pista: bien escrita, pero con pista: ni verde ni roja, amarilla (Alejandro, 29/12)} */
   function respuesta(o) {
     quita(); const ok = !!o.ok, toca = o.toca !== false, min = o.min != null ? o.min : ok ? 350 : ESPERA, max = o.max || (o.lee ? LEE : ok ? BIEN : MAL), d = document.createElement("div");
-    d.className = "sqfr " + (o.color || (ok ? "ok" : "mal")); d.setAttribute("role", "status"); d.style.setProperty("--sq", max + "ms");
-    d.innerHTML = `<div class="sqtx"><b>${ok ? "✔" : o.color ? "" : "✘"}\u00a0${esc(o.tit || t(ok ? "right" : "wrong"))}</b>${o.sub ? `<span>${o.sub}</span>` : ""}</div>${toca ? `<button type="button" class="sqgo" id="${o.id || "sqGo"}"></button>` : ""}<i class="sqbar" aria-hidden="true"></i>`;
+    d.className = "sqfr " + (o.color || (ok ? "ok" : o.pista ? "pis" : "mal")); d.setAttribute("role", "status"); d.style.setProperty("--sq", max + "ms");
+    d.innerHTML = `<div class="sqtx"><b>${ok ? "✔" : o.color ? "" : o.pista ? "💡" : "✘"}\u00a0${esc(o.tit || t(ok ? "right" : "wrong"))}</b>${o.sub ? `<span>${o.sub}</span>` : ""}</div>${toca ? `<button type="button" class="sqgo" id="${o.id || "sqGo"}"></button>` : ""}<i class="sqbar" aria-hidden="true"></i>`;
     o.caja.before(d); const b = d.querySelector(".sqgo"); let iv = 0;
     const cuenta = () => { const s = Math.ceil((min - (performance.now() - t0)) / 1000); if (b) { b.disabled = s > 0; b.textContent = s > 0 && !ok ? t(s === 1 ? "sqEspera1" : "sqEspera", { n: s }) : t("sqToca"); } }, t0 = performance.now(); cuenta(); if (b && !ok) iv = setInterval(cuenta, 200);
     const r = d.getBoundingClientRect(); if (r.top < 56 || r.bottom > innerHeight) window.scrollTo(0, Math.max(0, scrollY + r.top - 76));
@@ -43,15 +43,16 @@ window.SEQ = (function () {
     quita(); caja.innerHTML = `<div class="sqfin ${o.clase || ""}"><h1>${esc(o.tit)}</h1>${o.sub ? `<p class="sqsub">${o.sub}</p>` : ""}${o.html || ""}<button type="button" class="btn acc big sqgo" id="sqGo">${esc(t("sqStats"))} ➜</button></div>`;
     if (o.monta) o.monta(caja); window.scrollTo(0, 0); const p = espera({ min: 700, max: o.max || FINAL }); viva = p; return p;
   }
-  /* el % de aciertos: anillo y totales. o = {ok, mal, p: el %, si ya está calculado, alumnos, tit, extra: [[valor, texto]…]} */
+  /* el % de aciertos: anillo y totales. o = {ok, mal, pis: las escritas bien con pista (aparte de las falladas), p: el %, si ya está calculado, alumnos, tit, extra: [[valor, texto]…]} */
+  const tramo = (p, h, n) => Math.min(100 - p, Math.max(1, Math.round(100 * h / n)));      // cuánto del anillo va en amarillo, detrás del verde
   function anillo(o) {
-    const n = (o.ok || 0) + (o.mal || 0), p = o.p != null ? o.p : n ? Math.round(100 * (o.ok || 0) / n) : 0, dato = (v, l, c) => `<div class="${c || ""}"><b>${v}</b><span>${esc(l)}</span></div>`;
-    return `<div class="sqpct"><div class="sqani" style="--p:${p}${n ? "" : ";--badF:var(--ln)"}" role="img" aria-label="${n ? p + " %" : "—"} ${esc(o.tit)}"><b${p === 100 ? ' class="c"' : ""}>${n ? p + " %" : "—"}</b></div><div class="sqpl"><p>${esc(o.tit)}</p><div class="sqdat">${dato(o.ok || 0, t("sqAcer"), "y")}${dato(o.mal || 0, t("sqFall"), "n")}${o.alumnos != null ? dato(o.alumnos, t("infAlumnos")) + dato(n, t("infRespuestas")) : ""}${(o.extra || []).map(x => dato(x[0], x[1])).join("")}</div></div></div>`;
+    const h = o.pis || 0, n = (o.ok || 0) + (o.mal || 0) + h, p = o.p != null ? o.p : n ? Math.round(100 * (o.ok || 0) / n) : 0, dato = (v, l, c) => `<div class="${c || ""}"><b>${v}</b><span>${esc(l)}</span></div>`;
+    return `<div class="sqpct"><div class="sqani" style="--p:${p}${h ? ";--q:" + tramo(p, h, n) : ""}${n ? "" : ";--badF:var(--ln)"}" role="img" aria-label="${n ? p + " %" : "—"} ${esc(o.tit)}"><b${p === 100 ? ' class="c"' : ""}>${n ? p + " %" : "—"}</b></div><div class="sqpl"><p>${esc(o.tit)}</p><div class="sqdat">${dato(o.ok || 0, t("sqAcer", { n: o.ok || 0 }), "y")}${h ? dato(h, t("sqPis"), "p") : ""}${dato(o.mal || 0, t("sqFall", { n: o.mal || 0 }), "n")}${o.alumnos != null ? dato(o.alumnos, t("infAlumnos", { n: o.alumnos })) + dato(n, t("infRespuestas", { n })) : ""}${(o.extra || []).map(x => dato(x[0], x[1])).join("")}</div></div></div>`;
   }
   /* cada alumno, como en Blooket (Alejandro, 28/12): su % en un anillo pequeño y una barra larga con sus aciertos y sus fallos dentro. Colores del informe: verde desde 80 %, amarillo desde 60 %, rojo por debajo */
   const aro = (p, cl) => p == null ? `<span class="sqar ${cl || ""}"><b>—</b></span>` : `<span class="sqar ${p >= 80 ? "v" : p >= 60 ? "a" : "r"} ${cl || ""}" style="--p:${p}"><b>${p}<i>%</i></b></span>`;
-  const barra = (c, w, cl) => { const n = c + w; return `<span class="sqb ${cl || ""}">${c ? `<i class="ok" style="flex-grow:${c}">✔ ${c}</i>` : ""}${w ? `<i class="ko" style="flex-grow:${w}">✘ ${w}</i>` : ""}${n ? "" : `<i>—</i>`}</span>`; };
+  const barra = (c, w, cl, h) => { h = h || 0; const n = c + w + h; return `<span class="sqb ${cl || ""}">${c ? `<i class="ok" style="flex-grow:${c}">✔ ${c}</i>` : ""}${h ? `<i class="pis" style="flex-grow:${h}">💡 ${h}</i>` : ""}${w ? `<i class="ko" style="flex-grow:${w}">✘ ${w}</i>` : ""}${n ? "" : `<i>—</i>`}</span>`; };
   /* la animación ocupa todo bajo el marcador: desde dónde (el, el elemento que se agranda; cab, el marcador) */
   function tope(el, cab) { if (!el) return; if (scrollY > 0) window.scrollTo(0, 0); el.style.setProperty("--sqtop", Math.max(60, Math.round(cab ? cab.getBoundingClientRect().bottom : 60)) + "px"); }
-  return { usa: v => { V = v; }, tope, respuesta, espera, quita, previo, anillo, barra, aro, BIEN, MAL, LEE, get viva() { return !!viva; } };
+  return { usa: v => { V = v; }, tope, respuesta, espera, quita, previo, anillo, tramo, barra, aro, BIEN, MAL, LEE, get viva() { return !!viva; } };
 })();
